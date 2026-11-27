@@ -14,6 +14,8 @@ const markup = (b: LinkButton) => ({
 /** Telegram'ga xabar yuborish. Testlarda soxta transport bilan almashtiriladi */
 export interface TelegramTransport {
   send(chatId: bigint, html: string, button?: LinkButton): Promise<boolean>;
+  /** T-194: rasm (JPEG) va izoh; foydalanuvchi uni chatdan istalgan joyga ulashadi */
+  sendPhoto(chatId: bigint, jpeg: Buffer, caption: string): Promise<boolean>;
   /** Botning @username'i (taklif havolasi uchun, T-143); aniqlanmasa null */
   botUsername(): Promise<string | null>;
 }
@@ -22,6 +24,7 @@ export const TELEGRAM_TRANSPORT = Symbol("TELEGRAM_TRANSPORT");
 /** Hech narsa yubormaydi (NOTIFY_TRANSPORT=off, T-092). Xabar mazmuni logga yozilmaydi */
 export const silentTransport: TelegramTransport = {
   send: () => Promise.resolve(false),
+  sendPhoto: () => Promise.resolve(false),
   botUsername: () => Promise.resolve(null),
 };
 
@@ -56,6 +59,29 @@ function cachedUsername(botToken: string, fetchFn: typeof fetch): () => Promise<
   };
 }
 
+/** sendPhoto (multipart). 403: bot bloklangan yoki /start bosilmagan, odatiy holat */
+function photoSender(botToken: string, fetchFn: typeof fetch, log: Logger): TelegramTransport["sendPhoto"] {
+  return async (chatId, jpeg, caption) => {
+    try {
+      const form = new FormData();
+      form.set("chat_id", chatId.toString());
+      form.set("caption", caption);
+      form.set("parse_mode", "HTML");
+      form.set("photo", new Blob([new Uint8Array(jpeg)], { type: "image/jpeg" }), "natija.jpg");
+      const res = await fetchFn(`https://api.telegram.org/bot${botToken}/sendPhoto`, {
+        method: "POST",
+        body: form,
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!res.ok && res.status !== 403) log.warn(`sendPhoto ${res.status}`);
+      return res.ok;
+    } catch (e) {
+      log.warn(`sendPhoto: ${e instanceof Error ? e.name : "xato"}`);
+      return false;
+    }
+  };
+}
+
 /**
  * Bot API orqali yuboradi. Token URL ichida: xato logiga URL yozilmaydi, faqat holat kodi.
  * 429 (juda ko'p so'rov) bo'lsa Telegram aytgan vaqtni kutib qayta urinadi (T-115).
@@ -81,6 +107,7 @@ export function botApiTransport(
     });
   return {
     botUsername: cachedUsername(botToken, fetchFn),
+    sendPhoto: photoSender(botToken, fetchFn, log),
     async send(chatId, html, button) {
       try {
         for (let attempt = 0; ; attempt++) {
@@ -112,13 +139,20 @@ export function rateLimited(
 ): TelegramTransport {
   const gap = 1000 / perSecond;
   let next = 0;
+  const slot = async () => {
+    const now = clock.now();
+    const at = Math.max(now, next);
+    next = at + gap;
+    if (at > now) await clock.wait(at - now);
+  };
   return {
     async send(chatId, html, button) {
-      const now = clock.now();
-      const at = Math.max(now, next);
-      next = at + gap;
-      if (at > now) await clock.wait(at - now);
+      await slot();
       return inner.send(chatId, html, button);
+    },
+    async sendPhoto(chatId, jpeg, caption) {
+      await slot();
+      return inner.sendPhoto(chatId, jpeg, caption);
     },
     botUsername: () => inner.botUsername(),
   };

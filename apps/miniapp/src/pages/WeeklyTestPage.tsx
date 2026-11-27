@@ -5,10 +5,11 @@ import {
   type WeeklyResult,
   type WeeklyWaiting,
 } from "@samarqand/shared";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, Hourglass } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { Locked } from "../components/Locked";
+import { ShareResultButton } from "../components/ShareResultButton";
 import { ErrorState, TestSkeleton } from "../components/states";
 import { ResultItem } from "../components/test/ResultItem";
 import { Runner } from "../components/test/Runner";
@@ -18,6 +19,7 @@ import { PhotoThumb, SolutionPhotos } from "../components/weekly/SolutionPhotos"
 import { useBackButton } from "../hooks/useBackButton";
 import { ApiError, post } from "../lib/api";
 import { usePhotos } from "../lib/photos";
+import { weeklyCard } from "../lib/share-data";
 import { formatStamp, timeLeft } from "../lib/time";
 import { useWeeklySubmit, weeklyKey } from "../lib/weekly";
 
@@ -73,6 +75,7 @@ function ItemExtras({ item, attemptId }: { item: WeeklyResult["items"][number]; 
 }
 
 function Result({ r }: { r: WeeklyResult }) {
+  const qc = useQueryClient();
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-extrabold">Natija</h1>
@@ -83,6 +86,7 @@ function Result({ r }: { r: WeeklyResult }) {
         </p>
         <p className="text-sm text-hint">{r.submittedAt ? "Ball" : "Test topshirilmagan: 0 ball"}</p>
       </div>
+      {r.submittedAt && <ShareResultButton card={() => weeklyCard(qc, r)} />}
       <RankingCard path={`/weekly/${r.weeklyTestId}/ranking`} heading="Reyting" />
       <ol className="space-y-3">
         {r.items.map((item, i) => (

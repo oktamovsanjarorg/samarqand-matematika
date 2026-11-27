@@ -46,6 +46,12 @@ export class NotifyService {
     );
   }
 
+  /** T-194: foydalanuvchining o'z chatiga rasm. true: Telegram qabul qildi */
+  async photoToUser(userId: string, jpeg: Buffer, caption: string): Promise<boolean> {
+    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { telegramId: true } });
+    return u?.telegramId ? this.transport.sendPhoto(u.telegramId, jpeg, caption) : false;
+  }
+
   /** true: Telegram qabul qildi (bot bloklangan, foydalanuvchi yo'q yoki hali Telegram'ga ulanmagan bo'lsa false) */
   async toUser(userId: string, html: string, button?: LinkButton): Promise<boolean> {
     const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { telegramId: true } });

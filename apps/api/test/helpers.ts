@@ -24,9 +24,15 @@ export const OWNER = "e2e_owner";
 export const TEST_BOT_USERNAME = "samarqand_test_bot";
 /** Testlar Telegram'ga chiqmaydi: yuborilgan xabarlar shu ro'yxatga yoziladi */
 export const sentMessages: { chatId: bigint; html: string; button?: LinkButton }[] = [];
+/** T-194: bot yuborgan rasmlar */
+export const sentPhotos: { chatId: bigint; bytes: number; caption: string }[] = [];
 const fakeTransport: TelegramTransport = {
   send: async (chatId, html, button) => {
     sentMessages.push({ chatId, html, ...(button ? { button } : {}) });
+    return true;
+  },
+  sendPhoto: async (chatId, jpeg, caption) => {
+    sentPhotos.push({ chatId, bytes: jpeg.length, caption });
     return true;
   },
   botUsername: async () => TEST_BOT_USERNAME,

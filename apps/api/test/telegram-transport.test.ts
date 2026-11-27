@@ -87,14 +87,37 @@ describe("bot nomi (T-143)", () => {
   });
 });
 
+describe("sendPhoto (T-194)", () => {
+  it("multipart: chat, izoh (HTML) va JPEG; 403 jim false", async () => {
+    let body: FormData | undefined;
+    let status = 200;
+    const fetchFn = (async (_url: string, init?: RequestInit) => {
+      body = init?.body as FormData;
+      return new Response("{}", { status });
+    }) as unknown as typeof fetch;
+    const t = botApiTransport("1:T", fetchFn);
+    expect(await t.sendPhoto(42n, Buffer.from([0xff, 0xd8, 0xff]), "<b>Natija</b>")).toBe(true);
+    expect(body?.get("chat_id")).toBe("42");
+    expect(body?.get("parse_mode")).toBe("HTML");
+    expect(((body?.get("photo") as Blob | null) ?? new Blob()).size).toBe(3);
+    status = 403;
+    expect(await t.sendPhoto(42n, Buffer.alloc(3), "x")).toBe(false);
+  });
+});
+
 describe("rateLimited (T-115)", () => {
   it("ommaviy yuborishda xabarlar orasida oraliq saqlanadi", async () => {
     const sent: bigint[] = [];
-    const inner = { send: async (id: bigint) => (sent.push(id), true), botUsername: async () => null };
+    const inner = {
+      send: async (id: bigint) => (sent.push(id), true),
+      sendPhoto: async (id: bigint) => (sent.push(id), true),
+      botUsername: async () => null,
+    };
     const waits: number[] = [];
     const t = rateLimited(inner, 10, { now: () => 0, wait: async (ms) => void waits.push(ms) });
     await Promise.all([1n, 2n, 3n].map((id) => t.send(id, "x")));
-    expect(sent).toEqual([1n, 2n, 3n]);
-    expect(waits).toEqual([100, 200]);
+    await t.sendPhoto(4n, Buffer.alloc(1), "r");
+    expect(sent).toEqual([1n, 2n, 3n, 4n]);
+    expect(waits).toEqual([100, 200, 300]);
   });
 });
