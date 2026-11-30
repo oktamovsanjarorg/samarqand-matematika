@@ -60,8 +60,13 @@ export class NotifyService {
   }
 
   /** true: Telegram qabul qildi (bot bloklangan, foydalanuvchi yo'q yoki hali Telegram'ga ulanmagan bo'lsa false) */
-  async toUser(userId: string, html: string, button?: LinkButton): Promise<boolean> {
+  async toUser(
+    userId: string,
+    html: string,
+    button?: LinkButton,
+    choices?: ChoiceButton[][],
+  ): Promise<boolean> {
     const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { telegramId: true } });
-    return u?.telegramId ? this.transport.send(u.telegramId, html, button) : false;
+    return u?.telegramId ? this.transport.send(u.telegramId, html, button, choices) : false;
   }
 }

@@ -75,3 +75,21 @@ describe("studentPick (T-196)", () => {
     expect(JSON.parse(seen.body)).toEqual(body);
   });
 });
+
+describe("pendingStudents (T-197)", () => {
+  it("profilni o'z endpoint'iga yuboradi", async () => {
+    let seen = { url: "", body: "" };
+    const fetchFn = (async (url: string, init: RequestInit) => {
+      seen = { url, body: String(init.body) };
+      return new Response(JSON.stringify({ status: "ok", sent: 2, total: 2 }));
+    }) as unknown as typeof fetch;
+    const api = createInternalApi({ baseUrl: "http://api/api", botToken: "1:T", fetchFn });
+    expect(await api.pendingStudents({ id: 5, first_name: "U" })).toEqual({
+      status: "ok",
+      sent: 2,
+      total: 2,
+    });
+    expect(seen.url).toBe("http://api/api/internal/pending-students");
+    expect(JSON.parse(seen.body)).toEqual({ from: { id: 5, first_name: "U" } });
+  });
+});

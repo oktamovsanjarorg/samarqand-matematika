@@ -1,5 +1,6 @@
 import type {
   ParentLinkResult,
+  PendingStudentsResult,
   StaffInviteStatus,
   StudentPickBody,
   StudentPickResult,
@@ -38,6 +39,8 @@ export function createInternalApi(opts: { baseUrl: string; botToken: string; fet
       post<{ status: StaffInviteStatus }>("staff-invite", { from, code }),
     /** T-196: "yangi o'quvchi" xabaridagi guruh tugmasi */
     studentPick: (body: StudentPickBody) => post<StudentPickResult>("student-pick", body),
+    /** T-197: /yangi: qabul kutayotganlar xodimga tugmalar bilan qayta yuboriladi */
+    pendingStudents: (from: TelegramProfile) => post<PendingStudentsResult>("pending-students", { from }),
   };
 }
 

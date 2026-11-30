@@ -1,6 +1,6 @@
 import { Bot, Keyboard, type CommandContext, type Context } from "grammy";
 import { loadBotEnv } from "./env";
-import { parseNewStudentPick, type StudentPickResult } from "@samarqand/shared";
+import { parseNewStudentPick, type PendingStudentsResult, type StudentPickResult } from "@samarqand/shared";
 import { createInternalApi, profileOf } from "./internal-api";
 import {
   ADMIN_FAILED,
@@ -19,7 +19,7 @@ import {
 } from "./messages";
 import { describeBotError } from "./log";
 import { createPendingStore } from "./pending";
-import { linkRowsOnly, pickOutcome, withNote } from "./student-pick";
+import { linkRowsOnly, pendingReply, pickOutcome, withNote } from "./student-pick";
 import { createWatch, rootDiskPercent } from "./watch";
 
 const env = loadBotEnv();
@@ -109,6 +109,18 @@ bot.on("message:contact", async (ctx) => {
     logError("raqam", e);
   }
   await ctx.reply(reply, { reply_markup: { remove_keyboard: true } });
+});
+
+// T-197: xodim: qabul kutayotgan o'quvchilar guruh tugmalari bilan (eng eskisidan, 30 tagacha)
+bot.command("yangi", async (ctx) => {
+  if (ctx.chat.type !== "private" || !ctx.from) return;
+  const result: PendingStudentsResult | null = await api
+    .pendingStudents(profileOf(ctx.from))
+    .catch((e: unknown) => {
+      logError("yangi o'quvchilar", e);
+      return null;
+    });
+  await ctx.reply(pendingReply(result));
 });
 
 // T-196: ustoz "yangi o'quvchi" xabarida guruhni tanladi: qabul + guruh, xabar natija bilan yangilanadi
