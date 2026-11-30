@@ -32,7 +32,7 @@ export const parentRejectedToParent = (reason: string) => `Soʻrovingiz rad etil
 
 /** Ustozga: o'quvchi ism va telefonni kiritdi, qabul qilishni kutmoqda */
 export const newStudentText = (name: string, phone: string) =>
-  `🆕 Yangi oʻquvchi: <b>${esc(name)}</b>\nTelefon: ${esc(phone)}\n\nQabul qilish yoki kirish rejimini belgilash uchun panelni oching.`;
+  `🆕 Yangi oʻquvchi: <b>${esc(name)}</b>\nTelefon: ${esc(phone)}\n\nGuruhini tanlang: tugma bosilsa oʻquvchi qabul qilinadi. Kirish rejimi va boshqa sozlamalar panelda.`;
 
 /** Ustozga: yangi to'lov cheki */
 export const paymentSubmittedText = (p: {

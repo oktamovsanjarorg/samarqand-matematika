@@ -91,3 +91,25 @@ export interface MySchool {
   /** Oxirgi 30 kun davomati, yangisi birinchi */
   attendance: { date: string; status: AttendanceStatus }[];
 }
+
+/** T-196: "yangi o'quvchi" xabaridagi guruh tugmasi. callback_data Telegram'da ≤64 bayt (cuid 25 belgi) */
+export const newStudentPick = (studentId: string, groupId: string | null) =>
+  `ng:${studentId}:${groupId ?? "-"}`;
+
+export function parseNewStudentPick(data: string): { studentId: string; groupId: string | null } | null {
+  const [tag, studentId, group, extra] = data.split(":");
+  const id = /^[a-z0-9]{1,30}$/;
+  if (tag !== "ng" || extra !== undefined || !studentId || !id.test(studentId) || !group) return null;
+  if (group === "-") return { studentId, groupId: null };
+  return id.test(group) ? { studentId, groupId: group } : null;
+}
+
+/** Bot: xodim guruh tugmasini bosdi (groupId null: onlayn, guruhsiz) */
+export const studentPickBody = z.object({
+  from: telegramProfileSchema,
+  studentId: z.string().min(1).max(40),
+  groupId: z.string().min(1).max(40).nullable(),
+});
+export type StudentPickBody = z.infer<typeof studentPickBody>;
+export type StudentPickResult =
+  { status: "done" | "already"; name: string; group: string | null } | { status: "forbidden" | "missing" };

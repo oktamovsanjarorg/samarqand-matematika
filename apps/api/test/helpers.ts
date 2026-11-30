@@ -9,6 +9,7 @@ import { AGENT_MODEL, type AgentModel } from "../src/ai/agent-model";
 import { AppModule } from "../src/app.module";
 import {
   TELEGRAM_TRANSPORT,
+  type ChoiceButton,
   type LinkButton,
   type TelegramTransport,
 } from "../src/notify/telegram-transport";
@@ -23,12 +24,18 @@ export const OWNER = "e2e_owner";
 
 export const TEST_BOT_USERNAME = "samarqand_test_bot";
 /** Testlar Telegram'ga chiqmaydi: yuborilgan xabarlar shu ro'yxatga yoziladi */
-export const sentMessages: { chatId: bigint; html: string; button?: LinkButton }[] = [];
+export const sentMessages: {
+  chatId: bigint;
+  html: string;
+  button?: LinkButton;
+  /** T-196: tanlov tugmalari (callback_data) */
+  choices?: ChoiceButton[][];
+}[] = [];
 /** T-194: bot yuborgan rasmlar */
 export const sentPhotos: { chatId: bigint; bytes: number; caption: string }[] = [];
 const fakeTransport: TelegramTransport = {
-  send: async (chatId, html, button) => {
-    sentMessages.push({ chatId, html, ...(button ? { button } : {}) });
+  send: async (chatId, html, button, choices) => {
+    sentMessages.push({ chatId, html, ...(button ? { button } : {}), ...(choices ? { choices } : {}) });
     return true;
   },
   sendPhoto: async (chatId, jpeg, caption) => {

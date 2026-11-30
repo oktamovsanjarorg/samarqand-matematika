@@ -1,7 +1,12 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
-import { TELEGRAM_TRANSPORT, type LinkButton, type TelegramTransport } from "./telegram-transport";
+import {
+  TELEGRAM_TRANSPORT,
+  type ChoiceButton,
+  type LinkButton,
+  type TelegramTransport,
+} from "./telegram-transport";
 
 /** Telegram HTML uchun: foydalanuvchi kiritgan matn teg bo'lib ketmasin */
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -35,14 +40,16 @@ export class NotifyService {
     return name ? `https://t.me/${name}` : null;
   }
 
-  /** Barcha faol ustoz va yordamchilarga */
-  async toStaff(html: string, button?: LinkButton): Promise<void> {
+  /** Barcha faol ustoz va yordamchilarga. choices: bot ishlaydigan tanlov tugmalari (T-196) */
+  async toStaff(html: string, button?: LinkButton, choices?: ChoiceButton[][]): Promise<void> {
     const staff = await this.prisma.user.findMany({
       where: { role: { in: ["TEACHER", "ASSISTANT"] }, isBlocked: false, telegramId: { not: null } },
       select: { telegramId: true },
     });
     await Promise.all(
-      staff.flatMap((s) => (s.telegramId === null ? [] : [this.transport.send(s.telegramId, html, button)])),
+      staff.flatMap((s) =>
+        s.telegramId === null ? [] : [this.transport.send(s.telegramId, html, button, choices)],
+      ),
     );
   }
 

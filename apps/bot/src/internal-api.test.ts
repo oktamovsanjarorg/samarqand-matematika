@@ -60,3 +60,18 @@ describe("staffInvite (T-155)", () => {
     expect(calls[0]?.key).toBeTruthy();
   });
 });
+
+describe("studentPick (T-196)", () => {
+  it("tanlovni o'z endpoint'iga yuboradi, natijani qaytaradi", async () => {
+    let seen = { url: "", body: "" };
+    const fetchFn = (async (url: string, init: RequestInit) => {
+      seen = { url, body: String(init.body) };
+      return new Response(JSON.stringify({ status: "done", name: "A B", group: null }));
+    }) as unknown as typeof fetch;
+    const api = createInternalApi({ baseUrl: "http://api/api", botToken: "1:T", fetchFn });
+    const body = { from: { id: 5, first_name: "U" }, studentId: "c1", groupId: null };
+    expect(await api.studentPick(body)).toEqual({ status: "done", name: "A B", group: null });
+    expect(seen.url).toBe("http://api/api/internal/student-pick");
+    expect(JSON.parse(seen.body)).toEqual(body);
+  });
+});

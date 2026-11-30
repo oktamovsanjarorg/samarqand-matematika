@@ -1,0 +1,124 @@
+import type { NestFastifyApplication } from "@nestjs/platform-fastify";
+import { PrismaClient } from "@samarqand/db";
+import { newStudentPick, parseNewStudentPick } from "@samarqand/shared";
+import { internalKey } from "@samarqand/shared/server";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { BOT_TOKEN, createApp, loginAs, sentMessages } from "./helpers";
+
+const prisma = new PrismaClient();
+let app: NestFastifyApplication;
+let teacher: { headers: Record<string, string>; telegramId: bigint };
+let groupId = "";
+const tgIds: bigint[] = [];
+const KEY = { "x-internal-key": internalKey(BOT_TOKEN) };
+const post = (url: string, headers: Record<string, string>, payload: object = {}) =>
+  app.inject({ method: "POST", url: `/api${url}`, headers, payload });
+const to = (chatId: bigint) => sentMessages.filter((m) => m.chatId === chatId);
+const pick = (tg: bigint, studentId: string, group: string | null) =>
+  post("/internal/student-pick", KEY, {
+    from: { id: Number(tg), first_name: "X" },
+    studentId,
+    groupId: group,
+  });
+
+/** Ism va telefonni to'ldirgan yangi o'quvchi (ustozga xabar ketadi) */
+async function newStudent(name: string) {
+  const s = await loginAs(app);
+  tgIds.push(s.telegramId);
+  const tg = Number(s.telegramId);
+  await post("/me/name", s.headers, { fullName: name });
+  await post("/internal/user-phone", KEY, {
+    from: { id: tg, first_name: "U" },
+    contact: { phone_number: `99890${String(tg).slice(-7)}`, user_id: tg },
+  });
+  const u = await prisma.user.findUniqueOrThrow({ where: { telegramId: s.telegramId } });
+  return { ...s, id: u.id };
+}
+
+const profile = (userId: string) => prisma.studentProfile.findUniqueOrThrow({ where: { userId } });
+
+beforeAll(async () => {
+  app = await createApp();
+  teacher = await loginAs(app, { owner: true });
+  tgIds.push(teacher.telegramId);
+  // "0" bilan: tugmalar nom bo'yicha saralanadi, boshqa testlarning guruhlaridan oldin turadi
+  const res = await post("/admin/groups", teacher.headers, { name: "0 T-196 guruhi" });
+  groupId = (res.json() as { id: string }).id;
+});
+
+afterAll(async () => {
+  const users = await prisma.user.findMany({ where: { telegramId: { in: tgIds } }, select: { id: true } });
+  await prisma.auditLog.deleteMany({ where: { actorId: { in: users.map((u) => u.id) } } });
+  await prisma.user.deleteMany({ where: { telegramId: { in: tgIds } } });
+  await prisma.group.deleteMany({ where: { id: groupId } });
+  await prisma.$disconnect();
+  await app.close();
+});
+
+describe("T-196 yangi o'quvchi xabarida guruh tanlash", () => {
+  it("BR-S04: xabarda faol guruhlar va 'onlayn' tugmasi, panel havolasi saqlanadi", async () => {
+    const before = to(teacher.telegramId).length;
+    const s = await newStudent("Guruh Tanlovchi");
+    const msg = to(teacher.telegramId).slice(before)[0];
+    expect(msg?.button?.url).toMatch(/\/students$/);
+    const choices = (msg?.choices ?? []).flat();
+    expect(choices).toContainEqual({ text: "👥 0 T-196 guruhi", data: newStudentPick(s.id, groupId) });
+    expect(choices.at(-1)).toEqual({ text: "🌐 Onlayn (guruhsiz)", data: newStudentPick(s.id, null) });
+    for (const c of choices) expect(parseNewStudentPick(c.data)?.studentId).toBe(s.id);
+  });
+
+  it("BR-S03: tugma bosilsa qabul qilinadi, guruhga qo'shiladi, auditga va o'quvchiga boradi", async () => {
+    const s = await newStudent("Qabul Qilinuvchi");
+    const res = await pick(teacher.telegramId, s.id, groupId);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ status: "done", name: "Qabul Qilinuvchi", group: "0 T-196 guruhi" });
+    const p = await profile(s.id);
+    expect(p.acceptedAt).not.toBeNull();
+    expect(p.groupId).toBe(groupId);
+    const audit = await prisma.auditLog.findFirst({ where: { action: "student.accept", entityId: s.id } });
+    expect(audit?.data).toEqual({ groupId });
+    expect(to(s.telegramId).length).toBeGreaterThan(0);
+
+    // Ikkinchi xodim keyin bossa: o'zgarmaydi, kim qayerga qo'shilgani aytiladi
+    const again = await pick(teacher.telegramId, s.id, null);
+    expect(again.json()).toEqual({ status: "already", name: "Qabul Qilinuvchi", group: "0 T-196 guruhi" });
+    expect((await profile(s.id)).groupId).toBe(groupId);
+  });
+
+  it("onlayn tugmasi: qabul qilinadi, guruhsiz qoladi", async () => {
+    const s = await newStudent("Onlayn Oquvchi");
+    expect((await pick(teacher.telegramId, s.id, null)).json()).toMatchObject({
+      status: "done",
+      group: null,
+    });
+    const p = await profile(s.id);
+    expect(p.acceptedAt).not.toBeNull();
+    expect(p.groupId).toBeNull();
+  });
+
+  it("ruxsat yo'q: kalitsiz 401, xodim bo'lmagan Telegram hisobi forbidden", async () => {
+    const s = await newStudent("Begona Bosuvchi");
+    const noKey = await post(
+      "/internal/student-pick",
+      {},
+      { from: { id: 1, first_name: "X" }, studentId: s.id, groupId },
+    );
+    expect(noKey.statusCode).toBe(401);
+    // Xabar boshqa joyga uzatilsa ham o'quvchining o'zi yoki notanish odam qabul qila olmaydi
+    expect((await pick(s.telegramId, s.id, groupId)).json()).toEqual({ status: "forbidden" });
+    expect((await pick(9_000_000_001n, s.id, groupId)).json()).toEqual({ status: "forbidden" });
+    expect((await profile(s.id)).acceptedAt).toBeNull();
+  });
+
+  it("o'quvchi yoki guruh topilmasa missing, noto'g'ri tana 400", async () => {
+    const s = await newStudent("Yoq Guruhli");
+    expect((await pick(teacher.telegramId, "cnotexist0000000000000000", null)).json()).toEqual({
+      status: "missing",
+    });
+    expect((await pick(teacher.telegramId, s.id, "cnotexist0000000000000000")).json()).toEqual({
+      status: "missing",
+    });
+    expect((await profile(s.id)).acceptedAt).toBeNull();
+    expect((await post("/internal/student-pick", KEY, { studentId: s.id })).statusCode).toBe(400);
+  });
+});

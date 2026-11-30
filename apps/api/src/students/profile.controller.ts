@@ -1,16 +1,18 @@
 import { Body, Controller, Get, HttpCode, Post, UseGuards } from "@nestjs/common";
-import { fullNameBody, userPhoneBody } from "@samarqand/shared";
+import { fullNameBody, studentPickBody, userPhoneBody } from "@samarqand/shared";
 import { CurrentUser, JwtUser, Public, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { InternalGuard } from "../staff/internal.guard";
 import { MySchoolService } from "./my-school.service";
 import { ProfileService } from "./profile.service";
+import { StudentPickService } from "./student-pick.service";
 
 @Controller()
 export class ProfileController {
   constructor(
     private readonly profile: ProfileService,
     private readonly school: MySchoolService,
+    private readonly picker: StudentPickService,
   ) {}
 
   /** Guruh, ota-ona holati, davomat (T-065) */
@@ -38,5 +40,14 @@ export class ProfileController {
   @HttpCode(200)
   phone(@Body() body: unknown) {
     return this.profile.savePhone(parseBody(userPhoneBody, body));
+  }
+
+  /** Faqat bot chaqiradi: xodim "yangi o'quvchi" xabarida guruh tugmasini bosdi (T-196) */
+  @Public()
+  @UseGuards(InternalGuard)
+  @Post("internal/student-pick")
+  @HttpCode(200)
+  pick(@Body() body: unknown) {
+    return this.picker.pick(parseBody(studentPickBody, body));
   }
 }

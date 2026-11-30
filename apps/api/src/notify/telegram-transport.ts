@@ -7,13 +7,22 @@ export interface LinkButton {
   webApp?: boolean;
 }
 
-const markup = (b: LinkButton) => ({
-  inline_keyboard: [[b.webApp ? { text: b.text, web_app: { url: b.url } } : { text: b.text, url: b.url }]],
-});
+/** Bot ishlaydigan tugma (callback_data, T-196): bosilganda bot API'ga so'rov yuboradi */
+export interface ChoiceButton {
+  text: string;
+  data: string;
+}
+
+/** Tanlov tugmalari (har qator alohida) tepada, havola tugmasi eng pastda */
+function markup(b?: LinkButton, choices: ChoiceButton[][] = []) {
+  const rows: object[][] = choices.map((r) => r.map((c) => ({ text: c.text, callback_data: c.data })));
+  if (b) rows.push([b.webApp ? { text: b.text, web_app: { url: b.url } } : { text: b.text, url: b.url }]);
+  return rows.length ? { reply_markup: { inline_keyboard: rows } } : {};
+}
 
 /** Telegram'ga xabar yuborish. Testlarda soxta transport bilan almashtiriladi */
 export interface TelegramTransport {
-  send(chatId: bigint, html: string, button?: LinkButton): Promise<boolean>;
+  send(chatId: bigint, html: string, button?: LinkButton, choices?: ChoiceButton[][]): Promise<boolean>;
   /** T-194: rasm (JPEG) va izoh; foydalanuvchi uni chatdan istalgan joyga ulashadi */
   sendPhoto(chatId: bigint, jpeg: Buffer, caption: string): Promise<boolean>;
   /** Botning @username'i (taklif havolasi uchun, T-143); aniqlanmasa null */
@@ -92,7 +101,7 @@ export function botApiTransport(
   wait: Wait = sleep,
 ): TelegramTransport {
   const log = new Logger("Telegram");
-  const post = (chatId: bigint, html: string, button?: LinkButton) =>
+  const post = (chatId: bigint, html: string, button?: LinkButton, choices?: ChoiceButton[][]) =>
     fetchFn(`https://api.telegram.org/bot${botToken}/sendMessage`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -101,17 +110,17 @@ export function botApiTransport(
         text: html,
         parse_mode: "HTML",
         link_preview_options: { is_disabled: true },
-        ...(button ? { reply_markup: markup(button) } : {}),
+        ...markup(button, choices),
       }),
       signal: AbortSignal.timeout(10_000),
     });
   return {
     botUsername: cachedUsername(botToken, fetchFn),
     sendPhoto: photoSender(botToken, fetchFn, log),
-    async send(chatId, html, button) {
+    async send(chatId, html, button, choices) {
       try {
         for (let attempt = 0; ; attempt++) {
-          const res = await post(chatId, html, button);
+          const res = await post(chatId, html, button, choices);
           if (res.status === 429 && attempt < MAX_RETRIES) {
             await wait(await retryAfterMs(res));
             continue;
@@ -146,9 +155,9 @@ export function rateLimited(
     if (at > now) await clock.wait(at - now);
   };
   return {
-    async send(chatId, html, button) {
+    async send(chatId, html, button, choices) {
       await slot();
-      return inner.send(chatId, html, button);
+      return inner.send(chatId, html, button, choices);
     },
     async sendPhoto(chatId, jpeg, caption) {
       await slot();
