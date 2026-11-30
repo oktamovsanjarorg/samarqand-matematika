@@ -1,36 +1,19 @@
-import type { AdminStudentRow, StaffRow } from "@samarqand/shared";
+import {
+  STAFF_PERMISSIONS,
+  type AdminStudentRow,
+  type StaffPermission,
+  type StaffRow,
+} from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, UserMinus, UserPlus } from "lucide-react";
-import { useDeferredValue, useEffect, useState } from "react";
+import { Search, UserPlus } from "lucide-react";
+import { useDeferredValue, useState } from "react";
 import { api } from "../../lib/api";
-import { formatDate } from "../../lib/labels";
-import { Badge, Button, SkeletonList } from "../ui";
+import { Button, SkeletonList } from "../ui";
+import { PermissionPicker } from "./PermissionPicker";
 import { StaffInviteCard } from "./StaffInviteCard";
+import { StaffMember } from "./StaffMember";
 
 const studentName = (s: AdminStudentRow) => s.fullName ?? s.telegramName;
-
-/** Ikki bosqichli olib tashlash: tasdiq 4 soniyadan keyin bekor bo'ladi */
-function RemoveButton({ name, onRemove, busy }: { name: string; onRemove: () => void; busy: boolean }) {
-  const [confirm, setConfirm] = useState(false);
-  useEffect(() => {
-    if (!confirm) return;
-    const t = setTimeout(() => setConfirm(false), 4000);
-    return () => clearTimeout(t);
-  }, [confirm]);
-  return confirm ? (
-    <Button variant="danger" onClick={onRemove} busy={busy}>
-      Olib tashlansinmi?
-    </Button>
-  ) : (
-    <Button
-      variant="secondary"
-      onClick={() => setConfirm(true)}
-      aria-label={`${name}: yordamchilikdan olish`}
-    >
-      <UserMinus size={16} /> Olish
-    </Button>
-  );
-}
 
 /** O'quvchilar ichidan qidirib yordamchi qilish */
 function AddAssistant({ onAdd, busy }: { onAdd: (id: string) => void; busy: boolean }) {
@@ -78,7 +61,7 @@ function AddAssistant({ onAdd, busy }: { onAdd: (id: string) => void; busy: bool
   );
 }
 
-/** Yordamchilar (T-086): kontent, cheklar va tekshiruvni qiladi; tarif, karta va xodimlar faqat ustozda */
+/** Yordamchilar (T-086): bo'limlari ustoz belgilaganicha (T-199); tarif, karta va xodimlar faqat ustozda */
 export function StaffSection() {
   const qc = useQueryClient();
   const staff = useQuery({ queryKey: ["staff"], queryFn: () => api.get<StaffRow[]>("/admin/staff") });
@@ -89,7 +72,12 @@ export function StaffSection() {
         qc.invalidateQueries({ queryKey: ["students"] }),
       ]),
   };
-  const add = useMutation({ mutationFn: (userId: string) => api.post("/admin/staff", { userId }), ...opts });
+  // T-199: yangi yordamchining huquqlari (havola va qidiruv uchun bitta tanlov), boshida hammasi
+  const [perms, setPerms] = useState<StaffPermission[]>([...STAFF_PERMISSIONS]);
+  const add = useMutation({
+    mutationFn: (userId: string) => api.post("/admin/staff", { userId, permissions: perms }),
+    ...opts,
+  });
   const remove = useMutation({ mutationFn: (id: string) => api.del(`/admin/staff/${id}`), ...opts });
   const error = add.error ?? remove.error;
   return (
@@ -97,36 +85,24 @@ export function StaffSection() {
       <div>
         <h2 className="font-bold">Yordamchilar</h2>
         <p className="text-sm text-hint">
-          Yordamchi kontent, savollar, cheklar va haftalik test tekshiruvini qila oladi. Tariflar, karta,
-          jurnal va yordamchilar faqat ustozda. Yordamchi admin panelga botdagi /admin orqali kiradi.
+          Har bir yordamchiga qaysi boʻlimlar ochiqligini belgilang. Tariflar, karta, tushum, jurnal, eʼlon va
+          yordamchilar faqat ustozda. Yordamchi admin panelga botdagi /admin orqali kiradi.
         </p>
       </div>
       {staff.isPending && <SkeletonList rows={2} />}
       <ul className="space-y-2">
         {staff.data?.map((r) => (
-          <li
-            key={r.id}
-            className="flex flex-wrap items-center gap-2 rounded-xl border border-hint/15 p-3"
-            data-testid="staff"
-          >
-            <div className="min-w-40 flex-1">
-              <p className="font-bold">{r.name}</p>
-              <p className="text-sm text-hint">
-                {r.username ? `@${r.username} · ` : ""}
-                {r.lastSeenAt ? `oxirgi kirish ${formatDate(r.lastSeenAt)}` : "hali kirmagan"}
-              </p>
-            </div>
-            {r.role === "TEACHER" ? (
-              <Badge tone="brand">Ustoz</Badge>
-            ) : (
-              <RemoveButton name={r.name} onRemove={() => remove.mutate(r.id)} busy={remove.isPending} />
-            )}
-          </li>
+          <StaffMember key={r.id} r={r} onRemove={() => remove.mutate(r.id)} busy={remove.isPending} />
         ))}
       </ul>
-      <StaffInviteCard />
-      <p className="text-sm font-semibold">Yoki botdan foydalanayotgan odamni tanlang</p>
-      <AddAssistant onAdd={(id) => add.mutate(id)} busy={add.isPending} />
+      <div className="space-y-3 rounded-xl bg-hint/5 p-3" data-testid="staff-new">
+        <p className="font-semibold">Yangi yordamchi qoʻshish</p>
+        <PermissionPicker value={perms} onChange={setPerms} label="1. Qaysi boʻlimlar ochiq boʻladi" />
+        <p className="text-sm font-semibold">2. Havola yuboring yoki botdagi odamni tanlang</p>
+        <StaffInviteCard permissions={perms} />
+        <p className="text-sm text-hint">Yoki botdan foydalanayotgan odamni qidiring:</p>
+        <AddAssistant onAdd={(id) => add.mutate(id)} busy={add.isPending} />
+      </div>
       {error && <p className="text-sm text-danger">{error.message}</p>}
     </section>
   );
