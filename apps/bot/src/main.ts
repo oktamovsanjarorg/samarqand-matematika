@@ -18,6 +18,7 @@ import {
 } from "./messages";
 import { describeBotError } from "./log";
 import { createPendingStore } from "./pending";
+import { createWatch, rootDiskPercent } from "./watch";
 
 const env = loadBotEnv();
 const bot = new Bot(env.BOT_TOKEN);
@@ -129,6 +130,29 @@ async function setupMenu() {
 }
 
 setupMenu().catch((e: unknown) => logError("Menyu sozlanmadi", e));
+
+/** T-195: ilova va disk nazorati: muammo bo'lsa dasturchiga (ALERT_TELEGRAM_IDS) bot orqali */
+function startWatch() {
+  const ids = env.ALERT_TELEGRAM_IDS.split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+  if (!ids.length || !env.WATCH_INTERVAL_SEC) return;
+  const health = `${env.MINIAPP_URL.replace(/\/$/, "")}/api/health`;
+  const check = createWatch({
+    healthy: async () => (await fetch(health, { signal: AbortSignal.timeout(15_000) })).ok,
+    diskPercent: rootDiskPercent,
+    send: async (text) => {
+      for (const id of ids)
+        await bot.api.sendMessage(id, text).catch((e: unknown) => logError("Nazorat xabari", e));
+    },
+  });
+  setInterval(
+    () => void check().catch((e: unknown) => logError("Nazorat", e)),
+    env.WATCH_INTERVAL_SEC * 1000,
+  );
+}
+
+startWatch();
 
 // Bot faqat bitta nusxada ishlaydi: ikkinchi nusxa Telegram'dan 409 oladi
 void bot.start({ onStart: (me) => console.info(`Bot: @${me.username}`) });
