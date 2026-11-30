@@ -91,6 +91,7 @@ export class ParentLinkService {
     await this.notify.toStaff(
       parentRequestText({ parent: parentName, student: studentName, phone, flags }),
       this.notify.adminButton("Koʻrib chiqish", "parents"),
+      { perm: "STUDENTS" },
     );
     await this.notify.toUser(student.userId, parentRequestToStudent(parentName));
     return { status: "created", studentName };

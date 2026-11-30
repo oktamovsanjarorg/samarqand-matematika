@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { FULL_ASSISTANT } from "./helpers";
 import { weeklyHistory } from "../src/weekly/weekly-history";
 import { weeklyFixture } from "./weekly-fixture";
 
@@ -20,7 +21,7 @@ describe("haftalik tarix va o'rin (T-189, BR-W10)", () => {
       await f.student(),
       await f.student(),
     ];
-    await f.prisma.user.update({ where: { id: staff.id }, data: { role: "ASSISTANT" } });
+    await f.prisma.user.update({ where: { id: staff.id }, data: FULL_ASSISTANT });
     const done = new Date(Date.now() - f.HOUR);
     await f.prisma.weeklyAttempt.createMany({
       data: [

@@ -8,7 +8,7 @@ import {
   type PaymentStatus,
 } from "@samarqand/shared";
 import type { FastifyReply } from "fastify";
-import { CurrentUser, JwtUser, Roles } from "../auth/decorators";
+import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { AdminPaymentsService } from "./admin-payments.service";
 import { IncomeService } from "./income.service";
@@ -28,6 +28,7 @@ export class AdminBillingController {
 
   @Get("payments")
   @Roles("TEACHER", "ASSISTANT")
+  @Perm("PAYMENTS")
   list(@Query("status") status?: string) {
     return this.payments.list(asStatus(status));
   }
@@ -41,6 +42,7 @@ export class AdminBillingController {
 
   @Get("payments/:id/receipt")
   @Roles("TEACHER", "ASSISTANT")
+  @Perm("PAYMENTS")
   async receipt(@Param("id") id: string, @Res() res: FastifyReply) {
     const r = await this.payments.receipt(id);
     return res.header("Content-Type", r.type).header("Cache-Control", "private, no-store").send(r.body);
@@ -49,6 +51,7 @@ export class AdminBillingController {
   @Post("payments/:id/approve")
   @HttpCode(200)
   @Roles("TEACHER", "ASSISTANT")
+  @Perm("PAYMENTS")
   approve(@CurrentUser() u: JwtUser, @Param("id") id: string) {
     return this.payments.approve(u.sub, id);
   }
@@ -56,6 +59,7 @@ export class AdminBillingController {
   @Post("payments/:id/reject")
   @HttpCode(200)
   @Roles("TEACHER", "ASSISTANT")
+  @Perm("PAYMENTS")
   reject(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
     return this.payments.reject(u.sub, id, parseBody(rejectPaymentBody, body).reason);
   }

@@ -1,9 +1,10 @@
 import { Controller, Get, HttpCode, Param, Post } from "@nestjs/common";
-import { CurrentUser, JwtUser, Roles } from "../auth/decorators";
+import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
 import { TrashService } from "./trash.service";
 
 /** Kontentni o'chira oladiganlar tiklay ham oladi */
 @Roles("TEACHER", "ASSISTANT")
+@Perm("CONTENT")
 @Controller("admin/trash")
 export class TrashController {
   constructor(private readonly trash: TrashService) {}

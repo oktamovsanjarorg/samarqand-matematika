@@ -1,13 +1,14 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Res } from "@nestjs/common";
 import type { FastifyReply } from "fastify";
 import { gradeInput, weeklyTestInput } from "@samarqand/shared";
-import { CurrentUser, JwtUser, Roles } from "../auth/decorators";
+import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { AdminReviewService } from "./admin-review.service";
 import { AdminWeeklyService } from "./admin-weekly.service";
 import { WeeklyPhotosService } from "./weekly-photos.service";
 
 @Roles("TEACHER", "ASSISTANT")
+@Perm("TESTS")
 @Controller("admin/weekly")
 export class AdminWeeklyController {
   constructor(

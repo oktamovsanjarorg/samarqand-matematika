@@ -1,6 +1,6 @@
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import type { User } from "@samarqand/db";
-import type { Me } from "@samarqand/shared";
+import { effectivePermissions, type Me } from "@samarqand/shared";
 import type { TelegramInitUser } from "@samarqand/shared/server";
 import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
@@ -47,6 +47,13 @@ export class UsersService {
   async me(id: string): Promise<Me> {
     const u = await this.prisma.user.findUnique({ where: { id } });
     if (!u) throw new NotFoundException("Foydalanuvchi topilmadi");
-    return { id: u.id, firstName: u.firstName, lastName: u.lastName, username: u.username, role: u.role };
+    return {
+      id: u.id,
+      firstName: u.firstName,
+      lastName: u.lastName,
+      username: u.username,
+      role: u.role,
+      permissions: effectivePermissions(u.role, u.permissions),
+    };
   }
 }

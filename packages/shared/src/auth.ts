@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { MyProfile } from "./profile";
 import { ROLES } from "./roles";
+import { STAFF_PERMISSIONS } from "./staff";
 
 export const authTelegramBody = z.object({ initData: z.string().min(1).max(4096) });
 export type AuthTelegramBody = z.infer<typeof authTelegramBody>;
@@ -11,6 +12,8 @@ export const meSchema = z.object({
   lastName: z.string().nullable(),
   username: z.string().nullable(),
   role: z.enum(ROLES),
+  /** T-198: xodim huquqlari (ustozda hammasi, boshqa rollarda bo'sh) */
+  permissions: z.array(z.enum(STAFF_PERMISSIONS)).optional(),
 });
 export type Me = z.infer<typeof meSchema>;
 
@@ -36,6 +39,8 @@ export const ERROR_CODES = {
   AI_LIMIT: "AI_LIMIT",
   /** AI o'chiq yoki javob bermadi */
   AI_UNAVAILABLE: "AI_UNAVAILABLE",
+  /** T-198: yordamchiga bu bo'lim berilmagan */
+  NO_PERMISSION: "NO_PERMISSION",
 } as const;
 
 /** Admin panel: bot yuborgan bir martalik havoladagi token */

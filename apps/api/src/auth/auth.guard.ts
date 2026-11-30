@@ -7,9 +7,9 @@ import {
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { JwtService } from "@nestjs/jwt";
-import { ERROR_CODES, type RoleName } from "@samarqand/shared";
+import { ERROR_CODES, type RoleName, type StaffPermission } from "@samarqand/shared";
 import { PrismaService } from "../prisma/prisma.service";
-import { IS_PUBLIC, JwtUser, ROLES_KEY } from "./decorators";
+import { IS_PUBLIC, JwtUser, PERMS_KEY, ROLES_KEY } from "./decorators";
 
 interface AuthRequest {
   headers?: { authorization?: string };
@@ -37,11 +37,17 @@ export class AuthGuard implements CanActivate {
 
     const req = ctx.switchToHttp().getRequest<AuthRequest>();
     const payload = await this.verify(bearer(req));
-    const role = await this.currentRole(payload.sub);
+    const { role, permissions } = await this.current(payload.sub);
     req.user = { ...payload, role };
 
     const roles = this.reflector.getAllAndOverride<RoleName[] | undefined>(ROLES_KEY, targets);
     if (roles?.length && !roles.includes(role)) throw new ForbiddenException("Ruxsat yoʻq");
+    const perms = this.reflector.getAllAndOverride<StaffPermission[] | undefined>(PERMS_KEY, targets);
+    if (role === "ASSISTANT" && perms?.length && !perms.some((p) => permissions.includes(p)))
+      throw new ForbiddenException({
+        code: ERROR_CODES.NO_PERMISSION,
+        message: "Bu boʻlimga ruxsatingiz yoʻq. Ustozdan soʻrang",
+      });
     return true;
   }
 
@@ -55,18 +61,18 @@ export class AuthGuard implements CanActivate {
 
   /**
    * Har so'rovda hisob bazadan tekshiriladi: bloklangan yoki o'chirilgan foydalanuvchining tokeni
-   * darhol kuchini yo'qotadi, rol ham bazadagisi olinadi (tokendagisi eskirgan bo'lishi mumkin).
+   * darhol kuchini yo'qotadi, rol va yordamchi huquqlari ham bazadagisi olinadi (tokendagisi eskirgan bo'lishi mumkin).
    */
-  private async currentRole(userId: string): Promise<RoleName> {
+  private async current(userId: string): Promise<{ role: RoleName; permissions: StaffPermission[] }> {
     const db = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { role: true, isBlocked: true, blockedReason: true },
+      select: { role: true, permissions: true, isBlocked: true, blockedReason: true },
     });
     if (!db) throw new UnauthorizedException("Hisob topilmadi");
     if (db.isBlocked) {
       const message = db.blockedReason ? `Hisob bloklangan: ${db.blockedReason}` : "Hisob bloklangan";
       throw new UnauthorizedException({ code: ERROR_CODES.BLOCKED, message });
     }
-    return db.role;
+    return { role: db.role, permissions: db.permissions };
   }
 }

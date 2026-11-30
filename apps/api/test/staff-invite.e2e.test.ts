@@ -2,7 +2,7 @@ import type { StaffInvite, StaffRow } from "@samarqand/shared";
 import { internalKey } from "@samarqand/shared/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { INVITE_KEY } from "../src/staff/staff-invite.service";
-import { BOT_TOKEN, TEST_BOT_USERNAME, tgId } from "./helpers";
+import { BOT_TOKEN, TEST_BOT_USERNAME, tgId, FULL_ASSISTANT } from "./helpers";
 import { weeklyFixture } from "./weekly-fixture";
 
 let f: Awaited<ReturnType<typeof weeklyFixture>>;
@@ -96,7 +96,7 @@ describe("Yordamchini havola bilan taklif qilish (T-155, BR-A05)", () => {
 
   it("ruxsatlar: yordamchi va o'quvchi havola yarata olmaydi (403), tokensiz 401, kalitsiz ichki yo'l 401, noto'g'ri kod 400", async () => {
     const helper = await f.student(false);
-    await f.prisma.user.update({ where: { id: helper.id }, data: { role: "ASSISTANT" } });
+    await f.prisma.user.update({ where: { id: helper.id }, data: FULL_ASSISTANT });
     expect((await f.call("POST", "/admin/staff/invite", helper.headers)).statusCode).toBe(403);
     expect((await f.call("DELETE", "/admin/staff/invite", helper.headers)).statusCode).toBe(403);
     expect((await f.call("POST", "/admin/staff/invite", (await f.student()).headers)).statusCode).toBe(403);

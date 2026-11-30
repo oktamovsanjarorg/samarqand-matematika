@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post } from "@nestjs/common";
 import { courseInput, lessonInput, reorderBody, topicInput } from "@samarqand/shared";
-import { CurrentUser, JwtUser, Roles } from "../auth/decorators";
+import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { AdminCoursesService } from "./admin-courses.service";
 import { AdminLessonsService } from "./admin-lessons.service";
@@ -9,6 +9,7 @@ import { ReorderService } from "./reorder.service";
 
 /** Kontent boshqaruvi: ustoz va yordamchi (docs/02-roles-permissions.md) */
 @Roles("TEACHER", "ASSISTANT")
+@Perm("CONTENT")
 @Controller("admin")
 export class AdminContentController {
   constructor(

@@ -115,6 +115,7 @@ export class PaymentsService {
     await this.notify.toStaff(
       paymentSubmittedText({ student, plan: plan.name, amount: formatSum(plan.priceUzs), byParent: !!by }),
       this.notify.adminButton("Cheklarni koʻrish", "payments"),
+      { perm: "PAYMENTS" },
     );
     return toMyPayment(p);
   }

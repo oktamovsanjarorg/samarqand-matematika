@@ -1,5 +1,10 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { newStudentPick, type StudentPickBody, type StudentPickResult } from "@samarqand/shared";
+import {
+  effectivePermissions,
+  newStudentPick,
+  type StudentPickBody,
+  type StudentPickResult,
+} from "@samarqand/shared";
 import type { ChoiceButton } from "../notify/telegram-transport";
 import { PrismaService } from "../prisma/prisma.service";
 import { AdminStudentsService } from "./admin-students.service";
@@ -40,14 +45,14 @@ export class StudentPickService {
     ];
   }
 
-  /** Tugmani bosgan faol ustoz yoki yordamchi; boshqa har kim null */
+  /** Tugmani bosgan faol ustoz yoki "O'quvchilar" huquqi bor yordamchi (T-198); boshqa har kim null */
   async staffId(telegramId: number): Promise<string | null> {
     const u = await this.prisma.user.findUnique({
       where: { telegramId: BigInt(telegramId) },
-      select: { id: true, role: true, isBlocked: true },
+      select: { id: true, role: true, isBlocked: true, permissions: true },
     });
-    const staff = u?.role === "TEACHER" || u?.role === "ASSISTANT";
-    return u && staff && !u.isBlocked ? u.id : null;
+    if (!u || u.isBlocked) return null;
+    return effectivePermissions(u.role, u.permissions).includes("STUDENTS") ? u.id : null;
   }
 
   async pick(body: StudentPickBody): Promise<StudentPickResult> {

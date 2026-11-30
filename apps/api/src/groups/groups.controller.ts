@@ -7,7 +7,7 @@ import {
   groupPatch,
   isoDate,
 } from "@samarqand/shared";
-import { CurrentUser, JwtUser, Roles } from "../auth/decorators";
+import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { AttendanceMonthService } from "./attendance-month.service";
 import { AttendanceService } from "./attendance.service";
@@ -15,6 +15,7 @@ import { GroupsService } from "./groups.service";
 
 /** Offline guruhlar: ustoz va yordamchi */
 @Roles("TEACHER", "ASSISTANT")
+@Perm("GROUPS")
 @Controller("admin/groups")
 export class GroupsController {
   constructor(

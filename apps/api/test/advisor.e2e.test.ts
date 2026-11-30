@@ -1,4 +1,5 @@
 import type { Advice } from "@samarqand/shared";
+import { FULL_ASSISTANT } from "./helpers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { weeklyFixture } from "./weekly-fixture";
 
@@ -61,7 +62,7 @@ describe("Maslahatchi (T-161)", () => {
     for (let i = 0; i < 4; i++) await f.student();
     await f.weekly(await f.questions(), -2 * f.HOUR, -1000);
     const helper = await f.student(false);
-    await f.prisma.user.update({ where: { id: helper.id }, data: { role: "ASSISTANT" } });
+    await f.prisma.user.update({ where: { id: helper.id }, data: FULL_ASSISTANT });
     const find = async (h: Record<string, string>) =>
       ((await f.call("GET", "/admin/advisor", h)).json() as Advice[]).find(
         (a) => a.key === "weekly:participation",
@@ -77,7 +78,7 @@ describe("Maslahatchi (T-161)", () => {
     expect((await f.call("GET", "/admin/advisor", s.headers)).statusCode).toBe(403);
     expect((await f.call("GET", "/admin/advisor", {})).statusCode).toBe(401);
     const h = await f.student(false);
-    await f.prisma.user.update({ where: { id: h.id }, data: { role: "ASSISTANT" } });
+    await f.prisma.user.update({ where: { id: h.id }, data: FULL_ASSISTANT });
     expect((await f.call("GET", "/admin/advisor", h.headers)).statusCode).toBe(200);
   });
 });

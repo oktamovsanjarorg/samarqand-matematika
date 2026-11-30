@@ -1,6 +1,7 @@
 import { BadRequestException, Body, Controller, Delete, HttpCode, Post, UseGuards } from "@nestjs/common";
-import { staffInviteUse, telegramProfileSchema } from "@samarqand/shared";
+import { staffInviteCreate, staffInviteUse, telegramProfileSchema } from "@samarqand/shared";
 import { CurrentUser, JwtUser, Public, Roles } from "../auth/decorators";
+import { parseBody } from "../common/zod";
 import { InternalGuard } from "./internal.guard";
 import { StaffInviteService } from "./staff-invite.service";
 
@@ -12,8 +13,8 @@ export class StaffInviteController {
   @Roles("TEACHER")
   @Post("admin/staff/invite")
   @HttpCode(200)
-  create(@CurrentUser() u: JwtUser) {
-    return this.invites.create(u.sub);
+  create(@CurrentUser() u: JwtUser, @Body() body: unknown) {
+    return this.invites.create(u.sub, parseBody(staffInviteCreate, body ?? {}).permissions);
   }
 
   @Roles("TEACHER")

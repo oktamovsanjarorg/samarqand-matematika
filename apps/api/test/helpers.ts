@@ -15,10 +15,12 @@ import {
 } from "../src/notify/telegram-transport";
 import { loadEnv } from "../src/config/env";
 import { configureApp } from "../src/setup";
-import type { SolutionVerdict } from "@samarqand/shared";
+import { STAFF_PERMISSIONS, type SolutionVerdict } from "@samarqand/shared";
 import { AI_PROVIDER, type SolutionCheckInput, type TutorInput } from "../src/ai/ai-provider";
 
 export const BOT_TOKEN = "123456:E2E_TEST_TOKEN";
+/** T-198: avvalgi testlardagi yordamchi: hamma bo'lim berilgan */
+export const FULL_ASSISTANT = { role: "ASSISTANT" as const, permissions: [...STAFF_PERMISSIONS] };
 export const TEST_MEDIA_DIR = join(tmpdir(), "samarqand-test-media");
 export const OWNER = "e2e_owner";
 

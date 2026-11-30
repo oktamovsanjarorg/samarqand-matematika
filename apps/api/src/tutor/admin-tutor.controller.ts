@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Query, Res } from "@nestjs/common";
 import { adminTutorQuery } from "@samarqand/shared";
-import { Roles } from "../auth/decorators";
+import { Perm, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import type { FastifyReply } from "fastify";
 import { AdminTutorService } from "./admin-tutor.service";
@@ -8,6 +8,7 @@ import { TutorPhotosService } from "./tutor-photos.service";
 
 /** Ustoz va yordamchi: o'quvchilar suhbatlari (BR-T04) */
 @Roles("TEACHER", "ASSISTANT")
+@Perm("CHATS")
 @Controller("admin/tutor")
 export class AdminTutorController {
   constructor(

@@ -116,7 +116,7 @@ export class ProfileService {
       await this.notify.toStaff(
         newStudentText(name, u.phone),
         this.notify.adminButton("Panelni ochish", "students"),
-        await this.picker.choices(userId),
+        { choices: await this.picker.choices(userId), perm: "STUDENTS" },
       );
   }
 }

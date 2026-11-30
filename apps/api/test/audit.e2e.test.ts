@@ -1,4 +1,5 @@
 import type { AuditPage } from "@samarqand/shared";
+import { FULL_ASSISTANT } from "./helpers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { weeklyFixture } from "./weekly-fixture";
 
@@ -18,7 +19,7 @@ describe("jurnal (T-075)", () => {
     const title = `Jurnal kursi ${Date.now()}`;
     const course = (await f.call("POST", "/admin/courses", f.teacher, { title })).json() as { id: string };
     const assistant = await f.student();
-    await f.prisma.user.update({ where: { id: assistant.id }, data: { role: "ASSISTANT" } });
+    await f.prisma.user.update({ where: { id: assistant.id }, data: FULL_ASSISTANT });
     const topic = (
       await f.call("POST", `/admin/courses/${course.id}/topics`, assistant.headers, {
         title: "Yordamchi mavzusi",
@@ -57,7 +58,7 @@ describe("jurnal (T-075)", () => {
 
   it("ruxsat yo'q: yordamchi va o'quvchi 403, noto'g'ri bo'lim 400", async () => {
     const assistant = await f.student();
-    await f.prisma.user.update({ where: { id: assistant.id }, data: { role: "ASSISTANT" } });
+    await f.prisma.user.update({ where: { id: assistant.id }, data: FULL_ASSISTANT });
     expect((await f.call("GET", "/admin/audit", assistant.headers)).statusCode).toBe(403);
     expect((await f.call("GET", "/admin/audit", (await f.student()).headers)).statusCode).toBe(403);
     expect((await f.call("GET", "/admin/audit?section=yoq", f.teacher)).statusCode).toBe(400);

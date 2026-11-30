@@ -5,7 +5,7 @@ import {
   offlinePreviewInput,
   offlineSectionsBody,
 } from "@samarqand/shared";
-import { CurrentUser, JwtUser, Roles } from "../auth/decorators";
+import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { OfflineRankingService } from "./offline-ranking.service";
 import { OfflineService } from "./offline.service";
@@ -14,6 +14,7 @@ const DAYS = new Set([0, 30, 90, 365]);
 
 /** Offline (qog'ozdagi) test natijalari: ustoz va yordamchi */
 @Roles("TEACHER", "ASSISTANT")
+@Perm("GROUPS")
 @Controller("admin/offline-tests")
 export class OfflineController {
   constructor(

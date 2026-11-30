@@ -1,12 +1,13 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put } from "@nestjs/common";
 import { mockTestInput } from "@samarqand/shared";
-import { CurrentUser, JwtUser, Roles } from "../auth/decorators";
+import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { AdminMocksService } from "./admin-mocks.service";
 import { MockResultsService } from "./mock-results.service";
 
 /** Mocklar: haftalik test kabi ustoz va yordamchi tuzadi; shablonni faqat ustoz sozlaydi */
 @Roles("TEACHER", "ASSISTANT")
+@Perm("TESTS")
 @Controller("admin/mocks")
 export class AdminMocksController {
   constructor(

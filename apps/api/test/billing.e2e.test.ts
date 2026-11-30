@@ -1,7 +1,7 @@
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { PrismaClient } from "@samarqand/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createApp, loginAs, sentMessages } from "./helpers";
+import { createApp, loginAs, sentMessages, FULL_ASSISTANT } from "./helpers";
 import type { IncomeMonth } from "@samarqand/shared";
 
 const prisma = new PrismaClient();
@@ -47,7 +47,7 @@ beforeAll(async () => {
   app = await createApp();
   const t = await loginAs(app, { owner: true });
   const a = await loginAs(app);
-  await prisma.user.update({ where: { telegramId: a.telegramId }, data: { role: "ASSISTANT" } });
+  await prisma.user.update({ where: { telegramId: a.telegramId }, data: FULL_ASSISTANT });
   teacher = t.headers;
   assistant = a.headers;
   tgIds.push(t.telegramId, a.telegramId);

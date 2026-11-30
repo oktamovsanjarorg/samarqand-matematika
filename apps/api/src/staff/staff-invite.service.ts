@@ -1,6 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import {
   STAFF_INVITE_TTL_MS,
+  STAFF_PERMISSIONS,
+  type StaffPermission,
   type StaffInvite,
   type StaffInviteStatus,
   type TelegramProfile,
@@ -18,6 +20,8 @@ const sha256 = (s: string) => createHash("sha256").update(s).digest();
 interface Stored {
   hash: string;
   expiresAt: string;
+  /** T-198; eski havolalarda yo'q: hammasi beriladi */
+  permissions?: StaffPermission[];
 }
 
 /**
@@ -34,18 +38,24 @@ export class StaffInviteService {
     private readonly notify: NotifyService,
   ) {}
 
-  async create(actorId: string, now = new Date()): Promise<StaffInvite> {
+  async create(actorId: string, permissions: StaffPermission[], now = new Date()): Promise<StaffInvite> {
     const code = randomBytes(16).toString("base64url");
     const expiresAt = new Date(now.getTime() + STAFF_INVITE_TTL_MS).toISOString();
-    const value = { hash: sha256(code).toString("hex"), expiresAt } satisfies Stored;
+    const value = { hash: sha256(code).toString("hex"), expiresAt, permissions } satisfies Stored;
     await this.prisma.appSetting.upsert({
       where: { key: INVITE_KEY },
       create: { key: INVITE_KEY, value },
       update: { value },
     });
-    await this.audit.log({ actorId, action: "staff.invite", entity: "User", entityId: actorId });
+    await this.audit.log({
+      actorId,
+      action: "staff.invite",
+      entity: "User",
+      entityId: actorId,
+      data: { permissions },
+    });
     const bot = await this.notify.botLink();
-    return { link: bot ? `${bot}?start=s_${code}` : null, code, expiresAt };
+    return { link: bot ? `${bot}?start=s_${code}` : null, code, expiresAt, permissions };
   }
 
   async cancel(actorId: string): Promise<void> {
@@ -74,7 +84,7 @@ export class StaffInviteService {
     await this.notify.toStaff(`🧑‍🏫 <b>${esc(personName(p))}</b> taklif havolasi orqali yordamchi boʻldi`);
     await this.prisma.user.updateMany({
       where: { id: user.id, role: "STUDENT" },
-      data: { role: "ASSISTANT" },
+      data: { role: "ASSISTANT", permissions: stored.permissions ?? [...STAFF_PERMISSIONS] },
     });
     await this.audit.log({ actorId: user.id, action: "staff.add", entity: "User", entityId: user.id });
     return "ok";

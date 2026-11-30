@@ -1,4 +1,5 @@
 import type { AdminMockDetail, AdminMockRow, ExamTemplateInput } from "@samarqand/shared";
+import { FULL_ASSISTANT } from "./helpers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { weeklyFixture } from "./weekly-fixture";
 
@@ -20,7 +21,7 @@ beforeAll(async () => {
   f = await weeklyFixture();
   templateId = (await f.call("POST", "/admin/exam-templates", f.teacher, TEMPLATE)).json().id;
   const a = await f.student(false);
-  await f.prisma.user.update({ where: { id: a.id }, data: { role: "ASSISTANT" } });
+  await f.prisma.user.update({ where: { id: a.id }, data: FULL_ASSISTANT });
   assistant = a.headers;
 });
 afterAll(async () => {

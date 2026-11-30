@@ -49,6 +49,21 @@ O'quvchining pullik kontentga kirishi rol bilan emas, BR-A04 shartlari bilan bel
 | `me/children/:id/billing` (farzand uchun toʻlov, T-120)                                        |    —    |     —     |    —    |   ✅   |
 | `me`, `me/school`, `courses`, `lessons/:id`                                                    |   ✅    |    ✅     |   ✅    |   ✅   |
 
+### Yordamchi huquqlari (T-198)
+
+Ustoz yordamchini qo'shganda (yoki taklif havolasini yaratganda) bo'limlarni belgilaydi, keyin `PATCH admin/staff/:id` bilan o'zgartiradi. Huquq har so'rovda bazadan olinadi, o'zgarish darhol kuchga kiradi. Yuqoridagi jadvaldagi ASSISTANT ✅ faqat shu bo'lim berilgan bo'lsa amal qiladi, aks holda 403 `NO_PERMISSION`. Ustozga ta'sir qilmaydi.
+
+| Huquq      | Endpoint'lar                                                                             | Bot xabari                      |
+| ---------- | ---------------------------------------------------------------------------------------- | ------------------------------- |
+| `CONTENT`  | `admin/courses`, `topics`, `lessons`, `questions`, `admin/trash`                         | —                               |
+| `TESTS`    | `admin/weekly`, `admin/mocks`, `admin/exam-templates` o'qish                             | Haftalik tekshiruv navbati      |
+| `STUDENTS` | `admin/students`, `admin/parent-links`; botdagi guruh tugmasi va `/yangi` (T-196, T-197) | Yangi o'quvchi, ota-ona so'rovi |
+| `GROUPS`   | `admin/groups`, `admin/offline-tests`; `GET admin/students` (qidiruv) ham                | —                               |
+| `PAYMENTS` | `admin/payments` (ro'yxat, chek, tasdiq, rad)                                            | Yangi to'lov cheki              |
+| `CHATS`    | `admin/tutor` (o'quvchilar suhbatlari)                                                   | —                               |
+
+Huquqsiz, hamma xodimda: `admin/dashboard`, `admin/attention`, `admin/stats`, `admin/advisor`, `admin/agent` (agent foydalanuvchining o'z tokeni bilan ishlaydi, shuning uchun huquqlar unda ham amal qiladi). Huquq berilmasa (eski so'rovlar) hammasi beriladi. Migratsiyada mavjud yordamchilarga hammasi berilgan.
+
 API ustoz va yordamchiga o'quvchi oqimlarining (haftalik, mock, yordamchi) bir qismini ochiq qoldiradi, lekin Mini App xodimni har doim admin panelga o'tkazadi (T-168).
 
 ## Ochiq (`@Public`) endpoint'lar
