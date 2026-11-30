@@ -1,9 +1,10 @@
 import { Body, Controller, Get, HttpCode, Post, UseGuards } from "@nestjs/common";
-import { fullNameBody, studentPickBody, userPhoneBody } from "@samarqand/shared";
+import { fullNameBody, pendingStudentsBody, studentPickBody, userPhoneBody } from "@samarqand/shared";
 import { CurrentUser, JwtUser, Public, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { InternalGuard } from "../staff/internal.guard";
 import { MySchoolService } from "./my-school.service";
+import { PendingStudentsService } from "./pending-students.service";
 import { ProfileService } from "./profile.service";
 import { StudentPickService } from "./student-pick.service";
 
@@ -13,6 +14,7 @@ export class ProfileController {
     private readonly profile: ProfileService,
     private readonly school: MySchoolService,
     private readonly picker: StudentPickService,
+    private readonly pending: PendingStudentsService,
   ) {}
 
   /** Guruh, ota-ona holati, davomat (T-065) */
@@ -49,5 +51,14 @@ export class ProfileController {
   @HttpCode(200)
   pick(@Body() body: unknown) {
     return this.picker.pick(parseBody(studentPickBody, body));
+  }
+
+  /** Faqat bot chaqiradi: xodimning /yangi buyrug'i (T-197) */
+  @Public()
+  @UseGuards(InternalGuard)
+  @Post("internal/pending-students")
+  @HttpCode(200)
+  pendingStudents(@Body() body: unknown) {
+    return this.pending.send(parseBody(pendingStudentsBody, body).from.id);
   }
 }

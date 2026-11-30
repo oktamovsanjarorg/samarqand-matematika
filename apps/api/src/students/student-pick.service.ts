@@ -7,6 +7,8 @@ import { AdminStudentsService } from "./admin-students.service";
 /** Xabarda ko'pi bilan shuncha guruh tugmasi; qolgani panelda */
 const MAX_GROUPS = 12;
 
+type PickGroup = { id: string; name: string };
+
 /**
  * T-196: ustoz "yangi o'quvchi" xabaridagi guruh tugmasini bosadi, o'quvchi qabul qilinib
  * shu guruhga qo'shiladi (paneldagi "Qabul qilish" bilan bir xil amal, audit va o'quvchiga xabar bilan).
@@ -18,22 +20,28 @@ export class StudentPickService {
     private readonly students: AdminStudentsService,
   ) {}
 
-  /** Faol guruhlar (har biri alohida qatorda) va oxirida "onlayn, guruhsiz" */
-  async choices(studentId: string): Promise<ChoiceButton[][]> {
-    const groups = await this.prisma.group.findMany({
+  /** Faol guruhlar (nom bo'yicha), xabar tugmalari uchun */
+  groups(): Promise<PickGroup[]> {
+    return this.prisma.group.findMany({
       where: { isActive: true },
       orderBy: { name: "asc" },
       take: MAX_GROUPS,
       select: { id: true, name: true },
     });
+  }
+
+  /** Har guruh alohida qatorda va oxirida "onlayn, guruhsiz" */
+  async choices(studentId: string, groups?: PickGroup[]): Promise<ChoiceButton[][]> {
     return [
-      ...groups.map((g) => [{ text: `👥 ${g.name.slice(0, 40)}`, data: newStudentPick(studentId, g.id) }]),
+      ...(groups ?? (await this.groups())).map((g) => [
+        { text: `👥 ${g.name.slice(0, 40)}`, data: newStudentPick(studentId, g.id) },
+      ]),
       [{ text: "🌐 Onlayn (guruhsiz)", data: newStudentPick(studentId, null) }],
     ];
   }
 
   /** Tugmani bosgan faol ustoz yoki yordamchi; boshqa har kim null */
-  private async staffId(telegramId: number): Promise<string | null> {
+  async staffId(telegramId: number): Promise<string | null> {
     const u = await this.prisma.user.findUnique({
       where: { telegramId: BigInt(telegramId) },
       select: { id: true, role: true, isBlocked: true },

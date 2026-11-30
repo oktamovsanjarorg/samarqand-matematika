@@ -1,4 +1,4 @@
-import type { StudentPickResult } from "@samarqand/shared";
+import type { PendingStudentsResult, StudentPickResult } from "@samarqand/shared";
 import type { InlineKeyboardButton, InlineKeyboardMarkup, MessageEntity } from "grammy/types";
 
 /** T-196: guruh tugmasi bosilgandan keyin: qisqa javob (toast) va xabar oxiriga qo'shiladigan qator */
@@ -41,4 +41,14 @@ export function withNote(
   note: string,
 ): { text: string; entities: MessageEntity[] } {
   return { text: `${msg.text ?? ""}\n\n${note}`, entities: msg.entities ?? [] };
+}
+
+/** T-197: /yangi buyrug'iga javob (kartalar bundan oldin yuborilgan bo'ladi) */
+export function pendingReply(result: PendingStudentsResult | null): string {
+  if (!result) return "Hozir olib boʻlmadi, birozdan keyin urinib koʻring.";
+  if (result.status === "forbidden") return "Bu buyruq faqat ustoz va yordamchilar uchun.";
+  if (!result.total) return "Qabul kutayotgan oʻquvchi yoʻq.";
+  if (result.sent < result.total)
+    return `Qabul kutayotgan ${result.total} ta oʻquvchidan eng eskilari (${result.sent} ta) yuqorida. Ularni tanlagach, /yangi ni yana bosing.`;
+  return `Qabul kutayotgan ${result.total} ta oʻquvchi yuqorida. Har biriga guruhini tanlang.`;
 }

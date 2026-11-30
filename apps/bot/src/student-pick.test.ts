@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { linkRowsOnly, pickOutcome, withNote } from "./student-pick";
+import { linkRowsOnly, pendingReply, pickOutcome, withNote } from "./student-pick";
 
 describe("T-196 guruh tugmasi natijasi", () => {
   it("qabul qilinsa guruh nomi, guruhsiz bo'lsa 'onlayn' yoziladi", () => {
@@ -39,5 +39,15 @@ describe("T-196 guruh tugmasi natijasi", () => {
       text: "🆕 Yangi oʻquvchi: A B\n\n✅ ok",
       entities,
     });
+  });
+});
+
+describe("T-197 /yangi javobi", () => {
+  it("bo'sh, hammasi, qisman, ruxsat yo'q va xato holatlari", () => {
+    expect(pendingReply({ status: "ok", sent: 0, total: 0 })).toBe("Qabul kutayotgan oʻquvchi yoʻq.");
+    expect(pendingReply({ status: "ok", sent: 3, total: 3 })).toContain("3 ta oʻquvchi yuqorida");
+    expect(pendingReply({ status: "ok", sent: 30, total: 41 })).toContain("/yangi ni yana bosing");
+    expect(pendingReply({ status: "forbidden" })).toContain("faqat ustoz");
+    expect(pendingReply(null)).toContain("birozdan keyin");
   });
 });

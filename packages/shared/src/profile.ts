@@ -113,3 +113,7 @@ export const studentPickBody = z.object({
 export type StudentPickBody = z.infer<typeof studentPickBody>;
 export type StudentPickResult =
   { status: "done" | "already"; name: string; group: string | null } | { status: "forbidden" | "missing" };
+
+/** T-197: xodimning /yangi buyrug'i: qabul kutayotganlar unga tugmalar bilan qayta yuboriladi */
+export const pendingStudentsBody = z.object({ from: telegramProfileSchema });
+export type PendingStudentsResult = { status: "ok"; sent: number; total: number } | { status: "forbidden" };

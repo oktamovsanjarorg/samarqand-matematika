@@ -122,3 +122,40 @@ describe("T-196 yangi o'quvchi xabarida guruh tanlash", () => {
     expect((await post("/internal/student-pick", KEY, { studentId: s.id })).statusCode).toBe(400);
   });
 });
+
+describe("T-197 /yangi: qabul kutayotganlar xodimga qayta yuboriladi", () => {
+  const pending = (tg: bigint, headers: Record<string, string> = KEY) =>
+    post("/internal/pending-students", headers, { from: { id: Number(tg), first_name: "X" } });
+
+  it("har biri guruh tugmalari bilan, qabul qilinganlar yo'q", async () => {
+    const t0 = (await pending(teacher.telegramId)).json() as { total: number };
+    const a = await newStudent("Kutayotgan Birinchi");
+    const b = await newStudent("Kutayotgan Ikkinchi");
+    await pick(teacher.telegramId, b.id, groupId);
+
+    const before = to(teacher.telegramId).length;
+    const res = (await pending(teacher.telegramId)).json() as { status: string; sent: number; total: number };
+    expect(res.status).toBe("ok");
+    expect(res.total).toBe(t0.total + 1);
+    expect(res.sent).toBe(Math.min(res.total, 30));
+    const cards = to(teacher.telegramId).slice(before);
+    expect(cards).toHaveLength(res.sent);
+    for (const c of cards) expect(c.choices?.flat().at(-1)?.text).toBe("🌐 Onlayn (guruhsiz)");
+    expect(cards.some((c) => c.html.includes("Kutayotgan Ikkinchi"))).toBe(false);
+    if (res.total <= 30) {
+      const card = cards.find((c) => c.html.includes("<b>Kutayotgan Birinchi</b>"));
+      expect(card?.choices?.flat()).toContainEqual({
+        text: "👥 0 T-196 guruhi",
+        data: newStudentPick(a.id, groupId),
+      });
+    }
+  });
+
+  it("ruxsat yo'q: kalitsiz 401, o'quvchi forbidden va unga hech narsa ketmaydi", async () => {
+    const s = await newStudent("Buyruq Bosuvchi");
+    expect((await pending(s.telegramId, {})).statusCode).toBe(401);
+    const before = to(s.telegramId).length;
+    expect((await pending(s.telegramId)).json()).toEqual({ status: "forbidden" });
+    expect(to(s.telegramId).length).toBe(before);
+  });
+});
