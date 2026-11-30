@@ -25,6 +25,7 @@ import { StudentsModule } from "./students/students.module";
 import { ParentsModule } from "./parents/parents.module";
 import { NotifyModule } from "./notify/notify.module";
 import { ClientErrorsController } from "./health/client-errors.controller";
+import { ShareCardController } from "./share/share-card.controller";
 import { HealthController } from "./health/health.controller";
 import { PrismaModule } from "./prisma/prisma.module";
 import { StaffModule } from "./staff/staff.module";
@@ -75,7 +76,7 @@ export class AppModule {
         ParentsModule,
         NotifyModule,
       ],
-      controllers: [HealthController, ClientErrorsController],
+      controllers: [HealthController, ClientErrorsController, ShareCardController],
     };
   }
 }

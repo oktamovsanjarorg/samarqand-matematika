@@ -1,5 +1,8 @@
 import type { MockResult } from "@samarqand/shared";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { mockCard } from "../../lib/share-data";
+import { ShareResultButton } from "../ShareResultButton";
 import { ResultItem } from "../test/ResultItem";
 
 const backLink = "tap flex h-12 items-center justify-center rounded-xl border border-hint/25 font-semibold";
@@ -28,6 +31,7 @@ function Sections({ r }: { r: MockResult }) {
 
 /** Oyna yopilgach: shkala balli (taxminiy, BR-M05), daraja, bo'limlar va savollar */
 export function MockResultView({ r }: { r: MockResult }) {
+  const qc = useQueryClient();
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-extrabold">Natija</h1>
@@ -43,6 +47,7 @@ export function MockResultView({ r }: { r: MockResult }) {
           {r.approx && " · taxminiy baho (ishtirokchilar kam)"}
         </p>
       </div>
+      {r.submittedAt && <ShareResultButton card={() => mockCard(qc, r)} />}
       <Sections r={r} />
       <ol className="space-y-3">
         {r.items.map((item, i) => (
