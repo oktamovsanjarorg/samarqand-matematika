@@ -130,7 +130,42 @@ describe("Admin agenti (T-156)", () => {
     const r = (await chat("hammaga e'lon yubor", [], helper.headers)).json() as AgentReply;
     expect(r.pending).toBeNull();
     expect(lastResult()).toMatchObject({ is_error: true });
-    expect(lastResult()?.content).toContain("Xato 403");
+    expect(lastResult()?.content).toContain("ochiq emas");
+  });
+
+  it("T-200: yordamchiga faqat huquqi bor asboblar, promptda ochiq bo'limlar; boshqa amal bajarilmaydi", async () => {
+    const helper = await f.student(false);
+    await f.prisma.user.update({
+      where: { id: helper.id },
+      data: { role: "ASSISTANT", permissions: ["PAYMENTS"] },
+    });
+    const title = `Huquqsiz kurs ${Date.now()}`;
+    script(use("t9", "create_course", { title }), say("Bu huquq ustozda."));
+    const r = (await chat("kurs och", [], helper.headers)).json() as AgentReply;
+    const sent = testAgent.calls[0];
+    const names = (sent?.tools ?? []).map((t) => (t as { name: string }).name);
+    expect(names).toEqual(expect.arrayContaining(["dashboard", "list_payments", "approve_payment"]));
+    for (const hidden of [
+      "create_course",
+      "list_groups",
+      "student_card",
+      "send_broadcast",
+      "student_ai_chats",
+    ])
+      expect(names).not.toContain(hidden);
+    expect(JSON.stringify(sent?.system)).toContain("ochiq boʻlimlar: Toʻlov cheklari");
+    // Model baribir chaqirsa ham bajarilmaydi, tasdiqqa chiqmaydi
+    expect(r.pending).toBeNull();
+    expect(lastResult()?.content).toContain("ochiq emas");
+    expect(await f.prisma.course.count({ where: { title } })).toBe(0);
+
+    script(say("Salom"));
+    await chat("salom");
+    const teacherTools = (testAgent.calls.at(-1)?.tools ?? []).map((t) => (t as { name: string }).name);
+    expect(teacherTools).toEqual(
+      expect.arrayContaining(["create_course", "send_broadcast", "student_ai_chats"]),
+    );
+    expect(JSON.stringify(testAgent.calls.at(-1)?.system)).toContain("barcha huquqlar");
   });
 
   it("savollar: xatolisi agentga qaytadi, to'g'risi oldindan ko'rish bilan tasdiqqa chiqadi va qoralama bo'ladi", async () => {

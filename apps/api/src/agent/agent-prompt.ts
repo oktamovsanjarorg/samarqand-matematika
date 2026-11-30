@@ -1,3 +1,4 @@
+import { STAFF_PERMISSION_LABELS, type StaffPermission } from "@samarqand/shared";
 import type Anthropic from "@anthropic-ai/sdk";
 
 const RULES = `Siz "Samarqand matematika" platformasining admin paneli yordamchisisiz. Platforma: ustoz Komil Sobirov va shogirdlari uchun matematika (Telegram Mini App, bot, admin panel). Siz bilan ustoz yoki uning yordamchisi gaplashadi.
@@ -19,18 +20,29 @@ Qoidalar:
 - Natijani bitta-ikki gap bilan yakunlang: nima qilindi va qayerda ko'rish mumkin (panel bo'limi).`;
 
 /** Tizim prompti: o'zgarmas qismi keshlanadi, sana va rol keyin (kesh buzilmasin) */
-export function agentSystem(p: { role: string; now: Date }): Anthropic.Beta.BetaTextBlockParam[] {
+export function agentSystem(p: {
+  role: string;
+  perms: readonly StaffPermission[];
+  now: Date;
+}): Anthropic.Beta.BetaTextBlockParam[] {
   const today = p.now.toLocaleString("uz-UZ", {
     timeZone: "Asia/Tashkent",
     dateStyle: "full",
     timeStyle: "short",
   });
-  const who =
-    p.role === "TEACHER"
-      ? "ustoz (barcha huquqlar)"
-      : "yordamchi (tariflar, karta, e'lon va xodimlar ustozda)";
   return [
     { type: "text", text: RULES, cache_control: { type: "ephemeral" } },
-    { type: "text", text: `Hozir: ${today} (Toshkent). Foydalanuvchi: ${who}.` },
+    { type: "text", text: `Hozir: ${today} (Toshkent). Foydalanuvchi: ${whoIs(p.role, p.perms)}.` },
   ];
+}
+
+/** T-200: yordamchiga faqat ochiq bo'limlar; boshqasini so'rasa, ustozga murojaat qilishni aytadi */
+export function whoIs(role: string, perms: readonly StaffPermission[]): string {
+  if (role === "TEACHER") return "ustoz (barcha huquqlar)";
+  const open = perms.map((x) => STAFF_PERMISSION_LABELS[x].title).join(", ");
+  return (
+    `yordamchi; ochiq boʻlimlar: ${open || "faqat bosh sahifa va statistika"}. ` +
+    "Boshqa boʻlim (shuningdek tariflar, karta, eʼlon, xodimlar) soʻralsa, bajarmang: " +
+    "bu huquq ustozda ekanini ayting, ustozdan soʻrashni maslahat bering"
+  );
 }

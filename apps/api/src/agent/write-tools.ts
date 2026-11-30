@@ -43,6 +43,7 @@ const importPreview = (p: unknown) => p as QuestionImportResult;
 export const WRITE_TOOLS = [
   tool({
     name: "create_course",
+    access: ["CONTENT"],
     description: "Yangi kurs yaratish (nashr qilinmagan).",
     schema: z.object({ title: z.string().min(2).max(200) }),
     write: true,
@@ -51,6 +52,7 @@ export const WRITE_TOOLS = [
   }),
   tool({
     name: "create_topic",
+    access: ["CONTENT"],
     description: "Kursga mavzu qo'shish. courseId content_tree dan.",
     schema: z.object({ courseId: id, title: z.string().min(2).max(200) }),
     write: true,
@@ -63,6 +65,7 @@ export const WRITE_TOOLS = [
   }),
   tool({
     name: "create_lesson",
+    access: ["CONTENT"],
     description:
       "Mavzuga dars (konspekt) qo'shish, qoralama. body Markdown, formulalar LaTeX: $x^2$, $$\\frac{a}{b}$$.",
     schema: z.object({ topicId: id, title: z.string().min(2).max(200), body: z.string().max(20000) }),
@@ -77,6 +80,7 @@ export const WRITE_TOOLS = [
   }),
   tool({
     name: "add_questions",
+    access: ["CONTENT"],
     description:
       "Mavzuga savollar qo'shish (qoralama, ustoz keyin nashr qiladi). type: bitta (bitta to'g'ri variant, answer = harf, masalan B), bir nechta (answer = 'A, C'), son (answer = son yoki kasr: 3/4, 0,5), ifoda (answer = ifoda, masalan 2x+2), yozma (answer yo'q, ustoz tekshiradi). Formulalar LaTeX: $...$. Bir chaqiruvda 50 tagacha.",
     schema: z.object({ topicId: id, questions: z.array(questionRow).min(1).max(50) }),
@@ -106,6 +110,7 @@ export const WRITE_TOOLS = [
   }),
   tool({
     name: "create_weekly_test",
+    access: ["TESTS"],
     description:
       "Haftalik test yaratish. questionIds — nashr qilingan savollar id lari (list_questions dan). Vaqtlar ISO 8601, Toshkent vaqti +05:00 bilan. isPublished=true bo'lsa o'quvchilarga ochilganda xabar boradi.",
     schema: z.object({
@@ -127,6 +132,7 @@ export const WRITE_TOOLS = [
   }),
   tool({
     name: "accept_student",
+    access: ["STUDENTS"],
     description: "Yangi o'quvchini qabul qilish (o'quvchiga xabar boradi).",
     schema: z.object({ studentId: id, name: z.string().max(200) }),
     write: true,
@@ -135,6 +141,7 @@ export const WRITE_TOOLS = [
   }),
   tool({
     name: "approve_payment",
+    access: ["PAYMENTS"],
     description: "To'lov chekini tasdiqlash (obuna uzayadi). Avval list_payments bilan chekni ko'ring.",
     schema: z.object({ paymentId: id, student: z.string().max(200) }),
     write: true,
@@ -143,6 +150,7 @@ export const WRITE_TOOLS = [
   }),
   tool({
     name: "reject_payment",
+    access: ["PAYMENTS"],
     description: "To'lov chekini rad etish, sabab bilan (o'quvchiga boradi).",
     schema: z.object({ paymentId: id, student: z.string().max(200), reason: z.string().min(3).max(300) }),
     write: true,
@@ -156,6 +164,7 @@ export const WRITE_TOOLS = [
   }),
   tool({
     name: "send_broadcast",
+    access: "teacher",
     description:
       "E'lon yuborish (faqat ustoz). audience: students — qabul qilingan o'quvchilar, parents — tasdiqlangan ota-onalar, all — ikkalasi, unlinked — ota-onasi ulanmagan o'quvchilar. groupId null — hammaga.",
     schema: z.object({
@@ -171,6 +180,7 @@ export const WRITE_TOOLS = [
   }),
   tool({
     name: "create_group",
+    access: ["GROUPS"],
     description: "Offline guruh yaratish.",
     schema: z.object({ name: z.string().min(2).max(80) }),
     write: true,
@@ -179,6 +189,7 @@ export const WRITE_TOOLS = [
   }),
   tool({
     name: "add_to_group",
+    access: ["GROUPS"],
     description: "O'quvchilarni guruhga qo'shish. userIds — find_students dagi id lar.",
     schema: z.object({
       groupId: id,
@@ -196,6 +207,7 @@ export const WRITE_TOOLS = [
   }),
   tool({
     name: "mark_attendance",
+    access: ["GROUPS"],
     description:
       "Guruh davomatini belgilash (T-164). date: YYYY-MM-DD (odatda bugun). marks: har o'quvchi uchun userId (group_detail dan), name va status: PRESENT keldi, LATE kechikdi, ABSENT kelmadi, EXCUSED sababli. Ota-onalarga xabar boradi.",
     schema: z.object({

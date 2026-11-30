@@ -1,4 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import type { StaffPermission } from "@samarqand/shared";
 import { z } from "zod";
 
 /** Agent asbobi mavjud admin endpoint'ini foydalanuvchining o'z tokeni bilan chaqiradi: RBAC, tekshiruv va audit o'sha */
@@ -14,6 +15,11 @@ export interface ToolDef<T> {
   schema: z.ZodType<T>;
   /** true: o'zgartiradi — ustoz tasdiqlamaguncha bajarilmaydi */
   write: boolean;
+  /**
+   * T-200: kimga ochiq. Berilmasa hamma xodim; "teacher" faqat ustoz; ro'yxat: yordamchida shulardan
+   * biri bo'lsa (API baribir o'zi tekshiradi, bu modelga keraksiz asbob ko'rsatmaslik uchun)
+   */
+  access?: readonly StaffPermission[] | "teacher";
   /** Foydalanuvchiga ko'rinadigan qisqa nom: "Kurs yaratish: Algebra" */
   title: (input: T) => string;
   request: (input: T) => AgentRequest;
@@ -51,3 +57,14 @@ export function tool<T>(def: ToolDef<T>): AgentTool {
 
 export const id = z.string().min(1).max(40);
 export const q = (s: string) => encodeURIComponent(s);
+
+/** T-200: asbob shu foydalanuvchiga ochiqmi (ustozda hammasi) */
+export function toolAllowed(
+  def: Pick<ToolDef<unknown>, "access">,
+  role: string,
+  perms: readonly StaffPermission[],
+): boolean {
+  if (role === "TEACHER" || !def.access) return true;
+  if (def.access === "teacher") return false;
+  return def.access.some((p) => perms.includes(p));
+}
