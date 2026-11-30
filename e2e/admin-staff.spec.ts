@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { acceptStaffInvite, createStudent, loginAdmin } from "./api";
+import { acceptStaffInvite, adminLinkFor, createStudent, loginAdmin } from "./api";
 import { newTgId } from "./telegram";
 
 /** Ismda faqat harf bo'ladi (BR-S01): vaqtni harflarga aylantiramiz, har ishga tushishda boshqa ism */
@@ -66,6 +66,60 @@ test("T-155: ustoz havola yaratadi, botga hech kirmagan odam uni ochib yordamchi
   await page.reload();
   const row = page.getByTestId("staff").filter({ hasText: name });
   await expect(row).toContainText("oxirgi kirish");
+  await row.getByRole("button", { name: `${name}: yordamchilikdan olish` }).click();
+  await row.getByRole("button", { name: "Olib tashlansinmi?" }).click();
+  await expect(row).toHaveCount(0);
+});
+
+test("T-199: ustoz huquqlarni tanlab yordamchi qiladi; yordamchi menyusida faqat shu boʻlimlar", async ({
+  page,
+  browser,
+  request,
+}) => {
+  const name = `Huquqli ${letters(Date.now()).replace(/^./, (c) => c.toUpperCase())}`;
+  const { tg } = await createStudent(request, { fullName: name });
+  await loginAdmin(page, request, "settings");
+
+  // Boshida hammasi belgilangan: faqat "To'lov cheklari" qoladi
+  const box = page.getByTestId("staff-new");
+  for (const title of ["Kontent", "Testlar", "Oʻquvchilar", "Guruhlar", "AI suhbatlar"])
+    await box.getByRole("checkbox", { name: new RegExp(`^${title}`) }).uncheck();
+  await expect(box.getByRole("checkbox", { name: /^Toʻlov cheklari/ })).toBeChecked();
+  await page.getByLabel("Yordamchi qidirish").fill(name);
+  await page
+    .getByTestId("staff-candidate")
+    .filter({ hasText: name })
+    .getByRole("button", { name: "Yordamchi qilish" })
+    .click();
+  const row = page.getByTestId("staff").filter({ hasText: name });
+  await expect(row.getByTestId("staff-permissions")).toHaveText("Toʻlov cheklari");
+
+  // Keyin o'zgartirish: o'quvchilar bo'limi ham beriladi
+  await row.getByRole("button", { name: `${name}: huquqlar` }).click();
+  await row.getByRole("checkbox", { name: /^Oʻquvchilar/ }).check();
+  await row.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "e2e/.results/admin-staff-permissions.png", fullPage: true });
+  await row.getByRole("button", { name: "Saqlash" }).click();
+  await expect(row.getByTestId("staff-permissions")).toHaveText("Oʻquvchilar, Toʻlov cheklari");
+
+  // Yordamchi o'z panelida faqat ruxsat berilgan bo'limlarni ko'radi
+  const helper = await browser.newPage({ viewport: page.viewportSize() ?? undefined });
+  await helper.goto(await adminLinkFor(request, tg));
+  const menu = helper.getByRole("button", { name: "Menyu", exact: true });
+  await expect(menu.or(helper.getByRole("navigation", { name: "Boʻlimlar" })).first()).toBeVisible();
+  if (await menu.isVisible()) await menu.click();
+  const nav = helper.getByRole("navigation", { name: "Boʻlimlar" }).last();
+  await expect(nav.getByRole("link", { name: "Toʻlovlar", exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Oʻquvchilar", exact: true })).toBeVisible();
+  for (const hidden of ["Kontent", "Haftalik", "Guruhlar", "Sozlamalar"])
+    await expect(nav.getByRole("link", { name: hidden, exact: true })).toHaveCount(0);
+  await helper.screenshot({ path: "e2e/.results/admin-assistant-nav.png", fullPage: true });
+  // Bosh sahifada yopiq bo'limlarga havola (maslahat, kutayotgan ish) yo'q
+  await expect(helper.locator('main a[href*="/admin/content"], main a[href*="/admin/weekly"]')).toHaveCount(
+    0,
+  );
+  await helper.close();
+
   await row.getByRole("button", { name: `${name}: yordamchilikdan olish` }).click();
   await row.getByRole("button", { name: "Olib tashlansinmi?" }).click();
   await expect(row).toHaveCount(0);

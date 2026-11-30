@@ -3,6 +3,7 @@ import { LogOut, Menu, X } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import type { Session } from "../lib/session";
+import { usePermissions } from "../lib/permissions";
 import { navGroups, type NavGroup } from "./layout/nav";
 import { SideNav } from "./layout/SideNav";
 import { PageBoundary } from "./PageBoundary";
@@ -67,7 +68,7 @@ function MobileMenu(p: { session: Session; groups: NavGroup[]; onLogout: () => v
 
 /** Admin karkasi: kompyuterda chap yon panel, telefonda tepa panel va ochiladigan menyu */
 export function AdminLayout({ session, onLogout }: { session: Session; onLogout: () => void }) {
-  const groups = navGroups(session.user.role);
+  const groups = navGroups(session.user.role, usePermissions());
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);

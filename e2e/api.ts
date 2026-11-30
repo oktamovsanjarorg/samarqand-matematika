@@ -29,6 +29,17 @@ export async function loginAdmin(page: Page, request: APIRequestContext, path = 
   if (path) await page.goto(`http://127.0.0.1:5191/admin/${path}`);
 }
 
+/** Shu Telegram foydalanuvchisi uchun /admin havolasi (yordamchi sifatida kirish, T-199) */
+export async function adminLinkFor(request: APIRequestContext, tg: number) {
+  const res = await request.post(`${API}/internal/admin-login-link`, {
+    headers: internal(),
+    data: { id: tg, first_name: "Yordamchi" },
+  });
+  const { url } = (await res.json()) as { url: string | null };
+  expect(url).toContain("#t=");
+  return url as string;
+}
+
 /** Admin JWT (API orqali kontent yaratish uchun) */
 export async function adminHeaders(request: APIRequestContext) {
   const t = new URL(await adminLink(request)).hash.replace("#t=", "");

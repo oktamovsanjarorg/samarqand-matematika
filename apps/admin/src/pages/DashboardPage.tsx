@@ -18,6 +18,8 @@ import { InviteCard } from "../components/dashboard/InviteCard";
 import { SetupList } from "../components/dashboard/SetupList";
 import { ErrorState, PageTitle, SkeletonList } from "../components/ui";
 import { useDashboard } from "../lib/dashboard";
+import { usePermissions } from "../lib/permissions";
+import { canOpen } from "../components/layout/nav";
 import { loadSession } from "../lib/session";
 
 interface Todo {
@@ -148,7 +150,9 @@ function Metrics({ s }: { s: AdminDashboard["stats"] }) {
 /** Ustozni kutayotgan ishlar va qisqa holat (T-061) */
 export function DashboardPage() {
   const d = useDashboard();
-  const list = d.data ? todos(d.data) : [];
+  const perms = usePermissions();
+  // T-199: yordamchiga yopiq bo'limdagi ishlar ko'rsatilmaydi
+  const list = d.data ? todos(d.data).filter((t) => canOpen(t.to, perms)) : [];
   return (
     <div className="space-y-6">
       <PageTitle title="Bosh sahifa" />
@@ -175,7 +179,7 @@ export function DashboardPage() {
             )}
           </section>
           <AdviceList />
-          <AttentionList />
+          {canOpen("/students", perms) && <AttentionList />}
           <section className="space-y-2" aria-label="Holat">
             <h2 className="font-bold">Holat</h2>
             <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
