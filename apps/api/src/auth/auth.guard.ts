@@ -7,7 +7,7 @@ import {
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { JwtService } from "@nestjs/jwt";
-import { ERROR_CODES, type RoleName, type StaffPermission } from "@samarqand/shared";
+import { effectivePermissions, ERROR_CODES, type RoleName, type StaffPermission } from "@samarqand/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { IS_PUBLIC, JwtUser, PERMS_KEY, ROLES_KEY } from "./decorators";
 
@@ -38,7 +38,7 @@ export class AuthGuard implements CanActivate {
     const req = ctx.switchToHttp().getRequest<AuthRequest>();
     const payload = await this.verify(bearer(req));
     const { role, permissions } = await this.current(payload.sub);
-    req.user = { ...payload, role };
+    req.user = { ...payload, role, permissions: effectivePermissions(role, permissions) };
 
     const roles = this.reflector.getAllAndOverride<RoleName[] | undefined>(ROLES_KEY, targets);
     if (roles?.length && !roles.includes(role)) throw new ForbiddenException("Ruxsat yoʻq");

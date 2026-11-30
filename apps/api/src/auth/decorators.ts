@@ -4,6 +4,8 @@ import type { RoleName, StaffPermission } from "@samarqand/shared";
 export interface JwtUser {
   sub: string;
   role: RoleName;
+  /** T-200: AuthGuard bazadan qo'yadi (ustozda hammasi, xodim bo'lmaganda bo'sh) */
+  permissions?: StaffPermission[];
 }
 
 export const IS_PUBLIC = "isPublic";

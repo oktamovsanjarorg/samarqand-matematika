@@ -23,7 +23,7 @@ import { AiHealth, aiErrorText, statusOf } from "../ai/ai-health";
 import type { JwtUser } from "../auth/decorators";
 import { ENV, type Env } from "../config/env";
 import { agentSystem } from "./agent-prompt";
-import type { AgentRequest, AgentTool } from "./agent-tool";
+import { toolAllowed, type AgentRequest, type AgentTool } from "./agent-tool";
 import { ConfirmSigner, compact, danglingToolUse, itemsOf, toolTitle } from "./agent-transcript";
 import { READ_TOOLS } from "./read-tools";
 import { WRITE_TOOLS } from "./write-tools";
@@ -52,7 +52,6 @@ export class AgentService {
   private readonly tools = new Map<string, AgentTool>(
     [...READ_TOOLS, ...WRITE_TOOLS].map((t) => [t.def.name, t]),
   );
-  private readonly api = [...this.tools.values()].map((t) => t.api);
   private readonly signer: ConfirmSigner;
   private readonly usage = new Map<string, number>();
   /** Ishlatilgan tasdiqlar (tool_use id → muddati): eski suhbat bilan qayta yuborilsa amal takrorlanmaydi */
@@ -86,6 +85,9 @@ export class AgentService {
     let result: ToolResult;
     if (!parsed.ok) result = this.error(use.id, parsed.error);
     else if (!body.approve) result = this.error(use.id, "Foydalanuvchi bu amalni rad etdi. Bajarilmadi.");
+    // T-200: tasdiq kutilguncha huquq olib qo'yilgan bo'lishi mumkin
+    else if (!toolAllowed(t.def, user.role, user.permissions ?? []))
+      result = this.error(use.id, "Bu amal foydalanuvchiga ochiq emas: huquq ustozda. Bajarilmadi.");
     else result = await this.callTool(auth, use.id, t.def.request(parsed.value));
     return this.run(user, auth, [
       ...body.transcript,
@@ -97,12 +99,17 @@ export class AgentService {
     const model = this.model;
     if (!model)
       throw new ServiceUnavailableException({ message: "AI oʻchiq", code: ERROR_CODES.AI_UNAVAILABLE });
-    const system = agentSystem({ role: user.role, now: new Date() });
+    const perms = user.permissions ?? [];
+    const system = agentSystem({ role: user.role, perms, now: new Date() });
+    // T-200: modelga faqat shu foydalanuvchiga ochiq asboblar
+    const tools = [...this.tools.values()]
+      .filter((t) => toolAllowed(t.def, user.role, perms))
+      .map((t) => t.api);
     for (let step = 0; step < MAX_STEPS; step++) {
       this.count(user.sub);
       const res = await this.send(model, {
         system,
-        tools: this.api,
+        tools,
         messages: transcript as Anthropic.Beta.BetaMessageParam[],
       });
       transcript.push({ role: "assistant", content: res.content as unknown as Record<string, unknown>[] });
@@ -135,6 +142,10 @@ export class AgentService {
   private async step(user: JwtUser, auth: string, use: Anthropic.Beta.BetaToolUseBlock): Promise<Step> {
     const t = this.tools.get(use.name);
     if (!t) return { result: this.error(use.id, `Bunday asbob yoʻq: ${use.name}`) };
+    if (!toolAllowed(t.def, user.role, user.permissions ?? []))
+      return {
+        result: this.error(use.id, "Bu amal foydalanuvchiga ochiq emas: huquq ustozda. Bajarilmadi."),
+      };
     const parsed = t.parse(use.input);
     if (!parsed.ok) return { result: this.error(use.id, `Notoʻgʻri argumentlar: ${parsed.error}`) };
     if (!t.def.write) return { result: await this.callTool(auth, use.id, t.def.request(parsed.value)) };
