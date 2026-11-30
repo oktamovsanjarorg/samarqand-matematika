@@ -11,6 +11,7 @@ import { isFullAccess } from "../access/access-rules";
 import { newStudentText } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { StudentPickService } from "./student-pick.service";
 import { ManualStudentsService } from "./manual-students.service";
 
 /** Telegram raqami "998901234567" yoki "+998 90..." ko'rinishida keladi: "+" va raqamlar qoladi */
@@ -24,6 +25,7 @@ export class ProfileService {
     private readonly access: AccessService,
     private readonly notify: NotifyService,
     private readonly manual: ManualStudentsService,
+    private readonly picker: StudentPickService,
   ) {}
 
   async my(userId: string, role: RoleName): Promise<MyProfile> {
@@ -114,6 +116,7 @@ export class ProfileService {
       await this.notify.toStaff(
         newStudentText(name, u.phone),
         this.notify.adminButton("Panelni ochish", "students"),
+        await this.picker.choices(userId),
       );
   }
 }

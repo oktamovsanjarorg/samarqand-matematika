@@ -1,4 +1,9 @@
-import type { ParentLinkResult, StaffInviteStatus } from "@samarqand/shared";
+import type {
+  ParentLinkResult,
+  StaffInviteStatus,
+  StudentPickBody,
+  StudentPickResult,
+} from "@samarqand/shared";
 import { internalKey, type TelegramProfile } from "@samarqand/shared/server";
 
 /** API'ning faqat bot chaqira oladigan endpoint'lari (x-internal-key: BOT_TOKEN'dan HMAC) */
@@ -31,6 +36,8 @@ export function createInternalApi(opts: { baseUrl: string; botToken: string; fet
     /** T-155: yordamchi taklif havolasi */
     staffInvite: (from: TelegramProfile, code: string) =>
       post<{ status: StaffInviteStatus }>("staff-invite", { from, code }),
+    /** T-196: "yangi o'quvchi" xabaridagi guruh tugmasi */
+    studentPick: (body: StudentPickBody) => post<StudentPickResult>("student-pick", body),
   };
 }
 

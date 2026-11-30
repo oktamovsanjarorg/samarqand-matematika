@@ -6,6 +6,7 @@ import { ManualStudentsService } from "./manual-students.service";
 import { MySchoolService } from "./my-school.service";
 import { ProfileService } from "./profile.service";
 import { StudentCardService } from "./student-card.service";
+import { StudentPickService } from "./student-pick.service";
 import { AttentionService } from "../insights/attention.service";
 import { StudentInsightsService } from "../insights/student-insights.service";
 import { MyOfflineService } from "../offline/my-offline.service";
@@ -19,6 +20,7 @@ import { StatsService } from "../topic-tests/stats.service";
     ManualStudentsService,
     MySchoolService,
     StudentCardService,
+    StudentPickService,
     // Holatsiz, faqat Prisma/Access'ga bog'liq: kartada qayta ishlatiladi
     AttentionService,
     StudentInsightsService,

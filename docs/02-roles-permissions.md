@@ -53,12 +53,12 @@ API ustoz va yordamchiga o'quvchi oqimlarining (haftalik, mock, yordamchi) bir q
 
 ## Ochiq (`@Public`) endpoint'lar
 
-| Endpoint                                                                           | Himoya                                                                            |
-| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `POST auth/telegram`                                                               | `initData` HMAC imzosi, 24 soatlik muddat (BR-A01), rate limit                    |
-| `POST auth/admin-link`                                                             | Bir martalik, 5 daqiqalik token (T-010)                                           |
-| `GET health`                                                                       | Hech narsa qaytarmaydi, faqat holat                                               |
-| `POST internal/*` (`admin-login-link`, `parent-code`, `parent-link`, `user-phone`) | Faqat bot: `InternalGuard` (`x-internal-key`, bot tokenidan hosil qilingan kalit) |
+| Endpoint                                                                                           | Himoya                                                                            |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `POST auth/telegram`                                                                               | `initData` HMAC imzosi, 24 soatlik muddat (BR-A01), rate limit                    |
+| `POST auth/admin-link`                                                                             | Bir martalik, 5 daqiqalik token (T-010)                                           |
+| `GET health`                                                                                       | Hech narsa qaytarmaydi, faqat holat                                               |
+| `POST internal/*` (`admin-login-link`, `parent-code`, `parent-link`, `user-phone`, `student-pick`) | Faqat bot: `InternalGuard` (`x-internal-key`, bot tokenidan hosil qilingan kalit) |
 
 ## Ma'lumot ko'rinishi bo'yicha qoidalar
 

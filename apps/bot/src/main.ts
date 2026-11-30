@@ -1,5 +1,6 @@
 import { Bot, Keyboard, type CommandContext, type Context } from "grammy";
 import { loadBotEnv } from "./env";
+import { parseNewStudentPick, type StudentPickResult } from "@samarqand/shared";
 import { createInternalApi, profileOf } from "./internal-api";
 import {
   ADMIN_FAILED,
@@ -18,6 +19,7 @@ import {
 } from "./messages";
 import { describeBotError } from "./log";
 import { createPendingStore } from "./pending";
+import { linkRowsOnly, pickOutcome, withNote } from "./student-pick";
 import { createWatch, rootDiskPercent } from "./watch";
 
 const env = loadBotEnv();
@@ -107,6 +109,25 @@ bot.on("message:contact", async (ctx) => {
     logError("raqam", e);
   }
   await ctx.reply(reply, { reply_markup: { remove_keyboard: true } });
+});
+
+// T-196: ustoz "yangi o'quvchi" xabarida guruhni tanladi: qabul + guruh, xabar natija bilan yangilanadi
+bot.callbackQuery(/^ng:/, async (ctx) => {
+  const pick = parseNewStudentPick(ctx.callbackQuery.data);
+  let result: StudentPickResult | null = null;
+  if (pick)
+    result = await api.studentPick({ from: profileOf(ctx.from), ...pick }).catch((e: unknown) => {
+      logError("guruh tanlash", e);
+      return null;
+    });
+  const { toast, note } = pickOutcome(result);
+  await ctx.answerCallbackQuery({ text: toast }).catch((e: unknown) => logError("tugma javobi", e));
+  const msg = ctx.callbackQuery.message;
+  if (!note || !msg || !("text" in msg)) return;
+  const { text, entities } = withNote(msg, note);
+  await ctx
+    .editMessageText(text, { entities, reply_markup: { inline_keyboard: linkRowsOnly(msg.reply_markup) } })
+    .catch((e: unknown) => logError("xabarni yangilash", e));
 });
 
 // T-129: buyruq bo'lmagan matn (savol, salom). Guruhda jim turadi

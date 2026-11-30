@@ -37,6 +37,21 @@ describe("botApiTransport", () => {
     });
   });
 
+  it("T-196: tanlov tugmalari (callback_data) tepada, havola tugmasi pastda", async () => {
+    let body: Record<string, unknown> | undefined;
+    const fetchFn = (async (_: string, init: RequestInit) => {
+      body = JSON.parse(String(init.body));
+      return new Response("{}");
+    }) as unknown as typeof fetch;
+    const t = botApiTransport("1:T", fetchFn);
+    await t.send(1n, "x", { text: "Panel", url: "https://a/s" }, [[{ text: "A", data: "ng:1:-" }]]);
+    expect(body?.reply_markup).toEqual({
+      inline_keyboard: [[{ text: "A", callback_data: "ng:1:-" }], [{ text: "Panel", url: "https://a/s" }]],
+    });
+    await t.send(1n, "x");
+    expect(body).not.toHaveProperty("reply_markup");
+  });
+
   it("xato yoki tarmoq uzilishida false qaytaradi, xato tashlamaydi", async () => {
     const bad = (async () => new Response("", { status: 500 })) as unknown as typeof fetch;
     expect(await botApiTransport("1:T", bad).send(1n, "x")).toBe(false);
