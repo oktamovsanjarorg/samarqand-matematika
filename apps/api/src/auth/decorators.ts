@@ -1,5 +1,5 @@
 import { createParamDecorator, ExecutionContext, SetMetadata } from "@nestjs/common";
-import type { RoleName } from "@samarqand/shared";
+import type { RoleName, StaffPermission } from "@samarqand/shared";
 
 export interface JwtUser {
   sub: string;
@@ -11,6 +11,13 @@ export const Public = () => SetMetadata(IS_PUBLIC, true);
 
 export const ROLES_KEY = "roles";
 export const Roles = (...roles: RoleName[]) => SetMetadata(ROLES_KEY, roles);
+
+/**
+ * T-198: yordamchiga shu bo'limlardan biri berilgan bo'lishi kerak (ustozga ta'sir qilmaydi).
+ * @Roles bilan birga ishlatiladi: rol tekshiruvidan keyin qo'llanadi. Handler'dagisi class'nikidan ustun
+ */
+export const PERMS_KEY = "staffPermissions";
+export const Perm = (...perms: StaffPermission[]) => SetMetadata(PERMS_KEY, perms);
 
 export const CurrentUser = createParamDecorator(
   (_: unknown, ctx: ExecutionContext): JwtUser => ctx.switchToHttp().getRequest().user,

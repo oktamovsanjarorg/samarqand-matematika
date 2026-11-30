@@ -1,12 +1,13 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from "@nestjs/common";
 import { questionImportInput, questionInput, questionSearch } from "@samarqand/shared";
-import { CurrentUser, JwtUser, Roles } from "../auth/decorators";
+import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { AdminQuestionsService } from "./admin-questions.service";
 import { QuestionImportService } from "./question-import.service";
 
 /** Savollar banki: ustoz va yordamchi */
 @Roles("TEACHER", "ASSISTANT")
+@Perm("CONTENT")
 @Controller("admin")
 export class AdminQuestionsController {
   constructor(

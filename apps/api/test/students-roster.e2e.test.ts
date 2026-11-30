@@ -1,4 +1,5 @@
 import type { AdminStudentRow } from "@samarqand/shared";
+import { FULL_ASSISTANT } from "./helpers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { weeklyFixture } from "./weekly-fixture";
 
@@ -71,7 +72,7 @@ describe("o'quvchilar ro'yxati (T-185, BR-S03)", () => {
   it("ruxsat yo'q: yordamchi o'chira olmaydi, o'quvchi bloklay olmaydi", async () => {
     const s = await f.student(false);
     const helper = await f.student(false);
-    await f.prisma.user.update({ where: { id: helper.id }, data: { role: "ASSISTANT" } });
+    await f.prisma.user.update({ where: { id: helper.id }, data: FULL_ASSISTANT });
     expect((await f.call("DELETE", `/admin/students/${s.id}`, helper.headers)).statusCode).toBe(403);
     expect(
       (await f.call("POST", `/admin/students/${s.id}/block`, s.headers, { blocked: true })).statusCode,

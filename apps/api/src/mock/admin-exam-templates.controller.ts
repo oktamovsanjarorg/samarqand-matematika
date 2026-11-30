@@ -1,10 +1,11 @@
 import { Body, Controller, Get, Param, Patch, Post, Put } from "@nestjs/common";
 import { examTemplateInput, examTemplatePatch } from "@samarqand/shared";
-import { CurrentUser, JwtUser, Roles } from "../auth/decorators";
+import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { ExamTemplatesService } from "./exam-templates.service";
 
 /** Imtihon shablonlari: sozlama, o'zgartirish faqat ustozda (BR-M01) */
+@Perm("TESTS")
 @Controller("admin/exam-templates")
 @Roles("TEACHER")
 export class AdminExamTemplatesController {

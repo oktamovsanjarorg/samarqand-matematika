@@ -7,13 +7,14 @@ import {
   studentBulkInput,
   type StudentFilter,
 } from "@samarqand/shared";
-import { CurrentUser, JwtUser, Roles } from "../auth/decorators";
+import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { AdminStudentsService } from "./admin-students.service";
 import { ManualStudentsService } from "./manual-students.service";
 import { StudentCardService } from "./student-card.service";
 
 @Roles("TEACHER", "ASSISTANT")
+@Perm("STUDENTS")
 @Controller("admin/students")
 export class AdminStudentsController {
   constructor(
@@ -29,6 +30,8 @@ export class AdminStudentsController {
     return this.manual.bulk(u.sub, parseBody(studentBulkInput, body));
   }
 
+  /** Qidiruv guruhga qo'shish va offline natijani biriktirishda ham kerak (T-198) */
+  @Perm("STUDENTS", "GROUPS")
   @Get()
   list(@Query("filter") filter?: string, @Query("q") q?: string, @Query("group") group?: string) {
     const f = STUDENT_FILTERS.includes(filter as StudentFilter) ? (filter as StudentFilter) : "all";

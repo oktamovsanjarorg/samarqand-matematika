@@ -1,4 +1,5 @@
 import type { AdminStudentRow } from "@samarqand/shared";
+import { FULL_ASSISTANT } from "./helpers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { weeklyFixture } from "./weekly-fixture";
 
@@ -45,7 +46,7 @@ describe("guruhni o'chirish (T-188)", () => {
   it("ruxsat yo'q: yordamchi va o'quvchi guruhni o'chira olmaydi", async () => {
     const g = await group();
     const helper = await f.student(false);
-    await f.prisma.user.update({ where: { id: helper.id }, data: { role: "ASSISTANT" } });
+    await f.prisma.user.update({ where: { id: helper.id }, data: FULL_ASSISTANT });
     expect((await f.call("DELETE", `/admin/groups/${g}`, helper.headers)).statusCode).toBe(403);
     const s = await f.student();
     expect((await f.call("DELETE", `/admin/groups/${g}`, s.headers)).statusCode).toBe(403);

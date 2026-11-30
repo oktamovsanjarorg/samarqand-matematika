@@ -1,4 +1,5 @@
 import type { MonthStats } from "@samarqand/shared";
+import { FULL_ASSISTANT } from "./helpers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { weeklyFixture } from "./weekly-fixture";
 
@@ -51,7 +52,7 @@ describe("Oy statistikasi (T-162)", () => {
       where: { userId: older.id },
       data: { acceptedAt: at("2019-12-31T18:59:00Z") },
     });
-    await f.prisma.user.update({ where: { id: staff.id }, data: { role: "ASSISTANT" } });
+    await f.prisma.user.update({ where: { id: staff.id }, data: FULL_ASSISTANT });
     for (const s of [s1, s2, s3])
       await f.prisma.studentProfile.update({
         where: { userId: s.id },
@@ -126,7 +127,7 @@ describe("Oy statistikasi (T-162)", () => {
     expect((await f.call("GET", "/admin/stats", s.headers)).statusCode).toBe(403);
     expect((await f.call("GET", "/admin/stats", {})).statusCode).toBe(401);
     const h = await f.student(false);
-    await f.prisma.user.update({ where: { id: h.id }, data: { role: "ASSISTANT" } });
+    await f.prisma.user.update({ where: { id: h.id }, data: FULL_ASSISTANT });
     expect((await f.call("GET", "/admin/stats?month=2020-01", h.headers)).statusCode).toBe(200);
     expect((await f.call("GET", "/admin/stats?month=2020-13", f.teacher)).statusCode).toBe(400);
   });

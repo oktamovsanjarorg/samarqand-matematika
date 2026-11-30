@@ -6,7 +6,7 @@ import {
   rejectParentBody,
   type ParentLinkStatus,
 } from "@samarqand/shared";
-import { CurrentUser, JwtUser, Public, Roles } from "../auth/decorators";
+import { CurrentUser, JwtUser, Perm, Public, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { InternalGuard } from "../staff/internal.guard";
 import { AdminParentsService } from "./admin-parents.service";
@@ -55,12 +55,14 @@ export class ParentsController {
   }
 
   @Roles("TEACHER", "ASSISTANT")
+  @Perm("STUDENTS")
   @Get("admin/parent-links")
   list(@Query("status") status?: string) {
     return this.admin.list(asStatus(status));
   }
 
   @Roles("TEACHER", "ASSISTANT")
+  @Perm("STUDENTS")
   @Post("admin/parent-links/:id/approve")
   @HttpCode(200)
   approve(@CurrentUser() u: JwtUser, @Param("id") id: string) {
@@ -68,6 +70,7 @@ export class ParentsController {
   }
 
   @Roles("TEACHER", "ASSISTANT")
+  @Perm("STUDENTS")
   @Post("admin/parent-links/:id/reject")
   @HttpCode(200)
   reject(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {

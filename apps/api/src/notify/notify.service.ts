@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import type { StaffPermission } from "@samarqand/shared";
 import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
 import {
@@ -40,10 +41,22 @@ export class NotifyService {
     return name ? `https://t.me/${name}` : null;
   }
 
-  /** Barcha faol ustoz va yordamchilarga. choices: bot ishlaydigan tanlov tugmalari (T-196) */
-  async toStaff(html: string, button?: LinkButton, choices?: ChoiceButton[][]): Promise<void> {
+  /**
+   * Faol ustoz va yordamchilarga. perm berilsa, yordamchilardan faqat shu bo'limi borlarga (T-198).
+   * choices: bot ishlaydigan tanlov tugmalari (T-196)
+   */
+  async toStaff(
+    html: string,
+    button?: LinkButton,
+    opts: { choices?: ChoiceButton[][]; perm?: StaffPermission } = {},
+  ): Promise<void> {
+    const { choices, perm } = opts;
     const staff = await this.prisma.user.findMany({
-      where: { role: { in: ["TEACHER", "ASSISTANT"] }, isBlocked: false, telegramId: { not: null } },
+      where: {
+        isBlocked: false,
+        telegramId: { not: null },
+        OR: [{ role: "TEACHER" }, { role: "ASSISTANT", ...(perm ? { permissions: { has: perm } } : {}) }],
+      },
       select: { telegramId: true },
     });
     await Promise.all(

@@ -142,6 +142,7 @@ export class WeeklyScheduler implements OnModuleInit, OnModuleDestroy {
     await this.notify.toStaff(
       weeklyStaffSummary(title, { submitted, eligible: Math.max(eligible, submitted), toReview, suspected }),
       this.notify.adminButton("Tekshirish navbati", `weekly/${id}/review`),
+      { perm: "TESTS" },
     );
   }
 }

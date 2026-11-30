@@ -1,5 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post } from "@nestjs/common";
-import { staffAdd } from "@samarqand/shared";
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post } from "@nestjs/common";
+import { staffAdd, staffPermissionsPatch } from "@samarqand/shared";
 import { CurrentUser, JwtUser, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { StaffService } from "./staff.service";
@@ -18,7 +18,14 @@ export class StaffController {
   @Post()
   @HttpCode(200)
   add(@CurrentUser() u: JwtUser, @Body() body: unknown) {
-    return this.staff.add(u.sub, parseBody(staffAdd, body).userId);
+    const b = parseBody(staffAdd, body);
+    return this.staff.add(u.sub, b.userId, b.permissions);
+  }
+
+  /** T-198: yordamchining bo'limlari */
+  @Patch(":id")
+  permissions(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
+    return this.staff.setPermissions(u.sub, id, parseBody(staffPermissionsPatch, body).permissions);
   }
 
   @Delete(":id")

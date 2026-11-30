@@ -1,6 +1,6 @@
 import type { AgentReply, AgentTranscript } from "@samarqand/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { testAgent } from "./helpers";
+import { testAgent, FULL_ASSISTANT } from "./helpers";
 import { weeklyFixture } from "./weekly-fixture";
 
 let f: Awaited<ReturnType<typeof weeklyFixture>>;
@@ -110,7 +110,7 @@ describe("Admin agenti (T-156)", () => {
     expect((await confirm(forged)).statusCode).toBe(403);
 
     const helper = await f.student(false);
-    await f.prisma.user.update({ where: { id: helper.id }, data: { role: "ASSISTANT" } });
+    await f.prisma.user.update({ where: { id: helper.id }, data: FULL_ASSISTANT });
     expect((await confirm(r, true, helper.headers)).statusCode).toBe(403);
 
     script(say("Mayli, ochmadim."));
@@ -122,7 +122,7 @@ describe("Admin agenti (T-156)", () => {
 
   it("yordamchining huquqi yo'q amali (e'lon) tasdiqqa ham chiqmaydi: 403 agentga qaytadi", async () => {
     const helper = await f.student(false);
-    await f.prisma.user.update({ where: { id: helper.id }, data: { role: "ASSISTANT" } });
+    await f.prisma.user.update({ where: { id: helper.id }, data: FULL_ASSISTANT });
     script(
       use("t4", "send_broadcast", { text: "Ertaga dars yo'q", audience: "all", groupId: null }),
       say("Bu amal faqat ustozda."),

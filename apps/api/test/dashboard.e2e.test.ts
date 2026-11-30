@@ -1,6 +1,6 @@
 import type { AdminDashboard } from "@samarqand/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { TEST_BOT_USERNAME } from "./helpers";
+import { TEST_BOT_USERNAME, FULL_ASSISTANT } from "./helpers";
 import { weeklyFixture } from "./weekly-fixture";
 
 let f: Awaited<ReturnType<typeof weeklyFixture>>;
@@ -76,7 +76,7 @@ describe("admin bosh sahifa (T-061)", () => {
     const before = await dashboard();
     const id = await f.weekly(await f.questions());
     const [a, b, staff] = [await f.student(), await f.student(), await f.student()];
-    await f.prisma.user.update({ where: { id: staff.id }, data: { role: "ASSISTANT" } });
+    await f.prisma.user.update({ where: { id: staff.id }, data: FULL_ASSISTANT });
     await f.prisma.weeklyAttempt.createMany({
       data: [a, b, staff].map((u) => ({ weeklyTestId: id, userId: u.id, submittedAt: new Date() })),
     });
@@ -110,7 +110,7 @@ describe("admin bosh sahifa (T-061)", () => {
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ link: `https://t.me/${TEST_BOT_USERNAME}` });
     const helper = await f.student(false);
-    await f.prisma.user.update({ where: { id: helper.id }, data: { role: "ASSISTANT" } });
+    await f.prisma.user.update({ where: { id: helper.id }, data: FULL_ASSISTANT });
     expect((await f.call("GET", "/admin/dashboard/invite", helper.headers)).statusCode).toBe(200);
     expect((await f.call("GET", "/admin/dashboard/invite", (await f.student()).headers)).statusCode).toBe(
       403,

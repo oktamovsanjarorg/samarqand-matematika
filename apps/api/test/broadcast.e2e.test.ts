@@ -1,4 +1,5 @@
 import type { BroadcastLogRow, BroadcastResult } from "@samarqand/shared";
+import { FULL_ASSISTANT } from "./helpers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { weeklyFixture } from "./weekly-fixture";
 
@@ -80,7 +81,7 @@ describe("ustozdan eʼlon (T-116)", () => {
       text: "Ertaga dars <b>yoʻq</b>",
     });
     const helper = await f.student(false);
-    await f.prisma.user.update({ where: { id: helper.id }, data: { role: "ASSISTANT" } });
+    await f.prisma.user.update({ where: { id: helper.id }, data: FULL_ASSISTANT });
     expect((await f.call("GET", "/admin/broadcast", helper.headers)).statusCode).toBe(403);
     expect((await f.call("GET", "/admin/broadcast", {})).statusCode).toBe(401);
   });
@@ -131,7 +132,7 @@ describe("ustozdan eʼlon (T-116)", () => {
     expect((await send({ ...ok, audience: "hamma" })).statusCode).toBe(400);
     expect((await send({ ...ok, groupId: "yoq" })).statusCode).toBe(404);
     const helper = await f.student(false);
-    await f.prisma.user.update({ where: { id: helper.id }, data: { role: "ASSISTANT" } });
+    await f.prisma.user.update({ where: { id: helper.id }, data: FULL_ASSISTANT });
     expect((await send(ok, helper.headers)).statusCode).toBe(403);
     expect((await send(ok, (await f.student()).headers)).statusCode).toBe(403);
     expect((await send(ok, {})).statusCode).toBe(401);
