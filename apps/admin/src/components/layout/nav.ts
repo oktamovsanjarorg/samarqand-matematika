@@ -1,14 +1,10 @@
 import { STAFF_PERMISSIONS, type RoleName, type StaffPermission } from "@samarqand/shared";
 import {
-  BookOpen,
-  CalendarCheck,
   ChartColumn,
   ClipboardCheck,
-  ClipboardList,
   LayoutDashboard,
   CreditCard,
   FileSpreadsheet,
-  History,
   Megaphone,
   Settings,
   Sparkles,
@@ -83,9 +79,7 @@ const COMMON_GROUPS: NavGroup[] = [
   {
     title: "Oʻquv jarayoni",
     items: [
-      { to: "/content", label: "Kontent", Icon: BookOpen, perm: "CONTENT" },
-      { to: "/weekly", label: "Haftalik", Icon: CalendarCheck, perm: "TESTS" },
-      { to: "/mocks", label: "Mock", Icon: ClipboardList, perm: "TESTS" },
+      // T-213: Kontent, Haftalik va Mock hozircha menyuda yo'q (sahifalar manzil bilan ochiladi)
       { to: "/offline", label: "Offline", Icon: FileSpreadsheet, perm: "GROUPS" },
       // T-099: o'chirilgan kontentni tiklash
       { to: "/trash", label: "Axlat qutisi", Icon: Trash2, perm: "CONTENT" },
@@ -107,8 +101,6 @@ const TEACHER_GROUP: NavGroup = {
     { to: "/settings", label: "Sozlamalar", Icon: Settings },
     // T-116: hamma o'quvchi va ota-onaga xabar faqat ustozdan
     { to: "/broadcast", label: "Eʼlon yuborish", Icon: Megaphone },
-    // T-075: yordamchilar amallarini ustoz ko'radi
-    { to: "/audit", label: "Jurnal", Icon: History },
   ],
 };
 

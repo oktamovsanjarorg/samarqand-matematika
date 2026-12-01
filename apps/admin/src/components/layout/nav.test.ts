@@ -35,3 +35,18 @@ describe("T-209 menyu tartibi va pastki panel", () => {
     expect(labels(items)).toEqual(["Bosh sahifa", "Oʻquvchilar", "AI yordamchi"]);
   });
 });
+
+describe("T-213 yashirilgan bo'limlar", () => {
+  const all = navGroups("TEACHER", STAFF_PERMISSIONS).flatMap((g) => g.items);
+
+  it("ustoz menyusida ham Kontent, Haftalik, Mock va Jurnal yo'q", () => {
+    const labels = all.map((i) => i.label);
+    for (const hidden of ["Kontent", "Haftalik", "Mock", "Jurnal"]) expect(labels).not.toContain(hidden);
+    expect(all.map((i) => i.to)).not.toContain("/audit");
+  });
+
+  it('yashirilgan sahifadan orqaga: umumiy "Orqaga"', () => {
+    expect(sectionLabel("/weekly/abc")).toBe("Orqaga");
+    expect(sectionLabel("/content/lessons/x")).toBe("Orqaga");
+  });
+});

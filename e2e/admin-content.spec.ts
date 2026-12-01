@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { adminNav, loginAdmin } from "./api";
+import { loginAdmin } from "./api";
 import { E2E_PREFIX } from "./telegram";
 
 test("BR-C01..C03, T-091: kurs, mavzu va dars yaratish, formula ko'rinishi, nashr, xabar", async ({
@@ -29,7 +29,8 @@ test("BR-C01..C03, T-091: kurs, mavzu va dars yaratish, formula ko'rinishi, nash
   await expect(page.getByText("Saqlandi")).toBeVisible();
   await page.screenshot({ path: "e2e/.results/admin-lesson-editor.png", fullPage: true });
 
-  await adminNav(page, "Kontent");
+  // T-213: Kontent menyuda yo'q, sahifa manzil bilan ochiladi
+  await page.goto("http://127.0.0.1:5191/admin/content");
   const row = page.getByTestId("course").filter({ hasText: course }).getByTestId("lesson-row");
   await expect(row.getByText("Bepul")).toBeVisible();
   await expect(row.getByText("Qoralama")).toHaveCount(0);
