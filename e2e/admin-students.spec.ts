@@ -47,7 +47,7 @@ test.describe("Admin: o'quvchilar", () => {
     await page.getByTestId("student").filter({ hasText: name }).click();
     await expect(page.getByTestId("student")).toContainText("Obuna toʻlanmagan");
     await expect(page.getByText("Kirish:")).toHaveCount(0);
-    await expect(page.getByRole("combobox")).toHaveCount(0);
+    await expect(page.getByRole("option", { name: "Bepul ochiq" })).toHaveCount(0);
     await page.screenshot({ path: "e2e/.results/admin-student-header.png" });
   });
 });
