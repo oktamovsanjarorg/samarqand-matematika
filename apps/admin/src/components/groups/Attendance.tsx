@@ -50,6 +50,9 @@ function Sheet({ groupId, sheet }: { groupId: string; sheet: AttendanceSheet }) 
     onSuccess: (s) => {
       qc.setQueryData(["attendance", groupId, sheet.date], s);
       void qc.invalidateQueries({ queryKey: ["attendance-month", groupId] });
+      // T-217: "bugun belgilangan" belgisi (Davomat bo'limi) va bosh sahifa hisobi yangilanadi
+      void qc.invalidateQueries({ queryKey: ["groups"] });
+      void qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
   const allPresent = () =>

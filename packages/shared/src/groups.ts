@@ -22,6 +22,8 @@ export interface AdminGroupRow {
   schedule: string | null;
   isActive: boolean;
   studentCount: number;
+  /** Bugun (Toshkent) davomat belgilangan (T-217) */
+  markedToday: boolean;
 }
 
 export interface GroupStudent {

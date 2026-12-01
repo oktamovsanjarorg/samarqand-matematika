@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import type { AdminGroupDetail, AdminGroupRow, GroupInput, GroupPatch } from "@samarqand/shared";
 import { AuditService } from "../audit/audit.service";
+import { tashkentDate } from "../common/time";
 import { PrismaService } from "../prisma/prisma.service";
 
 const ROW_SELECT = {
@@ -11,18 +12,16 @@ const ROW_SELECT = {
   _count: { select: { students: true } },
 } as const;
 
-const toRow = (g: {
-  id: string;
-  name: string;
-  schedule: string | null;
-  isActive: boolean;
-  _count: { students: number };
-}): AdminGroupRow => ({
+const toRow = (
+  g: { id: string; name: string; schedule: string | null; isActive: boolean; _count: { students: number } },
+  marked: ReadonlySet<string>,
+): AdminGroupRow => ({
   id: g.id,
   name: g.name,
   schedule: g.schedule,
   isActive: g.isActive,
   studentCount: g._count.students,
+  markedToday: marked.has(g.id),
 });
 
 /** Ustoz va yordamchi: offline guruhlar va a'zolar (T-054). O'quvchi bitta guruhda */
@@ -33,12 +32,24 @@ export class GroupsService {
     private readonly audit: AuditService,
   ) {}
 
-  async list(): Promise<AdminGroupRow[]> {
-    const rows = await this.prisma.group.findMany({
-      orderBy: [{ isActive: "desc" }, { name: "asc" }],
-      select: ROW_SELECT,
+  /** T-217: bugun davomat belgilangan guruhlar (bitta belgi ham yetarli) */
+  private async markedToday(groupId?: string): Promise<Set<string>> {
+    const rows = await this.prisma.attendance.groupBy({
+      by: ["groupId"],
+      where: { date: tashkentDate(new Date()), ...(groupId ? { groupId } : {}) },
     });
-    return rows.map(toRow);
+    return new Set(rows.map((r) => r.groupId));
+  }
+
+  async list(): Promise<AdminGroupRow[]> {
+    const [rows, marked] = await Promise.all([
+      this.prisma.group.findMany({
+        orderBy: [{ isActive: "desc" }, { name: "asc" }],
+        select: ROW_SELECT,
+      }),
+      this.markedToday(),
+    ]);
+    return rows.map((g) => toRow(g, marked));
   }
 
   async get(id: string): Promise<AdminGroupDetail> {
@@ -63,7 +74,7 @@ export class GroupsService {
         phone: s.user.phone,
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
-    return { ...toRow(g), students };
+    return { ...toRow(g, await this.markedToday(id)), students };
   }
 
   async create(actorId: string, input: GroupInput) {
