@@ -13,7 +13,7 @@ function LinkTitle({ link }: { link: AdminParentLink }) {
     <div>
       <p className="font-bold">
         {link.parentName} <span className="text-hint">→</span>{" "}
-        <StudentLink id={link.studentId} className="text-link hover:underline">
+        <StudentLink id={link.studentId} className="text-link underline underline-offset-2">
           {link.studentName}
         </StudentLink>
       </p>

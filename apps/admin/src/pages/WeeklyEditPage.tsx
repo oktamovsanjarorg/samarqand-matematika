@@ -15,6 +15,7 @@ import { Standings } from "../components/weekly/Standings";
 import { api } from "../lib/api";
 import { fromLocalInput, nextTitle, shiftedWindow, toLocalInput } from "../lib/weekly";
 import { BackLink } from "../components/BackNav";
+import { DeleteTest } from "../components/DeleteTest";
 
 const field = "min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
 
@@ -157,6 +158,7 @@ function Loaded({ t, copy }: { t: AdminWeeklyDetail; copy: boolean }) {
     <>
       <Form key={t.id} initial={draftOf(t)} id={t.id} />
       {t.status !== "UPCOMING" && <Standings id={t.id} total={t.questionCount} title={t.title} />}
+      <DeleteTest kind="weekly" t={t} />
     </>
   );
 }

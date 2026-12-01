@@ -17,6 +17,7 @@ import { WindowFields } from "../components/weekly/WindowFields";
 import { api } from "../lib/api";
 import { fromLocalInput, nextTitle, shiftedWindow, toLocalInput } from "../lib/weekly";
 import { BackLink } from "../components/BackNav";
+import { DeleteTest } from "../components/DeleteTest";
 
 const field = "min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
 
@@ -206,6 +207,7 @@ function Loaded({ m, copy }: { m: AdminMockDetail; copy: boolean }) {
     <>
       <Form key={m.id} initial={m} />
       {m.status !== "UPCOMING" && <MockResults id={m.id} title={m.title} />}
+      <DeleteTest kind="mock" t={m} />
     </>
   );
 }
