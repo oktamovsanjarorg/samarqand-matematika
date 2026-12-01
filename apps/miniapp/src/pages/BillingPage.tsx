@@ -1,4 +1,5 @@
 import { CheckCircle2, Clock } from "lucide-react";
+import { CashBox } from "../components/billing/CashBox";
 import { PaymentHistory } from "../components/billing/PaymentHistory";
 import { ReceiptForm } from "../components/billing/ReceiptForm";
 import { ErrorState } from "../components/states";
@@ -6,7 +7,7 @@ import { useBackButton } from "../hooks/useBackButton";
 import { useParams } from "react-router-dom";
 import { billingBase, formatDate, useBilling } from "../lib/billing";
 
-/** O'quvchining obunasi yoki ota-onaning farzand uchun to'lovi (T-121, BR-B07) */
+/** O'quvchining obunasi yoki ota-onaning farzand uchun to'lovi (T-121, BR-B07): naqd (BR-B09) yoki karta */
 export function BillingPage() {
   const { studentId } = useParams();
   const parent = !!studentId;
@@ -29,6 +30,7 @@ export function BillingPage() {
           </p>
         </div>
       )}
+      <CashBox plans={v.plans} />
       {pending ? (
         <div className="card flex items-center gap-3" data-testid="pending">
           <Clock size={24} className="shrink-0 text-hint" />

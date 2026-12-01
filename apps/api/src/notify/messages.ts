@@ -192,7 +192,7 @@ export function acceptedText(f: AccessFacts): string {
     ...(f.approvedParents > 0
       ? []
       : ["ota-onangizni ulang: botga /ota yuboring va havolani ularga joʻnating"]),
-    ...(f.paid ? [] : ["obunani toʻlang: ilovada Profil → Obuna va toʻlovlar"]),
+    ...(f.paid ? [] : ["obunani toʻlang: ustozga naqd bering yoki ilovada Profil → Obuna va toʻlovlar"]),
   ];
   return `✅ Ustoz sizni qabul qildi.\nBarcha darslar ochilishi uchun:\n${steps.map((x) => `• ${x}`).join("\n")}`;
 }
@@ -209,13 +209,13 @@ export const staffAddedText =
 export const staffRemovedText =
   "Yordamchilik huquqingiz olib tashlandi. Ilovadan oʻquvchi sifatida foydalanishingiz mumkin.";
 
-const RENEW = "Uzaytirish: ilovada Profil → Obuna va toʻlovlar.";
+const RENEW = "Uzaytirish: ustozga naqd bering yoki ilovada Profil → Obuna va toʻlovlar.";
 
 /** Obuna tugashiga oz qoldi (T-090): o'quvchiga va ota-onaga */
 export const subscriptionEndingText = (endsAt: Date) =>
   `⏳ Obunangiz <b>${uzDateTime(endsAt)}</b> da tugaydi. Darslar va testlar yopilmasligi uchun uni uzaytiring.\n${RENEW}`;
 export const subscriptionEndingParentText = (child: string, endsAt: Date) =>
-  `⏳ <b>${esc(child)}</b>ning obunasi <b>${uzDateTime(endsAt)}</b> da tugaydi. Uzaytirilmasa pullik darslar va testlar yopiladi.\nChekni kabinetdan oʻzingiz ham yuborishingiz mumkin.`;
+  `⏳ <b>${esc(child)}</b>ning obunasi <b>${uzDateTime(endsAt)}</b> da tugaydi. Uzaytirilmasa pullik darslar va testlar yopiladi.\nUstozga naqd berishingiz yoki chekni kabinetdan yuborishingiz mumkin.`;
 export const subscriptionEndedText = `🔒 Obunangiz tugadi: pullik darslar va testlar yopildi.\n${RENEW}`;
 
 /** Naqd to'lov qayd etildi (BR-B09): o'quvchiga va tasdiqlangan ota-onaga */

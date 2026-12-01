@@ -39,7 +39,7 @@ export function PaymentHistory({
             </div>
             <p className="text-xs text-hint">
               {formatDate(p.createdAt)}
-              {by(p, parent) && ` · ${by(p, parent)}`}
+              {p.method === "CASH" ? " · Naqd" : by(p, parent) && ` · ${by(p, parent)}`}
             </p>
             {p.reviewNote && <p className="text-sm text-danger">Sabab: {p.reviewNote}</p>}
             {p.status === "PENDING" && (!parent || p.byParent) && (

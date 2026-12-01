@@ -37,11 +37,12 @@ export function ReceiptForm({ view, base }: { view: BillingView; base: string })
   const [note, setNote] = useState("");
   const preview = usePreview(file);
   const submit = useSubmitReceipt(base);
-  if (!view.card || view.plans.length === 0)
-    return <p className="card text-sm text-hint">Toʻlov hali sozlanmagan. Ustozga murojaat qiling.</p>;
+  // Karta sozlanmagan bo'lsa faqat naqd yo'li qoladi (BR-B09)
+  if (!view.card || view.plans.length === 0) return null;
 
   return (
     <div className="card space-y-5">
+      <h2 className="font-bold">Karta orqali toʻlash</h2>
       <Step n={1} title="Tarifni tanlang">
         <PlanPicker plans={view.plans} value={planId} onChange={setPlanId} />
       </Step>
