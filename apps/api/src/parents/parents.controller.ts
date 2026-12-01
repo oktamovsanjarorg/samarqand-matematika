@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query, UseGuards } from "@nestjs/common";
 import {
   PARENT_LINK_STATUSES,
   parentCodeBody,
@@ -75,5 +75,14 @@ export class ParentsController {
   @HttpCode(200)
   reject(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
     return this.admin.reject(u.sub, id, parseBody(rejectParentBody, body).reason);
+  }
+
+  /** Tasdiqlangan ota-onani ajratish (T-207, BR-S09) */
+  @Roles("TEACHER", "ASSISTANT")
+  @Perm("STUDENTS")
+  @Delete("admin/parent-links/:id")
+  @HttpCode(204)
+  unlink(@CurrentUser() u: JwtUser, @Param("id") id: string) {
+    return this.admin.unlink(u.sub, id);
   }
 }

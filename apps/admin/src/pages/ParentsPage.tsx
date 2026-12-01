@@ -7,6 +7,34 @@ import { Badge, Button, EmptyState, ErrorState, PageTitle, SkeletonList } from "
 import { api } from "../lib/api";
 import { formatDate } from "../lib/labels";
 import { StudentLink } from "../components/BackNav";
+import { ConfirmDelete } from "../components/ConfirmDelete";
+
+/** Tasdiqlangan ota-onani ajratish (T-207, BR-S09) */
+function Unlink({ link, onDone }: { link: AdminParentLink; onDone: () => Promise<unknown> }) {
+  const qc = useQueryClient();
+  return (
+    <ConfirmDelete
+      label="Ota-onani ajratish"
+      testId="unlink-parent"
+      path={`/admin/parent-links/${link.id}`}
+      final={false}
+      confirmLabel="Ha, ajratish"
+      warning={
+        <>
+          {link.parentName} va «{link.studentName}» ulanishi uziladi: ota-ona farzandining natija va
+          toʻlovlarini endi koʻrmaydi. Qayta soʻrov yuborsa, yana sizning tasdigʻingizga tushadi.
+        </>
+      }
+      onDone={() =>
+        Promise.all([
+          onDone(),
+          qc.invalidateQueries({ queryKey: ["students"] }),
+          qc.invalidateQueries({ queryKey: ["student"] }),
+        ])
+      }
+    />
+  );
+}
 
 function LinkTitle({ link }: { link: AdminParentLink }) {
   return (
@@ -49,6 +77,7 @@ function LinkCard({ link }: { link: AdminParentLink }) {
           ))}
         </ul>
       )}
+      {link.status === "APPROVED" && <Unlink link={link} onDone={done} />}
       {link.status === "REJECTED" && link.rejectReason && (
         <p className="text-sm text-hint">Sabab: {link.rejectReason}</p>
       )}

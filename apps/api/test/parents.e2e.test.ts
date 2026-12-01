@@ -14,6 +14,8 @@ const post = (url: string, headers: Record<string, string>, payload: object = {}
   app.inject({ method: "POST", url: `/api${url}`, headers, payload });
 const get = (url: string, headers: Record<string, string>) =>
   app.inject({ method: "GET", url: `/api${url}`, headers });
+const del = (url: string, headers: Record<string, string>) =>
+  app.inject({ method: "DELETE", url: `/api${url}`, headers });
 
 async function newStudent() {
   const s = await loginAs(app);
@@ -147,5 +149,25 @@ describe("Ustoz navbati", () => {
     expect(res.json()).toMatchObject({ status: "REJECTED", rejectReason: "Raqam javob bermadi" });
     expect((await link(s.code, p)).json().status).toBe("rejected_before");
     expect((await post("/admin/parent-links/yoq/approve", teacher)).statusCode).toBe(404);
+  });
+
+  it("BR-S09: tasdiqlangan ota-ona ajratiladi, farzand ko'rinmaydi, keyin qayta so'rov yubora oladi", async () => {
+    const s = await newStudent();
+    const p = parentFrom();
+    await link(s.code, p);
+    const row = (await get("/admin/parent-links?status=PENDING", teacher))
+      .json()
+      .find((r: { studentId: string }) => r.studentId === s.id);
+    // Ko'rib chiqilmagan so'rov ajratilmaydi: rad etiladi
+    expect((await del(`/admin/parent-links/${row.id}`, teacher)).statusCode).toBe(409);
+    await post(`/admin/parent-links/${row.id}/approve`, teacher);
+
+    expect((await del(`/admin/parent-links/${row.id}`, s.headers)).statusCode).toBe(403);
+    expect((await del(`/admin/parent-links/${row.id}`, teacher)).statusCode).toBe(204);
+    expect((await get("/me/children", await parentHeaders(p))).json()).toEqual([]);
+    const log = await prisma.auditLog.findFirst({ where: { action: "parent.unlink", entityId: row.id } });
+    expect(log?.data).toMatchObject({ studentId: s.id });
+    expect((await del(`/admin/parent-links/${row.id}`, teacher)).statusCode).toBe(404);
+    expect((await link(s.code, p)).json().status).not.toBe("rejected_before");
   });
 });

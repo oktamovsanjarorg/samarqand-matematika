@@ -58,6 +58,27 @@ export class AdminParentsService {
     return this.review(actorId, id, { status: "REJECTED", rejectReason: reason });
   }
 
+  /**
+   * Tasdiqlangan ota-onani ajratish (BR-S09): ulanish o'chadi, ota-ona farzandini ko'rmaydi.
+   * Xohlasa qayta so'rov yuboradi va u yana ustoz tasdig'iga tushadi. Kutilayotgan so'rov rad etiladi.
+   */
+  async unlink(actorId: string, id: string): Promise<void> {
+    const link = await this.prisma.parentLink.findUnique({
+      where: { id },
+      select: { status: true, parentId: true, student: { select: { userId: true } } },
+    });
+    if (!link) throw new NotFoundException("Ulanish topilmadi");
+    if (link.status !== "APPROVED") throw new ConflictException("Faqat tasdiqlangan ota-ona ajratiladi");
+    await this.prisma.parentLink.delete({ where: { id } });
+    await this.audit.log({
+      actorId,
+      action: "parent.unlink",
+      entity: "ParentLink",
+      entityId: id,
+      data: { studentId: link.student.userId, parentId: link.parentId },
+    });
+  }
+
   private async review(
     actorId: string,
     id: string,
