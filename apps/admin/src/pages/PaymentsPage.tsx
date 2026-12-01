@@ -1,6 +1,6 @@
 import { formatSum, type AdminPayment } from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Phone, TriangleAlert } from "lucide-react";
+import { Banknote, Phone, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { IncomeCard } from "../components/billing/IncomeCard";
 import { ReceiptImage } from "../components/ReceiptImage";
@@ -84,11 +84,22 @@ function StatusFooter({ p, onDone }: { p: AdminPayment; onDone: () => void }) {
   return loadSession()?.user.role === "TEACHER" ? <Revoke p={p} onDone={onDone} /> : null;
 }
 
+/** Naqd to'lovda chek yo'q (BR-B09): kim qayd etgani ko'rinadi */
+function CashMark({ by }: { by: string | null }) {
+  return (
+    <div className="flex shrink-0 items-center gap-2 rounded-xl bg-section p-3 text-sm sm:w-40 sm:flex-col sm:justify-center">
+      <Banknote size={28} className="text-success" />
+      <span className="font-semibold">Naqd</span>
+      {by && <span className="text-xs text-hint">Qayd etdi: {by}</span>}
+    </div>
+  );
+}
+
 function PaymentCard({ p, onDone }: { p: AdminPayment; onDone: () => void }) {
   const s = p.student;
   return (
     <li className="card flex flex-col gap-3 sm:flex-row" data-testid="payment">
-      <ReceiptImage paymentId={p.id} />
+      {p.method === "CASH" ? <CashMark by={p.recordedBy} /> : <ReceiptImage paymentId={p.id} />}
       <div className="min-w-0 flex-1 space-y-2">
         <div>
           <p>
@@ -147,6 +158,7 @@ export function PaymentsPage() {
   return (
     <div className="space-y-4">
       <PageTitle title="Toʻlovlar" />
+      <p className="text-sm text-hint">Naqd toʻlov oʻquvchi kartasidagi «Toʻlov» tabida qayd etiladi.</p>
       {/* BR-B05: tushum faqat ustozga (server ham tekshiradi) */}
       {loadSession()?.user.role === "TEACHER" && <IncomeCard />}
       <StatusTabs value={status} onChange={setStatus} />
