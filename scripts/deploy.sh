@@ -7,6 +7,16 @@ set -Eeuo pipefail
 APP_DIR="${APP_DIR:-/home/ubuntu/samarqand}"
 cd "$APP_DIR"
 
+# T-218: natija dasturchiga Telegram'da (ALERT_TELEGRAM_IDS). Xabar ketmasa ham deploy natijasi o'zgarmaydi.
+before="" after="" stage="navbat"
+notify() { APP_DIR="$APP_DIR" scripts/deploy-notify.sh "$1" "$before" "$after" "$SECONDS" "$stage" || true; }
+on_exit() {
+  local rc=$?
+  ((rc == 0)) || notify fail
+  exit "$rc"
+}
+trap on_exit EXIT
+
 exec 9>/tmp/samarqand-deploy.lock
 # T-160: ketma-ket merge'larda oldingi deploy tugashini kutadi (12 daqiqagacha), keyin main'ning eng oxirgisini oladi.
 # CI'da bekor qilingan run serverdagi deploy'ni to'xtatmaydi: kutmasa keyingisi yiqilardi.
@@ -15,13 +25,17 @@ if ! flock -n 9; then
   flock -w 720 9 || { echo "Boshqa deploy 12 daqiqadan beri ishlayapti"; exit 1; }
 fi
 
+SECONDS=0 # vaqt navbatdan keyin hisoblanadi
+stage="git"
 before="$(git rev-parse --short HEAD)"
 git fetch --quiet origin main
 git checkout --quiet --force origin/main
 after="$(git rev-parse --short HEAD)"
 echo "== $(date -Is) deploy $before -> $after"
 
+stage="build"
 docker compose build --pull
+stage="ishga tushirish"
 docker compose up -d --remove-orphans
 docker image prune -f >/dev/null
 # Build keshi har deploy'da o'sadi (bir kunda 23 GB bo'lgan): 4 GB dan ortig'i tozalanadi.
@@ -30,9 +44,15 @@ docker builder prune -af --reserved-space 4gb >/dev/null 2>&1 \
   || docker builder prune -af --keep-storage 4gb >/dev/null 2>&1 || true
 
 # API sog'lom bo'lguncha kutamiz (migratsiyalar shu yerda qo'llanadi)
+stage="API sog'lom bo'lmadi (migratsiya yoki ishga tushish)"
 for _ in $(seq 1 40); do
   status="$(docker inspect -f '{{.State.Health.Status}}' samarqand-api 2>/dev/null || echo none)"
-  [[ "$status" == "healthy" ]] && { echo "API sog'lom ($after)"; docker compose ps --format 'table {{.Service}}\t{{.Status}}'; exit 0; }
+  if [[ "$status" == "healthy" ]]; then
+    echo "API sog'lom ($after)"
+    docker compose ps --format 'table {{.Service}}\t{{.Status}}'
+    notify ok
+    exit 0
+  fi
   sleep 3
 done
 echo "!!! API sog'lom bo'lmadi"; docker compose logs --tail 50 api; exit 1
