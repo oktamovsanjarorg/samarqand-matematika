@@ -25,8 +25,8 @@ O'quvchining pullik kontentga kirishi rol bilan emas, BR-A04 shartlari bilan bel
 | `admin/trash` (axlat qutisi, tiklash)                                                          |   ✅    |    ✅     |    —    |   —    |
 | `admin/students` (ro'yxat, karta, qabul, kirish rejimi)                                        |   ✅    |    ✅     |    —    |   —    |
 | `admin/parent-links` (ota-ona so'rovlari)                                                      |   ✅    |    ✅     |    —    |   —    |
-| `admin/payments` (cheklar, tasdiq, rad)                                                        |   ✅    |    ✅     |    —    |   —    |
-| `admin/plans`, `admin/billing-card` (tarif, karta)                                             |   ✅    |     —     |    —    |   —    |
+| `admin/payments` (cheklar, tasdiq, rad), `admin/students/:id/cash-payments` (naqd, BR-B09)     |   ✅    |    ✅     |    —    |   —    |
+| `admin/plans` o'zgartirish, `admin/billing-card` (tarif, karta)                                |   ✅    |     —     |    —    |   —    |
 | `admin/exam-templates` o'qish                                                                  |   ✅    |    ✅     |    —    |   —    |
 | `admin/exam-templates` yaratish va tahrirlash                                                  |   ✅    |     —     |    —    |   —    |
 | `admin/weekly` (test, natija, tekshiruv navbati, ball)                                         |   ✅    |    ✅     |    —    |   —    |
@@ -59,7 +59,7 @@ Ustoz yordamchini qo'shganda (yoki taklif havolasini yaratganda) bo'limlarni bel
 | `TESTS`    | `admin/weekly`, `admin/mocks`, `admin/exam-templates` o'qish                             | Haftalik tekshiruv navbati      |
 | `STUDENTS` | `admin/students`, `admin/parent-links`; botdagi guruh tugmasi va `/yangi` (T-196, T-197) | Yangi o'quvchi, ota-ona so'rovi |
 | `GROUPS`   | `admin/groups`, `admin/offline-tests`; `GET admin/students` (qidiruv) ham                | —                               |
-| `PAYMENTS` | `admin/payments` (ro'yxat, chek, tasdiq, rad)                                            | Yangi to'lov cheki              |
+| `PAYMENTS` | `admin/payments` (ro'yxat, chek, tasdiq, rad), naqd to'lov, `GET admin/plans`            | Yangi to'lov cheki              |
 | `CHATS`    | `admin/tutor` (o'quvchilar suhbatlari)                                                   | —                               |
 
 Huquqsiz, hamma xodimda: `admin/dashboard`, `admin/attention`, `admin/stats`, `admin/advisor`, `admin/agent` (agent foydalanuvchining o'z tokeni bilan ishlaydi, shuning uchun huquqlar unda ham amal qiladi; T-200: modelga faqat ochiq bo'limlar asboblari beriladi, promptda ochiq bo'limlar aytiladi, e'lon asbobi faqat ustozda). Admin panel (T-199): Sozlamalar → Yordamchilar'da yangi yordamchi uchun bo'limlar belgilanadi (qidiruv va taklif havolasi uchun bitta tanlov), mavjud yordamchida "Huquqlar" tugmasi. Menyu, AI tablari va bosh sahifadagi havolalar (`/me` dagi huquqlar bo'yicha) faqat ochiq bo'limlarni ko'rsatadi. Huquq berilmasa (eski so'rovlar) hammasi beriladi. Migratsiyada mavjud yordamchilarga hammasi berilgan.

@@ -7,6 +7,10 @@ export const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
 export const PAYMENT_STATUSES = ["PENDING", "APPROVED", "REJECTED"] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
+/** CARD: kartaga o'tkazib chek yuborilgan (BR-B01), CASH: ustoz naqd olib qayd etgan (BR-B09) */
+export const PAYMENT_METHODS = ["CARD", "CASH"] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
 /** 150000 → "150 000" */
 export const formatSum = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 
@@ -32,6 +36,14 @@ export type BillingCard = z.infer<typeof cardInput>;
 export const payerNote = z.string().trim().max(300).optional();
 export const rejectPaymentBody = z.object({ reason: z.string().trim().min(3, "Sababni yozing").max(300) });
 
+/** Naqd to'lov (BR-B09): summa berilmasa tarif narxi olinadi */
+export const cashPaymentBody = z.object({
+  planId: z.string().min(1, "Tarifni tanlang"),
+  amountUzs: z.int().min(1000, "Summa kamida 1 000 soʻm").max(100_000_000).optional(),
+  note: z.string().trim().max(300).optional(),
+});
+export type CashPaymentInput = z.infer<typeof cashPaymentBody>;
+
 export interface PlanView {
   id: string;
   name: string;
@@ -51,6 +63,7 @@ export interface MyPayment {
   planName: string;
   amountUzs: number;
   status: PaymentStatus;
+  method: PaymentMethod;
   reviewNote: string | null;
   createdAt: string;
   /** Chekni ota-ona yuborgan (T-120) */
@@ -72,6 +85,8 @@ export interface AdminPayment extends MyPayment {
   activeUntil: string | null;
   /** Chekni yuborgan ota-ona ismi (T-120); null: o'quvchining o'zi */
   submittedBy: string | null;
+  /** Naqd to'lovni qayd etgan xodim (BR-B09); chekda null */
+  recordedBy: string | null;
   /** Kutilayotgan chek tasdiqlansa obuna shu vaqtgacha bo'ladi (T-128); tekshirilgan chekda null */
   extendsTo: string | null;
   /** Aynan shu rasm avval yuborilgan bo'lsa, eng birinchisi (T-124) */

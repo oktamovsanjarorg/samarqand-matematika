@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query, Res } from "@nestjs/common";
 import {
   cardInput,
+  cashPaymentBody,
   incomeMonth,
   PAYMENT_STATUSES,
   planInput,
@@ -11,6 +12,7 @@ import type { FastifyReply } from "fastify";
 import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { AdminPaymentsService } from "./admin-payments.service";
+import { CashPaymentsService } from "./cash-payments.service";
 import { IncomeService } from "./income.service";
 import { PlansService } from "./plans.service";
 
@@ -24,7 +26,16 @@ export class AdminBillingController {
     private readonly payments: AdminPaymentsService,
     private readonly plans: PlansService,
     private readonly income: IncomeService,
+    private readonly cash: CashPaymentsService,
   ) {}
+
+  /** Naqd to'lovni qayd etish (BR-B09): cheklar kabi ustoz va to'lov huquqi bor yordamchi */
+  @Post("students/:id/cash-payments")
+  @Roles("TEACHER", "ASSISTANT")
+  @Perm("PAYMENTS")
+  recordCash(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
+    return this.cash.record(u.sub, id, parseBody(cashPaymentBody, body));
+  }
 
   @Get("payments")
   @Roles("TEACHER", "ASSISTANT")
@@ -72,8 +83,10 @@ export class AdminBillingController {
     return this.payments.revoke(u.sub, id, parseBody(rejectPaymentBody, body).reason);
   }
 
+  /** Ro'yxat naqd to'lov formasi uchun yordamchiga ham kerak (BR-B09); o'zgartirish faqat ustozda */
   @Get("plans")
-  @Roles("TEACHER")
+  @Roles("TEACHER", "ASSISTANT")
+  @Perm("PAYMENTS")
   plansList() {
     return this.plans.adminList();
   }

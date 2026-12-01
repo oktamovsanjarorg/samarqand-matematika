@@ -14,6 +14,7 @@ import {
 } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { extendSubscription, uzDay as day } from "./subscription-extend";
 import { MY_PAYMENT_SELECT, toMyPayment } from "./payments.service";
 import { nextPeriod, revokeShiftMs } from "./period";
 import { receiptDuplicates } from "./receipt-duplicates";
@@ -34,18 +35,14 @@ const SELECT = {
     },
   },
   submittedBy: { select: { firstName: true, lastName: true } },
+  reviewedBy: { select: { firstName: true, lastName: true } },
   receiptHash: true,
   plan: { select: { name: true, durationDays: true } },
 } satisfies Prisma.PaymentSelect;
 type Row = Prisma.PaymentGetPayload<{ select: typeof SELECT }>;
 
-const DATE = new Intl.DateTimeFormat("en-GB", {
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-  timeZone: "Asia/Tashkent",
-});
-const day = (d: Date) => DATE.format(d).replace(/\//g, ".");
+const nameOf = (u: { firstName: string; lastName: string | null } | null) =>
+  u ? [u.firstName, u.lastName].filter(Boolean).join(" ") : null;
 
 function toAdmin(p: Row, duplicateOf: AdminPayment["duplicateOf"] = null): AdminPayment {
   const u = p.user;
@@ -65,9 +62,8 @@ function toAdmin(p: Row, duplicateOf: AdminPayment["duplicateOf"] = null): Admin
       p.status === "PENDING"
         ? nextPeriod(new Date(), end ?? null, p.plan.durationDays).endsAt.toISOString()
         : null,
-    submittedBy: p.submittedBy
-      ? [p.submittedBy.firstName, p.submittedBy.lastName].filter(Boolean).join(" ")
-      : null,
+    submittedBy: nameOf(p.submittedBy),
+    recordedBy: p.method === "CASH" ? nameOf(p.reviewedBy) : null,
     duplicateOf,
   };
 }
@@ -129,17 +125,7 @@ export class AdminPaymentsService {
         where: { id },
         select: { userId: true, planId: true, plan: { select: { durationDays: true } } },
       });
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`subscription:${p.userId}`}))`;
-      const last = await tx.subscription.findFirst({
-        where: { userId: p.userId },
-        orderBy: { endsAt: "desc" },
-        select: { endsAt: true },
-      });
-      const period = nextPeriod(new Date(), last?.endsAt ?? null, p.plan.durationDays);
-      await tx.subscription.create({
-        data: { userId: p.userId, planId: p.planId, paymentId: id, ...period },
-      });
-      return period.endsAt;
+      return extendSubscription(tx, { ...p, paymentId: id, durationDays: p.plan.durationDays });
     });
     const view = await this.one(id);
     await this.audit.log({
