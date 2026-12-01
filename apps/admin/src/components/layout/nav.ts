@@ -1,4 +1,4 @@
-import type { RoleName, StaffPermission } from "@samarqand/shared";
+import { STAFF_PERMISSIONS, type RoleName, type StaffPermission } from "@samarqand/shared";
 import {
   BookOpen,
   CalendarCheck,
@@ -107,4 +107,11 @@ export function navGroups(role: RoleName, perms: readonly StaffPermission[]): Na
   return groups
     .map((g) => ({ ...g, items: g.items.filter((i) => !i.perm || perms.includes(i.perm)) }))
     .filter((g) => g.items.length > 0);
+}
+
+/** Sahifa qaysi bo'limda (T-205): "orqaga" havolasi shu nom bilan qaytaradi */
+export function sectionLabel(pathname: string): string {
+  const items = navGroups("TEACHER", STAFF_PERMISSIONS).flatMap((g) => g.items);
+  const hits = items.filter((i) => pathname === i.to || (i.to !== "/" && pathname.startsWith(`${i.to}/`)));
+  return hits.sort((a, b) => b.to.length - a.to.length)[0]?.label ?? "Orqaga";
 }

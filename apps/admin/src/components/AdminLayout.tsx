@@ -4,10 +4,11 @@ import { Suspense, useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import type { Session } from "../lib/session";
 import { usePermissions } from "../lib/permissions";
-import { navGroups, type NavGroup } from "./layout/nav";
+import { navGroups, sectionLabel, type NavGroup } from "./layout/nav";
 import { SideNav } from "./layout/SideNav";
 import { PageBoundary } from "./PageBoundary";
 import { SkeletonList } from "./ui";
+import { BackFrom } from "./BackNav";
 
 function Brand({ session }: { session: Session }) {
   return (
@@ -101,7 +102,9 @@ export function AdminLayout({ session, onLogout }: { session: Session; onLogout:
         {/* T-132: lazy sahifa yuklanguncha menyu joyida qoladi */}
         <PageBoundary resetKey={pathname}>
           <Suspense fallback={<SkeletonList rows={3} />}>
-            <Outlet />
+            <BackFrom label={sectionLabel(pathname)}>
+              <Outlet />
+            </BackFrom>
           </Suspense>
         </PageBoundary>
       </main>

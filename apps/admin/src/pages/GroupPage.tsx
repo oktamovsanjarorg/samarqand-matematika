@@ -1,6 +1,6 @@
 import type { AdminGroupDetail } from "@samarqand/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Megaphone, X } from "lucide-react";
+import { Megaphone, X } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AddStudents } from "../components/groups/AddStudents";
@@ -11,6 +11,7 @@ import { Button, ErrorState, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
 import { useGroup } from "../lib/groups";
 import { loadSession } from "../lib/session";
+import { BackFrom, BackLink, StudentLink } from "../components/BackNav";
 
 const field = "min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
 
@@ -78,7 +79,9 @@ function Members({ g }: { g: AdminGroupDetail }) {
         {g.students.map((s, i) => (
           <li key={s.id} className="flex items-center gap-2 py-2 text-sm">
             <span className="w-6 text-hint">{i + 1}</span>
-            <span className="min-w-0 flex-1 font-semibold">{s.name}</span>
+            <StudentLink id={s.id} className="min-w-0 flex-1 font-semibold text-link hover:underline">
+              {s.name}
+            </StudentLink>
             <span className="text-xs text-hint">{s.phone ?? ""}</span>
             <button
               type="button"
@@ -100,13 +103,11 @@ export function GroupPage() {
   const g = useGroup(id);
   return (
     <div className="space-y-4">
-      <Link to="/groups" className="flex w-fit items-center gap-1 text-sm font-semibold text-link">
-        <ArrowLeft size={16} /> Guruhlar
-      </Link>
+      <BackLink to="/groups" label="Guruhlar" />
       {g.isPending && <SkeletonList rows={3} />}
       {g.isError && <ErrorState message={g.error.message} onRetry={() => g.refetch()} />}
       {g.data && (
-        <>
+        <BackFrom label={g.data.name}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h1 className="text-xl font-extrabold">{g.data.name}</h1>
             {/* T-119: e'lonni faqat ustoz yuboradi (T-116) */}
@@ -124,7 +125,7 @@ export function GroupPage() {
           <AttendanceMonthReport groupId={g.data.id} groupName={g.data.name} />
           <Members g={g.data} />
           <AddStudents groupId={g.data.id} groupName={g.data.name} />
-        </>
+        </BackFrom>
       )}
     </div>
   );

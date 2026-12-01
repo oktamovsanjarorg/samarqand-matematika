@@ -5,9 +5,8 @@ import {
   type QuestionType,
 } from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { MathText } from "../components/MathText";
 import { AnswerEditor } from "../components/question/AnswerEditor";
 import { DraftRestored } from "../components/DraftRestored";
@@ -22,6 +21,7 @@ import {
   emptyQuestion,
   validationError,
 } from "../lib/questions";
+import { BackLink } from "../components/BackNav";
 
 const field = "w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
 
@@ -167,12 +167,7 @@ export function QuestionEditPage() {
   const tId = existing.data?.topicId ?? topicId;
   return (
     <div className="space-y-4">
-      <Link
-        to={`/content/topics/${tId}/questions`}
-        className="flex w-fit items-center gap-1 text-sm font-semibold text-link"
-      >
-        <ArrowLeft size={16} /> Savollar
-      </Link>
+      <BackLink to={`/content/topics/${tId}/questions`} label="Savollar" />
       <h1 className="text-xl font-extrabold">{id ? "Savolni tahrirlash" : "Yangi savol"}</h1>
       {id && existing.isPending && <SkeletonList rows={3} />}
       {existing.isError && <ErrorState message={existing.error.message} onRetry={() => existing.refetch()} />}

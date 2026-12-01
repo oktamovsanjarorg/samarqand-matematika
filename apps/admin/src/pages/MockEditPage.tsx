@@ -7,7 +7,7 @@ import {
   type WeeklyQuestionRow,
 } from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Copy } from "lucide-react";
+import { Copy } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { MockResults } from "../components/mock/MockResults";
@@ -16,6 +16,7 @@ import { Button, ErrorState, SkeletonList } from "../components/ui";
 import { WindowFields } from "../components/weekly/WindowFields";
 import { api } from "../lib/api";
 import { fromLocalInput, nextTitle, shiftedWindow, toLocalInput } from "../lib/weekly";
+import { BackLink } from "../components/BackNav";
 
 const field = "min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
 
@@ -220,9 +221,7 @@ export function MockEditPage() {
   });
   return (
     <div className="space-y-4">
-      <Link to="/mocks" className="flex w-fit items-center gap-1 text-sm font-semibold text-link">
-        <ArrowLeft size={16} /> Mocklar
-      </Link>
+      <BackLink to="/mocks" label="Mocklar" />
       <Header routeId={routeId} />
       {id && m.isPending && <SkeletonList rows={3} />}
       {m.isError && <ErrorState message={m.error.message} onRetry={() => m.refetch()} />}

@@ -6,6 +6,7 @@ import { WeeksChart } from "../components/stats/WeeksChart";
 import { EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
 import { tashkentToday } from "../lib/groups";
+import { StudentLink } from "../components/BackNav";
 
 const percent = (v: number | null) => (v === null ? "–" : `${v}%`);
 
@@ -53,9 +54,9 @@ function Top({ top }: { top: MonthStats["top"] }) {
         <ol className="space-y-1 text-sm">
           {top.map((t, i) => (
             <li key={t.userId} className="flex items-center justify-between gap-2">
-              <Link to={`/students/${t.userId}`} className="min-w-0 truncate font-semibold text-link">
+              <StudentLink id={t.userId} className="min-w-0 truncate font-semibold text-link">
                 {i + 1}. {t.name}
-              </Link>
+              </StudentLink>
               <span className="shrink-0 tabular-nums text-hint">
                 {t.answers} ta javob · <b className="text-text">{t.percent}%</b>
               </span>

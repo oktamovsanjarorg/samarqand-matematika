@@ -1,7 +1,6 @@
 import type { AdminStudentCard } from "@samarqand/shared";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft } from "lucide-react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { BlockControl } from "../components/students/BlockControl";
 import { DeleteStudent } from "../components/students/DeleteStudent";
 import {
@@ -15,6 +14,7 @@ import { StudentCard } from "../components/students/StudentCard";
 import { EmptyState, ErrorState, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
 import { loadSession } from "../lib/session";
+import { BackFrom, BackLink } from "../components/BackNav";
 
 const TABS = { overview: "Umumiy", results: "Natijalar", billing: "Toʻlov", settings: "Sozlamalar" } as const;
 type Tab = keyof typeof TABS;
@@ -84,6 +84,7 @@ function Body({ c, tab }: { c: AdminStudentCard; tab: Tab }) {
 export function StudentPage() {
   const { id = "" } = useParams();
   const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
   const asked = params.get("tab");
   const tab: Tab = isTab(asked) ? asked : "overview";
   const card = useQuery({
@@ -92,22 +93,20 @@ export function StudentPage() {
   });
   return (
     <div className="space-y-4">
-      <Link to="/students" className="flex items-center gap-1 text-sm font-semibold text-link">
-        <ChevronLeft size={16} /> Oʻquvchilar
-      </Link>
+      <BackLink to="/students" label="Oʻquvchilar" />
       {card.isPending && <SkeletonList rows={3} />}
       {card.isError && <ErrorState message={card.error.message} onRetry={() => card.refetch()} />}
       {card.data && (
-        <>
+        <BackFrom label={card.data.student.fullName ?? card.data.student.telegramName}>
           <ul>
             <StudentCard s={card.data.student} />
           </ul>
           <Tabs
             value={tab}
-            onChange={(t) => setParams(t === "overview" ? {} : { tab: t }, { replace: true })}
+            onChange={(t) => setParams(t === "overview" ? {} : { tab: t }, { replace: true, state })}
           />
           <Body c={card.data} tab={tab} />
-        </>
+        </BackFrom>
       )}
     </div>
   );

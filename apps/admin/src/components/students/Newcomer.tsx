@@ -1,10 +1,10 @@
 import type { AdminGroupRow, AdminStudentRow } from "@samarqand/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import { formatDate } from "../../lib/labels";
 import { loadSession } from "../../lib/session";
 import { Button } from "../ui";
+import { StudentLink } from "../BackNav";
 
 function useActions(id: string) {
   const qc = useQueryClient();
@@ -30,9 +30,9 @@ export function Newcomer({ s, groups }: { s: AdminStudentRow; groups: AdminGroup
   return (
     <li className="card space-y-2" data-testid="newcomer">
       <div>
-        <Link to={`/students/${s.id}`} className="font-bold text-link hover:underline">
+        <StudentLink id={s.id} className="font-bold text-link hover:underline">
           {name}
-        </Link>
+        </StudentLink>
         <p className="text-xs text-hint">
           {[s.fullName ? null : "ismini hali yozmagan", s.phone, s.username && `@${s.username}`]
             .filter(Boolean)

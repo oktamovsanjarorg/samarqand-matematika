@@ -5,6 +5,7 @@ import { csvTime, downloadExcel } from "../../lib/download";
 import { formatDate } from "../../lib/labels";
 import { ExportButton } from "../ExportButton";
 import { Badge } from "../ui";
+import { StudentLink } from "../BackNav";
 
 const METHOD = {
   OPEN: { label: "Oyna ochiq: taxminiy", tone: "hint" },
@@ -34,7 +35,9 @@ function ResultsTable({ d }: { d: AdminMockResults }) {
             <tr key={row.userId} data-testid="mock-result-row">
               <td className="py-2 pr-2 text-hint">{i + 1}</td>
               <td className="py-2 pr-2">
-                <p className="font-semibold">{row.name}</p>
+                <p>
+                  <StudentLink id={row.userId}>{row.name}</StudentLink>
+                </p>
                 <p className="text-xs text-hint">
                   {row.submittedAt ? formatDate(row.submittedAt) : "yechmoqda"}
                 </p>

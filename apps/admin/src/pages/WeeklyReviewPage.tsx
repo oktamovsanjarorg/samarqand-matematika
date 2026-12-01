@@ -1,7 +1,6 @@
 import type { ReviewItem } from "@samarqand/shared";
-import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { ReviewCard } from "../components/review/ReviewCard";
 import { EmptyState, ErrorState, SkeletonList } from "../components/ui";
 import {
@@ -12,6 +11,7 @@ import {
   useReview,
   type ReviewFilter,
 } from "../lib/review";
+import { BackLink } from "../components/BackNav";
 
 const TABS: { id: ReviewFilter; label: string }[] = [
   { id: "TODO", label: "Tekshirilmagan" },
@@ -52,9 +52,7 @@ export function WeeklyReviewPage() {
   const shown = filterItems(items, tab);
   return (
     <div className="space-y-4">
-      <Link to={`/weekly/${id}`} className="flex w-fit items-center gap-1 text-sm font-semibold text-link">
-        <ArrowLeft size={16} /> Test
-      </Link>
+      <BackLink to={`/weekly/${id}`} label="Test" />
       <div>
         <h1 className="text-xl font-extrabold">Tekshirish navbati</h1>
         {q.data && (

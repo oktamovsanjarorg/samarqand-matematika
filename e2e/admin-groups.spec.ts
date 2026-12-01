@@ -144,3 +144,39 @@ test("T-204: o'quvchi kartasida guruhni almashtirish va olib tashlash", async ({
   await page.reload();
   await expect(page.getByLabel("Guruh", { exact: true })).toHaveValue("");
 });
+
+test("T-205: guruhdan o'quvchiga o'tib orqaga qaytish, kartadan guruhga o'tish", async ({
+  page,
+  request,
+}) => {
+  const admin = await adminHeaders(request);
+  const gName = `${E2E_PREFIX}Nav guruh ${Date.now()}`;
+  const g = await apiPost<{ id: string }>(request, "/admin/groups", admin, { name: gName });
+  const name = `Navli Oquvchi${Date.now().toString(36).replace(/\d/g, "x")}`;
+  await createStudent(request, { fullName: name, phone: "998901112263" });
+  const found = await request.get(`${API}/admin/students?filter=all&q=${encodeURIComponent(name)}`, {
+    headers: admin,
+  });
+  const [row] = (await found.json()) as { id: string }[];
+  await apiPost(request, `/admin/students/${row?.id}/accept`, admin, { groupId: g.id });
+  await loginAdmin(page, request, `groups/${g.id}`);
+
+  await page.getByTestId("members").getByRole("link", { name }).click();
+  await expect(page).toHaveURL(new RegExp(`/students/${row?.id}`));
+  const back = page.getByTestId("back-link");
+  await expect(back).toHaveText(gName);
+  await page.getByRole("tab", { name: "Natijalar" }).click();
+  await expect(back).toHaveText(gName);
+  await page.screenshot({ path: "e2e/.results/admin-nav-back.png" });
+  await back.click();
+  await expect(page).toHaveURL(new RegExp(`/groups/${g.id}$`));
+  await expect(page.getByTestId("back-link")).toHaveText("Guruhlar");
+
+  await page.goto(`http://127.0.0.1:5191/admin/students/${row?.id}`);
+  await expect(page.getByTestId("back-link")).toHaveText("Oʻquvchilar");
+  await page.getByTestId("card-school").getByRole("link", { name: gName }).click();
+  await expect(page).toHaveURL(new RegExp(`/groups/${g.id}$`));
+  await expect(page.getByTestId("back-link")).toHaveText(name);
+  await page.getByTestId("back-link").click();
+  await expect(page).toHaveURL(new RegExp(`/students/${row?.id}$`));
+});

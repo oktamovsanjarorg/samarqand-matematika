@@ -5,6 +5,7 @@ import { api } from "../../lib/api";
 import { downloadExcel } from "../../lib/download";
 import { ATTENDANCE_LABELS, tashkentToday } from "../../lib/groups";
 import { ExportButton } from "../ExportButton";
+import { StudentLink } from "../BackNav";
 
 /** Jadvaldagi qisqa belgi: + keldi, K kechikdi, Y yo'q (kelmadi), S sababli */
 const SHORT: Record<AttendanceStatus, string> = { PRESENT: "+", LATE: "K", ABSENT: "Y", EXCUSED: "S" };
@@ -58,7 +59,7 @@ function Grid({ m }: { m: AttendanceMonth }) {
                 scope="row"
                 className="sticky left-0 max-w-40 truncate border-b border-hint/10 bg-section px-2 py-2 text-left font-semibold"
               >
-                {r.name}
+                <StudentLink id={r.userId}>{r.name}</StudentLink>
                 {r.left && <span className="block text-xs font-normal text-hint">guruhdan chiqqan</span>}
               </th>
               {m.dates.map((d) => {
