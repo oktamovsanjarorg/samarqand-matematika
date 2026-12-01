@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { downloadText } from "./download";
-import { adminHeaders, adminNav, apiPost, loginAdmin } from "./api";
+import { adminHeaders, apiPost, loginAdmin } from "./api";
 import { E2E_PREFIX } from "./telegram";
 
 /** Moslashtirish: juft tanlanmasa xato, tanlansa saqlanadi */
@@ -85,7 +85,8 @@ test("BR-Q01..Q03: ustoz savol yaratadi, tahrirlaydi, tartiblaydi", async ({ pag
   await page.getByRole("button", { name: "Saqlash" }).click();
   await expect(page.getByTestId("question")).toHaveCount(3);
 
-  await adminNav(page, "Kontent");
+  // T-213: Kontent menyuda yo'q, sahifa manzil bilan ochiladi
+  await page.goto("http://127.0.0.1:5191/admin/content");
   await expect(page.getByRole("link", { name: "Mavzu testi savollari (3)" })).toBeVisible();
 });
 
