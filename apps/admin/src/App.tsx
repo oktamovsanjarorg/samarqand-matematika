@@ -12,7 +12,6 @@ import { SignInHint } from "./pages/SignInHint";
 const AiPage = lazy(() => import("./pages/AiPage").then((m) => ({ default: m.AiPage })));
 const AgentPage = lazy(() => import("./pages/AgentPage").then((m) => ({ default: m.AgentPage })));
 const StatsPage = lazy(() => import("./pages/StatsPage").then((m) => ({ default: m.StatsPage })));
-const AuditPage = lazy(() => import("./pages/AuditPage").then((m) => ({ default: m.AuditPage })));
 const TrashPage = lazy(() => import("./pages/TrashPage").then((m) => ({ default: m.TrashPage })));
 const ContentPage = lazy(() => import("./pages/ContentPage").then((m) => ({ default: m.ContentPage })));
 const LessonEditorPage = lazy(() =>
@@ -118,7 +117,6 @@ export function App() {
               <Route path="parents" element={<ParentsPage />} />
               <Route path="payments" element={<PaymentsPage />} />
               <Route path="settings" element={<SettingsPage />} />
-              <Route path="audit" element={<AuditPage />} />
               <Route path="trash" element={<TrashPage />} />
               <Route path="broadcast" element={<BroadcastPage />} />
               <Route path="weekly" element={<WeeklyListPage />} />
