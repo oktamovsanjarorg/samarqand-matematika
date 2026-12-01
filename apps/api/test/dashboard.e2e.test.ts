@@ -118,10 +118,8 @@ describe("admin bosh sahifa (T-061)", () => {
     expect((await f.call("GET", "/admin/dashboard/invite", {})).statusCode).toBe(401);
   });
 
-  it("T-140: setup qadamlari javobda; savol yaratilgach course true", async () => {
-    await f.questions();
-    const d = (await f.call("GET", "/admin/dashboard", f.teacher)).json() as AdminDashboard;
-    expect(Object.keys(d.setup).sort()).toEqual(["billing", "course", "lesson", "questions", "student"]);
-    expect(d.setup.course).toBe(true);
+  it("T-211: 'Ishni boshlash' olib tashlangan: javobda setup yo'q", async () => {
+    const d = (await f.call("GET", "/admin/dashboard", f.teacher)).json() as object;
+    expect(d).not.toHaveProperty("setup");
   });
 });

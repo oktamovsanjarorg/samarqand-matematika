@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { adminNav, loginAdmin } from "./api";
+import { PrismaClient } from "@samarqand/db";
+import { adminNav, createStudent, loginAdmin } from "./api";
 
 test("T-162: statistika sahifasi menyudan ochiladi; oy almashadi; 8 haftalik faollik", async ({
   page,
@@ -16,7 +17,71 @@ test("T-162: statistika sahifasi menyudan ochiladi; oy almashadi; 8 haftalik fao
 
   // Bo'sh o'tgan oy: davomat yo'q yozuvi, so'rov shu oy bilan ketadi
   const req = page.waitForRequest((r) => r.url().includes("/admin/stats?month=2020-01"));
-  await page.getByLabel("Oy").fill("2020-01");
+  await page.getByLabel("Oy", { exact: true }).fill("2020-01");
   await req;
   await expect(page.getByText("Bu oyda davomat olinmagan")).toBeVisible();
+});
+
+test("T-211, BR-B05: ustozga to'lov statistikasi; bosh sahifada shu oy tushumi", async ({
+  page,
+  request,
+}) => {
+  // Qabul qilingan, lekin to'lamagan o'quvchi: "Hozir to'lamagan" kartasida ro'yxat havolasi chiqadi
+  const s = await createStudent(request, { fullName: "Tolamagan Statistika" });
+  const prisma = new PrismaClient();
+  try {
+    await prisma.user.update({
+      where: { telegramId: BigInt(s.tg) },
+      data: { student: { update: { acceptedAt: new Date(), accessMode: "AUTO" } } },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+  await loginAdmin(page, request);
+  const tiles = page.getByRole("region", { name: "Toʻlovlar" });
+  await expect(tiles).toContainText("Shu oy tushumi");
+  await expect(tiles).toContainText("Faol obunasi bor");
+  await expect(page.getByRole("region", { name: "Ishni boshlash" })).toHaveCount(0);
+  await tiles.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "e2e/.results/admin-dashboard-payments.png", fullPage: true });
+
+  await tiles.getByRole("link", { name: "Batafsil statistika" }).click();
+  await expect(page).toHaveURL(/\/admin\/stats$/);
+  const section = page.getByRole("region", { name: "Toʻlovlar statistikasi" });
+  await expect(section).toContainText("Tushum");
+  await expect(section).toContainText("Birinchi marta toʻlagan");
+  await expect(section.getByTestId("month-bar")).toHaveCount(6);
+  await expect(section.getByTestId("receipts")).toContainText(/chek/);
+  await section.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "e2e/.results/admin-stats-payments.png", fullPage: true });
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await section.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "e2e/.results/admin-stats-payments-desktop.png", fullPage: true });
+
+  // Bo'sh o'tgan oy: grafik bo'sh yozuvi, so'rov shu oy bilan ketadi
+  const req = page.waitForRequest((r) => r.url().includes("/admin/stats/payments?month=2020-01"));
+  await page.getByLabel("Oy", { exact: true }).fill("2020-01");
+  await req;
+  await expect(section).toContainText("Bu oylarda toʻlov tasdiqlanmagan");
+  await expect(section.getByTestId("receipts")).toHaveText("Bu oyda chek yuborilmagan");
+
+  // Grafik ustunlari va o'tgan oyga nisbatan foiz: oylar summasi shu yerda beriladi, qolgani serverdan
+  const months = [7, 8, 9, 10, 11, 12].map((m, i) => ({
+    month: `2019-${String(m).padStart(2, "0")}`,
+    sumUzs: (i + 1) * 450_000,
+    count: i + 3,
+  }));
+  await page.route("**/api/admin/stats/payments?month=2019-12", async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, json: { ...((await res.json()) as object), months } });
+  });
+  await page.getByLabel("Oy", { exact: true }).fill("2019-12");
+  const bars = section.getByTestId("month-bar");
+  await expect(bars.last()).toHaveAttribute("aria-label", "Dek: 2 700 000 soʻm, 8 ta toʻlov");
+  await expect(section).toContainText("oʻtgan oyga nisbatan +20%");
+  await expect(bars.last()).toContainText("2,7 mln");
+  await section.screenshot({ path: "e2e/.results/admin-stats-income-chart.png" });
+
+  await section.getByRole("link", { name: "Roʻyxat" }).first().click();
+  await expect(page).toHaveURL(/\/admin\/students\?filter=unpaid$/);
 });

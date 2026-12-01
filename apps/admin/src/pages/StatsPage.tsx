@@ -2,23 +2,16 @@ import type { MonthStats } from "@samarqand/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { PaymentSection } from "../components/stats/PaymentSection";
+import { StatCard } from "../components/stats/StatCard";
 import { WeeksChart } from "../components/stats/WeeksChart";
 import { EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
 import { tashkentToday } from "../lib/groups";
 import { StudentLink } from "../components/BackNav";
+import { loadSession } from "../lib/session";
 
 const percent = (v: number | null) => (v === null ? "–" : `${v}%`);
-
-function Stat(p: { value: string | number; label: string; hint?: string }) {
-  return (
-    <div className="card">
-      <p className="text-2xl font-extrabold tabular-nums text-brand">{p.value}</p>
-      <p className="text-sm text-hint">{p.label}</p>
-      {p.hint && <p className="text-xs text-hint">{p.hint}</p>}
-    </div>
-  );
-}
 
 function Attendance({ a }: { a: MonthStats["attendance"] }) {
   return (
@@ -72,23 +65,23 @@ function Body({ s }: { s: MonthStats }) {
   return (
     <>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
-        <Stat
+        <StatCard
           value={s.students.total}
           label="Oʻquvchilar"
           hint={`+${s.students.newThisMonth} shu oyda qabul qilingan`}
         />
-        <Stat value={s.students.active} label="Shu oyda test topshirgan" />
-        <Stat
+        <StatCard value={s.students.active} label="Shu oyda test topshirgan" />
+        <StatCard
           value={percent(s.attendance.rate)}
           label="Davomat"
           hint={`${s.attendance.absent} marta kelmagan`}
         />
-        <Stat
+        <StatCard
           value={percent(s.topicTests.correctPercent)}
           label="Mavzu testlarida toʻgʻri"
           hint={`${s.topicTests.attempts} ta test topshirilgan`}
         />
-        <Stat
+        <StatCard
           value={percent(s.weekly.avgPercent)}
           label="Haftalik testlarda oʻrtacha"
           hint={`${s.weekly.tests} ta test, ${s.weekly.submitted} ta topshirish`}
@@ -103,7 +96,7 @@ function Body({ s }: { s: MonthStats }) {
   );
 }
 
-/** Oy statistikasi (T-162): o'quvchilar qanday o'qiyapti va kim yaxshi; pul ma'lumoti "Toʻlovlar"da */
+/** Oy statistikasi (T-162): o'quvchilar qanday o'qiyapti va kim yaxshi; to'lovlar faqat ustozga (T-211, BR-B05) */
 export function StatsPage() {
   const current = tashkentToday().slice(0, 7);
   const [month, setMonth] = useState(current);
@@ -128,6 +121,7 @@ export function StatsPage() {
       {q.isError && <ErrorState message={q.error.message} onRetry={() => q.refetch()} />}
       {q.data && q.data.students.total === 0 && <EmptyState title="Hali oʻquvchi yoʻq" />}
       {q.data && q.data.students.total > 0 && <Body s={q.data} />}
+      {q.data && loadSession()?.user.role === "TEACHER" && <PaymentSection month={month} />}
     </div>
   );
 }
