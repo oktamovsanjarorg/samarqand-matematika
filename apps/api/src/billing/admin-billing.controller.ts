@@ -83,6 +83,14 @@ export class AdminBillingController {
     return this.payments.revoke(u.sub, id, parseBody(rejectPaymentBody, body).reason);
   }
 
+  /** Guruh a'zolarining obunasi (T-216): to'lov ma'lumoti, shuning uchun GROUPS emas PAYMENTS huquqi */
+  @Get("groups/:id/payments")
+  @Roles("TEACHER", "ASSISTANT")
+  @Perm("PAYMENTS")
+  groupPaid(@Param("id") id: string) {
+    return this.cash.groupPaid(id);
+  }
+
   /** Ro'yxat naqd to'lov formasi uchun yordamchiga ham kerak (BR-B09); o'zgartirish faqat ustozda */
   @Get("plans")
   @Roles("TEACHER", "ASSISTANT")

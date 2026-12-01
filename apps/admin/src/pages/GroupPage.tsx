@@ -5,11 +5,13 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AddStudents } from "../components/groups/AddStudents";
 import { DeleteGroup } from "../components/groups/DeleteGroup";
+import { MemberPay, useGroupPaid } from "../components/groups/MemberPay";
 import { Attendance } from "../components/groups/Attendance";
 import { AttendanceMonthReport } from "../components/groups/AttendanceMonth";
 import { Button, ErrorState, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
 import { useGroup } from "../lib/groups";
+import { usePermissions } from "../lib/permissions";
 import { loadSession } from "../lib/session";
 import { BackFrom, BackLink, StudentLink } from "../components/BackNav";
 
@@ -71,18 +73,25 @@ function Members({ g }: { g: AdminGroupDetail }) {
     mutationFn: (userId: string) => api.del(`/admin/groups/${g.id}/students/${userId}`),
     onSuccess: useRefresh(),
   });
+  // T-216: obuna holati va naqd to'lov faqat to'lov huquqi borga (BR-B05, BR-B09)
+  const paid = useGroupPaid(g.id, usePermissions().includes("PAYMENTS"));
+  const unpaid = paid ? g.students.filter((s) => !paid.get(s.id)).length : 0;
   return (
     <section className="card space-y-2" data-testid="members">
-      <h2 className="font-bold">Oʻquvchilar ({g.students.length})</h2>
+      <h2 className="font-bold">
+        Oʻquvchilar ({g.students.length})
+        {unpaid > 0 && <span className="ml-2 text-sm font-semibold text-danger">toʻlamagan: {unpaid}</span>}
+      </h2>
       {g.students.length === 0 && <p className="text-sm text-hint">Hali oʻquvchi yoʻq</p>}
       <ol className="divide-y divide-hint/10">
         {g.students.map((s, i) => (
-          <li key={s.id} className="flex items-center gap-2 py-2 text-sm">
+          <li key={s.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
             <span className="w-6 text-hint">{i + 1}</span>
             <StudentLink id={s.id} className="min-w-0 flex-1 font-semibold text-link hover:underline">
               {s.name}
             </StudentLink>
             <span className="text-xs text-hint">{s.phone ?? ""}</span>
+            {paid && <MemberPay id={s.id} name={s.name} paidUntil={paid.get(s.id) ?? null} />}
             <button
               type="button"
               onClick={() => remove.mutate(s.id)}

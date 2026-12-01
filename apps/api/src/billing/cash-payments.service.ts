@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { formatSum, type CashPaymentInput, type MyPayment } from "@samarqand/shared";
+import { formatSum, type CashPaymentInput, type GroupPaidRow, type MyPayment } from "@samarqand/shared";
 import { AuditService } from "../audit/audit.service";
 import { personName, PERSON_SELECT } from "../common/person";
 import { cashPaymentParentText, cashPaymentText } from "../notify/messages";
@@ -62,6 +62,30 @@ export class CashPaymentsService {
     });
     await this.tell(userId, formatSum(amountUzs), uzDay(endsAt));
     return toMyPayment(payment);
+  }
+
+  /** Guruh a'zolarining obunasi qachongacha (T-216): kim to'lamagani bir qarashda ko'rinadi */
+  async groupPaid(groupId: string): Promise<GroupPaidRow[]> {
+    const rows = await this.prisma.studentProfile.findMany({
+      where: { groupId },
+      select: {
+        userId: true,
+        user: {
+          select: {
+            subscriptions: {
+              where: { endsAt: { gt: new Date() } },
+              orderBy: { endsAt: "desc" },
+              take: 1,
+              select: { endsAt: true },
+            },
+          },
+        },
+      },
+    });
+    return rows.map((r) => ({
+      userId: r.userId,
+      paidUntil: r.user.subscriptions[0]?.endsAt.toISOString() ?? null,
+    }));
   }
 
   /** O'quvchiga va tasdiqlangan ota-onalarga: pul ustozga yetib bordi, obuna qachongacha */

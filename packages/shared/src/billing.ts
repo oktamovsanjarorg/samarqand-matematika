@@ -44,6 +44,12 @@ export const cashPaymentBody = z.object({
 });
 export type CashPaymentInput = z.infer<typeof cashPaymentBody>;
 
+/** Guruh a'zosining obunasi (T-216): naqdni guruh sahifasidan belgilash uchun, faqat PAYMENTS huquqiga */
+export interface GroupPaidRow {
+  userId: string;
+  paidUntil: string | null;
+}
+
 export interface PlanView {
   id: string;
   name: string;
