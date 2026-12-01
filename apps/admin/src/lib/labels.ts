@@ -1,17 +1,3 @@
-import type { StudentAccess } from "@samarqand/shared";
-
-export const ACCESS_LABELS: Record<StudentAccess, string> = {
-  AUTO: "Avtomatik",
-  FREE: "Bepul ochiq",
-  CLOSED: "Yopiq",
-};
-
-export const ACCESS_HINTS: Record<StudentAccess, string> = {
-  AUTO: "Qabul + ota-ona tasdigʻi + toʻlov boʻlsa ochiladi",
-  FREE: "Shartlarsiz ochiq",
-  CLOSED: "Hamma pullik narsa yopiq",
-};
-
 const fmt = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Tashkent",
   day: "2-digit",
