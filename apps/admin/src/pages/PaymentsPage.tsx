@@ -11,6 +11,37 @@ import { formatDate } from "../lib/labels";
 import { loadSession } from "../lib/session";
 import { StudentLink } from "../components/BackNav";
 
+/** Tasdiqlangan to'lovni bekor qilish (T-208, BR-B08): faqat ustoz, sabab bilan */
+function Revoke({ p, onDone }: { p: AdminPayment; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  if (!open)
+    return (
+      <Button variant="ghost" onClick={() => setOpen(true)}>
+        Toʻlovni bekor qilish
+      </Button>
+    );
+  return (
+    <div
+      className="space-y-2 rounded-xl border border-danger/40 bg-danger/5 p-3"
+      data-testid="revoke-payment"
+    >
+      <p className="text-sm">
+        {formatSum(p.amountUzs)} soʻm tushumdan chiqadi, obuna shu toʻlov kunlariga qisqaradi (keyingi
+        toʻlovlari surilib, kunlari saqlanadi). Sabab oʻquvchiga boradi.
+      </p>
+      <RejectForm
+        url={`/admin/payments/${p.id}/revoke`}
+        placeholder="Sabab (oʻquvchiga yuboriladi)"
+        confirmLabel="Bekor qilishni tasdiqlash"
+        onDone={onDone}
+      />
+      <Button variant="ghost" onClick={() => setOpen(false)}>
+        Yopish
+      </Button>
+    </div>
+  );
+}
+
 function Actions({ p, onDone }: { p: AdminPayment; onDone: () => void }) {
   const [rejecting, setRejecting] = useState(false);
   const approve = useMutation({
@@ -43,6 +74,14 @@ function Actions({ p, onDone }: { p: AdminPayment; onDone: () => void }) {
       {approve.error && <p className="text-sm text-danger">{approve.error.message}</p>}
     </div>
   );
+}
+
+/** Holatga qarab: rad sababi, tekshirish tugmalari yoki (ustozga) bekor qilish */
+function StatusFooter({ p, onDone }: { p: AdminPayment; onDone: () => void }) {
+  if (p.status === "REJECTED")
+    return p.reviewNote ? <p className="text-sm text-hint">Sabab: {p.reviewNote}</p> : null;
+  if (p.status === "PENDING") return <Actions p={p} onDone={onDone} />;
+  return loadSession()?.user.role === "TEACHER" ? <Revoke p={p} onDone={onDone} /> : null;
 }
 
 function PaymentCard({ p, onDone }: { p: AdminPayment; onDone: () => void }) {
@@ -85,10 +124,7 @@ function PaymentCard({ p, onDone }: { p: AdminPayment; onDone: () => void }) {
         )}
         {p.payerNote && <p className="text-sm text-hint">Izoh: {p.payerNote}</p>}
         {p.activeUntil && <p className="text-sm text-success">Obuna: {formatDate(p.activeUntil)} gacha</p>}
-        {p.status === "REJECTED" && p.reviewNote && (
-          <p className="text-sm text-hint">Sabab: {p.reviewNote}</p>
-        )}
-        {p.status === "PENDING" && <Actions p={p} onDone={onDone} />}
+        <StatusFooter p={p} onDone={onDone} />
       </div>
     </li>
   );
@@ -104,6 +140,8 @@ export function PaymentsPage() {
   const done = () => {
     void qc.invalidateQueries({ queryKey: ["payments"] });
     void qc.invalidateQueries({ queryKey: ["income"] });
+    void qc.invalidateQueries({ queryKey: ["students"] });
+    void qc.invalidateQueries({ queryKey: ["student"] });
   };
 
   return (

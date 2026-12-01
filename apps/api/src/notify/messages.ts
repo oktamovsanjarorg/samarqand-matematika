@@ -53,6 +53,13 @@ export const paymentRejectedParentText = (child: string, reason: string) =>
 export const paymentApprovedText = (until: string) =>
   `✅ Toʻlovingiz tasdiqlandi. Barcha darslar <b>${until}</b> gacha ochiq.`;
 
+/** BR-B08: ustoz tasdiqlangan to'lovni bekor qildi; obuna qolgan bo'lsa uning tugash sanasi */
+export const paymentRevokedText = (reason: string, until: string | null) =>
+  `Toʻlovingiz bekor qilindi.\nSabab: ${esc(reason)}\n\n${until ? `Darslar <b>${until}</b> gacha ochiq.` : "Pullik darslar yopildi."}`;
+
+export const paymentRevokedParentText = (child: string, reason: string) =>
+  `<b>${esc(child)}</b> uchun toʻlov bekor qilindi.\nSabab: ${esc(reason)}`;
+
 export const paymentRejectedText = (reason: string) =>
   `Toʻlov cheki qabul qilinmadi.\nSabab: ${esc(reason)}\n\nIlovada qayta yuborishingiz mumkin.`;
 

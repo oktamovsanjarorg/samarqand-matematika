@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextPeriod } from "../src/billing/period";
+import { nextPeriod, revokeShiftMs } from "../src/billing/period";
 import { sniffImage } from "../src/storage/media-store";
 
 describe("BR-B03: obuna davri", () => {
@@ -11,6 +11,17 @@ describe("BR-B03: obuna davri", () => {
   it("faol obuna oxiridan davom etadi", () => {
     const end = new Date("2026-11-25T00:00:00Z");
     expect(nextPeriod(now, end, 30)).toEqual({ startsAt: end, endsAt: new Date("2026-12-25T00:00:00Z") });
+  });
+});
+
+describe("BR-B08: bekor qilingan obunadan keyingilar surilishi", () => {
+  const now = new Date("2026-11-20T10:00:00Z");
+  const d = (iso: string) => new Date(iso);
+  const DAY = 86_400_000;
+  it("kelajakdagi obuna: butun davri, ishlayotgani: qolgan qismi, tugagani: 0", () => {
+    expect(revokeShiftMs(now, d("2026-12-01T10:00:00Z"), d("2026-12-31T10:00:00Z"))).toBe(30 * DAY);
+    expect(revokeShiftMs(now, d("2026-11-10T10:00:00Z"), d("2026-11-30T10:00:00Z"))).toBe(10 * DAY);
+    expect(revokeShiftMs(now, d("2026-10-01T10:00:00Z"), d("2026-11-01T10:00:00Z"))).toBe(0);
   });
 });
 

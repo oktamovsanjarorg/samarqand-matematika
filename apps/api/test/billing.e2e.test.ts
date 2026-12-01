@@ -193,4 +193,43 @@ describe("To'lov va obuna", () => {
     expect((await call("GET", "/admin/income?month=2026-13", teacher)).statusCode).toBe(400);
     expect((await call("GET", `/admin/income?month=${month}`, {})).statusCode).toBe(401);
   });
+
+  it("BR-B08: ustoz tasdiqlangan to'lovni sabab bilan bekor qiladi, keyingi obuna oldinga suriladi", async () => {
+    const s = await student();
+    const planId = await plan(30);
+    const approve = async () => {
+      const p = (await upload(s.headers, planId, PNG)).json() as { id: string };
+      await call("POST", `/admin/payments/${p.id}/approve`, teacher);
+      return p.id;
+    };
+    const p1 = await approve();
+    const p2 = await approve();
+    const endsAt = async () =>
+      new Date((await call("GET", "/billing", s.headers)).json().subscription?.endsAt ?? 0).getTime();
+    const days = (ms: number) => Math.round((ms - Date.now()) / 86_400_000);
+    expect(days(await endsAt())).toBe(60);
+
+    const revoke = (id: string, h: Record<string, string>, reason = "Pul kartaga tushmagan") =>
+      call("POST", `/admin/payments/${id}/revoke`, h, { reason });
+    expect((await revoke(p1, assistant)).statusCode).toBe(403);
+    expect((await revoke(p1, s.headers)).statusCode).toBe(403);
+    expect((await revoke(p1, teacher, "")).statusCode).toBe(400);
+    const res = await revoke(p1, teacher);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ status: "REJECTED", reviewNote: "Pul kartaga tushmagan" });
+    expect(sentMessages.at(-1)?.html).toContain("bekor qilindi");
+    expect(sentMessages.at(-1)?.html).toContain("Pul kartaga tushmagan");
+    // Ikkinchi to'lov endi hozirdan boshlanadi: 30 kun qoladi, kun yo'qolmaydi
+    expect(days(await endsAt())).toBe(30);
+    expect((await call("GET", "/me/profile", s.headers)).json().access.paid).toBe(true);
+    expect((await revoke(p1, teacher)).statusCode).toBe(409);
+    const log = await prisma.auditLog.findFirst({ where: { action: "payment.revoke", entityId: p1 } });
+    expect(log?.data).toMatchObject({ reason: "Pul kartaga tushmagan" });
+
+    await revoke(p2, teacher);
+    expect((await call("GET", "/me/profile", s.headers)).json().access.paid).toBe(false);
+    const pending = (await upload(s.headers, planId, PNG)).json() as { id: string };
+    expect((await revoke(pending.id, teacher)).statusCode).toBe(409);
+    expect((await revoke("yoq", teacher)).statusCode).toBe(404);
+  });
 });

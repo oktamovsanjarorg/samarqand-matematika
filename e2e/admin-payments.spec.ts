@@ -103,3 +103,43 @@ async function checkCardPayments(page: Page, plan: string) {
   await history.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "e2e/.results/admin-card-payments.png" });
 }
+
+test("BR-B08, T-208: ustoz tasdiqlangan to'lovni sabab bilan bekor qiladi", async ({
+  page,
+  request,
+  browser,
+}) => {
+  const admin = await adminHeaders(request);
+  const plan = await request.post(`${API}/admin/plans`, {
+    headers: admin,
+    data: { name: `${E2E_PREFIX}Bekor ${Date.now()}`, priceUzs: 150_000, durationDays: 30 },
+  });
+  const planId = ((await plan.json()) as { id: string }).id;
+  const name = `Bekor Tolov${Date.now().toString(36).replace(/\d/g, "x")}`;
+  await sendReceipt(request, browser, planId, name);
+  const pending = (await (
+    await request.get(`${API}/admin/payments?status=PENDING`, { headers: admin })
+  ).json()) as {
+    id: string;
+    student: { name: string };
+  }[];
+  const id = pending.find((x) => x.student.name === name)?.id;
+  await request.post(`${API}/admin/payments/${id}/approve`, { headers: admin });
+
+  await loginAdmin(page, request, "payments");
+  await page.getByRole("tab", { name: "Tasdiqlangan" }).click();
+  const card = page.getByTestId("payment").filter({ hasText: name });
+  await card.getByRole("button", { name: "Toʻlovni bekor qilish" }).click();
+  const form = card.getByTestId("revoke-payment");
+  await expect(form).toContainText("tushumdan chiqadi");
+  const confirm = form.getByRole("button", { name: "Bekor qilishni tasdiqlash" });
+  await expect(confirm).toBeDisabled();
+  await form.getByLabel("Rad etish sababi").fill("Pul kartaga tushmagan");
+  await page.screenshot({ path: "e2e/.results/admin-payment-revoke.png", fullPage: true });
+  await confirm.click();
+  await expect(card).toHaveCount(0);
+  await page.getByRole("tab", { name: "Rad etilgan" }).click();
+  await expect(page.getByTestId("payment").filter({ hasText: name })).toContainText(
+    "Sabab: Pul kartaga tushmagan",
+  );
+});
