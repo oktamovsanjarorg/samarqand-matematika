@@ -1,7 +1,6 @@
 import type { AdminLessonDetail } from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { MathText } from "../components/MathText";
 import { Button, ErrorState, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
@@ -9,6 +8,7 @@ import { TREE_KEY } from "../lib/content";
 import { LessonAnnounce } from "../components/LessonAnnounce";
 import { DraftRestored } from "../components/DraftRestored";
 import { useLocalDraft } from "../lib/draft";
+import { BackLink } from "../components/BackNav";
 
 type Draft = Pick<AdminLessonDetail, "title" | "body" | "videoUrl" | "isFree" | "isPublished">;
 const pick = (l: AdminLessonDetail): Draft => ({
@@ -151,9 +151,7 @@ export function LessonEditorPage() {
   });
   return (
     <div className="space-y-4">
-      <Link to="/content" className="flex w-fit items-center gap-1 text-sm font-semibold text-link">
-        <ArrowLeft size={16} /> Kontent
-      </Link>
+      <BackLink to="/content" label="Kontent" />
       {lesson.isPending && <SkeletonList rows={3} />}
       {lesson.isError && <ErrorState message={lesson.error.message} onRetry={() => lesson.refetch()} />}
       {lesson.data && <Editor lesson={lesson.data} />}

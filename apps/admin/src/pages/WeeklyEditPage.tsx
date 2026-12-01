@@ -5,7 +5,7 @@ import {
   type WeeklyQuestionRow,
 } from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Copy } from "lucide-react";
+import { Copy } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Button, ErrorState, SkeletonList } from "../components/ui";
@@ -14,6 +14,7 @@ import { WindowFields } from "../components/weekly/WindowFields";
 import { Standings } from "../components/weekly/Standings";
 import { api } from "../lib/api";
 import { fromLocalInput, nextTitle, shiftedWindow, toLocalInput } from "../lib/weekly";
+import { BackLink } from "../components/BackNav";
 
 const field = "min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
 
@@ -171,9 +172,7 @@ export function WeeklyEditPage() {
   });
   return (
     <div className="space-y-4">
-      <Link to="/weekly" className="flex w-fit items-center gap-1 text-sm font-semibold text-link">
-        <ArrowLeft size={16} /> Haftalik testlar
-      </Link>
+      <BackLink to="/weekly" label="Haftalik testlar" />
       <Header routeId={routeId} />
       {id && t.isPending && <SkeletonList rows={3} />}
       {t.isError && <ErrorState message={t.error.message} onRetry={() => t.refetch()} />}

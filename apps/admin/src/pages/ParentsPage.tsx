@@ -6,6 +6,24 @@ import { RejectForm, StatusTabs } from "../components/ReviewParts";
 import { Badge, Button, EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
 import { formatDate } from "../lib/labels";
+import { StudentLink } from "../components/BackNav";
+
+function LinkTitle({ link }: { link: AdminParentLink }) {
+  return (
+    <div>
+      <p className="font-bold">
+        {link.parentName} <span className="text-hint">→</span>{" "}
+        <StudentLink id={link.studentId} className="text-link hover:underline">
+          {link.studentName}
+        </StudentLink>
+      </p>
+      <p className="text-xs text-hint">
+        {link.parentUsername ? `@${link.parentUsername} · ` : ""}
+        {formatDate(link.createdAt)}
+      </p>
+    </div>
+  );
+}
 
 function LinkCard({ link }: { link: AdminParentLink }) {
   const qc = useQueryClient();
@@ -18,15 +36,7 @@ function LinkCard({ link }: { link: AdminParentLink }) {
 
   return (
     <li className="card space-y-3" data-testid="parent-link">
-      <div>
-        <p className="font-bold">
-          {link.parentName} <span className="text-hint">→</span> {link.studentName}
-        </p>
-        <p className="text-xs text-hint">
-          {link.parentUsername ? `@${link.parentUsername} · ` : ""}
-          {formatDate(link.createdAt)}
-        </p>
-      </div>
+      <LinkTitle link={link} />
       <a href={`tel:${link.phone}`} className="flex w-fit items-center gap-1 text-sm font-semibold text-link">
         <Phone size={14} /> {link.phone}
       </a>

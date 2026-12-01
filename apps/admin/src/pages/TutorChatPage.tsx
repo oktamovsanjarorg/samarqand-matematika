@@ -1,10 +1,12 @@
-import { ArrowLeft, Sparkles } from "lucide-react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Sparkles } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
 import { MathText } from "../components/MathText";
 import { ProtectedImage } from "../components/ProtectedImage";
 import { Badge, Button, ErrorState, SkeletonList } from "../components/ui";
 import { useAi } from "../lib/agent";
 import { MODE_LABELS, useTutorChat } from "../lib/tutor";
+import { BackLink } from "../components/BackNav";
+import { StudentLink } from "../components/BackNav";
 
 /** Bitta suhbat: savol va xabarlar (faqat o'qish, BR-T04) */
 export function TutorChatPage() {
@@ -12,15 +14,17 @@ export function TutorChatPage() {
   const q = useTutorChat(id);
   return (
     <div className="space-y-4">
-      <Link to="/ai/chats" className="flex w-fit items-center gap-1 text-sm font-semibold text-link">
-        <ArrowLeft size={16} /> Suhbatlar
-      </Link>
+      <BackLink to="/ai/chats" label="Suhbatlar" />
       {q.isPending && <SkeletonList />}
       {q.isError && <ErrorState message={q.error.message} onRetry={() => q.refetch()} />}
       {q.data && (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="min-w-0 flex-1 text-lg font-extrabold">{q.data.student.name}</h2>
+            <h2 className="min-w-0 flex-1 text-lg font-extrabold">
+              <StudentLink id={q.data.student.userId} className="text-link hover:underline">
+                {q.data.student.name}
+              </StudentLink>
+            </h2>
             <Badge tone="brand">{MODE_LABELS[q.data.mode]}</Badge>
             <AskAi name={q.data.student.name} />
           </div>

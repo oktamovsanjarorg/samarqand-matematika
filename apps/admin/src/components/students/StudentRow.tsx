@@ -1,8 +1,8 @@
 import type { AdminStudentRow } from "@samarqand/shared";
 import { ChevronRight } from "lucide-react";
-import { Link } from "react-router-dom";
 import { formatDate, paidLabel } from "../../lib/labels";
 import { Badge } from "../ui";
+import { StudentLink } from "../BackNav";
 
 function Badges({ s }: { s: AdminStudentRow }) {
   const a = s.attendance30;
@@ -35,7 +35,7 @@ export function StudentRow({ s, showGroup }: { s: AdminStudentRow; showGroup: bo
   );
   return (
     <li data-testid="student">
-      <Link to={`/students/${s.id}`} className="tap flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+      <StudentLink id={s.id} className="tap flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
         <div className="min-w-0 flex-1 basis-56">
           <p className="truncate font-semibold">{s.fullName ?? s.telegramName}</p>
           <p className="truncate text-xs text-hint">{info.join(" · ") || "maʼlumot yoʻq"}</p>
@@ -47,7 +47,7 @@ export function StudentRow({ s, showGroup }: { s: AdminStudentRow; showGroup: bo
         </div>
         <Badges s={s} />
         <ChevronRight size={18} className="text-hint" />
-      </Link>
+      </StudentLink>
     </li>
   );
 }

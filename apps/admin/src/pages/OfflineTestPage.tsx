@@ -1,8 +1,8 @@
 import type { AdminOfflineTestDetail } from "@samarqand/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { RaschTable } from "../components/offline/RaschTable";
 import { ResultsList } from "../components/offline/ResultsList";
 import { SectionsEditor } from "../components/offline/SectionsEditor";
@@ -10,6 +10,7 @@ import { Bars, Card, Hardest, QuestionGrid, SectionAverages, Tiles } from "../co
 import { Button, ErrorState, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
 import { fmtDay, useOfflineTest } from "../lib/offline";
+import { BackLink } from "../components/BackNav";
 
 function Actions({ t }: { t: AdminOfflineTestDetail }) {
   const qc = useQueryClient();
@@ -103,9 +104,7 @@ export function OfflineTestPage() {
   const t = useOfflineTest(id);
   return (
     <div className="space-y-4">
-      <Link to="/offline" className="flex w-fit items-center gap-1 text-sm font-semibold text-link">
-        <ArrowLeft size={16} /> Offline testlar
-      </Link>
+      <BackLink to="/offline" label="Offline testlar" />
       {t.isPending && <SkeletonList rows={4} />}
       {t.isError && <ErrorState message={t.error.message} onRetry={() => t.refetch()} />}
       {t.data && (

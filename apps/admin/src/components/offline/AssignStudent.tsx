@@ -3,12 +3,24 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../lib/api";
 import { Button } from "../ui";
+import { StudentLink } from "../BackNav";
+
+function AssignedName({ userId, name }: { userId: string | null; name: string }) {
+  const cls = "font-semibold text-success";
+  if (!userId) return <span className={cls}>{name}</span>;
+  return (
+    <StudentLink id={userId} className={`${cls} hover:underline`}>
+      {name}
+    </StudentLink>
+  );
+}
 
 /** Moslanmagan qatorga o'quvchini qidirib biriktirish yoki biriktirilganini ajratish */
 export function AssignStudent(p: {
   testId: string;
   resultId: string;
   userName: string | null;
+  userId: string | null;
   rowName: string;
 }) {
   const qc = useQueryClient();
@@ -26,7 +38,7 @@ export function AssignStudent(p: {
   if (p.userName)
     return (
       <span className="flex items-center gap-2">
-        <span className="font-semibold text-success">{p.userName}</span>
+        <AssignedName userId={p.userId} name={p.userName} />
         <button
           type="button"
           onClick={() => set.mutate(null)}

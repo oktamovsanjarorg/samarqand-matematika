@@ -2,10 +2,10 @@ import type { OfflineRankingRow } from "@samarqand/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Trophy } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import { fmtScore } from "../../lib/offline";
 import { EmptyState, ErrorState, SkeletonList } from "../ui";
+import { StudentLink } from "../BackNav";
 
 const PERIODS = [
   { days: 30, label: "30 kun" },
@@ -45,7 +45,7 @@ export function OfflineRanking() {
         <ol className="card divide-y divide-hint/10" data-testid="offline-ranking">
           {q.data.map((r, i) => (
             <li key={r.userId}>
-              <Link to={`/students/${r.userId}`} className="tap flex items-center gap-3 py-2.5">
+              <StudentLink id={r.userId} className="tap flex items-center gap-3 py-2.5">
                 <span className="w-7 text-center font-extrabold text-hint">
                   {i < 3 ? <Trophy size={16} className="mx-auto text-accent" /> : i + 1}
                 </span>
@@ -60,7 +60,7 @@ export function OfflineRanking() {
                   <p className="font-bold tabular-nums text-brand">{fmtScore(r.avgScore)}</p>
                   <p className="text-xs text-hint">{fmtScore(r.avgPercent)}%</p>
                 </div>
-              </Link>
+              </StudentLink>
             </li>
           ))}
         </ol>

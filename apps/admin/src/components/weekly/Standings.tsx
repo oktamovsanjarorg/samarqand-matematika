@@ -5,6 +5,7 @@ import { api } from "../../lib/api";
 import { csvTime, downloadExcel } from "../../lib/download";
 import { formatDate } from "../../lib/labels";
 import { ExportButton } from "../ExportButton";
+import { StudentLink } from "../BackNav";
 
 /** Natijalar: ustoz oyna ochiq paytda ham ko'radi (o'quvchi faqat yopilgach) */
 export function Standings({ id, total, title }: { id: string; total: number; title: string }) {
@@ -38,7 +39,12 @@ export function Standings({ id, total, title }: { id: string; total: number; tit
         {rows.data?.map((r, i) => (
           <li key={r.userId} className="flex items-center gap-3 py-2 text-sm">
             <span className="w-6 font-bold text-hint">{i + 1}</span>
-            <span className="min-w-0 flex-1 truncate font-semibold">{r.name}</span>
+            <StudentLink
+              id={r.userId}
+              className="min-w-0 flex-1 truncate font-semibold text-link hover:underline"
+            >
+              {r.name}
+            </StudentLink>
             <span className="text-xs text-hint">
               {r.submittedAt ? formatDate(r.submittedAt) : "topshirmagan"}
             </span>

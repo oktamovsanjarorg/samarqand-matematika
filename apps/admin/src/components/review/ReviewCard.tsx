@@ -5,6 +5,7 @@ import { MathText } from "../MathText";
 import { ProtectedImage } from "../ProtectedImage";
 import { Badge } from "../ui";
 import { AiBox } from "./AiBox";
+import { StudentLink } from "../BackNav";
 
 function Line({ label, text }: { label: string; text: string | null }) {
   return (
@@ -74,7 +75,10 @@ export function ReviewCard({ item, testId }: { item: ReviewItem; testId: string 
     <li className="card space-y-3" data-testid="review-item">
       <div className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 flex-1 font-bold">
-          {item.student.name} · {item.order + 1}-savol
+          <StudentLink id={item.student.userId} className="text-link hover:underline">
+            {item.student.name}
+          </StudentLink>{" "}
+          · {item.order + 1}-savol
         </span>
         <Flags item={item} />
       </div>

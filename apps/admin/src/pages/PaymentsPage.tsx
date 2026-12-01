@@ -9,6 +9,7 @@ import { Button, EmptyState, ErrorState, PageTitle, SkeletonList } from "../comp
 import { api } from "../lib/api";
 import { formatDate } from "../lib/labels";
 import { loadSession } from "../lib/session";
+import { StudentLink } from "../components/BackNav";
 
 function Actions({ p, onDone }: { p: AdminPayment; onDone: () => void }) {
   const [rejecting, setRejecting] = useState(false);
@@ -51,7 +52,11 @@ function PaymentCard({ p, onDone }: { p: AdminPayment; onDone: () => void }) {
       <ReceiptImage paymentId={p.id} />
       <div className="min-w-0 flex-1 space-y-2">
         <div>
-          <p className="font-bold">{s.name}</p>
+          <p>
+            <StudentLink id={s.id} className="font-bold text-link hover:underline">
+              {s.name}
+            </StudentLink>
+          </p>
           <p className="text-xs text-hint">
             {s.username ? `@${s.username} · ` : ""}
             {formatDate(p.createdAt)}

@@ -74,7 +74,13 @@ export function ResultsList({ t }: { t: AdminOfflineTestDetail }) {
               <ChevronDown size={16} className={`shrink-0 text-hint ${open === r.id ? "rotate-180" : ""}`} />
             </div>
             <div className="pl-9">
-              <AssignStudent testId={t.id} resultId={r.id} userName={r.userName} rowName={r.name} />
+              <AssignStudent
+                testId={t.id}
+                resultId={r.id}
+                userName={r.userName}
+                userId={r.userId}
+                rowName={r.name}
+              />
             </div>
             {open === r.id && <ResultCard t={t} r={r} />}
           </li>

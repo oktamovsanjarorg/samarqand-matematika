@@ -1,6 +1,6 @@
 import type { AdminQuestionRow } from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { MathText } from "../components/MathText";
 import { RowActions } from "../components/RowActions";
@@ -10,6 +10,7 @@ import { Badge, EmptyState, ErrorState, PageTitle, SkeletonList } from "../compo
 import { api } from "../lib/api";
 import { moved, reorder, useTree } from "../lib/content";
 import { DIFFICULTY_LABELS, TYPE_LABELS, manualBadge } from "../lib/questions";
+import { BackLink } from "../components/BackNav";
 
 function useQuestions(topicId: string) {
   const qc = useQueryClient();
@@ -65,9 +66,7 @@ export function QuestionsPage() {
 
   return (
     <div className="space-y-4">
-      <Link to="/content" className="flex w-fit items-center gap-1 text-sm font-semibold text-link">
-        <ArrowLeft size={16} /> Kontent
-      </Link>
+      <BackLink to="/content" label="Kontent" />
       <PageTitle title={`Savollar: ${topic?.title ?? ""}`}>
         <Link
           to={`/content/topics/${topicId}/questions/new`}

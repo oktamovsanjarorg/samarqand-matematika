@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, Circle } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatDate, paidLabel } from "../../lib/labels";
 import { fmtDay } from "../../lib/offline";
+import { GroupLink } from "../BackNav";
 
 function Section({ title, children, testId }: { title: string; children: ReactNode; testId?: string }) {
   return (
@@ -107,7 +108,14 @@ export function SchoolSection({ c }: { c: AdminStudentCard }) {
   return (
     <Section title="Guruh va davomat" testId="card-school">
       <p className="text-sm">
-        {group ? `${group.name}${group.schedule ? ` · ${group.schedule}` : ""}` : "Guruhsiz"}
+        {group && c.student.groupId ? (
+          <>
+            <GroupLink id={c.student.groupId}>{group.name}</GroupLink>
+            {group.schedule ? ` · ${group.schedule}` : ""}
+          </>
+        ) : (
+          "Guruhsiz"
+        )}
       </p>
       {attendance.length > 0 && (
         <>
