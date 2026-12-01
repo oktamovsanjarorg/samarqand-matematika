@@ -13,10 +13,15 @@ interface Props {
   path: string;
   onDone: () => Promise<unknown>;
   testId: string;
+  /** false: amal qaytariladigan (masalan ota-onani ajratish), "qaytarib bo'lmaydi" yozilmaydi */
+  final?: boolean;
+  /** Tasdiq tugmasi matni */
+  confirmLabel?: string;
 }
 
 /** O'chirish: avval oqibatlar aytiladi, keyin "Ha, oʻchirish" (T-188, T-201, T-206) */
-export function ConfirmDelete({ label, warning, path, onDone, testId }: Props) {
+export function ConfirmDelete(p: Props) {
+  const { label, warning, path, onDone, testId, final = true, confirmLabel = "Ha, oʻchirish" } = p;
   const [open, setOpen] = useState(false);
   const del = useMutation({ mutationFn: () => api.del(path), onSuccess: onDone });
   if (!open)
@@ -27,10 +32,13 @@ export function ConfirmDelete({ label, warning, path, onDone, testId }: Props) {
     );
   return (
     <div className="w-full space-y-2 rounded-xl border border-danger/40 bg-danger/5 p-3" data-testid={testId}>
-      <p className="text-sm">{warning} Buni qaytarib boʻlmaydi.</p>
+      <p className="text-sm">
+        {warning}
+        {final && " Buni qaytarib boʻlmaydi."}
+      </p>
       <div className="flex flex-wrap gap-2">
         <Button variant="danger" onClick={() => del.mutate()} busy={del.isPending}>
-          Ha, oʻchirish
+          {confirmLabel}
         </Button>
         <Button
           variant="ghost"
