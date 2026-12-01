@@ -40,7 +40,7 @@ export function WeeklySection({ c }: { c: AdminStudentCard }) {
   );
 }
 
-/** Oxirgi cheklar: holati, rad etilgan bo'lsa sababi (T-111) */
+/** Oxirgi to'lovlar: holati, naqdmi (BR-B09), rad etilgan bo'lsa sababi (T-111) */
 export function PaymentsSection({ c }: { c: AdminStudentCard }) {
   if (!c.payments.length) return null;
   return (
@@ -53,6 +53,7 @@ export function PaymentsSection({ c }: { c: AdminStudentCard }) {
               <span className="min-w-0 flex-1 truncate">
                 {p.planName} · {formatSum(p.amountUzs)} soʻm
               </span>
+              {p.method === "CASH" && <Badge>Naqd</Badge>}
               <Badge tone={PAYMENT[p.status].tone}>{PAYMENT[p.status].label}</Badge>
             </div>
             <p className="text-xs text-hint">

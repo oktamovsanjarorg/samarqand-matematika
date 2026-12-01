@@ -1,6 +1,7 @@
 import type { AdminStudentCard } from "@samarqand/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
+import { BillingTab } from "../components/students/BillingTab";
 import { BlockControl } from "../components/students/BlockControl";
 import { DeleteStudent } from "../components/students/DeleteStudent";
 import {
@@ -9,7 +10,7 @@ import {
   StatusSection,
   StudySection,
 } from "../components/students/CardSections";
-import { MocksSection, PaymentsSection, WeeklySection } from "../components/students/HistorySections";
+import { MocksSection, WeeklySection } from "../components/students/HistorySections";
 import { StudentCard } from "../components/students/StudentCard";
 import { EmptyState, ErrorState, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
@@ -55,7 +56,7 @@ function Body({ c, tab }: { c: AdminStudentCard; tab: Tab }) {
         <OfflineSection c={c} />
       </div>
     );
-  if (tab === "billing") return <PaymentsSection c={c} />;
+  if (tab === "billing") return <BillingTab c={c} />;
   if (tab === "settings")
     return (
       <div className="grid gap-4 lg:grid-cols-2">
