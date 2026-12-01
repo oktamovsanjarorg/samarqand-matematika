@@ -1,7 +1,7 @@
 import type { AdminStudentRow } from "@samarqand/shared";
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { ACCESS_LABELS, formatDate, paidLabel } from "../../lib/labels";
+import { formatDate, paidLabel } from "../../lib/labels";
 import { Badge } from "../ui";
 
 function Badges({ s }: { s: AdminStudentRow }) {
@@ -11,7 +11,6 @@ function Badges({ s }: { s: AdminStudentRow }) {
       {s.blocked && <Badge tone="danger">bloklangan</Badge>}
       {!s.acceptedAt && <Badge tone="brand">yangi</Badge>}
       {!s.linked && <Badge tone="accent">Telegramʼga ulanmagan</Badge>}
-      {s.accessMode !== "AUTO" && <Badge tone="accent">{ACCESS_LABELS[s.accessMode]}</Badge>}
       {s.parentPhones.length > 0 ? (
         <Badge tone="success">ota-ona ✓</Badge>
       ) : s.parentsPending > 0 ? (

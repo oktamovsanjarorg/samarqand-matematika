@@ -1,31 +1,10 @@
-import { STUDENT_ACCESS, type AdminStudentRow, type StudentAccess } from "@samarqand/shared";
+import type { AdminStudentRow } from "@samarqand/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Phone } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
-import { ACCESS_HINTS, ACCESS_LABELS, formatDate, paidLabel } from "../../lib/labels";
+import { formatDate, paidLabel } from "../../lib/labels";
 import { Badge, Button } from "../ui";
-
-function AccessSelect(p: { value: StudentAccess; busy: boolean; onChange: (m: StudentAccess) => void }) {
-  return (
-    <label className="flex items-center gap-2 text-sm">
-      <span className="text-hint">Kirish:</span>
-      <select
-        value={p.value}
-        disabled={p.busy}
-        onChange={(e) => p.onChange(e.target.value as StudentAccess)}
-        className="min-h-11 rounded-xl border border-hint/25 bg-section px-3"
-        title={ACCESS_HINTS[p.value]}
-      >
-        {STUDENT_ACCESS.map((m) => (
-          <option key={m} value={m}>
-            {ACCESS_LABELS[m]}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
 
 function NameBlock({ s, link }: { s: AdminStudentRow; link: boolean }) {
   return (
@@ -62,7 +41,7 @@ function Header({ s, link }: { s: AdminStudentRow; link: boolean }) {
   );
 }
 
-/** O'quvchi qatori: qabul qilish va kirish rejimi. Ro'yxatda ism karta sahifasiga havola (T-068) */
+/** O'quvchi kartasi sarlavhasi: qabul qilish, telefonlar, guruh, obuna. Kirish rejimi tanlovi olib tashlangan (T-202) */
 export function StudentCard({ s, link = false }: { s: AdminStudentRow; link?: boolean }) {
   const qc = useQueryClient();
   const done = () =>
@@ -74,11 +53,7 @@ export function StudentCard({ s, link = false }: { s: AdminStudentRow; link?: bo
     mutationFn: () => api.post(`/admin/students/${s.id}/accept`),
     onSuccess: done,
   });
-  const mode = useMutation({
-    mutationFn: (accessMode: StudentAccess) => api.patch(`/admin/students/${s.id}`, { accessMode }),
-    onSuccess: done,
-  });
-  const error = accept.error ?? mode.error;
+  const error = accept.error;
 
   return (
     <li className="card space-y-3" data-testid="student">
@@ -103,14 +78,11 @@ export function StudentCard({ s, link = false }: { s: AdminStudentRow; link?: bo
         )}
         <span className="text-xs text-hint">Roʻyxatdan: {formatDate(s.createdAt)}</span>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {!s.acceptedAt && (
-          <Button onClick={() => accept.mutate()} busy={accept.isPending}>
-            Qabul qilish
-          </Button>
-        )}
-        <AccessSelect value={s.accessMode} busy={mode.isPending} onChange={(m) => mode.mutate(m)} />
-      </div>
+      {!s.acceptedAt && (
+        <Button onClick={() => accept.mutate()} busy={accept.isPending}>
+          Qabul qilish
+        </Button>
+      )}
       {error && <p className="text-sm text-danger">{error.message}</p>}
     </li>
   );

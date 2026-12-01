@@ -1,6 +1,5 @@
 import type { AdminStudentRow, StudentFilter } from "@samarqand/shared";
 import { csvPhone, csvTime, downloadExcel } from "./download";
-import { ACCESS_LABELS } from "./labels";
 
 const FILE: Record<StudentFilter, string> = {
   new: "Yangi oʻquvchilar",
@@ -18,7 +17,6 @@ export function exportStudents(rows: AdminStudentRow[], filter: StudentFilter) {
       "Telefon",
       "Ota-ona telefoni",
       "Guruh",
-      "Kirish",
       "Obuna tugashi",
       "Qabul qilingan",
       "Roʻyxatdan oʻtgan",
@@ -30,7 +28,6 @@ export function exportStudents(rows: AdminStudentRow[], filter: StudentFilter) {
       csvPhone(s.phone),
       s.parentPhones.map((p) => csvPhone(p)).join(", ") || null,
       s.groupName,
-      ACCESS_LABELS[s.accessMode],
       csvTime(s.paidUntil),
       csvTime(s.acceptedAt),
       csvTime(s.createdAt),

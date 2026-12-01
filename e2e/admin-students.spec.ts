@@ -5,7 +5,7 @@ import { createStudent, loginAdmin, requestParentLink } from "./api";
 const unique = () => Math.random().toString(36).slice(2, 7).replace(/\d/g, "x");
 
 test.describe("Admin: o'quvchilar", () => {
-  test("BR-S03, T-185, T-078, T-110: yangi kirgan ko'rib chiqiladi, online qabul qilinadi, kartada kirish ochiladi", async ({
+  test("BR-S03, T-185, T-078, T-110, T-202: yangi kirgan ko'rib chiqiladi, online qabul qilinadi, kartada kirish tanlovi yo'q", async ({
     page,
     request,
   }) => {
@@ -39,17 +39,16 @@ test.describe("Admin: o'quvchilar", () => {
     await expect(page.getByTestId("student")).toHaveCount(1);
     const csv = await downloadText(page, page.getByRole("button", { name: "Excelʼga yuklab olish" }));
     expect(csv.name).toBe("Oʻquvchilar.xlsx");
-    expect(csv.text).toContain("Ism;Telegram;Telefon;Ota-ona telefoni;Guruh;Kirish;Obuna tugashi");
+    expect(csv.text).toContain("Ism;Telegram;Telefon;Ota-ona telefoni;Guruh;Obuna tugashi");
     expect(csv.text).toContain(`${name};`);
     expect(csv.text).toContain(";998 90 123 45 67;");
 
-    // Kartada kirish rejimi
+    // T-202: kartada kirish rejimi tanlovi yo'q
     await page.getByTestId("student").filter({ hasText: name }).click();
-    const access = page.getByRole("combobox").first();
-    await access.selectOption("FREE");
-    await expect(access).toBeEnabled();
-    await page.reload();
-    await expect(page.getByRole("combobox").first()).toHaveValue("FREE");
+    await expect(page.getByTestId("student")).toContainText("Obuna toʻlanmagan");
+    await expect(page.getByText("Kirish:")).toHaveCount(0);
+    await expect(page.getByRole("combobox")).toHaveCount(0);
+    await page.screenshot({ path: "e2e/.results/admin-student-header.png" });
   });
 });
 
