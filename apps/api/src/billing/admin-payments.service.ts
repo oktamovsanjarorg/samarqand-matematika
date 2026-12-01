@@ -1,5 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "@samarqand/db";
+
+type Tx = Prisma.TransactionClient;
 import type { AdminPayment, PaymentStatus } from "@samarqand/shared";
 import { AuditService } from "../audit/audit.service";
 import {
@@ -7,11 +9,13 @@ import {
   paymentApprovedText,
   paymentRejectedParentText,
   paymentRejectedText,
+  paymentRevokedParentText,
+  paymentRevokedText,
 } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { MY_PAYMENT_SELECT, toMyPayment } from "./payments.service";
-import { nextPeriod } from "./period";
+import { nextPeriod, revokeShiftMs } from "./period";
 import { receiptDuplicates } from "./receipt-duplicates";
 import { MediaStore } from "../storage/media-store";
 
@@ -66,6 +70,25 @@ function toAdmin(p: Row, duplicateOf: AdminPayment["duplicateOf"] = null): Admin
       : null,
     duplicateOf,
   };
+}
+
+/** BR-B08: obunani o'chirib, undan keyin boshlanadiganlarni ishlatilmagan qismiga oldinga suradi */
+async function dropSubscription(tx: Tx, userId: string, sub: { id: string; startsAt: Date; endsAt: Date }) {
+  const shift = revokeShiftMs(new Date(), sub.startsAt, sub.endsAt);
+  await tx.subscription.delete({ where: { id: sub.id } });
+  if (!shift) return;
+  const later = await tx.subscription.findMany({
+    where: { userId, startsAt: { gte: sub.endsAt } },
+    select: { id: true, startsAt: true, endsAt: true },
+  });
+  for (const l of later)
+    await tx.subscription.update({
+      where: { id: l.id },
+      data: {
+        startsAt: new Date(l.startsAt.getTime() - shift),
+        endsAt: new Date(l.endsAt.getTime() - shift),
+      },
+    });
 }
 
 /** Ustoz navbati: cheklar. Tasdiq obunani uzaytiradi (BR-B03), rad sabab bilan (BR-B04) */
@@ -155,6 +178,41 @@ export class AdminPaymentsService {
       this.notify.appButton("Chekni qayta yuborish", "billing"),
     );
     await this.toSubmitter(id, paymentRejectedParentText(view.student.name, reason));
+    return view;
+  }
+
+  /**
+   * Tasdiqlangan to'lovni bekor qilish (BR-B08, faqat ustoz): chek rad etilganga o'tadi, uning obunasi
+   * o'chadi, keyingi obunalar ishlatilmagan qismiga oldinga suriladi (o'quvchi to'lagan kunini yo'qotmaydi).
+   */
+  async revoke(actorId: string, id: string, reason: string): Promise<AdminPayment> {
+    const exists = await this.prisma.payment.count({ where: { id } });
+    if (!exists) throw new NotFoundException("Chek topilmadi");
+    const userId = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.payment.updateMany({
+        where: { id, status: "APPROVED" },
+        data: { status: "REJECTED", reviewedById: actorId, reviewedAt: new Date(), reviewNote: reason },
+      });
+      if (!count) throw new ConflictException("Faqat tasdiqlangan toʻlov bekor qilinadi");
+      const p = await tx.payment.findUniqueOrThrow({
+        where: { id },
+        select: { userId: true, subscription: { select: { id: true, startsAt: true, endsAt: true } } },
+      });
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`subscription:${p.userId}`}))`;
+      if (p.subscription) await dropSubscription(tx, p.userId, p.subscription);
+      return p.userId;
+    });
+    const view = await this.one(id);
+    await this.audit.log({
+      actorId,
+      action: "payment.revoke",
+      entity: "Payment",
+      entityId: id,
+      data: { reason },
+    });
+    const end = view.activeUntil ? day(new Date(view.activeUntil)) : null;
+    await this.notify.toUser(userId, paymentRevokedText(reason, end));
+    await this.toSubmitter(id, paymentRevokedParentText(view.student.name, reason));
     return view;
   }
 

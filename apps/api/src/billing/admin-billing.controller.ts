@@ -64,6 +64,14 @@ export class AdminBillingController {
     return this.payments.reject(u.sub, id, parseBody(rejectPaymentBody, body).reason);
   }
 
+  /** Tasdiqlangan to'lovni bekor qilish: pul bilan bog'liq, faqat ustoz (BR-B05, BR-B08) */
+  @Post("payments/:id/revoke")
+  @HttpCode(200)
+  @Roles("TEACHER")
+  revoke(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
+    return this.payments.revoke(u.sub, id, parseBody(rejectPaymentBody, body).reason);
+  }
+
   @Get("plans")
   @Roles("TEACHER")
   plansList() {

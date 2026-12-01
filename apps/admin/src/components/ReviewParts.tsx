@@ -31,7 +31,13 @@ export function StatusTabs({ value, onChange }: { value: Status; onChange: (s: S
 }
 
 /** Rad etish: sabab majburiy (kamida 3 belgi), u foydalanuvchiga yuboriladi */
-export function RejectForm(p: { url: string; placeholder: string; onDone: () => void }) {
+export function RejectForm(p: {
+  url: string;
+  placeholder: string;
+  onDone: () => void;
+  /** Tasdiq tugmasi matni (standart: "Rad etishni tasdiqlash") */
+  confirmLabel?: string;
+}) {
   const [reason, setReason] = useState("");
   const reject = useMutation({ mutationFn: () => api.post(p.url, { reason }), onSuccess: p.onDone });
   return (
@@ -51,7 +57,7 @@ export function RejectForm(p: { url: string; placeholder: string; onDone: () => 
         busy={reject.isPending}
         disabled={reason.trim().length < 3}
       >
-        Rad etishni tasdiqlash
+        {p.confirmLabel ?? "Rad etishni tasdiqlash"}
       </Button>
       {reject.error && <p className="text-sm text-danger">{reject.error.message}</p>}
     </div>
