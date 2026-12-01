@@ -57,7 +57,7 @@ export class AdminStudentsController {
     return this.students.block(u.sub, id, b.blocked, b.reason);
   }
 
-  /** Begonani o'chirish: faqat ustoz va faqat qabul qilinmagan o'quvchi */
+  /** O'quvchini o'chirish: faqat ustoz, qabul qilingan bo'lsa ham (BR-S08) */
   @Roles("TEACHER")
   @Delete(":id")
   @HttpCode(204)

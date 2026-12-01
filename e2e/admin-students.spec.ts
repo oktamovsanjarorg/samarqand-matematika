@@ -82,6 +82,41 @@ test.describe("Admin: begona o'quvchi", () => {
   });
 });
 
+test.describe("Admin: o'quvchini o'chirish", () => {
+  test("BR-S08, T-201: ustoz qabul qilingan o'quvchini kartadan tasdiq bilan o'chiradi", async ({
+    page,
+    request,
+  }) => {
+    const name = `Ketgan ${unique()}ov`;
+    await createStudent(request, { fullName: name, phone: "998901113388" });
+    await loginAdmin(page, request, "students?filter=new");
+    await page
+      .getByTestId("newcomer")
+      .filter({ hasText: name })
+      .getByRole("button", { name: "Online oʻquvchi" })
+      .click();
+    await page.getByRole("tab", { name: "Hammasi" }).click();
+    await page.getByPlaceholder("Ism, username yoki telefon").fill(name);
+    await page.getByTestId("student").filter({ hasText: name }).click();
+    await page.getByRole("tab", { name: "Sozlamalar" }).click();
+
+    await page.getByRole("button", { name: "Oʻquvchini oʻchirish" }).click();
+    const confirm = page.getByTestId("delete-student");
+    await expect(confirm).toContainText(`«${name}» butunlay oʻchiriladi`);
+    await expect(confirm).toContainText("Buni qaytarib boʻlmaydi");
+    await page.screenshot({ path: "e2e/.results/admin-student-delete.png", fullPage: true });
+    await confirm.getByRole("button", { name: "Bekor qilish" }).click();
+    await expect(confirm).toHaveCount(0);
+    await page.getByRole("button", { name: "Oʻquvchini oʻchirish" }).click();
+    await confirm.getByRole("button", { name: "Ha, oʻchirish" }).click();
+
+    await expect(page).toHaveURL(/\/students$/);
+    await page.getByRole("tab", { name: "Hammasi" }).click();
+    await page.getByPlaceholder("Ism, username yoki telefon").fill(name);
+    await expect(page.getByTestId("student").filter({ hasText: name })).toHaveCount(0);
+  });
+});
+
 test.describe("Admin: ota-onalar", () => {
   test("BR-S05, BR-S06: shubha belgisi ko'rinadi, rad etish sabab talab qiladi, tasdiqlash", async ({
     page,

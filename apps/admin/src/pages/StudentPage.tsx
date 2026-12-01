@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { BlockControl } from "../components/students/BlockControl";
+import { DeleteStudent } from "../components/students/DeleteStudent";
 import {
   OfflineSection,
   SchoolSection,
@@ -13,6 +14,7 @@ import { MocksSection, PaymentsSection, WeeklySection } from "../components/stud
 import { StudentCard } from "../components/students/StudentCard";
 import { EmptyState, ErrorState, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
+import { loadSession } from "../lib/session";
 
 const TABS = { overview: "Umumiy", results: "Natijalar", billing: "Toʻlov", settings: "Sozlamalar" } as const;
 type Tab = keyof typeof TABS;
@@ -56,10 +58,18 @@ function Body({ c, tab }: { c: AdminStudentCard; tab: Tab }) {
   if (tab === "billing") return <PaymentsSection c={c} />;
   if (tab === "settings")
     return (
-      <section className="card space-y-3">
-        <h2 className="font-extrabold">Bloklash</h2>
-        <BlockControl s={c.student} />
-      </section>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="card space-y-3">
+          <h2 className="font-extrabold">Bloklash</h2>
+          <BlockControl s={c.student} />
+        </section>
+        {loadSession()?.user.role === "TEACHER" && (
+          <section className="card space-y-3">
+            <h2 className="font-extrabold">Oʻchirish</h2>
+            <DeleteStudent s={c.student} />
+          </section>
+        )}
+      </div>
     );
   return (
     <div className="grid gap-4 lg:grid-cols-2">
