@@ -114,3 +114,33 @@ test("T-188: ustoz guruhni oqibatlarini o'qib o'chiradi, o'quvchi guruhsiz qolad
   await page.getByPlaceholder("Ism, username yoki telefon").fill(stamp);
   await expect(page.getByTestId("student").filter({ hasText: student })).toContainText("online");
 });
+
+test("T-204: o'quvchi kartasida guruhni almashtirish va olib tashlash", async ({ page, request }) => {
+  const admin = await adminHeaders(request);
+  const gName = `${E2E_PREFIX}Karta guruh ${Date.now()}`;
+  await apiPost(request, "/admin/groups", admin, { name: gName });
+  const name = `Kartali Oquvchi${Date.now().toString(36).replace(/\d/g, "x")}`;
+  await createStudent(request, { fullName: name, phone: "998901112262" });
+  await loginAdmin(page, request, "students?filter=new");
+  await page
+    .getByTestId("newcomer")
+    .filter({ hasText: name })
+    .getByRole("button", { name: "Online oʻquvchi" })
+    .click();
+  await page.getByRole("tab", { name: "Hammasi" }).click();
+  await page.getByPlaceholder("Ism, username yoki telefon").fill(name);
+  await page.getByTestId("student").filter({ hasText: name }).click();
+
+  const select = page.getByLabel("Guruh", { exact: true });
+  await expect(select).toHaveValue("");
+  await select.selectOption({ label: gName });
+  await expect(select).toBeEnabled();
+  await page.screenshot({ path: "e2e/.results/admin-student-group.png" });
+  await page.reload();
+  await expect(page.getByLabel("Guruh", { exact: true }).locator("option:checked")).toHaveText(gName);
+
+  await page.getByLabel("Guruh", { exact: true }).selectOption({ label: "Online (guruhsiz)" });
+  await expect(page.getByLabel("Guruh", { exact: true })).toBeEnabled();
+  await page.reload();
+  await expect(page.getByLabel("Guruh", { exact: true })).toHaveValue("");
+});

@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import { formatDate, paidLabel } from "../../lib/labels";
 import { Badge, Button } from "../ui";
+import { GroupSelect } from "./GroupSelect";
 
 function NameBlock({ s, link }: { s: AdminStudentRow; link: boolean }) {
   return (
@@ -41,7 +42,7 @@ function Header({ s, link }: { s: AdminStudentRow; link: boolean }) {
   );
 }
 
-/** O'quvchi kartasi sarlavhasi: qabul qilish, telefonlar, guruh, obuna. Kirish rejimi tanlovi olib tashlangan (T-202) */
+/** O'quvchi kartasi sarlavhasi: qabul qilish, telefonlar, guruh, obuna. Guruh shu yerda almashtiriladi (T-204) */
 export function StudentCard({ s, link = false }: { s: AdminStudentRow; link?: boolean }) {
   const qc = useQueryClient();
   const done = () =>
@@ -71,7 +72,7 @@ export function StudentCard({ s, link = false }: { s: AdminStudentRow; link?: bo
             <Phone size={14} /> {p} <span className="font-normal text-hint">ota-ona</span>
           </a>
         ))}
-        <Badge>{s.groupName ?? "Online (guruhsiz)"}</Badge>
+        <GroupSelect s={s} />
         {/* T-110: pullik rejimdagi qabul qilingan o'quvchining obunasi */}
         {s.acceptedAt && s.accessMode === "AUTO" && (
           <Badge tone={s.paidUntil ? "success" : "danger"}>{paidLabel(s.paidUntil)}</Badge>
