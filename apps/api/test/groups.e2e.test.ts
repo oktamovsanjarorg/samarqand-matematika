@@ -65,4 +65,24 @@ describe("offline guruhlar (T-054)", () => {
       (await f.call("POST", `/admin/groups/${g}/students`, s.headers, { userIds: [s.id] })).statusCode,
     ).toBe(403);
   });
+
+  it("T-217: ro'yxatda va guruhda bugun davomat qilingani belgilanadi", async () => {
+    const [a, b] = [await create("Bugun belgilangan"), await create("Bugun belgilanmagan")];
+    const s = await f.student();
+    await f.call("POST", `/admin/groups/${a}/students`, f.teacher, { userIds: [s.id] });
+    const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tashkent" }).format(new Date());
+    const put = await f.call("PUT", `/admin/groups/${a}/attendance`, f.teacher, {
+      date,
+      marks: [{ userId: s.id, status: "PRESENT" }],
+    });
+    expect(put.statusCode).toBe(200);
+
+    const rows = (await f.call("GET", "/admin/groups", f.teacher)).json() as AdminGroupRow[];
+    expect(rows.find((r) => r.id === a)?.markedToday).toBe(true);
+    expect(rows.find((r) => r.id === b)?.markedToday).toBe(false);
+    const one = (await f.call("GET", `/admin/groups/${a}`, f.teacher)).json() as AdminGroupDetail;
+    expect(one.markedToday).toBe(true);
+    const other = (await f.call("GET", `/admin/groups/${b}`, f.teacher)).json() as AdminGroupDetail;
+    expect(other.markedToday).toBe(false);
+  });
 });

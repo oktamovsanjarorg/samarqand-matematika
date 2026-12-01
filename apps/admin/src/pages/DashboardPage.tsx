@@ -98,6 +98,20 @@ function TodoCard({ t }: { t: Todo }) {
   );
 }
 
+/** Bugungi davomat (T-217): "Davomat" bo'limiga havola, belgilanmagan guruh birinchi ochiladi */
+function AttendanceStat({ stats, canMark }: { stats: AdminDashboard["stats"]; canMark: boolean }) {
+  if (!stats.groups) return <StatCard value="–" label="Guruh hali yoʻq" />;
+  const left = stats.groups - stats.groupsMarkedToday;
+  const text = left > 0 ? "Davomat qilish" : "Davomatni koʻrish";
+  return (
+    <StatCard
+      value={`${stats.groupsMarkedToday}/${stats.groups}`}
+      label="Bugun davomat qilingan guruhlar"
+      link={canMark ? { to: "/attendance", text } : undefined}
+    />
+  );
+}
+
 /** Muvaffaqiyat o'lchovlari (T-105): haftalik testda qatnashish va ota-onalar ulanganligi */
 function Metrics({ s }: { s: AdminDashboard["stats"] }) {
   const teacher = loadSession()?.user.role === "TEACHER";
@@ -171,14 +185,7 @@ export function DashboardPage() {
               <StatCard value={d.data.stats.students} label="Oʻquvchilar" />
               <StatCard value={d.data.stats.activeToday} label="Bugun kirgan" />
               <StatCard value={d.data.stats.activeWeek} label="7 kunda faol" />
-              {d.data.stats.groups ? (
-                <StatCard
-                  value={`${d.data.stats.groupsMarkedToday}/${d.data.stats.groups}`}
-                  label="Bugun davomat qilingan guruhlar"
-                />
-              ) : (
-                <StatCard value="–" label="Guruh hali yoʻq" />
-              )}
+              <AttendanceStat stats={d.data.stats} canMark={canOpen("/attendance", perms)} />
               <Metrics s={d.data.stats} />
             </div>
           </section>
