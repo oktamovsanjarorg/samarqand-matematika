@@ -34,3 +34,20 @@ export interface LandingInfo {
   botLink: string | null;
   content: { topics: number; lessons: number; questions: number };
 }
+
+/** To'lov statistikasi (T-211): faqat ustozga (BR-B05). Tushum tasdiqlangan kuni bo'yicha, T-109 bilan bir xil */
+export interface PaymentStats {
+  month: string;
+  /** Tanlangan oy va undan oldingi oylar (PAYMENT_STATS_MONTHS ta), eskidan yangiga */
+  months: { month: string; sumUzs: number; count: number }[];
+  /** Tanlangan oyda to'laganlar: birinchi marta to'laganlar va avval ham to'lab, uzaytirganlar */
+  payers: { first: number; renewed: number };
+  /** Tanlangan oyda yuborilgan cheklar, hozirgi holati bo'yicha */
+  receipts: { approved: number; rejected: number; pending: number };
+  /** Eng oxirgi obunasi tanlangan oyda tugagan, ya'ni hozirgacha uzaytirmagan o'quvchilar */
+  lapsed: number;
+  /** Hozirgi holat (oyga bog'liq emas): qabul qilinganlar, faol obunalilar, to'lamaganlar, tugayotganlar */
+  now: { accepted: number; paying: number; unpaid: number; expiring: number };
+}
+
+export const PAYMENT_STATS_MONTHS = 6;
