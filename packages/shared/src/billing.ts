@@ -112,3 +112,18 @@ export interface IncomeMonth {
   /** Excel uchun: tasdiqlangan to'lovlar, eski birinchi */
   rows: { student: string; plan: string; amountUzs: number; method: PaymentMethod; approvedAt: string }[];
 }
+
+/** To'lovlar sahifasidagi o'quvchilar (T-220): qabul qilinganlar, obuna holati bo'yicha */
+export const PAYMENT_STUDENT_FILTERS = ["all", "unpaid", "expiring", "paid"] as const;
+export type PaymentStudentFilter = (typeof PAYMENT_STUDENT_FILTERS)[number];
+
+export interface PaymentStudentRow {
+  id: string;
+  name: string;
+  phone: string | null;
+  groupName: string | null;
+  /** Faol obuna tugashi; null: hozir to'lanmagan */
+  paidUntil: string | null;
+  /** Oxirgi tasdiqlangan to'lov (chek yoki naqd) */
+  lastPayment: { at: string; amountUzs: number; method: PaymentMethod } | null;
+}
