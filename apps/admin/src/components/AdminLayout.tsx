@@ -5,6 +5,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import type { Session } from "../lib/session";
 import { usePermissions } from "../lib/permissions";
 import { navGroups, sectionLabel, type NavGroup } from "./layout/nav";
+import { BottomNav } from "./layout/BottomNav";
 import { SideNav } from "./layout/SideNav";
 import { PageBoundary } from "./PageBoundary";
 import { SkeletonList } from "./ui";
@@ -67,7 +68,7 @@ function MobileMenu(p: { session: Session; groups: NavGroup[]; onLogout: () => v
   );
 }
 
-/** Admin karkasi: kompyuterda chap yon panel, telefonda tepa panel va ochiladigan menyu */
+/** Admin karkasi: kompyuterda chap yon panel; telefonda tepa panel, ochiladigan menyu va pastki panel (T-209) */
 export function AdminLayout({ session, onLogout }: { session: Session; onLogout: () => void }) {
   const groups = navGroups(session.user.role, usePermissions());
   const { pathname } = useLocation();
@@ -98,7 +99,8 @@ export function AdminLayout({ session, onLogout }: { session: Session; onLogout:
       {open && (
         <MobileMenu session={session} groups={groups} onLogout={onLogout} onClose={() => setOpen(false)} />
       )}
-      <main className="mx-auto w-full max-w-5xl min-w-0 flex-1 p-4 lg:p-8">
+      {/* Pastki panel ostida qolmasin: telefonda pastdan joy */}
+      <main className="mx-auto w-full max-w-5xl min-w-0 flex-1 p-4 pb-24 lg:p-8">
         {/* T-132: lazy sahifa yuklanguncha menyu joyida qoladi */}
         <PageBoundary resetKey={pathname}>
           <Suspense fallback={<SkeletonList rows={3} />}>
@@ -108,6 +110,7 @@ export function AdminLayout({ session, onLogout }: { session: Session; onLogout:
           </Suspense>
         </PageBoundary>
       </main>
+      <BottomNav groups={groups} />
     </div>
   );
 }

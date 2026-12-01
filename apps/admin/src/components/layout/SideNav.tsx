@@ -3,10 +3,15 @@ import { NavLink } from "react-router-dom";
 import { useDashboard } from "../../lib/dashboard";
 import type { NavGroup } from "./nav";
 
+/** Bo'limdagi kutilayotgan ishlar soni (bosh sahifa ma'lumotidan) */
+export function useNavBadges(): Record<string, number> {
+  const d = useDashboard();
+  return d.data ? dashboardBadges(d.data) : {};
+}
+
 /** Bo'limlar ro'yxati: yon panelda ham, telefondagi menyuda ham bir xil */
 export function SideNav({ groups, onNavigate }: { groups: NavGroup[]; onNavigate?: () => void }) {
-  const d = useDashboard();
-  const badges = d.data ? dashboardBadges(d.data) : {};
+  const badges = useNavBadges();
   return (
     <nav aria-label="Boʻlimlar" className="space-y-4">
       {groups.map((g) => (
