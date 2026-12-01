@@ -41,7 +41,7 @@ const todos = (d: AdminDashboard): Todo[] =>
       Icon: UserPlus,
     },
     {
-      to: "/payments",
+      to: "/payments?view=cheklar",
       count: d.todo.pendingPayments,
       title: "Toʻlov cheklari",
       hint: "Chekni tekshirib tasdiqlang yoki rad eting",

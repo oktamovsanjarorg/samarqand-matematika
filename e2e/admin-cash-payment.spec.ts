@@ -41,6 +41,7 @@ test("BR-B09, T-214, T-215: ustoz naqd toʻlovni kartada qayd etadi, roʻyxat, t
 
   // To'lovlar → Tasdiqlangan: chek o'rnida "Naqd" va kim qayd etgani; tushumda naqd alohida
   await adminNav(page, "Toʻlovlar");
+  await page.getByRole("tab", { name: /^Cheklar/ }).click();
   await page.getByRole("tab", { name: "Tasdiqlangan" }).click();
   const item = page.getByTestId("payment").filter({ hasText: "Naqd Tolovchi" });
   await expect(item).toContainText("Qayd etdi:");

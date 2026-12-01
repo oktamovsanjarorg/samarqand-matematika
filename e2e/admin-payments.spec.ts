@@ -52,6 +52,8 @@ test("BR-B01, BR-B03..B05, T-109, T-111: ustoz tarif va kartani sozlaydi, chekni
   await sendReceipt(request, browser, planId, "Tolov Ikkinchi");
 
   await adminNav(page, "Toʻlovlar");
+  // T-220: cheklar alohida tabda, kutilayotganlar soni tab nomida
+  await page.getByRole("tab", { name: /^Cheklar \(\d+\)$/ }).click();
   const first = page.getByTestId("payment").filter({ hasText: "Tolov Birinchi" });
   await expect(first).toContainText("Izoh: Otamning kartasidan");
   // T-128: tasdiqlansa obuna qaysi sanagacha bo'lishi (yangi o'quvchi: bugundan +tarif kunlari)
@@ -126,7 +128,7 @@ test("BR-B08, T-208: ustoz tasdiqlangan to'lovni sabab bilan bekor qiladi", asyn
   const id = pending.find((x) => x.student.name === name)?.id;
   await request.post(`${API}/admin/payments/${id}/approve`, { headers: admin });
 
-  await loginAdmin(page, request, "payments");
+  await loginAdmin(page, request, "payments?view=cheklar");
   await page.getByRole("tab", { name: "Tasdiqlangan" }).click();
   const card = page.getByTestId("payment").filter({ hasText: name });
   await card.getByRole("button", { name: "Toʻlovni bekor qilish" }).click();

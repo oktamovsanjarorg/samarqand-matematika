@@ -1,8 +1,16 @@
-import { formatSum, type AdminPayment } from "@samarqand/shared";
+import {
+  formatSum,
+  PAYMENT_STUDENT_FILTERS,
+  type AdminPayment,
+  type PaymentStudentFilter,
+} from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Banknote, Phone, TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { Banknote, Phone, Plus, TriangleAlert } from "lucide-react";
+import { useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { IncomeCard } from "../components/billing/IncomeCard";
+import { PaymentStudents } from "../components/billing/PaymentStudents";
+import { PaymentsSummary } from "../components/billing/PaymentsSummary";
 import { ReceiptImage } from "../components/ReceiptImage";
 import { RejectForm, StatusTabs, type Status } from "../components/ReviewParts";
 import { Button, EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
@@ -141,7 +149,8 @@ function PaymentCard({ p, onDone }: { p: AdminPayment; onDone: () => void }) {
   );
 }
 
-export function PaymentsPage() {
+/** Cheklar navbati (BR-B01..B05): kutilayotganlar, tasdiqlangan va rad etilganlar */
+function ReceiptQueue() {
   const [status, setStatus] = useState<Status>("PENDING");
   const qc = useQueryClient();
   const list = useQuery({
@@ -153,14 +162,11 @@ export function PaymentsPage() {
     void qc.invalidateQueries({ queryKey: ["income"] });
     void qc.invalidateQueries({ queryKey: ["students"] });
     void qc.invalidateQueries({ queryKey: ["student"] });
+    void qc.invalidateQueries({ queryKey: ["payment-stats"] });
   };
 
   return (
-    <div className="space-y-4">
-      <PageTitle title="Toʻlovlar" />
-      <p className="text-sm text-hint">Naqd toʻlov oʻquvchi kartasidagi «Toʻlov» tabida qayd etiladi.</p>
-      {/* BR-B05: tushum faqat ustozga (server ham tekshiradi) */}
-      {loadSession()?.user.role === "TEACHER" && <IncomeCard />}
+    <div className="space-y-3">
       <StatusTabs value={status} onChange={setStatus} />
       {list.isPending && <SkeletonList />}
       {list.isError && <ErrorState message={list.error.message} onRetry={() => list.refetch()} />}
@@ -172,6 +178,84 @@ export function PaymentsPage() {
           <PaymentCard key={p.id} p={p} onDone={done} />
         ))}
       </ul>
+    </div>
+  );
+}
+
+type View = "students" | "receipts";
+
+const asFilter = (s: string | null): PaymentStudentFilter =>
+  PAYMENT_STUDENT_FILTERS.includes(s as PaymentStudentFilter) ? (s as PaymentStudentFilter) : "all";
+
+function ViewTabs({ view, pending, onChange }: { view: View; pending: number; onChange: (v: View) => void }) {
+  const tabs: [View, string][] = [
+    ["students", "Oʻquvchilar"],
+    ["receipts", pending ? `Cheklar (${pending})` : "Cheklar"],
+  ];
+  return (
+    <div className="flex gap-1 rounded-xl bg-section p-1" role="tablist" aria-label="Boʻlim">
+      {tabs.map(([v, label]) => (
+        <button
+          key={v}
+          type="button"
+          role="tab"
+          aria-selected={view === v}
+          onClick={() => onChange(v)}
+          className={`min-h-10 flex-1 rounded-lg px-3 text-sm font-semibold ${view === v ? "bg-brand text-white" : "text-hint"}`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * To'lovlar (T-220): tepada statistika (ustozga), "To'lov kiritish", o'quvchilar ro'yxati qidiruv va
+ * obuna filtri bilan (naqd to'lov shu yerda, BR-B09), alohida tabda cheklar navbati.
+ * URL: ?filter=unpaid|expiring|paid, ?view=cheklar (botdagi va bosh sahifadagi havola).
+ */
+export function PaymentsPage() {
+  const [params, setParams] = useSearchParams();
+  const view: View = params.get("view") === "cheklar" ? "receipts" : "students";
+  const filter = asFilter(params.get("filter"));
+  const teacher = loadSession()?.user.role === "TEACHER";
+  const searchRef = useRef<HTMLInputElement>(null);
+  // ReceiptQueue bilan bir xil kalit: kesh bitta
+  const pending = useQuery({
+    queryKey: ["payments", "PENDING"],
+    queryFn: () => api.get<AdminPayment[]>("/admin/payments?status=PENDING"),
+  });
+  const go = (next: { view?: View; filter?: PaymentStudentFilter }) =>
+    setParams(
+      next.view === "receipts"
+        ? { view: "cheklar" }
+        : next.filter && next.filter !== "all"
+          ? { filter: next.filter }
+          : {},
+      { replace: true },
+    );
+  const enter = () => {
+    go({ view: "students" });
+    requestAnimationFrame(() => searchRef.current?.focus());
+  };
+
+  return (
+    <div className="space-y-4">
+      <PageTitle title="Toʻlovlar">
+        <Button onClick={enter}>
+          <Plus size={16} /> Toʻlov kiritish
+        </Button>
+      </PageTitle>
+      {/* BR-B05: pul statistikasi faqat ustozga (server ham tekshiradi) */}
+      {teacher && <PaymentsSummary />}
+      <ViewTabs view={view} pending={pending.data?.length ?? 0} onChange={(v) => go({ view: v })} />
+      {view === "students" ? (
+        <PaymentStudents searchRef={searchRef} filter={filter} onFilter={(f) => go({ filter: f })} />
+      ) : (
+        <ReceiptQueue />
+      )}
+      {teacher && <IncomeCard />}
     </div>
   );
 }

@@ -90,7 +90,7 @@ function useSave(studentId: string, onDone: () => void) {
       api.post(`/admin/students/${studentId}/cash-payments`, body),
     onSuccess: () => {
       onDone();
-      for (const key of ["student", "students", "groups", "payments", "income"])
+      for (const key of ["student", "students", "groups", "payments", "income", "payment-stats"])
         void qc.invalidateQueries({ queryKey: [key] });
     },
   });
