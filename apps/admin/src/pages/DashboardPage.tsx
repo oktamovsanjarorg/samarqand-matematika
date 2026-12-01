@@ -15,7 +15,8 @@ import { AdviceList } from "../components/dashboard/AdviceList";
 import { AttentionList } from "../components/dashboard/AttentionList";
 import { BackupAlert } from "../components/dashboard/BackupAlert";
 import { InviteCard } from "../components/dashboard/InviteCard";
-import { SetupList } from "../components/dashboard/SetupList";
+import { PaymentTiles } from "../components/dashboard/PaymentTiles";
+import { StatCard } from "../components/stats/StatCard";
 import { ErrorState, PageTitle, SkeletonList } from "../components/ui";
 import { useDashboard } from "../lib/dashboard";
 import { usePermissions } from "../lib/permissions";
@@ -97,34 +98,20 @@ function TodoCard({ t }: { t: Todo }) {
   );
 }
 
-function Stat(p: { value: string | number; label: string; link?: { to: string; text: string } }) {
-  return (
-    <div className="card">
-      <p className="text-2xl font-extrabold tabular-nums text-brand">{p.value}</p>
-      <p className="text-sm text-hint">{p.label}</p>
-      {p.link && (
-        <Link to={p.link.to} className="mt-1 inline-block text-sm font-semibold text-link">
-          {p.link.text}
-        </Link>
-      )}
-    </div>
-  );
-}
-
 /** Muvaffaqiyat o'lchovlari (T-105): haftalik testda qatnashish va ota-onalar ulanganligi */
 function Metrics({ s }: { s: AdminDashboard["stats"] }) {
   const teacher = loadSession()?.user.role === "TEACHER";
   return (
     <>
       {s.lastWeekly ? (
-        <Stat
+        <StatCard
           value={`${s.lastWeekly.submitted}/${s.lastWeekly.eligible}`}
           label={`«${s.lastWeekly.title}» ni topshirgan (toʻliq kirishlilardan)`}
         />
       ) : (
-        <Stat value="–" label="Yopilgan haftalik test hali yoʻq" />
+        <StatCard value="–" label="Yopilgan haftalik test hali yoʻq" />
       )}
-      <Stat
+      <StatCard
         value={`${s.parentsLinked}/${s.students}`}
         label="Ota-onasi ulangan oʻquvchilar"
         // T-137: eslatma e'loni faqat ustozga (yordamchida e'lon sahifasi yo'q)
@@ -135,7 +122,7 @@ function Metrics({ s }: { s: AdminDashboard["stats"] }) {
         }
       />
       {/* T-133: kuchsiz mavzuni qayta ishlaganda o'sish (00-vision) */}
-      <Stat
+      <StatCard
         value={s.retries.count ? `${Math.round((s.retries.improved / s.retries.count) * 100)}%` : "–"}
         label={
           s.retries.count
@@ -161,8 +148,6 @@ export function DashboardPage() {
       {d.data && (
         <>
           <BackupAlert since={d.data.todo.backupStaleSince} />
-          {/* T-140: tarif va karta faqat ustozda, shuning uchun ro'yxat ham faqat ustozga */}
-          {loadSession()?.user.role === "TEACHER" && <SetupList setup={d.data.setup} />}
           <section className="space-y-2" aria-label="Kutayotgan ishlar">
             <h2 className="font-bold">Kutayotgan ishlar</h2>
             {list.length === 0 ? (
@@ -183,20 +168,21 @@ export function DashboardPage() {
           <section className="space-y-2" aria-label="Holat">
             <h2 className="font-bold">Holat</h2>
             <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
-              <Stat value={d.data.stats.students} label="Oʻquvchilar" />
-              <Stat value={d.data.stats.activeToday} label="Bugun kirgan" />
-              <Stat value={d.data.stats.activeWeek} label="7 kunda faol" />
+              <StatCard value={d.data.stats.students} label="Oʻquvchilar" />
+              <StatCard value={d.data.stats.activeToday} label="Bugun kirgan" />
+              <StatCard value={d.data.stats.activeWeek} label="7 kunda faol" />
               {d.data.stats.groups ? (
-                <Stat
+                <StatCard
                   value={`${d.data.stats.groupsMarkedToday}/${d.data.stats.groups}`}
                   label="Bugun davomat qilingan guruhlar"
                 />
               ) : (
-                <Stat value="–" label="Guruh hali yoʻq" />
+                <StatCard value="–" label="Guruh hali yoʻq" />
               )}
               <Metrics s={d.data.stats} />
             </div>
           </section>
+          {loadSession()?.user.role === "TEACHER" && <PaymentTiles />}
           <InviteCard />
         </>
       )}
