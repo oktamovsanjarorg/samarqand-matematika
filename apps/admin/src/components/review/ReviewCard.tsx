@@ -75,7 +75,7 @@ export function ReviewCard({ item, testId }: { item: ReviewItem; testId: string 
     <li className="card space-y-3" data-testid="review-item">
       <div className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 flex-1 font-bold">
-          <StudentLink id={item.student.userId} className="text-link hover:underline">
+          <StudentLink id={item.student.userId} className="text-link underline underline-offset-2">
             {item.student.name}
           </StudentLink>{" "}
           · {item.order + 1}-savol
