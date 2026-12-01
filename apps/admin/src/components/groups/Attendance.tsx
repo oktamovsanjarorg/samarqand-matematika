@@ -1,6 +1,6 @@
 import { ATTENDANCE_STATUSES, type AttendanceSheet, type AttendanceStatus } from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { api } from "../../lib/api";
 import { ATTENDANCE_LABELS, tashkentToday } from "../../lib/groups";
 import { Button } from "../ui";
@@ -92,7 +92,7 @@ function Sheet({ groupId, sheet }: { groupId: string; sheet: AttendanceSheet }) 
 }
 
 /** Davomat (T-055): kun tanlanadi, har o'quvchiga holat; kelmagan va kechikkanning ota-onasiga xabar */
-export function Attendance({ groupId }: { groupId: string }) {
+export function Attendance({ groupId, title = "Davomat" }: { groupId: string; title?: ReactNode }) {
   const today = tashkentToday();
   const [date, setDate] = useState(today);
   const sheet = useQuery({
@@ -103,7 +103,7 @@ export function Attendance({ groupId }: { groupId: string }) {
   return (
     <section className="card space-y-2" data-testid="attendance">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-bold">Davomat</h2>
+        <h2 className="font-bold">{title}</h2>
         <input
           type="date"
           value={date}

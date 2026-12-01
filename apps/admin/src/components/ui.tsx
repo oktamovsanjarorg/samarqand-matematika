@@ -88,3 +88,17 @@ export function PageTitle({ title, children }: { title: string; children?: React
     </div>
   );
 }
+
+/** Tanlov chipi: guruh yoki filtr (bosilgani to'q ko'k) */
+export function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`min-h-9 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-semibold ${on ? "bg-brand text-white" : "bg-section text-hint"}`}
+    >
+      {children}
+    </button>
+  );
+}

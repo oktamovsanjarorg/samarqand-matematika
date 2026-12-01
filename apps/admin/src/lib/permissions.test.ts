@@ -22,10 +22,13 @@ describe("T-199 yordamchi huquqlari (admin)", () => {
 
   it("menyuda faqat berilgan bo'limlar, bo'sh guruh ko'rinmaydi; sozlamalar faqat ustozda", () => {
     const only = labels("ASSISTANT", ["PAYMENTS"]);
-    expect(only).toEqual(["Bosh sahifa", "AI yordamchi", "Statistika", "Toʻlovlar"]);
+    // T-209: menyu boshida har kungi ish, keyin AI yordamchi
+    expect(only).toEqual(["Bosh sahifa", "Toʻlovlar", "AI yordamchi", "Statistika"]);
     expect(labels("ASSISTANT")).not.toContain("Sozlamalar");
     expect(labels("TEACHER")).toContain("Sozlamalar");
-    expect(labels("ASSISTANT", ["GROUPS"])).toEqual(expect.arrayContaining(["Offline", "Guruhlar"]));
+    expect(labels("ASSISTANT", ["GROUPS"])).toEqual(
+      expect.arrayContaining(["Davomat", "Offline", "Guruhlar"]),
+    );
     expect(labels("ASSISTANT", ["GROUPS"])).not.toContain("Oʻquvchilar");
   });
 });
@@ -38,5 +41,6 @@ describe("T-199 bosh sahifa havolalari", () => {
     expect(canOpen("/stats", [])).toBe(true);
     expect(canOpen("/ai/chats", ["CONTENT"])).toBe(false);
     expect(canOpen("/ai", [])).toBe(true);
+    expect(canOpen("/attendance?group=x", ["STUDENTS"])).toBe(false);
   });
 });

@@ -1,13 +1,13 @@
 import type { AdminStudentRow, StudentFilter } from "@samarqand/shared";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { Search } from "lucide-react";
-import { useDeferredValue, useState, type ReactNode } from "react";
+import { useDeferredValue, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ExportButton } from "../components/ExportButton";
 import { ManualAdd } from "../components/students/ManualAdd";
 import { Inbox } from "../components/students/Inbox";
 import { StudentRow } from "../components/students/StudentRow";
-import { EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
+import { Chip, EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
 import { useGroups } from "../lib/groups";
 import { exportStudents } from "../lib/students-export";
@@ -19,19 +19,6 @@ const EMPTY: Record<ListFilter, string> = {
   unpaid: "Hamma toʻlagan",
   expiring: "Yaqin kunlarda obunasi tugaydigan oʻquvchi yoʻq",
 };
-
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={`min-h-9 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-semibold ${on ? "bg-brand text-white" : "bg-section text-hint"}`}
-    >
-      {children}
-    </button>
-  );
-}
 
 function GroupChips({ value, onChange }: { value: string; onChange: (g: string) => void }) {
   const groups = useGroups();
