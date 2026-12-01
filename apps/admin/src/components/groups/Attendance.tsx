@@ -1,42 +1,27 @@
-import { ATTENDANCE_STATUSES, type AttendanceSheet, type AttendanceStatus } from "@samarqand/shared";
+import { CAME_STATUSES, type AttendanceSheet } from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { api } from "../../lib/api";
-import { ATTENDANCE_LABELS, tashkentToday } from "../../lib/groups";
+import { tashkentToday } from "../../lib/groups";
 import { Button } from "../ui";
+import { AttendanceRow, type MarkDraft } from "./AttendanceRow";
 
-type Draft = Record<string, AttendanceStatus>;
-const TONE: Record<AttendanceStatus, string> = {
-  PRESENT: "bg-success text-white",
-  LATE: "bg-accent text-white",
-  ABSENT: "bg-danger text-white",
-  EXCUSED: "bg-brand text-white",
-};
+type Draft = Record<string, MarkDraft>;
 const initial = (sheet: AttendanceSheet): Draft =>
-  Object.fromEntries(sheet.rows.flatMap((r) => (r.status ? [[r.userId, r.status]] : [])));
-
-function StatusPicker(p: {
-  name: string;
-  value?: AttendanceStatus;
-  onChange: (s: AttendanceStatus) => void;
-}) {
-  return (
-    <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={p.name}>
-      {ATTENDANCE_STATUSES.map((s) => (
-        <button
-          key={s}
-          type="button"
-          role="radio"
-          aria-checked={p.value === s}
-          onClick={() => p.onChange(s)}
-          className={`min-h-9 rounded-lg px-2 text-xs font-semibold ${p.value === s ? TONE[s] : "bg-hint/10 text-hint"}`}
-        >
-          {ATTENDANCE_LABELS[s]}
-        </button>
-      ))}
-    </div>
+  Object.fromEntries(
+    sheet.rows.flatMap((r) =>
+      r.status ? [[r.userId, { status: r.status, homework: r.homework, note: r.note ?? "" }]] : [],
+    ),
   );
-}
+
+/** Serverga: kelmaganda uy vazifasi yo'q, bo'sh izoh o'chiriladi */
+const toMarks = (draft: Draft) =>
+  Object.entries(draft).map(([userId, m]) => ({
+    userId,
+    status: m.status,
+    homework: CAME_STATUSES.includes(m.status) ? m.homework : null,
+    note: m.note.trim() || null,
+  }));
 
 function Sheet({ groupId, sheet }: { groupId: string; sheet: AttendanceSheet }) {
   const qc = useQueryClient();
@@ -45,7 +30,7 @@ function Sheet({ groupId, sheet }: { groupId: string; sheet: AttendanceSheet }) 
     mutationFn: () =>
       api.put<AttendanceSheet>(`/admin/groups/${groupId}/attendance`, {
         date: sheet.date,
-        marks: Object.entries(draft).map(([userId, status]) => ({ userId, status })),
+        marks: toMarks(draft),
       }),
     onSuccess: (s) => {
       qc.setQueryData(["attendance", groupId, sheet.date], s);
@@ -55,25 +40,20 @@ function Sheet({ groupId, sheet }: { groupId: string; sheet: AttendanceSheet }) 
       void qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
+  const present: MarkDraft = { status: "PRESENT", homework: null, note: "" };
   const allPresent = () =>
-    setDraft(Object.fromEntries(sheet.rows.map((r) => [r.userId, draft[r.userId] ?? "PRESENT"])));
+    setDraft(Object.fromEntries(sheet.rows.map((r) => [r.userId, draft[r.userId] ?? present])));
   const marked = Object.keys(draft).length;
   return (
     <>
       <ol className="divide-y divide-hint/10">
         {sheet.rows.map((r) => (
-          <li
+          <AttendanceRow
             key={r.userId}
-            className="flex flex-wrap items-center justify-between gap-2 py-2"
-            data-testid="attendance-row"
-          >
-            <span className="text-sm font-semibold">{r.name}</span>
-            <StatusPicker
-              name={r.name}
-              value={draft[r.userId]}
-              onChange={(s) => setDraft((d) => ({ ...d, [r.userId]: s }))}
-            />
-          </li>
+            name={r.name}
+            mark={draft[r.userId]}
+            onChange={(m) => setDraft((d) => ({ ...d, [r.userId]: m }))}
+          />
         ))}
       </ol>
       <div className="flex flex-wrap items-center gap-2">
@@ -94,7 +74,10 @@ function Sheet({ groupId, sheet }: { groupId: string; sheet: AttendanceSheet }) 
   );
 }
 
-/** Davomat (T-055): kun tanlanadi, har o'quvchiga holat; kelmagan va kechikkanning ota-onasiga xabar */
+/**
+ * Davomat (T-055): kun tanlanadi, har o'quvchiga holat; kelmagan va kechikkanning ota-onasiga xabar.
+ * T-219: kelganga uy vazifasi (bajarilgan, bajarilmagan, chala) va izoh, kelmaganga izoh
+ */
 export function Attendance({ groupId, title = "Davomat" }: { groupId: string; title?: ReactNode }) {
   const today = tashkentToday();
   const [date, setDate] = useState(today);

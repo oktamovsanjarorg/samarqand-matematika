@@ -34,7 +34,8 @@ async function groupWith(...students: { id: string }[]) {
 }
 
 const DATE = "2026-11-02";
-const put = (g: string, marks: { userId: string; status: string; note?: string }[], date = DATE) =>
+type Mark = { userId: string; status: string; homework?: string | null; note?: string };
+const put = (g: string, marks: Mark[], date = DATE) =>
   f.call("PUT", `/admin/groups/${g}/attendance`, f.teacher, { date, marks });
 
 describe("davomat (T-055, BR-G02, BR-G03)", () => {
@@ -77,6 +78,34 @@ describe("davomat (T-055, BR-G02, BR-G03)", () => {
       await f.call("GET", `/admin/groups/${g}/attendance?date=${DATE}`, f.teacher)
     ).json() as AttendanceSheet;
     expect(again.rows.find((r) => r.userId === b.id)?.note).toBe("10 daqiqa");
+  });
+
+  it("BR-G02, T-219: kelganga uy vazifasi va izoh; kelmaganda vazifa o'chadi, izoh qoladi; kelmaganga vazifa 400", async () => {
+    const [a, b] = [await f.student(), await f.student()];
+    const g = await groupWith(a, b);
+    const row = (sheet: AttendanceSheet, id: string) => sheet.rows.find((r) => r.userId === id);
+
+    const first = await put(g, [
+      { userId: a.id, status: "PRESENT", homework: "PARTIAL", note: "2-misol qoldi" },
+      { userId: b.id, status: "ABSENT", note: "Kasal" },
+    ]);
+    expect(first.statusCode).toBe(200);
+    expect(row(first.json(), a.id)).toMatchObject({
+      status: "PRESENT",
+      homework: "PARTIAL",
+      note: "2-misol qoldi",
+    });
+    expect(row(first.json(), b.id)).toMatchObject({ status: "ABSENT", homework: null, note: "Kasal" });
+
+    // Faqat holat yuborilsa vazifa va izoh saqlanadi
+    const late = (await put(g, [{ userId: a.id, status: "LATE" }])).json() as AttendanceSheet;
+    expect(row(late, a.id)).toMatchObject({ status: "LATE", homework: "PARTIAL", note: "2-misol qoldi" });
+    // Kelmadi: uy vazifasi o'chadi, izoh qoladi
+    const absent = (await put(g, [{ userId: a.id, status: "ABSENT" }])).json() as AttendanceSheet;
+    expect(row(absent, a.id)).toMatchObject({ status: "ABSENT", homework: null, note: "2-misol qoldi" });
+
+    expect((await put(g, [{ userId: b.id, status: "ABSENT", homework: "DONE" }])).statusCode).toBe(400);
+    expect((await put(g, [{ userId: b.id, status: "PRESENT", homework: "YOQ" }])).statusCode).toBe(400);
   });
 
   it("BR-G02: guruhda bo'lmagan o'quvchi, kelajak sanasi va noto'g'ri sana 400; o'quvchiga 403", async () => {

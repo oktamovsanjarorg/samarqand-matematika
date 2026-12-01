@@ -1,5 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import type { AttendanceBody, AttendanceSheet, AttendanceStatus } from "@samarqand/shared";
+import {
+  CAME_STATUSES,
+  type AttendanceBody,
+  type AttendanceSheet,
+  type AttendanceStatus,
+} from "@samarqand/shared";
 import { AuditService } from "../audit/audit.service";
 import { personName, PERSON_SELECT } from "../common/person";
 import { tashkentDayStart } from "../common/time";
@@ -13,6 +18,17 @@ const human = (date: string) => date.split("-").reverse().join(".");
 /** Toshkent bo'yicha bugungi sana "YYYY-MM-DD" */
 const today = (now: Date) =>
   new Date(tashkentDayStart(now).getTime() + 5 * 3600_000).toISOString().slice(0, 10);
+
+/**
+ * Bitta belgi uchun yoziladigan maydonlar. Izoh yoki uy vazifasi yuborilmasa eskisi saqlanadi;
+ * kelmagan (kelmadi, sababli) o'quvchida uy vazifasi bo'lmaydi (T-219, BR-G02)
+ */
+const markData = (m: AttendanceBody["marks"][number]) => ({
+  status: m.status,
+  ...(m.note !== undefined ? { note: m.note } : {}),
+  ...(CAME_STATUSES.includes(m.status) ? {} : { homework: null }),
+  ...(CAME_STATUSES.includes(m.status) && m.homework !== undefined ? { homework: m.homework } : {}),
+});
 
 /** Ota-onaga xabar kerakmi: kelmadi/kechikdi yangi holat, yoki oldin yuborilgan xabar tuzatiladi */
 const needsNotice = (status: AttendanceStatus, notified: AttendanceStatus | null) =>
@@ -35,7 +51,7 @@ export class AttendanceService {
     if (!g) throw new NotFoundException("Guruh topilmadi");
     const marks = await this.prisma.attendance.findMany({
       where: { groupId, date: dayOf(date) },
-      select: { userId: true, status: true, note: true },
+      select: { userId: true, status: true, homework: true, note: true },
     });
     const byUser = new Map(marks.map((m) => [m.userId, m]));
     const rows = g.students
@@ -45,6 +61,7 @@ export class AttendanceService {
           userId: s.userId,
           name: personName(s.user),
           status: m?.status ?? null,
+          homework: m?.homework ?? null,
           note: m?.note ?? null,
         };
       })
@@ -72,13 +89,7 @@ export class AttendanceService {
     const notified = new Map(before.map((b) => [b.userId, b.notifiedStatus]));
     await this.prisma.$transaction(
       body.marks.map((m) => {
-        // Izoh yuborilmasa eskisi saqlanadi
-        const data = {
-          groupId,
-          status: m.status,
-          markedById: actorId,
-          ...(m.note !== undefined ? { note: m.note } : {}),
-        };
+        const data = { groupId, markedById: actorId, ...markData(m) };
         return this.prisma.attendance.upsert({
           where: { userId_date: { userId: m.userId, date } },
           update: data,
