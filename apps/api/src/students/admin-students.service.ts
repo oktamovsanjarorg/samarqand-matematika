@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "@samarqand/db";
 import {
   EXPIRING_DAYS,
@@ -230,15 +230,11 @@ export class AdminStudentsService {
   }
 
   /**
-   * Begonani o'chirish: faqat hali qabul qilinmagan o'quvchi (qabul qilingan bo'lsa bloklanadi).
-   * Qo'lda kiritilgan, Telegram'ga ulanmagan yozuv ham o'chiriladi (T-186: xato kiritilgan bo'lsa).
+   * O'quvchini o'chirish (BR-S08, faqat ustoz): begona, qo'lda kiritilgan yoki qabul qilingan.
+   * Urinishlar, to'lovlar, obuna, davomat va ota-ona ulanishlari ham o'chadi; offline natija ismsiz qoladi.
    */
   async remove(actorId: string, id: string) {
     await this.mustStudent(id);
-    const accepted = await this.prisma.studentProfile.count({
-      where: { userId: id, acceptedAt: { not: null }, user: { telegramId: { not: null } } },
-    });
-    if (accepted) throw new ConflictException("Qabul qilingan oʻquvchi oʻchirilmaydi: bloklang");
     await this.prisma.user.delete({ where: { id } });
     await this.audit.log({ actorId, action: "student.delete", entity: "User", entityId: id });
   }

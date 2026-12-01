@@ -52,7 +52,7 @@ describe("o'quvchilar ro'yxati (T-185, BR-S03)", () => {
     ).toBe(404);
   });
 
-  it("bloklash sabab bilan, ilovaga kira olmaydi; begona o'chiriladi, qabul qilingan o'chirilmaydi", async () => {
+  it("bloklash sabab bilan, ilovaga kira olmaydi; begona o'chiriladi", async () => {
     const s = await f.student(false);
     const r = (
       await f.call("POST", `/admin/students/${s.id}/block`, f.teacher, { blocked: true, reason: "Begona" })
@@ -64,9 +64,25 @@ describe("o'quvchilar ro'yxati (T-185, BR-S03)", () => {
 
     expect((await f.call("DELETE", `/admin/students/${s.id}`, f.teacher)).statusCode).toBe(204);
     expect((await f.call("GET", `/admin/students/${s.id}`, f.teacher)).statusCode).toBe(404);
-    const accepted = await f.student(false);
-    await f.call("POST", `/admin/students/${accepted.id}/accept`, f.teacher, {});
-    expect((await f.call("DELETE", `/admin/students/${accepted.id}`, f.teacher)).statusCode).toBe(409);
+  });
+
+  it("BR-S08: ustoz qabul qilingan o'quvchini ham o'chiradi, davomati bilan, auditga yoziladi", async () => {
+    const g = await group(`Del guruh ${Date.now()}`);
+    const s = await f.student(false);
+    await f.call("POST", `/admin/students/${s.id}/accept`, f.teacher, { groupId: g });
+    const date = new Date().toISOString().slice(0, 10);
+    await f.call("PUT", `/admin/groups/${g}/attendance`, f.teacher, {
+      date,
+      marks: [{ userId: s.id, status: "PRESENT" }],
+    });
+
+    expect((await f.call("DELETE", `/admin/students/${s.id}`, f.teacher)).statusCode).toBe(204);
+    expect((await f.call("GET", `/admin/students/${s.id}`, f.teacher)).statusCode).toBe(404);
+    expect(await f.prisma.attendance.count({ where: { userId: s.id } })).toBe(0);
+    expect((await f.call("GET", "/me", s.headers)).statusCode).toBe(401);
+    const log = await f.prisma.auditLog.findFirst({ where: { action: "student.delete", entityId: s.id } });
+    expect(log).not.toBeNull();
+    expect((await f.call("DELETE", `/admin/students/${s.id}`, f.teacher)).statusCode).toBe(404);
   });
 
   it("ruxsat yo'q: yordamchi o'chira olmaydi, o'quvchi bloklay olmaydi", async () => {
