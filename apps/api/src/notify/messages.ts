@@ -218,6 +218,12 @@ export const subscriptionEndingParentText = (child: string, endsAt: Date) =>
   `⏳ <b>${esc(child)}</b>ning obunasi <b>${uzDateTime(endsAt)}</b> da tugaydi. Uzaytirilmasa pullik darslar va testlar yopiladi.\nChekni kabinetdan oʻzingiz ham yuborishingiz mumkin.`;
 export const subscriptionEndedText = `🔒 Obunangiz tugadi: pullik darslar va testlar yopildi.\n${RENEW}`;
 
+/** Naqd to'lov qayd etildi (BR-B09): o'quvchiga va tasdiqlangan ota-onaga */
+export const cashPaymentText = (amount: string, until: string) =>
+  `✅ Naqd toʻlovingiz qabul qilindi: ${amount} soʻm. Barcha darslar <b>${until}</b> gacha ochiq.`;
+export const cashPaymentParentText = (child: string, amount: string, until: string) =>
+  `✅ <b>${esc(child)}</b> uchun ${amount} soʻm naqd toʻlov qabul qilindi. Barcha darslar <b>${until}</b> gacha ochiq.`;
+
 /** O'quvchilarga: yangi dars (T-091, ustoz tugmasi bilan) */
 export const lessonNewText = (l: { title: string; course: string; topic: string; isFree: boolean }) =>
   `📚 Yangi dars: <b>${esc(l.title)}</b>\n${esc(l.course)} · ${esc(l.topic)}${l.isFree ? "\nBepul: hamma uchun ochiq." : ""}\nIlovada: Darslar boʻlimi.`;

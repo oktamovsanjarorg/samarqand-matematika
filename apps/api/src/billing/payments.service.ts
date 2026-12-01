@@ -11,6 +11,7 @@ export const MY_PAYMENT_SELECT = {
   id: true,
   amountUzs: true,
   status: true,
+  method: true,
   reviewNote: true,
   createdAt: true,
   submittedById: true,
@@ -21,6 +22,7 @@ type Row = {
   id: string;
   amountUzs: number;
   status: MyPayment["status"];
+  method: MyPayment["method"];
   reviewNote: string | null;
   createdAt: Date;
   submittedById: string | null;
@@ -31,6 +33,7 @@ export const toMyPayment = (p: Row): MyPayment => ({
   planName: p.plan.name,
   amountUzs: p.amountUzs,
   status: p.status,
+  method: p.method,
   reviewNote: p.reviewNote,
   createdAt: p.createdAt.toISOString(),
   byParent: p.submittedById !== null,

@@ -329,7 +329,14 @@ enum PaymentStatus {
   REJECTED
 }
 
-/// Qo'lda to'lov: o'quvchi kartaga o'tkazib chek rasmini yuboradi, ustoz tasdiqlaydi (BR-B01)
+/// CARD: kartaga o'tkazib chek yuborilgan (BR-B01). CASH: ustoz naqd pulni qo'lda qayd etgan (BR-B09)
+enum PaymentMethod {
+  CARD
+  CASH
+}
+
+/// Qo'lda to'lov: o'quvchi kartaga o'tkazib chek rasmini yuboradi, ustoz tasdiqlaydi (BR-B01).
+/// Naqd to'lovni ustoz o'zi yozadi, u darhol tasdiqlangan bo'ladi (BR-B09)
 model Payment {
   id            String        @id @default(cuid())
   userId        String
@@ -339,6 +346,7 @@ model Payment {
   /// To'lov paytidagi narx (tarif narxi keyin o'zgarishi mumkin)
   amountUzs     Int
   status        PaymentStatus @default(PENDING)
+  method        PaymentMethod @default(CARD)
   /// MEDIA_DIR ichidagi nisbiy yo'l: receipts/<id>.jpg
   receiptPath   String?
   /// Chek rasmi baytlarining SHA-256 (T-124): bir xil chek qayta yuborilsa ustoz ogohlantiriladi
