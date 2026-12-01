@@ -46,6 +46,19 @@ export const ATTENDANCE_LABELS = {
   EXCUSED: "Sababli",
 } as const satisfies Record<AttendanceStatus, string>;
 
+/** Uy vazifasi (T-219, BR-G02): faqat kelgan (keldi, kechikdi) o'quvchiga */
+export const HOMEWORK_STATUSES = ["DONE", "NOT_DONE", "PARTIAL"] as const;
+export type HomeworkStatus = (typeof HOMEWORK_STATUSES)[number];
+
+export const HOMEWORK_LABELS = {
+  DONE: "Bajarilgan",
+  NOT_DONE: "Bajarilmagan",
+  PARTIAL: "Chala bajarilgan",
+} as const satisfies Record<HomeworkStatus, string>;
+
+/** Uy vazifasi so'raladigan holatlar: o'quvchi darsda bo'lgan */
+export const CAME_STATUSES: readonly AttendanceStatus[] = ["PRESENT", "LATE"];
+
 /** Toshkent sanasi "YYYY-MM-DD" */
 export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Sana YYYY-MM-DD koʻrinishida");
 
@@ -54,11 +67,17 @@ export const attendanceBody = z.object({
   date: isoDate,
   marks: z
     .array(
-      z.object({
-        userId: z.string().min(1),
-        status: z.enum(ATTENDANCE_STATUSES),
-        note: z.string().trim().max(200).nullable().optional(),
-      }),
+      z
+        .object({
+          userId: z.string().min(1),
+          status: z.enum(ATTENDANCE_STATUSES),
+          homework: z.enum(HOMEWORK_STATUSES).nullable().optional(),
+          note: z.string().trim().max(200).nullable().optional(),
+        })
+        .refine((m) => !m.homework || CAME_STATUSES.includes(m.status), {
+          message: "Uy vazifasi faqat kelgan oʻquvchiga belgilanadi",
+          path: ["homework"],
+        }),
     )
     .min(1)
     .max(200),
@@ -84,5 +103,11 @@ export interface AttendanceMonth {
 
 export interface AttendanceSheet {
   date: string;
-  rows: { userId: string; name: string; status: AttendanceStatus | null; note: string | null }[];
+  rows: {
+    userId: string;
+    name: string;
+    status: AttendanceStatus | null;
+    homework: HomeworkStatus | null;
+    note: string | null;
+  }[];
 }

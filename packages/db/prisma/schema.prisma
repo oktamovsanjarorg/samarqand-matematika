@@ -667,6 +667,13 @@ enum AttendanceStatus {
   EXCUSED
 }
 
+/// Uy vazifasi (T-219, BR-G02): faqat keldi yoki kechikdi belgisida
+enum HomeworkStatus {
+  DONE
+  NOT_DONE
+  PARTIAL
+}
+
 /// Davomat (T-055): o'quvchi va kun bo'yicha bitta yozuv. Kelmagan va kechikkan uchun tasdiqlangan ota-onaga xabar
 model Attendance {
   id             String            @id @default(cuid())
@@ -676,6 +683,7 @@ model Attendance {
   user           User              @relation("Attendance", fields: [userId], references: [id], onDelete: Cascade)
   date           DateTime          @db.Date
   status         AttendanceStatus
+  homework       HomeworkStatus?
   note           String?
   markedById     String?
   markedBy       User?             @relation("AttendanceMarker", fields: [markedById], references: [id], onDelete: SetNull)
