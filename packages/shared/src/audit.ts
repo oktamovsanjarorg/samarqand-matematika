@@ -58,6 +58,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "student.create": "Oʻquvchilarni qoʻlda kiritdi",
   "student.link": "Oʻquvchi Telegram'ga bogʻlandi",
   "parent.approve": "Ota-onani tasdiqladi",
+  "parent.known": "Ota-ona roʻyxatdagi raqam bilan ulandi",
   "parent.reject": "Ota-onani rad etdi",
   "payment.approve": "Toʻlovni tasdiqladi",
   "payment.reject": "Toʻlovni rad etdi",

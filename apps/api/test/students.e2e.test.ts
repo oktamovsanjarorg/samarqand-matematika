@@ -56,6 +56,7 @@ describe("Onboarding", () => {
     expect(p).toEqual({
       fullName: null,
       hasPhone: false,
+      match: null,
       needsOnboarding: true,
       access: { full: false, accepted: false, parentApproved: false, paid: false, mode: "AUTO" },
     });

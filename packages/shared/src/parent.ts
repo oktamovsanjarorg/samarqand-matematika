@@ -24,7 +24,7 @@ export const parentLinkBody = z.object({
 export type ParentLinkBody = z.infer<typeof parentLinkBody>;
 
 export type ParentLinkResult =
-  | { status: "created" | "exists"; studentName: string }
+  | { status: "created" | "exists" | "approved"; studentName: string }
   | { status: "invalid_code" | "not_own_contact" | "self" | "limit" | "rejected_before" | "is_student" };
 
 export const PARENT_LINK_STATUSES = ["PENDING", "APPROVED", "REJECTED"] as const;

@@ -3,6 +3,8 @@ import {
   ERROR_CODES,
   STAFF_ROLES,
   type MyProfile,
+  type PhoneMatchAnswer,
+  type PhoneMatchResult,
   type RoleName,
   type UserPhoneBody,
 } from "@samarqand/shared";
@@ -12,8 +14,8 @@ import { newStudentText } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { StudentMergeService } from "./student-merge.service";
+import { PhoneMatchService } from "./phone-match.service";
 import { StudentPickService } from "./student-pick.service";
-import { ManualStudentsService } from "./manual-students.service";
 
 /** Telegram raqami "998901234567" yoki "+998 90..." ko'rinishida keladi: "+" va raqamlar qoladi */
 export const normalizePhone = (raw: string) => `+${raw.replace(/\D/g, "")}`;
@@ -25,7 +27,7 @@ export class ProfileService {
     private readonly prisma: PrismaService,
     private readonly access: AccessService,
     private readonly notify: NotifyService,
-    private readonly manual: ManualStudentsService,
+    private readonly match: PhoneMatchService,
     private readonly picker: StudentPickService,
     private readonly merger: StudentMergeService,
   ) {}
@@ -39,6 +41,7 @@ export class ProfileService {
         fullName: null,
         hasPhone: !!user.phone,
         needsOnboarding: false,
+        match: null,
         access: { full, accepted: full, parentApproved: full, paid: full, mode: "AUTO" },
       };
     }
@@ -48,11 +51,15 @@ export class ProfileService {
       create: { userId },
       select: { fullName: true },
     });
-    const facts = await this.access.facts(userId);
+    const [facts, match] = await Promise.all([
+      this.access.facts(userId),
+      user.phone ? this.match.pending(userId) : null,
+    ]);
     return {
       fullName: profile.fullName,
       hasPhone: !!user.phone,
       needsOnboarding: !profile.fullName || !user.phone,
+      match,
       access: {
         full: isFullAccess(facts),
         accepted: facts.accepted,
@@ -80,11 +87,16 @@ export class ProfileService {
       update: { fullName },
       create: { userId, fullName },
     });
+    // T-224: raqam endi ismdan oldin so'raladi, shuning uchun xabar ism kiritilganda ham tekshiriladi
+    await this.announce(userId);
     return this.my(userId, role);
   }
 
   /** BR-S02: faqat o'z raqami (Telegram tasdiqlagan contact.user_id = from.id) saqlanadi */
-  async savePhone({ from, contact }: UserPhoneBody): Promise<{ status: "saved" | "foreign" | "unknown" }> {
+  async savePhone({
+    from,
+    contact,
+  }: UserPhoneBody): Promise<{ status: "saved" | "match" | "foreign" | "unknown" }> {
     if (contact.user_id !== from.id) return { status: "foreign" };
     const phone = normalizePhone(contact.phone_number);
     const res = await this.prisma.user.updateMany({
@@ -96,9 +108,29 @@ export class ProfileService {
       where: { telegramId: BigInt(from.id) },
       select: { id: true },
     });
-    // T-186: ustoz qo'lda kiritgan bo'lsa shu hisobga bog'lanadi (qabul qilingan, xabar kerak emas)
-    if (user && !(await this.manual.linkByPhone(user.id, phone))) await this.announce(user.id);
+    if (!user) return { status: "unknown" };
+    // T-224: ro'yxatdagi yozuvga mos: avtomatik birlashtirilmaydi, ilovada o'zi tanlaydi (BR-S11)
+    if (await this.match.pending(user.id)) return { status: "match" };
+    await this.announce(user.id);
     return { status: "saved" };
+  }
+
+  /** T-224: "men shuman", "ota-onasiman" yoki "hech biri emasman" */
+  async answerMatch(userId: string, body: PhoneMatchAnswer): Promise<PhoneMatchResult> {
+    if (body.answer === "self") await this.match.linkSelf(userId, body.id);
+    if (body.answer === "parent") {
+      await this.match.linkParent(userId);
+      return { role: "PARENT" };
+    }
+    if (body.answer === "none") {
+      await this.prisma.studentProfile.upsert({
+        where: { userId },
+        update: { matchDeclinedAt: new Date() },
+        create: { userId, matchDeclinedAt: new Date() },
+      });
+      await this.announce(userId);
+    }
+    return { role: "STUDENT" };
   }
 
   /** Ism ham, telefon ham bo'lgach ustozga bir marta xabar boradi (BR-S04) */
@@ -109,6 +141,7 @@ export class ProfileService {
     });
     const name = u?.student?.fullName;
     if (u?.role !== "STUDENT" || !u.phone || !name || u.student?.acceptedAt) return;
+    if (await this.match.pending(userId)) return;
     // Faqat birinchi marta: parallel so'rovlardan bittasigina announcedAt ni o'rnatadi
     const first = await this.prisma.studentProfile.updateMany({
       where: { userId, announcedAt: null },

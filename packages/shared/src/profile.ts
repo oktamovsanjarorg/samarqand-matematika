@@ -1,5 +1,6 @@
 import type { AttendanceStatus } from "./groups";
 import { z } from "zod";
+import type { PhoneMatch } from "./phone-match";
 import { telegramProfileSchema } from "./telegram-profile";
 
 import { STUDENT_ACCESS, type StudentAccess } from "./student-consts";
@@ -42,8 +43,10 @@ export type AdminStudentPatch = z.infer<typeof adminStudentPatch>;
 export interface MyProfile {
   fullName: string | null;
   hasPhone: boolean;
-  /** Ism yoki telefon yo'q: ilova avval onboarding'ni ko'rsatadi */
+  /** Ism yoki telefon yo'q, yoki raqam ro'yxatdagi yozuvga mos (T-224): ilova avval onboarding'ni ko'rsatadi */
   needsOnboarding: boolean;
+  /** Raqam ustoz ro'yxatidagi yozuvga mos keldi, javob kutilmoqda (T-224) */
+  match: PhoneMatch | null;
   /** BR-A04 qadamlari: Asosiy ekranda nima yetishmayotgani ko'rsatiladi */
   access: { full: boolean; accepted: boolean; parentApproved: boolean; paid: boolean; mode: StudentAccess };
 }

@@ -6,6 +6,7 @@ export * from "./question";
 export * from "./attempt";
 export * from "./profile";
 export * from "./parent";
+export * from "./phone-match";
 export * from "./stats";
 export * from "./billing";
 export * from "./broadcast";

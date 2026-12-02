@@ -59,7 +59,7 @@ describe("o'quvchini qo'lda kiritish (T-186, BR-S07, BR-S01, BR-S02)", () => {
     expect(news.map((r) => r.id)).not.toContain(rows[0]?.id);
   });
 
-  it("botda raqam ulashilsa birlashadi: ism, guruh, qabul, davomat Telegram'li hisobga o'tadi", async () => {
+  it("BR-S11: botda raqam ulashib tasdiqlasa birlashadi: ism, guruh, qabul, davomat Telegram'li hisobga o'tadi", async () => {
     const p = phone9();
     const g = (await f.call("POST", "/admin/groups", f.teacher, { name: `Bogʻlash ${p}` })).json() as {
       id: string;
@@ -73,7 +73,11 @@ describe("o'quvchini qo'lda kiritish (T-186, BR-S07, BR-S01, BR-S02)", () => {
     });
 
     const s = await f.student(false);
-    expect((await sharePhone(s.telegramId, `998${p}`)).json()).toEqual({ status: "saved" });
+    // T-224 (BR-S11): avtomatik emas, o'quvchi "men shuman" deb tasdiqlaydi
+    expect((await sharePhone(s.telegramId, `998${p}`)).json()).toEqual({ status: "match" });
+    expect(await f.prisma.user.count({ where: { id: manualId } })).toBe(1);
+    const ok = await f.call("POST", "/me/phone-match", s.headers, { answer: "self", id: manualId });
+    expect(ok.json()).toEqual({ role: "STUDENT" });
     expect(await f.prisma.user.count({ where: { id: manualId } })).toBe(0);
     const row = (await f.call("GET", `/admin/students/${s.id}`, f.teacher)).json() as {
       student: AdminStudentRow;

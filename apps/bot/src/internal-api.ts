@@ -29,7 +29,7 @@ export function createInternalApi(opts: { baseUrl: string; botToken: string; fet
   return {
     adminLoginLink: (p: TelegramProfile) => post<{ url: string | null }>("admin-login-link", p),
     userPhone: (body: { from: TelegramProfile; contact: { phone_number: string; user_id?: number } }) =>
-      post<{ status: "saved" | "foreign" | "unknown" }>("user-phone", body),
+      post<{ status: "saved" | "match" | "foreign" | "unknown" }>("user-phone", body),
     parentCode: (from: TelegramProfile) => post<{ code: string | null }>("parent-code", { from }),
     parentLink: (body: {
       code: string;

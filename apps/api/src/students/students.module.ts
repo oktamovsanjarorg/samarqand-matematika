@@ -5,6 +5,7 @@ import { ProfileController } from "./profile.controller";
 import { ManualStudentsService } from "./manual-students.service";
 import { MySchoolService } from "./my-school.service";
 import { PendingStudentsService } from "./pending-students.service";
+import { PhoneMatchService } from "./phone-match.service";
 import { ProfileService } from "./profile.service";
 import { StudentCardService } from "./student-card.service";
 import { StudentMergeService } from "./student-merge.service";
@@ -25,6 +26,7 @@ import { StatsService } from "../topic-tests/stats.service";
     StudentPickService,
     StudentMergeService,
     PendingStudentsService,
+    PhoneMatchService,
     // Holatsiz, faqat Prisma/Access'ga bog'liq: kartada qayta ishlatiladi
     AttentionService,
     StudentInsightsService,

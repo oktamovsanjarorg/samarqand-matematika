@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { createStudent, loginAdmin } from "./api";
+import { apiPost, createStudent, loginAdmin } from "./api";
 
 const letters = () => [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
 const phone9 = () => `93${String(Math.floor(Math.random() * 1e7)).padStart(7, "0")}`;
 
-test("T-186, BR-S07: ustoz o'quvchini qo'lda kiritadi, o'quvchi botda raqamini ulashganda bog'lanadi", async ({
+test("T-186, BR-S07, BR-S11: ustoz o'quvchini qo'lda kiritadi, o'quvchi raqamini ulashib tasdiqlasa bog'lanadi", async ({
   page,
   request,
 }) => {
@@ -27,8 +27,12 @@ test("T-186, BR-S07: ustoz o'quvchini qo'lda kiritadi, o'quvchi botda raqamini u
   await expect(row).toContainText("Telegramʼga ulanmagan");
   await expect(row).toContainText(`+998${phone}`);
 
-  // O'quvchi botga kirib o'zi boshqa ism yozsa ham, raqam bo'yicha ustoz yozgan yozuvga bog'lanadi
-  await createStudent(request, { fullName: `Boshqa Ism${stamp}`, phone: `998${phone}` });
+  // O'quvchi botga kirib o'zi boshqa ism yozsa ham, raqam mos: "men shu o'quvchiman" deb tasdiqlaydi (BR-S11)
+  const s = await createStudent(request, { fullName: `Boshqa Ism${stamp}`, phone: `998${phone}` });
+  const res = await request.get("http://127.0.0.1:4300/api/me/profile", { headers: s.headers });
+  const me = (await res.json()) as { match: { self: { id: string }[] } | null };
+  const manualId = me.match?.self[0]?.id ?? "";
+  await apiPost(request, "/me/phone-match", s.headers, { answer: "self", id: manualId });
   await page.reload();
   await page.getByPlaceholder("Ism, username yoki telefon").fill(stamp);
   await expect(page.getByTestId("student")).toHaveCount(1);
