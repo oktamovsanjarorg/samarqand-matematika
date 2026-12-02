@@ -1,4 +1,4 @@
-import type { IncomeMonth, MyPayment } from "@samarqand/shared";
+import type { GroupPaidRow, IncomeMonth, MyPayment } from "@samarqand/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { weeklyFixture } from "./weekly-fixture";
 
@@ -18,7 +18,7 @@ afterAll(async () => {
   await f.prisma.plan.delete({ where: { id: planId } });
 });
 
-async function assistant(permissions: ("PAYMENTS" | "STUDENTS")[]) {
+async function assistant(permissions: ("PAYMENTS" | "STUDENTS" | "GROUPS")[]) {
   const a = await f.student(false);
   await f.prisma.user.update({ where: { id: a.id }, data: { role: "ASSISTANT", permissions } });
   return a;
@@ -108,5 +108,18 @@ describe("Naqd to'lov (T-210)", () => {
     const m = (await f.call("GET", `/admin/income?month=${month}`, f.teacher)).json<IncomeMonth>();
     expect(m.cash.sumUzs).toBeGreaterThanOrEqual(123_000);
     expect(m.rows.find((r) => r.amountUzs === 123_000)).toMatchObject({ method: "CASH" });
+  });
+
+  it("BR-B09, T-216: guruh a'zolarining obunasi faqat to'lov huquqiga, to'laganda sana", async () => {
+    const [paid, unpaid] = [await f.student(false), await f.student(false)];
+    const g = (await f.call("POST", "/admin/groups", f.teacher, { name: `Naqd guruh ${Date.now()}` })).json();
+    await f.call("POST", `/admin/groups/${g.id}/students`, f.teacher, { userIds: [paid.id, unpaid.id] });
+    await f.call("POST", url(paid.id), f.teacher, { planId });
+    const groupsOnly = await assistant(["GROUPS"]);
+    expect((await f.call("GET", `/admin/groups/${g.id}/payments`, groupsOnly.headers)).statusCode).toBe(403);
+    const rows = (await f.call("GET", `/admin/groups/${g.id}/payments`, f.teacher)).json<GroupPaidRow[]>();
+    expect(rows.find((r) => r.userId === paid.id)?.paidUntil).toEqual(expect.any(String));
+    expect(rows.find((r) => r.userId === unpaid.id)?.paidUntil).toBeNull();
+    await f.prisma.group.delete({ where: { id: g.id } });
   });
 });

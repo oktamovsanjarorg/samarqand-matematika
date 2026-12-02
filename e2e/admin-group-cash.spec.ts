@@ -1,0 +1,44 @@
+import { expect, test } from "@playwright/test";
+import { adminHeaders, apiPost, createStudent, loginAdmin } from "./api";
+import { E2E_PREFIX } from "./telegram";
+
+const API = "http://127.0.0.1:4300/api";
+
+test("BR-B09, T-216: guruh sahifasida kim toʻlamagani koʻrinadi, naqd shu yerda qayd etiladi", async ({
+  page,
+  request,
+}) => {
+  const admin = await adminHeaders(request);
+  // Ismda raqam bo'lmaydi: vaqt belgisini harflarga aylantiramiz
+  const stamp = [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
+  const { id: planId } = await apiPost<{ id: string }>(request, "/admin/plans", admin, {
+    name: `${E2E_PREFIX}Guruh naqd ${stamp}`,
+    priceUzs: 150_000,
+    durationDays: 30,
+  });
+  const names = [`Anvar Naqd${stamp}`, `Bobur Naqd${stamp}`];
+  for (const fullName of names) await createStudent(request, { fullName });
+  const found = await request.get(`${API}/admin/students?filter=all&q=${stamp}`, { headers: admin });
+  const ids = ((await found.json()) as { id: string }[]).map((s) => s.id);
+  const g = await apiPost<{ id: string }>(request, "/admin/groups", admin, {
+    name: `${E2E_PREFIX}Naqd ${stamp}`,
+  });
+  await apiPost(request, `/admin/groups/${g.id}/students`, admin, { userIds: ids });
+
+  await loginAdmin(page, request, `groups/${g.id}`);
+  const members = page.getByTestId("members");
+  await expect(members.getByRole("heading", { name: /Oʻquvchilar/ })).toContainText("toʻlamagan: 2");
+  const anvar = members.getByRole("listitem").filter({ hasText: names[0] });
+  await expect(anvar).toContainText("Toʻlanmagan");
+  await anvar.getByRole("button", { name: `${names[0]}: naqd toʻlov` }).click();
+  const form = anvar.getByTestId("member-cash");
+  await form.getByLabel("Tarif").selectOption(planId);
+  await page.screenshot({ path: "e2e/.results/admin-group-cash-form.png", fullPage: true });
+  await form.getByRole("button", { name: "150 000 soʻm naqd olindi" }).click();
+  await expect(form).toContainText("Qayd etildi, obuna ochildi");
+  await expect(anvar).toContainText(/\d{2}\.\d{2} gacha/);
+  await expect(members.getByRole("heading", { name: /Oʻquvchilar/ })).toContainText("toʻlamagan: 1");
+  await anvar.getByRole("button", { name: `${names[0]}: naqd toʻlov` }).click();
+  await members.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "e2e/.results/admin-group-cash.png", fullPage: true });
+});
