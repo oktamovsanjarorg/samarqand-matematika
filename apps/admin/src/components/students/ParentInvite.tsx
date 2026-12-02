@@ -1,0 +1,39 @@
+import type { ParentInvite as Invite } from "@samarqand/shared";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../../lib/api";
+import { ShareLink } from "../ShareLink";
+
+/**
+ * T-231: ota-ona havolasi: ustoz nusxalab ota-onaga yuboradi. Ota-ona botda "...ning ota-onasimisiz?"
+ * savoliga "Ha" deb raqamini ulashadi (o'quvchining /ota havolasi bilan bir xil)
+ */
+export function ParentInvite({ studentId, name }: { studentId: string; name: string }) {
+  const q = useQuery({
+    queryKey: ["parent-invite", studentId],
+    queryFn: () => api.get<Invite>(`/admin/students/${studentId}/parent-invite`),
+    staleTime: Infinity,
+  });
+  return (
+    <section className="card space-y-3" data-testid="parent-invite">
+      <h2 className="font-bold">Ota-onani ulash</h2>
+      <p className="text-sm text-hint">
+        Havolani ota-onaga yuboring. Ota-ona botda «{name}ning ota-onasimisiz?» savoliga «Ha» deb, raqamini
+        ulashadi. Raqam roʻyxatdagi ota-ona raqamiga mos kelsa darhol ulanadi, aks holda «Ota-onalar»
+        boʻlimida tasdiqlaysiz.
+      </p>
+      {q.data?.url && (
+        <ShareLink
+          link={q.data.url}
+          text={`${name}ning davomati va natijalarini kuzatish uchun havola`}
+          testId="parent-invite-link"
+        />
+      )}
+      {q.data && !q.data.url && (
+        <p className="text-sm">
+          Bot nomi aniqlanmadi. Ota-ona botga quyidagini yozsin: <code>/start p_{q.data.code}</code>
+        </p>
+      )}
+      {q.error && <p className="text-sm text-danger">{q.error.message}</p>}
+    </section>
+  );
+}

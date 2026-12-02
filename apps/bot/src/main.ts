@@ -1,4 +1,4 @@
-import { Bot, Keyboard, type CommandContext, type Context } from "grammy";
+import { Bot, type CommandContext, type Context } from "grammy";
 import { loadBotEnv } from "./env";
 import {
   parseNewStudentMerge,
@@ -11,11 +11,9 @@ import { createInternalApi, profileOf } from "./internal-api";
 import {
   ADMIN_FAILED,
   ADMIN_NOT_STAFF,
-  PARENT_ASK_CONTACT,
   PARENT_ONLY_STUDENT,
   PARENT_REPLIES,
   PHONE_REPLIES,
-  SHARE_CONTACT_BUTTON,
   STAFF_INVITE_FAILED,
   STAFF_INVITE_REPLIES,
   adminLinkMessage,
@@ -24,6 +22,7 @@ import {
   startMessage,
 } from "./messages";
 import { describeBotError } from "./log";
+import { parentInvite } from "./parent-invite";
 import { createPendingStore } from "./pending";
 import {
   linkRowsOnly,
@@ -41,6 +40,7 @@ const api = createInternalApi({ baseUrl: env.API_INTERNAL_URL, botToken: env.BOT
 const pendingParents = createPendingStore();
 // T-141: logga shaxsiy ma'lumot (ism, chat_id, xabar matni) tushmaydi
 const logError = (where: string, e: unknown) => console.error(`${where}: ${describeBotError(e)}`);
+const askParent = parentInvite(bot, { api, pending: pendingParents, logError });
 
 /** T-155: ustozning yordamchi taklif havolasi t.me/<bot>?start=s_<kod> */
 async function acceptStaffInvite(ctx: CommandContext<Context>, code: string) {
@@ -59,12 +59,8 @@ bot.command("start", async (ctx) => {
   if (staffCode) return acceptStaffInvite(ctx, staffCode);
   // Ota-ona havolasi: t.me/<bot>?start=p_<kod>
   const code = /^p_([0-9A-Fa-f]{8})$/.exec(ctx.match)?.[1];
-  if (code && ctx.from && ctx.chat.type === "private") {
-    pendingParents.set(ctx.from.id, code.toUpperCase());
-    const keyboard = new Keyboard().requestContact(SHARE_CONTACT_BUTTON).oneTime().resized();
-    await ctx.reply(PARENT_ASK_CONTACT, { reply_markup: keyboard });
-    return;
-  }
+  // T-231: avval "...ning ota-onasimisiz?", "Ha" bosilsa raqam so'raladi
+  if (code && ctx.chat.type === "private") return askParent(ctx, code.toUpperCase());
   const { text, keyboard } = startMessage({
     firstName: ctx.from?.first_name ?? "",
     brand: env.BRAND_NAME,

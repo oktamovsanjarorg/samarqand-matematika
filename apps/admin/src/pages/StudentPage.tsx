@@ -11,6 +11,7 @@ import {
   StudySection,
 } from "../components/students/CardSections";
 import { MocksSection, WeeklySection } from "../components/students/HistorySections";
+import { ParentInvite } from "../components/students/ParentInvite";
 import { StudentCard } from "../components/students/StudentCard";
 import { EmptyState, ErrorState, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
@@ -77,6 +78,7 @@ function Body({ c, tab }: { c: AdminStudentCard; tab: Tab }) {
       <StatusSection c={c} />
       <StudySection c={c} />
       <SchoolSection c={c} />
+      <ParentInvite studentId={c.student.id} name={c.student.fullName ?? c.student.telegramName} />
     </div>
   );
 }

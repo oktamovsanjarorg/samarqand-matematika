@@ -1,5 +1,6 @@
 import type {
   ParentLinkResult,
+  ParentPreview,
   PendingStudentsResult,
   StaffInviteStatus,
   StudentMergeBody,
@@ -31,6 +32,9 @@ export function createInternalApi(opts: { baseUrl: string; botToken: string; fet
     userPhone: (body: { from: TelegramProfile; contact: { phone_number: string; user_id?: number } }) =>
       post<{ status: "saved" | "match" | "foreign" | "unknown" }>("user-phone", body),
     parentCode: (from: TelegramProfile) => post<{ code: string | null }>("parent-code", { from }),
+    /** T-231: havola kimniki ("...ning ota-onasimisiz?") */
+    parentPreview: (code: string, from: TelegramProfile) =>
+      post<ParentPreview>("parent-preview", { code, from }),
     parentLink: (body: {
       code: string;
       from: TelegramProfile;

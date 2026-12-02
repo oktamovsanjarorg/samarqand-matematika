@@ -46,9 +46,23 @@ export function parentInviteMessage(link: string) {
 
 export const PARENT_ONLY_STUDENT = "Bu buyruq oʻquvchilar uchun. Avval ilovani oching.";
 
-/** Ota-ona havolani bosdi: o'z raqamini ulashishni so'raymiz */
+/** T-231: ota-ona havolani ochdi: avval kimning ota-onasi ekanini tasdiqlaydi */
+export function parentConfirmMessage(studentName: string, code: string) {
+  const text = `Assalomu alaykum! Siz ${studentName}ning ota-onasimisiz?`;
+  const keyboard = new InlineKeyboard().text("✅ Ha, ota-onasiman", `pp:${code}`).text("Yoʻq", "pn");
+  return { text, keyboard };
+}
+
+export const PARENT_PREVIEW_REPLIES = {
+  invalid: "Havola notoʻgʻri. Farzandingizdan yoki ustozdan yangisini soʻrang.",
+  self: "Bu havola oʻquvchining oʻzi uchun emas: uni ota-onangizga yuboring.",
+} as const;
+export const PARENT_NOT_MINE =
+  "Unda bu havola sizga emas. Farzandingizdan yoki ustozdan toʻgʻri havolani soʻrang.";
+
+/** "Ha" bosildi: o'z raqamini ulashishni so'raymiz */
 export const PARENT_ASK_CONTACT =
-  "Assalomu alaykum! Farzandingizni ulash uchun pastdagi tugma orqali oʻz raqamingizni ulashing.";
+  "Pastdagi tugma orqali oʻz raqamingizni ulashing. Shundan keyin farzandingizning davomati va natijalari haqida shu yerda xabar olasiz.";
 export const SHARE_CONTACT_BUTTON = "📱 Raqamni ulashish";
 
 export const PARENT_REPLIES: Record<string, string> = {

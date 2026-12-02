@@ -8,7 +8,6 @@ import {
   type ParentLinkResult,
   type TelegramProfile,
 } from "@samarqand/shared";
-import { randomBytes } from "node:crypto";
 import {
   knownParentText,
   parentApprovedToStudent,
@@ -17,6 +16,7 @@ import {
 } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { ParentInviteService } from "./parent-invite.service";
 import { normalizePhone } from "../students/profile.service";
 import { UsersService } from "../users/users.service";
 
@@ -32,9 +32,10 @@ export class ParentLinkService {
     private readonly prisma: PrismaService,
     private readonly users: UsersService,
     private readonly notify: NotifyService,
+    private readonly invite: ParentInviteService,
   ) {}
 
-  /** O'quvchining ota-ona kodi: birinchi so'ralganda yaratiladi */
+  /** O'quvchining ota-ona kodi: birinchi so'ralganda yaratiladi (T-231: kartadagi havola bilan bir xil) */
   async codeFor(from: TelegramProfile): Promise<{ code: string | null }> {
     const user = await this.prisma.user.findUnique({ where: { telegramId: BigInt(from.id) } });
     if (user?.role !== "STUDENT") return { code: null };
@@ -43,18 +44,7 @@ export class ParentLinkService {
       update: {},
       create: { userId: user.id },
     });
-    if (profile.parentCode) return { code: profile.parentCode };
-    for (let i = 0; i < 3; i++) {
-      const code = randomBytes(4).toString("hex").toUpperCase();
-      try {
-        await this.prisma.studentProfile.update({ where: { id: profile.id }, data: { parentCode: code } });
-        return { code };
-      } catch (e) {
-        // Juda kam uchraydigan to'qnashuv: boshqa kod bilan qayta urinamiz
-        if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e;
-      }
-    }
-    throw new Error("Ota-ona kodi yaratilmadi");
+    return { code: await this.invite.ensureCode(profile.id) };
   }
 
   /**
