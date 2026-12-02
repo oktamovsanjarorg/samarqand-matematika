@@ -1,4 +1,4 @@
-import type { MyPayment } from "@samarqand/shared";
+import type { IncomeMonth, MyPayment } from "@samarqand/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { weeklyFixture } from "./weekly-fixture";
 
@@ -99,5 +99,14 @@ describe("Naqd to'lov (T-210)", () => {
     expect((await f.call("POST", url(s.id), f.teacher, { planId, amountUzs: 10 })).statusCode).toBe(400);
     const teacher = await f.prisma.user.findUniqueOrThrow({ where: { telegramId: f.teacherTg } });
     expect((await f.call("POST", url(teacher.id), f.teacher, { planId })).statusCode).toBe(404);
+  });
+
+  it("BR-B09: oylik tushumda naqd alohida, Excel qatorida usuli bor", async () => {
+    const s = await f.student(false);
+    await f.call("POST", url(s.id), f.teacher, { planId, amountUzs: 123_000 });
+    const month = new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 7);
+    const m = (await f.call("GET", `/admin/income?month=${month}`, f.teacher)).json<IncomeMonth>();
+    expect(m.cash.sumUzs).toBeGreaterThanOrEqual(123_000);
+    expect(m.rows.find((r) => r.amountUzs === 123_000)).toMatchObject({ method: "CASH" });
   });
 });

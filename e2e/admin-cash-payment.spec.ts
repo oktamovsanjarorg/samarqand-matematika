@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { adminHeaders, adminNav, apiPost, createStudent, loginAdmin } from "./api";
-import { E2E_PREFIX } from "./telegram";
+import { E2E_PREFIX, openAsTelegram } from "./telegram";
 
 const API = "http://127.0.0.1:4300/api";
 
-test("BR-B09, T-214: ustoz naqd toʻlovni kartada qayd etadi, roʻyxatda chek oʻrnida «Naqd»", async ({
+test("BR-B09, T-214, T-215: ustoz naqd toʻlovni kartada qayd etadi, roʻyxat, tushum va ilovada koʻrinadi", async ({
   page,
   request,
 }) => {
@@ -15,7 +15,7 @@ test("BR-B09, T-214: ustoz naqd toʻlovni kartada qayd etadi, roʻyxatda chek o�
     priceUzs: 200_000,
     durationDays: 30,
   });
-  await createStudent(request, { fullName: "Naqd Tolovchi", phone: "998901112277" });
+  const s = await createStudent(request, { fullName: "Naqd Tolovchi", phone: "998901112277" });
   const [row] = (await (
     await request.get(`${API}/admin/students?filter=all&q=Naqd%20Tolovchi`, { headers: admin })
   ).json()) as { id: string }[];
@@ -39,11 +39,19 @@ test("BR-B09, T-214: ustoz naqd toʻlovni kartada qayd etadi, roʻyxatda chek o�
   await expect(history).toContainText("Tasdiqlangan");
   await page.screenshot({ path: "e2e/.results/admin-cash-card.png", fullPage: true });
 
-  // To'lovlar → Tasdiqlangan: chek o'rnida "Naqd" va kim qayd etgani
+  // To'lovlar → Tasdiqlangan: chek o'rnida "Naqd" va kim qayd etgani; tushumda naqd alohida
   await adminNav(page, "Toʻlovlar");
   await page.getByRole("tab", { name: "Tasdiqlangan" }).click();
   const item = page.getByTestId("payment").filter({ hasText: "Naqd Tolovchi" });
   await expect(item).toContainText("Qayd etdi:");
   await expect(item.getByRole("img", { name: "Toʻlov cheki" })).toHaveCount(0);
+  await expect(page.getByTestId("income-cash")).toContainText("Shundan naqd:");
   await page.screenshot({ path: "e2e/.results/admin-cash-list.png", fullPage: true });
+
+  // Mini App: obuna faol, tarixda "Naqd", naqd to'lash yo'li tariflar narxi bilan
+  await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/billing");
+  await expect(page.getByTestId("active")).toContainText("Obuna faol");
+  await expect(page.getByTestId("history")).toContainText("Naqd");
+  await expect(page.getByTestId("cash")).toContainText(`${plan} · 30 kun`);
+  await page.screenshot({ path: "e2e/.results/miniapp-cash.png", fullPage: true });
 });

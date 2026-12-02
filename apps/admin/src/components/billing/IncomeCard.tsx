@@ -6,14 +6,16 @@ import { csvTime, downloadExcel } from "../../lib/download";
 import { tashkentToday } from "../../lib/groups";
 import { ExportButton } from "../ExportButton";
 
+const METHOD = { CARD: "Karta (chek)", CASH: "Naqd" } as const;
+
 const exportCsv = (m: IncomeMonth) =>
   downloadExcel(`Tushum ${m.month}`, [
-    ["Tasdiqlangan", "Oʻquvchi", "Tarif", "Summa, soʻm"],
-    ...m.rows.map((r) => [csvTime(r.approvedAt), r.student, r.plan, r.amountUzs]),
-    [null, null, "Jami", m.sumUzs],
+    ["Tasdiqlangan", "Oʻquvchi", "Tarif", "Usul", "Summa, soʻm"],
+    ...m.rows.map((r) => [csvTime(r.approvedAt), r.student, r.plan, METHOD[r.method], r.amountUzs]),
+    [null, null, null, "Jami", m.sumUzs],
   ]);
 
-/** Oylik tushum (T-109): faqat ustozga, tasdiqlangan cheklar bo'yicha */
+/** Oylik tushum (T-109): faqat ustozga, tasdiqlangan cheklar va naqd to'lovlar (BR-B09) bo'yicha */
 export function IncomeCard() {
   const current = tashkentToday().slice(0, 7);
   const [month, setMonth] = useState(current);
@@ -49,6 +51,11 @@ export function IncomeCard() {
             </span>
             <span className="ml-2 text-sm text-hint">{m.count} ta toʻlov</span>
           </p>
+          {m.cash.count > 0 && (
+            <p className="text-sm text-hint" data-testid="income-cash">
+              Shundan naqd: {formatSum(m.cash.sumUzs)} soʻm ({m.cash.count} ta)
+            </p>
+          )}
           {m.byPlan.length > 0 && (
             <ul className="space-y-1 text-sm">
               {m.byPlan.map((p) => (

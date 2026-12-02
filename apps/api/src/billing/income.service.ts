@@ -15,7 +15,7 @@ function bounds(month: string): { gte: Date; lt: Date } {
   };
 }
 
-/** Oylik tushum (T-109): tasdiqlangan to'lovlar tasdiqlangan kuni bo'yicha; narx to'lov paytidagisi */
+/** Oylik tushum (T-109): tasdiqlangan to'lovlar tasdiqlangan kuni bo'yicha; narx to'lov paytidagisi. Naqd ham (BR-B09) */
 @Injectable()
 export class IncomeService {
   constructor(private readonly prisma: PrismaService) {}
@@ -27,6 +27,7 @@ export class IncomeService {
       take: MAX_ROWS,
       select: {
         amountUzs: true,
+        method: true,
         reviewedAt: true,
         plan: { select: { name: true } },
         user: { select: PERSON_SELECT },
@@ -39,15 +40,18 @@ export class IncomeService {
       p.sumUzs += r.amountUzs;
       byPlan.set(r.plan.name, p);
     }
+    const cash = rows.filter((r) => r.method === "CASH");
     return {
       month,
       count: rows.length,
       sumUzs: rows.reduce((s, r) => s + r.amountUzs, 0),
+      cash: { count: cash.length, sumUzs: cash.reduce((s, r) => s + r.amountUzs, 0) },
       byPlan: [...byPlan.values()].sort((a, b) => b.sumUzs - a.sumUzs),
       rows: rows.map((r) => ({
         student: personName(r.user),
         plan: r.plan.name,
         amountUzs: r.amountUzs,
+        method: r.method,
         approvedAt: (r.reviewedAt ?? new Date(0)).toISOString(),
       })),
     };

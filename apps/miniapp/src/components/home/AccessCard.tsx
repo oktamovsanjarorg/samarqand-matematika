@@ -45,7 +45,11 @@ export function AccessCard({ access }: { access: MyProfile["access"] }) {
           title="Ota-ona tasdiqladi"
           hint="Botga /ota yuboring va kelgan havolani ota-onangizga joʻnating"
         />
-        <Step done={access.paid} title="Obuna toʻlangan" hint="Kartaga oʻtkazib, chek rasmini yuboring" />
+        <Step
+          done={access.paid}
+          title="Obuna toʻlangan"
+          hint="Ustozga naqd bering yoki kartaga oʻtkazib, chek rasmini yuboring"
+        />
       </ol>
       {!access.paid && (
         <Link

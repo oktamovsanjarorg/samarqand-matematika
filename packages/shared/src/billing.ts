@@ -100,7 +100,9 @@ export interface IncomeMonth {
   month: string;
   count: number;
   sumUzs: number;
+  /** Shundan naqd (BR-B09) */
+  cash: { count: number; sumUzs: number };
   byPlan: { name: string; count: number; sumUzs: number }[];
   /** Excel uchun: tasdiqlangan to'lovlar, eski birinchi */
-  rows: { student: string; plan: string; amountUzs: number; approvedAt: string }[];
+  rows: { student: string; plan: string; amountUzs: number; method: PaymentMethod; approvedAt: string }[];
 }
