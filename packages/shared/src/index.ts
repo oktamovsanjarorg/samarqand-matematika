@@ -40,3 +40,4 @@ export * from "./manual-students";
 export * from "./client-error";
 export * from "./away";
 export * from "./share";
+export * from "./name-match";
