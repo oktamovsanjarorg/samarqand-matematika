@@ -23,6 +23,20 @@ export const parentLinkBody = z.object({
 });
 export type ParentLinkBody = z.infer<typeof parentLinkBody>;
 
+/** T-231: ota-ona havolani ochdi: bot avval "...ning ota-onasimisiz?" deb so'rashi uchun ism */
+export const parentPreviewBody = z.object({
+  code: z.string().toUpperCase().regex(PARENT_CODE_RE),
+  from: telegramProfileSchema,
+});
+export type ParentPreview = { status: "ok"; studentName: string } | { status: "invalid" | "self" };
+
+/** T-231: o'quvchi kartasida ustoz nusxalaydigan ota-ona havolasi (o'quvchining /ota havolasi bilan bir xil) */
+export interface ParentInvite {
+  /** Bot nomi aniqlanmasa null: unda kod bilan /start p_<kod> */
+  url: string | null;
+  code: string;
+}
+
 export type ParentLinkResult =
   | { status: "created" | "exists" | "approved"; studentName: string }
   | { status: "invalid_code" | "not_own_contact" | "self" | "limit" | "rejected_before" | "is_student" };

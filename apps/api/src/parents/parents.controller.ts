@@ -3,6 +3,7 @@ import {
   PARENT_LINK_STATUSES,
   parentCodeBody,
   parentLinkBody,
+  parentPreviewBody,
   rejectParentBody,
   type ParentLinkStatus,
 } from "@samarqand/shared";
@@ -11,6 +12,7 @@ import { parseBody } from "../common/zod";
 import { InternalGuard } from "../staff/internal.guard";
 import { AdminParentsService } from "./admin-parents.service";
 import { ChildSummaryService } from "./child-summary.service";
+import { ParentInviteService } from "./parent-invite.service";
 import { ParentLinkService } from "./parent-link.service";
 
 const asStatus = (s?: string) => PARENT_LINK_STATUSES.find((x) => x === s) as ParentLinkStatus | undefined;
@@ -21,6 +23,7 @@ export class ParentsController {
     private readonly links: ParentLinkService,
     private readonly summary: ChildSummaryService,
     private readonly admin: AdminParentsService,
+    private readonly invite: ParentInviteService,
   ) {}
 
   /** Bot: o'quvchi /ota buyrug'i */
@@ -30,6 +33,16 @@ export class ParentsController {
   @HttpCode(200)
   code(@Body() body: unknown) {
     return this.links.codeFor(parseBody(parentCodeBody, body).from);
+  }
+
+  /** Bot: ota-ona havolani ochdi, "...ning ota-onasimisiz?" uchun ism (T-231) */
+  @Public()
+  @UseGuards(InternalGuard)
+  @Post("internal/parent-preview")
+  @HttpCode(200)
+  preview(@Body() body: unknown) {
+    const { code, from } = parseBody(parentPreviewBody, body);
+    return this.invite.preview(code, from);
   }
 
   /** Bot: ota-ona havola orqali kirib, raqamini ulashdi */
@@ -52,6 +65,14 @@ export class ParentsController {
   @Get("me/children/:studentId")
   child(@CurrentUser() u: JwtUser, @Param("studentId") studentId: string) {
     return this.summary.get(u.sub, studentId);
+  }
+
+  /** O'quvchi kartasi: ustoz nusxalab ota-onaga yuboradigan havola (T-231) */
+  @Roles("TEACHER", "ASSISTANT")
+  @Perm("STUDENTS")
+  @Get("admin/students/:id/parent-invite")
+  inviteFor(@Param("id") id: string) {
+    return this.invite.forAdmin(id);
   }
 
   @Roles("TEACHER", "ASSISTANT")
