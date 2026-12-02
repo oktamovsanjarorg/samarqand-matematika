@@ -1,18 +1,13 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import {
-  CAME_STATUSES,
-  type AttendanceBody,
-  type AttendanceSheet,
-  type AttendanceStatus,
-} from "@samarqand/shared";
+import type { Prisma } from "@samarqand/db";
+import { CAME_STATUSES, type AttendanceBody, type AttendanceSheet } from "@samarqand/shared";
 import { AuditService } from "../audit/audit.service";
 import { personName, PERSON_SELECT } from "../common/person";
 import { tashkentDayStart } from "../common/time";
-import { attendanceParentText } from "../notify/messages";
+import { attendanceParentText, attendanceStudentText } from "../notify/attendance-messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 
-const MISSED: AttendanceStatus[] = ["ABSENT", "LATE"];
 const dayOf = (date: string) => new Date(`${date}T00:00:00Z`);
 const human = (date: string) => date.split("-").reverse().join(".");
 /** Toshkent bo'yicha bugungi sana "YYYY-MM-DD" */
@@ -21,7 +16,7 @@ const today = (now: Date) =>
 
 /**
  * Bitta belgi uchun yoziladigan maydonlar. Izoh yoki uy vazifasi yuborilmasa eskisi saqlanadi;
- * kelmagan (kelmadi, sababli) o'quvchida uy vazifasi bo'lmaydi (T-219, BR-G02)
+ * kelmagan o'quvchida uy vazifasi bo'lmaydi (T-219, BR-G02)
  */
 const markData = (m: AttendanceBody["marks"][number]) => ({
   status: m.status,
@@ -30,11 +25,28 @@ const markData = (m: AttendanceBody["marks"][number]) => ({
   ...(CAME_STATUSES.includes(m.status) && m.homework !== undefined ? { homework: m.homework } : {}),
 });
 
-/** Ota-onaga xabar kerakmi: kelmadi/kechikdi yangi holat, yoki oldin yuborilgan xabar tuzatiladi */
-const needsNotice = (status: AttendanceStatus, notified: AttendanceStatus | null) =>
-  status !== notified && (MISSED.includes(status) || notified !== null);
+const NOTICE_SELECT = {
+  userId: true,
+  status: true,
+  homework: true,
+  note: true,
+  notifiedStatus: true,
+  notifiedHomework: true,
+  notifiedNote: true,
+} satisfies Prisma.AttendanceSelect;
+type Saved = Prisma.AttendanceGetPayload<{ select: typeof NOTICE_SELECT }>;
 
-/** Davomat (T-055): guruh va kun bo'yicha belgilash, kelmagan yoki kechikkanning tasdiqlangan ota-onasiga xabar */
+/** Xabar kerakmi (BR-G03): hali yuborilmagan, yoki holat, uy vazifasi yoki izoh yuborilganidan farq qiladi */
+const needsNotice = (r: Saved) =>
+  r.notifiedStatus === null ||
+  r.status !== r.notifiedStatus ||
+  r.homework !== r.notifiedHomework ||
+  r.note !== r.notifiedNote;
+
+/**
+ * Davomat (T-055): guruh va kun bo'yicha belgilash. Har belgi o'quvchining o'ziga va tasdiqlangan
+ * ota-onasiga boradi: holat, uy vazifasi va izoh bilan (T-223, BR-G03)
+ */
 @Injectable()
 export class AttendanceService {
   constructor(
@@ -82,11 +94,6 @@ export class AttendanceService {
     const members = await this.prisma.studentProfile.count({ where: { userId: { in: userIds }, groupId } });
     if (members !== userIds.length) throw new BadRequestException("Baʼzi oʻquvchilar bu guruhda emas");
     const date = dayOf(body.date);
-    const before = await this.prisma.attendance.findMany({
-      where: { userId: { in: userIds }, date },
-      select: { userId: true, notifiedStatus: true },
-    });
-    const notified = new Map(before.map((b) => [b.userId, b.notifiedStatus]));
     await this.prisma.$transaction(
       body.marks.map((m) => {
         const data = { groupId, markedById: actorId, ...markData(m) };
@@ -104,31 +111,43 @@ export class AttendanceService {
       entityId: groupId,
       data: { date: body.date, count: body.marks.length },
     });
-    const notices = body.marks.filter((m) => needsNotice(m.status, notified.get(m.userId) ?? null));
-    await this.sendNotices(group.name, body.date, notices, notified);
+    // Saqlangan holat qayta o'qiladi: izoh yoki vazifa yuborilmasa eskisi qolgan bo'ladi
+    const saved = await this.prisma.attendance.findMany({
+      where: { userId: { in: userIds }, date },
+      select: NOTICE_SELECT,
+    });
+    await this.sendNotices(group.name, body.date, saved.filter(needsNotice));
     return this.sheet(groupId, body.date);
   }
 
-  private async sendNotices(
-    group: string,
-    date: string,
-    marks: { userId: string; status: AttendanceStatus }[],
-    notified: Map<string, AttendanceStatus | null>,
-  ) {
-    if (!marks.length) return;
+  private async sendNotices(group: string, date: string, rows: Saved[]) {
+    if (!rows.length) return;
     const links = await this.prisma.parentLink.findMany({
-      where: { status: "APPROVED", student: { userId: { in: marks.map((m) => m.userId) } } },
+      where: { status: "APPROVED", student: { userId: { in: rows.map((r) => r.userId) } } },
       select: { parentId: true, student: { select: { userId: true, user: { select: PERSON_SELECT } } } },
     });
-    for (const m of marks) {
-      const correction = (notified.get(m.userId) ?? null) !== null;
-      const text = (child: string) =>
-        attendanceParentText({ child, group, date: human(date), status: m.status, correction });
-      const parents = links.filter((l) => l.student.userId === m.userId);
-      await Promise.all(parents.map((l) => this.notify.toUser(l.parentId, text(personName(l.student.user)))));
+    for (const r of rows) {
+      const notice = {
+        group,
+        date: human(date),
+        status: r.status,
+        homework: r.homework,
+        note: r.note,
+        correction: r.notifiedStatus !== null,
+      };
+      const parents = links.filter((l) => l.student.userId === r.userId);
+      await Promise.all([
+        this.notify.toUser(r.userId, attendanceStudentText(notice)),
+        ...parents.map((l) =>
+          this.notify.toUser(
+            l.parentId,
+            attendanceParentText({ ...notice, child: personName(l.student.user) }),
+          ),
+        ),
+      ]);
       await this.prisma.attendance.update({
-        where: { userId_date: { userId: m.userId, date: dayOf(date) } },
-        data: { notifiedStatus: m.status },
+        where: { userId_date: { userId: r.userId, date: dayOf(date) } },
+        data: { notifiedStatus: r.status, notifiedHomework: r.homework, notifiedNote: r.note },
       });
     }
   }

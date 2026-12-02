@@ -27,41 +27,41 @@ enum StaffPermission {
 }
 
 model User {
-  id                String           @id @default(cuid())
+  id                String            @id @default(cuid())
   /// Ustoz qo'lda kiritgan o'quvchida bo'sh: botda raqamini ulashganda bog'lanadi (T-186)
-  telegramId        BigInt?          @unique
+  telegramId        BigInt?           @unique
   firstName         String
   lastName          String?
   username          String?
   phone             String?
-  role              Role             @default(STUDENT)
+  role              Role              @default(STUDENT)
   /// Yordamchi huquqlari (T-198): ustoz tanlaydi. Ustozda e'tiborga olinmaydi (hammasi bor)
   permissions       StaffPermission[] @default([])
-  isBlocked         Boolean          @default(false)
+  isBlocked         Boolean           @default(false)
   blockedReason     String?
-  lastSeenAt        DateTime?        @db.Timestamptz
+  lastSeenAt        DateTime?         @db.Timestamptz
   loginTokens       LoginToken[]
   auditLogs         AuditLog[]
-  createdAt         DateTime         @default(now()) @db.Timestamptz
-  updatedAt         DateTime         @updatedAt @db.Timestamptz
+  createdAt         DateTime          @default(now()) @db.Timestamptz
+  updatedAt         DateTime          @updatedAt @db.Timestamptz
   topicAttempts     TopicAttempt[]
   payments          Payment[]
-  reviewedPayments  Payment[]        @relation("PaymentReviewer")
+  reviewedPayments  Payment[]         @relation("PaymentReviewer")
   subscriptions     Subscription[]
   weeklyAttempts    WeeklyAttempt[]
-  weeklyReviews     WeeklyAnswer[]   @relation("WeeklyReviewer")
-  student           StudentProfile?  @relation("Student")
-  acceptedStudents  StudentProfile[] @relation("AcceptedBy")
-  children          ParentLink[]     @relation("ParentOf")
-  reviewedLinks     ParentLink[]     @relation("LinkReviewer")
-  submittedPayments Payment[]        @relation("PaymentSubmitter")
+  weeklyReviews     WeeklyAnswer[]    @relation("WeeklyReviewer")
+  student           StudentProfile?   @relation("Student")
+  acceptedStudents  StudentProfile[]  @relation("AcceptedBy")
+  children          ParentLink[]      @relation("ParentOf")
+  reviewedLinks     ParentLink[]      @relation("LinkReviewer")
+  submittedPayments Payment[]         @relation("PaymentSubmitter")
   TutorChat         TutorChat[]
   mockAttempts      MockAttempt[]
-  attendance        Attendance[]     @relation("Attendance")
-  attendanceMarked  Attendance[]     @relation("AttendanceMarker")
-  offlineTests      OfflineTest[]    @relation("OfflineTestCreator")
-  offlineResults    OfflineResult[]  @relation("OfflineResults")
-  trashItems        TrashItem[]      @relation("TrashDeleter")
+  attendance        Attendance[]      @relation("Attendance")
+  attendanceMarked  Attendance[]      @relation("AttendanceMarker")
+  offlineTests      OfflineTest[]     @relation("OfflineTestCreator")
+  offlineResults    OfflineResult[]   @relation("OfflineResults")
+  trashItems        TrashItem[]       @relation("TrashDeleter")
 
   @@index([role])
 }
@@ -660,11 +660,11 @@ model Group {
   offlineTests OfflineTest[]
 }
 
+/// T-223: "Sababli" yo'q (ustoz ro'yxati: keldi, kelmadi, kechikdi); eski sababli yozuvlar "kelmadi" + izoh
 enum AttendanceStatus {
   PRESENT
   LATE
   ABSENT
-  EXCUSED
 }
 
 /// Uy vazifasi (T-219, BR-G02): faqat keldi yoki kechikdi belgisida
@@ -676,20 +676,22 @@ enum HomeworkStatus {
 
 /// Davomat (T-055): o'quvchi va kun bo'yicha bitta yozuv. Kelmagan va kechikkan uchun tasdiqlangan ota-onaga xabar
 model Attendance {
-  id             String            @id @default(cuid())
-  groupId        String
-  group          Group             @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  userId         String
-  user           User              @relation("Attendance", fields: [userId], references: [id], onDelete: Cascade)
-  date           DateTime          @db.Date
-  status         AttendanceStatus
-  homework       HomeworkStatus?
-  note           String?
-  markedById     String?
-  markedBy       User?             @relation("AttendanceMarker", fields: [markedById], references: [id], onDelete: SetNull)
-  /// Ota-onaga xabar qilingan holat; o'zgarsa yangi xabar ("tuzatish") boradi
-  notifiedStatus AttendanceStatus?
-  updatedAt      DateTime          @updatedAt @db.Timestamptz
+  id               String            @id @default(cuid())
+  groupId          String
+  group            Group             @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId           String
+  user             User              @relation("Attendance", fields: [userId], references: [id], onDelete: Cascade)
+  date             DateTime          @db.Date
+  status           AttendanceStatus
+  homework         HomeworkStatus?
+  note             String?
+  markedById       String?
+  markedBy         User?             @relation("AttendanceMarker", fields: [markedById], references: [id], onDelete: SetNull)
+  /// O'quvchi va ota-onaga xabar qilingan holat, uy vazifasi va izoh (T-223); o'zgarsa "Tuzatish" boradi
+  notifiedStatus   AttendanceStatus?
+  notifiedHomework HomeworkStatus?
+  notifiedNote     String?
+  updatedAt        DateTime          @updatedAt @db.Timestamptz
 
   @@unique([userId, date])
   @@index([groupId, date])

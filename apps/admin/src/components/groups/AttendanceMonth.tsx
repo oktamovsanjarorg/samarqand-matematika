@@ -7,13 +7,12 @@ import { ATTENDANCE_LABELS, tashkentToday } from "../../lib/groups";
 import { ExportButton } from "../ExportButton";
 import { StudentLink } from "../BackNav";
 
-/** Jadvaldagi qisqa belgi: + keldi, K kechikdi, Y yo'q (kelmadi), S sababli */
-const SHORT: Record<AttendanceStatus, string> = { PRESENT: "+", LATE: "K", ABSENT: "Y", EXCUSED: "S" };
+/** Jadvaldagi qisqa belgi: + keldi, Y yo'q (kelmadi), K kechikdi */
+const SHORT: Record<AttendanceStatus, string> = { PRESENT: "+", ABSENT: "Y", LATE: "K" };
 const TONE: Record<AttendanceStatus, string> = {
   PRESENT: "text-success",
-  LATE: "text-accent",
   ABSENT: "text-danger",
-  EXCUSED: "text-brand",
+  LATE: "text-accent",
 };
 const day = (date: string) => date.slice(8);
 const human = (date: string) => date.split("-").reverse().slice(0, 2).join(".");

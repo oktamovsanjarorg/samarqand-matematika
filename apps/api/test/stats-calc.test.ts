@@ -35,7 +35,7 @@ describe("Oy statistikasi hisobi (T-162)", () => {
     expect(weekIndex(s, new Date("2026-11-22T19:00:00Z"))).toBe(-1);
   });
 
-  it("davomat: keldi+kechikdi / hammasi; sababli kelmagan maxrajda; guruhlar eng pastidan", () => {
+  it("davomat: keldi+kechikdi / hammasi; guruhlar eng pastidan", () => {
     const d1 = new Date("2026-11-02");
     const d2 = new Date("2026-11-04");
     const a = attendanceOf(
@@ -43,7 +43,7 @@ describe("Oy statistikasi hisobi (T-162)", () => {
         { groupId: "g1", date: d1, status: "PRESENT" },
         { groupId: "g1", date: d1, status: "LATE" },
         { groupId: "g1", date: d2, status: "ABSENT" },
-        { groupId: "g1", date: d2, status: "EXCUSED" },
+        { groupId: "g1", date: d2, status: "ABSENT" },
         { groupId: "g2", date: d1, status: "PRESENT" },
       ],
       new Map([
@@ -54,9 +54,9 @@ describe("Oy statistikasi hisobi (T-162)", () => {
     expect(a).toEqual({
       rate: 60,
       marks: 5,
-      absent: 1,
+      absent: 2,
       byGroup: [
-        { groupId: "g1", name: "7-A", days: 2, rate: 50, absent: 1 },
+        { groupId: "g1", name: "7-A", days: 2, rate: 50, absent: 2 },
         { groupId: "g2", name: "8-B", days: 1, rate: 100, absent: 0 },
       ],
     });

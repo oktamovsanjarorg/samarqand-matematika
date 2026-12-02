@@ -51,7 +51,7 @@ Course → Topic → Lesson (body: Markdown + LaTeX, videoUrl, isFree, isPublish
 
 ```
 Group (name, schedule, isActive) ← StudentProfile.groupId (bitta guruh, BR-G01)
-Attendance (userId, groupId, date, status PRESENT|LATE|ABSENT|EXCUSED, note, markedBy, notifiedStatus): o'quvchi va kun bo'yicha bitta (BR-G02)
+Attendance (userId, groupId, date, status PRESENT|ABSENT|LATE, homework, note, markedBy, notifiedStatus, notifiedHomework, notifiedNote): o'quvchi va kun bo'yicha bitta (BR-G02); notified* o'quvchi va ota-onaga oxirgi yuborilgan xabar (BR-G03)
 ```
 
 `notifiedStatus` ota-onaga yuborilgan holat: o'zgarsa "Tuzatish" xabari boradi (BR-G03).

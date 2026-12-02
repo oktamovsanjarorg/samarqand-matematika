@@ -147,7 +147,7 @@ export class AdminStudentsService {
     return rows.map((r) => toRow(r, att.get(r.id)));
   }
 
-  /** Oxirgi 30 kun davomati: keldi va kechikdi "keldi", kelmadi; sababli jamiga kiradi */
+  /** Oxirgi 30 kun davomati: keldi va kechikdi "keldi", kelmadi */
   private async attendance30(userIds: string[]): Promise<Map<string, Attendance30>> {
     const since = new Date(Date.now() - 30 * 86_400_000);
     const rows = await this.prisma.attendance.groupBy({

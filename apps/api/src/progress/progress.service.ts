@@ -113,12 +113,12 @@ export class ProgressService {
     return { checked, correct };
   }
 
-  /** Oxirgi 30 kun: sababli kunlar hisobga kirmaydi, kechikkan "keldi" */
+  /** Oxirgi 30 kun: kechikkan "keldi" */
   private async attendance(userId: string, now: Date): Promise<MyProgress["attendance"]> {
     const from = new Date(tashkentDayStart(now).getTime() - 30 * DAY_MS + 5 * 60 * 60_000);
     const rows = await this.prisma.attendance.groupBy({
       by: ["status"],
-      where: { userId, date: { gte: new Date(dayKey(from)) }, status: { not: "EXCUSED" } },
+      where: { userId, date: { gte: new Date(dayKey(from)) } },
       _count: { _all: true },
     });
     const total = rows.reduce((s, r) => s + r._count._all, 0);

@@ -32,10 +32,10 @@ export function weekIndex(starts: Date[], at: Date): number {
 export interface Mark {
   groupId: string;
   date: Date;
-  status: "PRESENT" | "LATE" | "ABSENT" | "EXCUSED";
+  status: "PRESENT" | "LATE" | "ABSENT";
 }
 
-/** Davomat: sababli kelmaganlar ham "belgilangan" hisobiga kiradi, kelganlar = PRESENT + LATE */
+/** Davomat: kelganlar = PRESENT + LATE, hammasi = belgilanganlar */
 export function attendanceOf(marks: Mark[], groups: Map<string, string>) {
   const by = new Map<string, { days: Set<number>; came: number; all: number; absent: number }>();
   for (const m of marks) {

@@ -64,9 +64,7 @@ function Sheet({ groupId, sheet }: { groupId: string; sheet: AttendanceSheet }) 
           Qolganlar keldi
         </Button>
         {save.isSuccess && (
-          <span className="text-sm text-success">
-            Saqlandi. Kelmagan va kechikkanlarning ota-onasiga xabar boradi
-          </span>
+          <span className="text-sm text-success">Saqlandi. Oʻquvchilarga va ota-onalariga xabar boradi</span>
         )}
       </div>
       {save.error && <p className="text-sm text-danger">{save.error.message}</p>}
