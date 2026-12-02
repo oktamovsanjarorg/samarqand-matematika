@@ -58,7 +58,8 @@ export class ProfileService {
     return {
       fullName: profile.fullName,
       hasPhone: !!user.phone,
-      needsOnboarding: !profile.fullName || !user.phone,
+      // T-225: raqam ro'yxatdagi yozuvga mos bo'lsa, ilova avval "Siz kimsiz?" javobini kutadi
+      needsOnboarding: !profile.fullName || !user.phone || !!match,
       match,
       access: {
         full: isFullAccess(facts),

@@ -90,6 +90,17 @@ describe("raqam ro'yxatdagi yozuvga mos (T-224, BR-S11)", () => {
     expect(link).toMatchObject({ status: "PENDING", flags: ["same_phone"] });
   });
 
+  it("BR-S11: ism oldin kiritilgan bo'lsa ham javob kutilmaguncha onboarding (T-225)", async () => {
+    const p = phone9();
+    await manual("Oldin Ismli", p);
+    const s = await f.student(false);
+    await f.call("POST", "/me/name", s.headers, { fullName: "Oldin Kiritgan" });
+    await share(s.telegramId, p);
+    expect(await profile(s.headers)).toMatchObject({ needsOnboarding: true, fullName: "Oldin Kiritgan" });
+    await answer(s.headers, { answer: "none" });
+    expect((await profile(s.headers)).needsOnboarding).toBe(false);
+  });
+
   it("BR-S11: 'hech biri emasman': qayta so'ralmaydi, ism kiritilgach ustozga yangi o'quvchi xabari", async () => {
     const p = phone9();
     await manual("Boshqa Odam", p);
