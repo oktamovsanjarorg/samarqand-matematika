@@ -117,3 +117,23 @@ export type StudentPickResult =
 /** T-197: xodimning /yangi buyrug'i: qabul kutayotganlar unga tugmalar bilan qayta yuboriladi */
 export const pendingStudentsBody = z.object({ from: telegramProfileSchema });
 export type PendingStudentsResult = { status: "ok"; sent: number; total: number } | { status: "forbidden" };
+
+/** T-221: "yangi o'quvchi" xabaridagi "Birlashtirish" tugmasi: Telegram'li o'quvchi + qo'lda kiritilgan yozuv */
+export const newStudentMerge = (studentId: string, manualId: string) => `nm:${studentId}:${manualId}`;
+
+export function parseNewStudentMerge(data: string): { studentId: string; manualId: string } | null {
+  const [tag, studentId, manualId, extra] = data.split(":");
+  const id = /^[a-z0-9]{1,30}$/;
+  if (tag !== "nm" || extra !== undefined || !studentId || !manualId) return null;
+  return id.test(studentId) && id.test(manualId) ? { studentId, manualId } : null;
+}
+
+/** Bot: xodim "Birlashtirish" tugmasini bosdi (BR-S10) */
+export const studentMergeBody = z.object({
+  from: telegramProfileSchema,
+  studentId: z.string().min(1).max(40),
+  manualId: z.string().min(1).max(40),
+});
+export type StudentMergeBody = z.infer<typeof studentMergeBody>;
+export type StudentMergeResult =
+  { status: "done"; name: string; group: string | null } | { status: "forbidden" | "missing" };

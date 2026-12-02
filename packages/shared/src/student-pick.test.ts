@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newStudentPick, parseNewStudentPick } from "./profile";
+import { newStudentMerge, newStudentPick, parseNewStudentMerge, parseNewStudentPick } from "./profile";
 
 const cuid = "cmx3e8pbl00c5hr3u8lbs60pf";
 
@@ -25,5 +25,14 @@ describe("T-196 guruh tugmasi (callback_data)", () => {
       "ng:A B:-",
     ])
       expect(parseNewStudentPick(bad)).toBeNull();
+  });
+});
+
+describe("T-221 birlashtirish tugmasi (callback_data)", () => {
+  it("BR-S10: qaytadan o'qiladi, 64 baytdan oshmaydi, buzilgani rad etiladi", () => {
+    expect(parseNewStudentMerge(newStudentMerge(cuid, cuid))).toEqual({ studentId: cuid, manualId: cuid });
+    expect(Buffer.byteLength(newStudentMerge(cuid, cuid))).toBeLessThanOrEqual(64);
+    for (const bad of ["nm", `nm:${cuid}`, `nm:${cuid}:-`, `ng:${cuid}:${cuid}`, `nm:${cuid}:${cuid}:1`])
+      expect(parseNewStudentMerge(bad)).toBeNull();
   });
 });
