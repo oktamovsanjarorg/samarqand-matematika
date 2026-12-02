@@ -43,7 +43,7 @@ export type AdminStudentPatch = z.infer<typeof adminStudentPatch>;
 export interface MyProfile {
   fullName: string | null;
   hasPhone: boolean;
-  /** Ism yoki telefon yo'q, yoki raqam ro'yxatdagi yozuvga mos (T-224): ilova avval onboarding'ni ko'rsatadi */
+  /** Ism yoki telefon yo'q, yoki raqam ro'yxatdagi yozuvga mos (T-225): ilova avval onboarding'ni ko'rsatadi */
   needsOnboarding: boolean;
   /** Raqam ustoz ro'yxatidagi yozuvga mos keldi, javob kutilmoqda (T-224) */
   match: PhoneMatch | null;

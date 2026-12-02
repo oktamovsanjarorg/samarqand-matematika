@@ -31,22 +31,25 @@ test("T-166: Telegram'siz ochilsa landing: bot tugmasi, kontent soni, xodim havo
 });
 
 test.describe("Mini App", () => {
-  test("BR-S01, BR-S02, BR-S04: yangi o'quvchi onboarding'dan o'tadi", async ({ page, request }) => {
+  test("BR-S01, BR-S02, BR-S04: yangi o'quvchi onboarding'dan o'tadi (T-224: avval raqam)", async ({
+    page,
+    request,
+  }) => {
     const id = newTgId();
     await openAsTelegram(page, { id, first_name: "Yangi" });
     await expect(page.getByText("1/2-qadam")).toBeVisible();
+    await page.screenshot({ path: "e2e/.results/miniapp-onboarding.png" });
+    await page.getByRole("button", { name: "Raqamni ulashish" }).click();
+    await expect(page.getByText("Raqam kutilmoqda…")).toBeVisible();
+    await sharePhone(request, id, "998901112200");
+
+    await expect(page.getByText("2/2-qadam")).toBeVisible({ timeout: 10_000 });
     const name = page.getByPlaceholder("Masalan: Aziz Karimov");
     await name.fill("Aziz");
     await expect(page.getByText(/Ism va familiyani/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Davom etish" })).toBeDisabled();
     await name.fill("Aziz Karimov");
     await page.getByRole("button", { name: "Davom etish" }).click();
-
-    await expect(page.getByText("2/2-qadam")).toBeVisible();
-    await page.screenshot({ path: "e2e/.results/miniapp-onboarding.png" });
-    await page.getByRole("button", { name: "Raqamni ulashish" }).click();
-    await expect(page.getByText("Raqam kutilmoqda…")).toBeVisible();
-    await sharePhone(request, id, "998901112200");
     await expect(page.getByRole("navigation")).toBeVisible({ timeout: 10_000 });
   });
 

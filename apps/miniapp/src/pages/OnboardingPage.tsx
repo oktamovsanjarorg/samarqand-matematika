@@ -4,6 +4,7 @@ import { Phone } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { post } from "../lib/api";
 import { tg } from "../lib/telegram";
+import { MatchStep } from "./onboarding/MatchStep";
 
 const btn =
   "tap flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand font-bold text-white disabled:opacity-50";
@@ -38,6 +39,7 @@ function NameStep() {
       <p className="text-xs text-hint">
         Ustoz sizni shu ism bilan koʻradi. Qabul qilingandan keyin ismni faqat ustoz oʻzgartiradi.
       </p>
+      <p className="text-xs text-hint">Ota-onamisiz? Farzandingiz botga /ota yozib, sizga havola yuborsin.</p>
       <button type="submit" className={btn} disabled={!parsed.success || save.isPending}>
         Davom etish
       </button>
@@ -75,8 +77,15 @@ function PhoneStep() {
   );
 }
 
+/** T-224: avval raqam (ro'yxatdagi yozuvni tanish uchun), mos kelsa "siz kimsiz", keyin ism */
+function Step({ profile }: { profile: MyProfile }) {
+  if (!profile.hasPhone) return <PhoneStep />;
+  if (profile.match) return <MatchStep match={profile.match} />;
+  return <NameStep />;
+}
+
 export function OnboardingPage({ profile }: { profile: MyProfile }) {
-  const step = profile.fullName ? 2 : 1;
+  const step = profile.hasPhone ? 2 : 1;
   return (
     <div className="flex min-h-full flex-col justify-center gap-6 p-6">
       <div className="flex flex-col items-center gap-3 text-center">
@@ -84,7 +93,9 @@ export function OnboardingPage({ profile }: { profile: MyProfile }) {
         <h1 className="text-xl font-extrabold text-brand">Xush kelibsiz!</h1>
         <p className="text-sm text-hint">{step}/2-qadam</p>
       </div>
-      <div className="card">{step === 1 ? <NameStep /> : <PhoneStep />}</div>
+      <div className="card">
+        <Step profile={profile} />
+      </div>
     </div>
   );
 }
