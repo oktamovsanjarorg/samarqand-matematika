@@ -4,6 +4,7 @@ import type { PendingStudentsResult } from "@samarqand/shared";
 import { newStudentText } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { StudentMergeService } from "./student-merge.service";
 import { StudentPickService } from "./student-pick.service";
 
 /** Bir buyruqda ko'pi bilan shuncha xabar (Telegram chatini to'ldirib yubormaslik uchun) */
@@ -27,6 +28,7 @@ export class PendingStudentsService {
     private readonly prisma: PrismaService,
     private readonly notify: NotifyService,
     private readonly picker: StudentPickService,
+    private readonly merger: StudentMergeService,
   ) {}
 
   async send(telegramId: number): Promise<PendingStudentsResult> {
@@ -43,13 +45,14 @@ export class PendingStudentsService {
       this.picker.groups(),
     ]);
     const panel = this.notify.adminButton("Panelni ochish", "students");
-    for (const r of rows)
-      await this.notify.toUser(
-        actorId,
-        newStudentText(r.student?.fullName ?? "", r.phone ?? ""),
-        panel,
-        await this.picker.choices(r.id, groups),
-      );
+    for (const r of rows) {
+      const name = r.student?.fullName ?? "";
+      const similar = await this.merger.candidates(name);
+      await this.notify.toUser(actorId, newStudentText(name, r.phone ?? "", similar), panel, [
+        ...this.merger.buttons(r.id, similar),
+        ...(await this.picker.choices(r.id, groups)),
+      ]);
+    }
     return { status: "ok", sent: rows.length, total };
   }
 }

@@ -1,6 +1,12 @@
 import { Bot, Keyboard, type CommandContext, type Context } from "grammy";
 import { loadBotEnv } from "./env";
-import { parseNewStudentPick, type PendingStudentsResult, type StudentPickResult } from "@samarqand/shared";
+import {
+  parseNewStudentMerge,
+  parseNewStudentPick,
+  type PendingStudentsResult,
+  type StudentMergeResult,
+  type StudentPickResult,
+} from "@samarqand/shared";
 import { createInternalApi, profileOf } from "./internal-api";
 import {
   ADMIN_FAILED,
@@ -19,7 +25,14 @@ import {
 } from "./messages";
 import { describeBotError } from "./log";
 import { createPendingStore } from "./pending";
-import { linkRowsOnly, pendingReply, pickOutcome, withNote } from "./student-pick";
+import {
+  linkRowsOnly,
+  mergeOutcome,
+  pendingReply,
+  pickOutcome,
+  withNote,
+  type PickOutcome,
+} from "./student-pick";
 import { createWatch, rootDiskPercent } from "./watch";
 
 const env = loadBotEnv();
@@ -123,6 +136,17 @@ bot.command("yangi", async (ctx) => {
   await ctx.reply(pendingReply(result));
 });
 
+/** "Yangi o'quvchi" xabaridagi tugma natijasi: qisqa javob, natija qatori, tanlov tugmalari olib tashlanadi */
+async function finishCard(ctx: Context, { toast, note }: PickOutcome) {
+  await ctx.answerCallbackQuery({ text: toast }).catch((e: unknown) => logError("tugma javobi", e));
+  const msg = ctx.callbackQuery?.message;
+  if (!note || !msg || !("text" in msg)) return;
+  const { text, entities } = withNote(msg, note);
+  await ctx
+    .editMessageText(text, { entities, reply_markup: { inline_keyboard: linkRowsOnly(msg.reply_markup) } })
+    .catch((e: unknown) => logError("xabarni yangilash", e));
+}
+
 // T-196: ustoz "yangi o'quvchi" xabarida guruhni tanladi: qabul + guruh, xabar natija bilan yangilanadi
 bot.callbackQuery(/^ng:/, async (ctx) => {
   const pick = parseNewStudentPick(ctx.callbackQuery.data);
@@ -132,14 +156,19 @@ bot.callbackQuery(/^ng:/, async (ctx) => {
       logError("guruh tanlash", e);
       return null;
     });
-  const { toast, note } = pickOutcome(result);
-  await ctx.answerCallbackQuery({ text: toast }).catch((e: unknown) => logError("tugma javobi", e));
-  const msg = ctx.callbackQuery.message;
-  if (!note || !msg || !("text" in msg)) return;
-  const { text, entities } = withNote(msg, note);
-  await ctx
-    .editMessageText(text, { entities, reply_markup: { inline_keyboard: linkRowsOnly(msg.reply_markup) } })
-    .catch((e: unknown) => logError("xabarni yangilash", e));
+  await finishCard(ctx, pickOutcome(result));
+});
+
+// T-221: ustoz o'xshash ismli qo'lda kiritilgan yozuvni tanladi: shu o'quvchiga birlashtiriladi (BR-S10)
+bot.callbackQuery(/^nm:/, async (ctx) => {
+  const ids = parseNewStudentMerge(ctx.callbackQuery.data);
+  let result: StudentMergeResult | null = null;
+  if (ids)
+    result = await api.studentMerge({ from: profileOf(ctx.from), ...ids }).catch((e: unknown) => {
+      logError("birlashtirish", e);
+      return null;
+    });
+  await finishCard(ctx, mergeOutcome(result));
 });
 
 // T-129: buyruq bo'lmagan matn (savol, salom). Guruhda jim turadi
