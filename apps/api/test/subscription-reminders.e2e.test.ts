@@ -44,8 +44,8 @@ async function parentOf(childId: string) {
   return p;
 }
 
-describe("Obuna tugashi eslatmasi (T-090)", () => {
-  it("BR-B06: 3 kun qolganda o'quvchi va ota-onaga bir marta, tugaganda o'quvchiga", async () => {
+describe("Obuna tugashi eslatmasi (T-090, T-230)", () => {
+  it("BR-B06: 3 kun qolganda va tugaganda o'quvchi va ota-onaga bir martadan", async () => {
     const s = await f.student(false);
     const p = await parentOf(s.id);
     await sub(s.id, 2 * DAY);
@@ -69,7 +69,32 @@ describe("Obuna tugashi eslatmasi (T-090)", () => {
     await tick(new Date(now.getTime() + 2 * DAY + 120_000));
     expect(f.messagesTo(s.telegramId)[1]).toContain("Obunangiz tugadi");
     expect(f.messagesTo(s.telegramId)).toHaveLength(2);
-    expect(f.messagesTo(p.telegramId)).toHaveLength(1);
+    // T-230: tugaganda ota-onaga ham, to'lov sahifasi tugmasi bilan
+    expect(f.messagesTo(p.telegramId)).toHaveLength(2);
+    expect(f.messagesTo(p.telegramId)[1]).toContain("<b>Obuna Egasi</b>ning obunasi tugadi");
+    expect(f.buttonsTo(p.telegramId)[1]).toMatchObject({ text: "Obunani toʻlash" });
+  });
+
+  it("BR-B06, T-230: tugaganiga 3 kun bo'lib to'lanmasa o'quvchi va ota-onaga yana bir marta", async () => {
+    const s = await f.student(false);
+    const p = await parentOf(s.id);
+    await sub(s.id, -3 * DAY - 60_000, 2);
+    await tick();
+    await tick();
+    expect(f.messagesTo(s.telegramId)).toEqual([
+      expect.stringContaining("Obunangiz tugaganiga 3 kun boʻldi, hali toʻlanmagan"),
+    ]);
+    expect(f.messagesTo(p.telegramId)).toEqual([
+      expect.stringContaining("<b>Obuna Egasi</b>ning obunasi tugaganiga 3 kun boʻldi"),
+    ]);
+    expect(f.buttonsTo(s.telegramId)[0]).toMatchObject({ url: "https://miniapp.test/billing" });
+
+    // To'lagan (yangi obuna) o'quvchiga eslatma yo'q
+    const paid = await f.student(false);
+    await sub(paid.id, -3 * DAY - 60_000, 2);
+    await sub(paid.id, 27 * DAY);
+    await tick();
+    expect(f.messagesTo(paid.telegramId)).toEqual([]);
   });
 
   it("BR-B06: uzaytirilgan obuna, tekshirilayotgan chek va FREE rejimda eslatma yo'q", async () => {

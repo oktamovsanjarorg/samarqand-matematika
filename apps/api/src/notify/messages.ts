@@ -212,13 +212,22 @@ export const staffRemovedText =
   "Yordamchilik huquqingiz olib tashlandi. Ilovadan oʻquvchi sifatida foydalanishingiz mumkin.";
 
 const RENEW = "Uzaytirish: ustozga naqd bering yoki ilovada Profil → Obuna va toʻlovlar.";
+const PARENT_PAY = "Ustozga naqd berishingiz yoki chekni kabinetdan yuborishingiz mumkin.";
 
 /** Obuna tugashiga oz qoldi (T-090): o'quvchiga va ota-onaga */
 export const subscriptionEndingText = (endsAt: Date) =>
   `⏳ Obunangiz <b>${uzDateTime(endsAt)}</b> da tugaydi. Darslar va testlar yopilmasligi uchun uni uzaytiring.\n${RENEW}`;
 export const subscriptionEndingParentText = (child: string, endsAt: Date) =>
-  `⏳ <b>${esc(child)}</b>ning obunasi <b>${uzDateTime(endsAt)}</b> da tugaydi. Uzaytirilmasa pullik darslar va testlar yopiladi.\nUstozga naqd berishingiz yoki chekni kabinetdan yuborishingiz mumkin.`;
+  `⏳ <b>${esc(child)}</b>ning obunasi <b>${uzDateTime(endsAt)}</b> da tugaydi. Uzaytirilmasa pullik darslar va testlar yopiladi.\n${PARENT_PAY}`;
 export const subscriptionEndedText = `🔒 Obunangiz tugadi: pullik darslar va testlar yopildi.\n${RENEW}`;
+/** Obuna tugadi (T-230): ota-onaga ham */
+export const subscriptionEndedParentText = (child: string) =>
+  `🔒 <b>${esc(child)}</b>ning obunasi tugadi: pullik darslar va testlar yopildi.\n${PARENT_PAY}`;
+/** Tugaganiga OVERDUE kun bo'ldi, hali to'lanmagan (T-230): o'quvchiga va ota-onaga */
+export const subscriptionOverdueText = (days: number) =>
+  `⏰ Obunangiz tugaganiga ${days} kun boʻldi, hali toʻlanmagan. Darslar va testlar yopiq.\n${RENEW}`;
+export const subscriptionOverdueParentText = (child: string, days: number) =>
+  `⏰ <b>${esc(child)}</b>ning obunasi tugaganiga ${days} kun boʻldi, hali toʻlanmagan. Pullik darslar va testlar yopiq.\n${PARENT_PAY}`;
 
 /** Naqd to'lov qayd etildi (BR-B09): o'quvchiga va tasdiqlangan ota-onaga */
 export const cashPaymentText = (amount: string, until: string) =>
