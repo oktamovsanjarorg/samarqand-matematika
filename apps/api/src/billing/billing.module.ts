@@ -5,6 +5,7 @@ import { BillingController } from "./billing.controller";
 import { CashPaymentsService } from "./cash-payments.service";
 import { IncomeService } from "./income.service";
 import { ParentBillingController } from "./parent-billing.controller";
+import { PaymentStudentsService } from "./payment-students.service";
 import { PaymentsService } from "./payments.service";
 import { PlansService } from "./plans.service";
 import { MediaModule } from "../storage/media.module";
@@ -19,6 +20,7 @@ import { SubscriptionReminders } from "./subscription-reminders";
     AdminPaymentsService,
     CashPaymentsService,
     IncomeService,
+    PaymentStudentsService,
     SubscriptionReminders,
   ],
 })

@@ -1,0 +1,73 @@
+import type { PaymentStudentRow } from "@samarqand/shared";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { weeklyFixture } from "./weekly-fixture";
+
+let f: Awaited<ReturnType<typeof weeklyFixture>>;
+let planId: string;
+const tag = `Royxat${Date.now()}`;
+const list = (q: string, headers: Record<string, string> = f.teacher) =>
+  f.call("GET", `/admin/payments/students?${q}`, headers);
+
+beforeAll(async () => {
+  f = await weeklyFixture();
+  planId = (
+    await f.prisma.plan.create({
+      data: { name: `Royxat ${Date.now()}`, priceUzs: 200_000, durationDays: 30 },
+    })
+  ).id;
+});
+afterAll(async () => {
+  await f.cleanup();
+  await f.prisma.plan.delete({ where: { id: planId } });
+});
+
+/** Qabul qilingan o'quvchi: ismida umumiy belgi bor, qidiruv shu bilan topadi */
+async function accepted(name: string) {
+  const s = await f.student(false);
+  await f.prisma.studentProfile.upsert({
+    where: { userId: s.id },
+    update: { fullName: `${tag} ${name}`, acceptedAt: new Date() },
+    create: { userId: s.id, fullName: `${tag} ${name}`, acceptedAt: new Date() },
+  });
+  return s;
+}
+
+const names = (rows: PaymentStudentRow[]) => rows.map((r) => r.name.replace(`${tag} `, "")).sort();
+
+describe("To'lovlar sahifasidagi o'quvchilar (T-220)", () => {
+  it("T-220: ruxsat yo'q: o'quvchi, PAYMENTS'siz yordamchi va kirmagan odam", async () => {
+    const s = await f.student(false);
+    const a = await f.student(false);
+    await f.prisma.user.update({
+      where: { id: a.id },
+      data: { role: "ASSISTANT", permissions: ["STUDENTS"] },
+    });
+    expect((await list("", s.headers)).statusCode).toBe(403);
+    expect((await list("", a.headers)).statusCode).toBe(403);
+    expect((await list("", {})).statusCode).toBe(401);
+    await f.prisma.user.update({ where: { id: a.id }, data: { permissions: ["PAYMENTS"] } });
+    expect((await list("", a.headers)).statusCode).toBe(200);
+  });
+
+  it("T-220: qidiruv, filtr, obuna holati va oxirgi naqd to'lov", async () => {
+    const paid = await accepted("Tolagan");
+    await accepted("Tolamagan");
+    await f.student(false); // qabul qilinmagan: ro'yxatda yo'q
+    await f.call("POST", `/admin/students/${paid.id}/cash-payments`, f.teacher, {
+      planId,
+      amountUzs: 180_000,
+    });
+
+    const all = (await list(`q=${tag}`)).json<PaymentStudentRow[]>();
+    expect(names(all)).toEqual(["Tolagan", "Tolamagan"]);
+    const row = all.find((r) => r.id === paid.id);
+    expect(row?.paidUntil).not.toBeNull();
+    expect(row?.lastPayment).toMatchObject({ amountUzs: 180_000, method: "CASH" });
+
+    expect(names((await list(`q=${tag}&filter=paid`)).json())).toEqual(["Tolagan"]);
+    expect(names((await list(`q=${tag}&filter=unpaid`)).json())).toEqual(["Tolamagan"]);
+    expect(names((await list(`q=${tag}%20tolam`)).json())).toEqual(["Tolamagan"]);
+    // Noma'lum filtr "all" deb olinadi
+    expect(names((await list(`q=${tag}&filter=xyz`)).json())).toEqual(["Tolagan", "Tolamagan"]);
+  });
+});

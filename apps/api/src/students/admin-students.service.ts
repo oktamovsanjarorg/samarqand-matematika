@@ -100,6 +100,20 @@ const toRow = (u: Row, att = NO_ATTENDANCE): AdminStudentRow => ({
   ...extras(u, att),
 });
 
+/** Qidiruv: ism, Telegram ismi, username yoki telefon (bo'sh joylarsiz) */
+export function searchWhere(q?: string): Prisma.UserWhereInput {
+  const text = q?.trim();
+  if (!text) return {};
+  return {
+    OR: [
+      { student: { fullName: { contains: text, mode: "insensitive" } } },
+      { firstName: { contains: text, mode: "insensitive" } },
+      { username: { contains: text, mode: "insensitive" } },
+      { phone: { contains: text.replace(/\s/g, "") } },
+    ],
+  };
+}
+
 /** Guruh: "" hammasi, "none" guruhsiz (online), aks holda guruh id */
 export function groupWhere(groupId?: string): Prisma.UserWhereInput {
   if (!groupId) return {};
@@ -119,20 +133,9 @@ export class AdminStudentsService {
 
   /** filter "new": ustoz hali qabul qilmaganlar, "unpaid": to'lamaganlar. q: ism, username yoki telefon */
   async list(filter: StudentFilter, q?: string, groupId?: string): Promise<AdminStudentRow[]> {
-    const text = q?.trim();
     const where: Prisma.UserWhereInput = {
       role: "STUDENT",
-      AND: [filterWhere(filter), groupWhere(groupId)],
-      ...(text
-        ? {
-            OR: [
-              { student: { fullName: { contains: text, mode: "insensitive" } } },
-              { firstName: { contains: text, mode: "insensitive" } },
-              { username: { contains: text, mode: "insensitive" } },
-              { phone: { contains: text.replace(/\s/g, "") } },
-            ],
-          }
-        : {}),
+      AND: [filterWhere(filter), groupWhere(groupId), searchWhere(q)],
     };
     const rows = await this.prisma.user.findMany({
       where,

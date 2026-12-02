@@ -4,9 +4,11 @@ import {
   cashPaymentBody,
   incomeMonth,
   PAYMENT_STATUSES,
+  PAYMENT_STUDENT_FILTERS,
   planInput,
   rejectPaymentBody,
   type PaymentStatus,
+  type PaymentStudentFilter,
 } from "@samarqand/shared";
 import type { FastifyReply } from "fastify";
 import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
@@ -14,10 +16,13 @@ import { parseBody } from "../common/zod";
 import { AdminPaymentsService } from "./admin-payments.service";
 import { CashPaymentsService } from "./cash-payments.service";
 import { IncomeService } from "./income.service";
+import { PaymentStudentsService } from "./payment-students.service";
 import { PlansService } from "./plans.service";
 
 const asStatus = (s?: string): PaymentStatus =>
   PAYMENT_STATUSES.includes(s as PaymentStatus) ? (s as PaymentStatus) : "PENDING";
+const asFilter = (s?: string): PaymentStudentFilter =>
+  PAYMENT_STUDENT_FILTERS.includes(s as PaymentStudentFilter) ? (s as PaymentStudentFilter) : "all";
 
 /** BR-B05: cheklarni ustoz va yordamchi tekshiradi; tarif va karta faqat ustozda */
 @Controller("admin")
@@ -27,7 +32,16 @@ export class AdminBillingController {
     private readonly plans: PlansService,
     private readonly income: IncomeService,
     private readonly cash: CashPaymentsService,
+    private readonly students: PaymentStudentsService,
   ) {}
+
+  /** To'lovlar sahifasidagi o'quvchilar (T-220): obuna holati, oxirgi to'lov, qidiruv */
+  @Get("payments/students")
+  @Roles("TEACHER", "ASSISTANT")
+  @Perm("PAYMENTS")
+  studentList(@Query("filter") filter?: string, @Query("q") q?: string) {
+    return this.students.list(asFilter(filter), q);
+  }
 
   /** Naqd to'lovni qayd etish (BR-B09): cheklar kabi ustoz va to'lov huquqi bor yordamchi */
   @Post("students/:id/cash-payments")
