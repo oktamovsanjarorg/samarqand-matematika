@@ -4,6 +4,7 @@ import {
   STUDENT_FILTERS,
   studentAcceptBody,
   studentBlockBody,
+  studentAddInput,
   studentBulkInput,
   type StudentFilter,
 } from "@samarqand/shared";
@@ -22,6 +23,12 @@ export class AdminStudentsController {
     private readonly card: StudentCardService,
     private readonly manual: ManualStudentsService,
   ) {}
+
+  /** Bitta o'quvchini oddiy formadan qo'shish (T-240) */
+  @Post()
+  add(@CurrentUser() u: JwtUser, @Body() body: unknown) {
+    return this.manual.add(u.sub, parseBody(studentAddInput, body));
+  }
 
   /** Qo'lda kiritish (T-186): har qatorda "Ism Familiya, telefon" */
   @Post("bulk")
