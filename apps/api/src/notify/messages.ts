@@ -18,6 +18,19 @@ export function parentRequestText(p: {
   ].join("\n");
 }
 
+/** Ustozga: ota-ona ro'yxatdagi raqam bilan o'zi ulandi (T-224) */
+export function knownParentText(p: { parent: string; phone: string; approved: string[]; pending: string[] }) {
+  const names = (xs: string[]) => xs.map((n) => `<b>${esc(n)}</b>`).join(", ");
+  return [
+    `👨‍👩‍👦 Ota-ona roʻyxatdagi raqam bilan ulandi: <b>${esc(p.parent)}</b>`,
+    `Telefon: ${esc(p.phone)}`,
+    ...(p.approved.length ? [`✅ Tasdiqlandi: ${names(p.approved)}`] : []),
+    ...(p.pending.length
+      ? [`⚠️ Tasdiq kutmoqda (raqam oʻquvchi raqami deb yozilgan): ${names(p.pending)}`]
+      : []),
+  ].join("\n");
+}
+
 /** O'quvchiga: kimdir ota-onangiz sifatida so'rov yubordi (begona odam bo'lsa, o'quvchi bilib qoladi) */
 export const parentRequestToStudent = (parent: string) =>
   `👨‍👩‍👦 <b>${esc(parent)}</b> sizning ota-onangiz sifatida ulanish soʻrovini yubordi. Ustoz tasdiqlagach, natijalaringiz haqida xabar oladi.`;

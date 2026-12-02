@@ -9,7 +9,12 @@ import {
   type TelegramProfile,
 } from "@samarqand/shared";
 import { randomBytes } from "node:crypto";
-import { parentRequestText, parentRequestToStudent } from "../notify/messages";
+import {
+  knownParentText,
+  parentApprovedToStudent,
+  parentRequestText,
+  parentRequestToStudent,
+} from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { normalizePhone } from "../students/profile.service";
@@ -75,9 +80,14 @@ export class ParentLinkService {
     if (refusal) return refusal;
 
     const phone = normalizePhone(contact.phone_number);
-    const flags = await this.flags(parent.id, phone, student.user.phone);
+    // T-224: ustoz shu raqamni ota-ona raqami deb yozgan: qo'ng'iroq kerak emas, darhol tasdiqlanadi
+    const known = student.parentPhones.includes(phone);
+    const flags = known ? [] : await this.flags(parent.id, phone, student.user.phone);
+    const approved = known ? ({ status: "APPROVED", reviewedAt: new Date() } as const) : {};
     await this.prisma.$transaction([
-      this.prisma.parentLink.create({ data: { parentId: parent.id, studentId: student.id, phone, flags } }),
+      this.prisma.parentLink.create({
+        data: { parentId: parent.id, studentId: student.id, phone, flags, ...approved },
+      }),
       this.prisma.user.update({
         where: { id: parent.id },
         // Ilovada ishlamagan oddiy hisob ota-ona roliga o'tadi; xodimlarga tegilmaydi
@@ -88,6 +98,15 @@ export class ParentLinkService {
       }),
     ]);
     const parentName = nameOf(parent);
+    if (known) {
+      await this.notify.toStaff(
+        knownParentText({ parent: parentName, phone, approved: [studentName], pending: [] }),
+        undefined,
+        { perm: "STUDENTS" },
+      );
+      await this.notify.toUser(student.userId, parentApprovedToStudent(parentName));
+      return { status: "approved", studentName };
+    }
     await this.notify.toStaff(
       parentRequestText({ parent: parentName, student: studentName, phone, flags }),
       this.notify.adminButton("Koʻrib chiqish", "parents"),

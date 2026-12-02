@@ -3,6 +3,7 @@ import {
   fullNameBody,
   pendingStudentsBody,
   studentMergeBody,
+  phoneMatchAnswer,
   studentPickBody,
   userPhoneBody,
 } from "@samarqand/shared";
@@ -41,6 +42,14 @@ export class ProfileController {
   @HttpCode(200)
   setName(@CurrentUser() u: JwtUser, @Body() body: unknown) {
     return this.profile.setName(u.sub, u.role, parseBody(fullNameBody, body).fullName);
+  }
+
+  /** T-224: raqam ro'yxatdagi yozuvga mos keldi, o'quvchi kimligini tanladi */
+  @Post("me/phone-match")
+  @Roles("STUDENT")
+  @HttpCode(200)
+  answerMatch(@CurrentUser() u: JwtUser, @Body() body: unknown) {
+    return this.profile.answerMatch(u.sub, parseBody(phoneMatchAnswer, body));
   }
 
   /** Faqat bot chaqiradi: foydalanuvchi raqamini ulashdi */

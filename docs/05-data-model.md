@@ -7,7 +7,7 @@
 
 ```
 User (role: STUDENT | PARENT | ASSISTANT | TEACHER, telegramId (qo'lda kiritilgan o'quvchida bo'sh, T-186), phone, isBlocked, lastSeenAt)
- ├─ StudentProfile (fullName, accessMode AUTO|FREE|CLOSED, acceptedAt, parentCode, groupId)
+ ├─ StudentProfile (fullName, accessMode AUTO|FREE|CLOSED, acceptedAt, parentCode, groupId, parentPhones: ustoz yozgan ota-ona raqamlari, matchDeclinedAt: "hech biri emasman" (T-224))
  │    └─ ParentLink (parentId → User, status PENDING|APPROVED|REJECTED, phone, flags, rejectReason)
  ├─ Subscription (endsAt, reminderStage) ← Payment (status, amountUzs, receiptPath, submittedById: ota-ona yuborgan bo'lsa) ← Plan
  ├─ LoginToken (admin havolasi, 5 daqiqa, bir martalik)

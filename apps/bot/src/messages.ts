@@ -31,6 +31,7 @@ export function adminLinkMessage(url: string) {
 /** Raqam ulashilgandan keyingi javob (BR-S02: faqat o'z raqami) */
 export const PHONE_REPLIES = {
   saved: "✅ Raqamingiz saqlandi. Ilovaga qaytishingiz mumkin.",
+  match: "✅ Raqamingiz ustoz roʻyxatida bor. Ilovaga qayting va kimligingizni tasdiqlang.",
   foreign: "Faqat oʻzingizning raqamingizni ulashing: pastdagi tugmani bosing.",
   unknown: "Avval ilovani bir marta oching, keyin raqamni ulashing.",
   failed: "Hozir raqamni saqlab boʻlmadi, birozdan keyin urinib koʻring.",
@@ -52,6 +53,8 @@ export const SHARE_CONTACT_BUTTON = "📱 Raqamni ulashish";
 
 export const PARENT_REPLIES: Record<string, string> = {
   created: "✅ Soʻrov yuborildi. Ustoz qoʻngʻiroq qilib tasdiqlaydi.",
+  approved:
+    "✅ Raqamingiz ustoz roʻyxatida bor: farzandingizga ulandingiz. Natijalar haqida shu yerda xabar olasiz.",
   exists: "Soʻrovingiz allaqachon bor. Ustoz tasdiqlashini kuting.",
   invalid_code: "Havola notoʻgʻri. Farzandingizdan yangisini soʻrang.",
   not_own_contact: "Faqat oʻzingizning raqamingizni ulashing.",

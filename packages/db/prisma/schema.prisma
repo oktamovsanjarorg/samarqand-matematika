@@ -274,6 +274,10 @@ model StudentProfile {
   /// Offline guruh (T-054)
   groupId      String?
   group        Group?        @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  /// Ustoz yozgan ota-ona telefonlari "+998...": shu raqamli odam kirsa "ota-onasimisiz?" deb so'raladi (T-224)
+  parentPhones    String[]  @default([])
+  /// O'quvchi "ro'yxatdagilardan hech biri emasman" degan vaqt: mos yozuv qayta taklif qilinmaydi (T-224)
+  matchDeclinedAt DateTime? @db.Timestamptz
   createdAt    DateTime      @default(now()) @db.Timestamptz
   updatedAt    DateTime      @updatedAt @db.Timestamptz
 

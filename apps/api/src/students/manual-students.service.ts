@@ -7,7 +7,6 @@ import {
 } from "@samarqand/shared";
 import { AuditService } from "../audit/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { mergeManualInto } from "./student-link";
 
 type Line = { line: number; text: string };
 
@@ -80,41 +79,5 @@ export class ManualStudentsService {
       select: { id: true },
     });
     return u.id;
-  }
-
-  /**
-   * O'quvchi botda raqamini ulashganda (BR-S02): shu telefonli qo'lda kiritilgan yozuv bo'lsa,
-   * Telegram'li hisobga birlashtiriladi. Bog'langan bo'lsa true.
-   */
-  async linkByPhone(userId: string, phone: string): Promise<boolean> {
-    const manual = await this.prisma.user.findFirst({
-      where: { telegramId: null, role: "STUDENT", phone, id: { not: userId } },
-      select: {
-        id: true,
-        student: {
-          select: {
-            id: true,
-            fullName: true,
-            accessMode: true,
-            acceptedAt: true,
-            acceptedById: true,
-            groupId: true,
-            parentCode: true,
-          },
-        },
-      },
-    });
-    const me = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
-    if (!manual?.student || me?.role !== "STUDENT") return false;
-    const from = manual.student;
-    await this.prisma.$transaction((tx) => mergeManualInto(tx, manual.id, userId, from));
-    await this.audit.log({
-      actorId: userId,
-      action: "student.link",
-      entity: "User",
-      entityId: userId,
-      data: { from: manual.id },
-    });
-    return true;
   }
 }

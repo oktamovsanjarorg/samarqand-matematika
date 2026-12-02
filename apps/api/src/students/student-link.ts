@@ -42,13 +42,19 @@ export async function mergeManualInto(tx: Tx, fromUser: string, toUser: string, 
   await tx.payment.updateMany(move);
   await tx.parentLink.updateMany({ where: { studentId: from.id }, data: { studentId: to.id } });
   // parentCode noyob: avval qo'lda kiritilgandan olib tashlanadi
-  await tx.studentProfile.update({ where: { id: from.id }, data: { parentCode: null } });
+  const old = await tx.studentProfile.update({
+    where: { id: from.id },
+    data: { parentCode: null },
+    select: { parentPhones: true },
+  });
   await tx.studentProfile.update({
     where: { id: to.id },
     data: {
       fullName: from.fullName ?? to.fullName,
       groupId: from.groupId ?? to.groupId,
       parentCode: to.parentCode ?? from.parentCode,
+      // T-224: ustoz yozgan ota-ona raqamlari ham ko'chadi
+      parentPhones: [...new Set([...to.parentPhones, ...old.parentPhones])],
       announcedAt: new Date(),
       ...(to.acceptedAt
         ? {}

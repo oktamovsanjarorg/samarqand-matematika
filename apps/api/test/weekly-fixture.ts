@@ -121,5 +121,7 @@ export async function weeklyFixture() {
     messagesTo,
     buttonsTo,
     cleanup,
+    /** Testda qo'shimcha yaratilgan Telegram foydalanuvchilari ham tozalansin */
+    tgIds,
   };
 }
