@@ -1,4 +1,4 @@
-import type { PendingStudentsResult, StudentPickResult } from "@samarqand/shared";
+import type { PendingStudentsResult, StudentMergeResult, StudentPickResult } from "@samarqand/shared";
 import type { InlineKeyboardButton, InlineKeyboardMarkup, MessageEntity } from "grammy/types";
 
 /** T-196: guruh tugmasi bosilgandan keyin: qisqa javob (toast) va xabar oxiriga qo'shiladigan qator */
@@ -20,6 +20,19 @@ export function pickOutcome(result: StudentPickResult | null): PickOutcome {
       return { toast: "Avval qabul qilingan", note: `ℹ️ Avval qabul qilingan: ${where(result.group)}` };
     case "missing":
       return { toast: "Oʻquvchi yoki guruh topilmadi", note: null };
+    case "forbidden":
+      return { toast: "Bu tugma faqat ustoz va yordamchi uchun", note: null };
+  }
+}
+
+/** T-221: "Birlashtirish" tugmasi natijasi. result null: API javob bermadi */
+export function mergeOutcome(result: StudentMergeResult | null): PickOutcome {
+  if (!result) return { toast: "Xatolik. Birozdan keyin qayta bosing", note: null };
+  switch (result.status) {
+    case "done":
+      return { toast: "Birlashtirildi", note: `✅ Birlashtirildi: ${result.name} (${where(result.group)})` };
+    case "missing":
+      return { toast: "Yozuv topilmadi: avval birlashtirilgan yoki oʻchirilgan", note: null };
     case "forbidden":
       return { toast: "Bu tugma faqat ustoz va yordamchi uchun", note: null };
   }

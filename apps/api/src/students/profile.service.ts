@@ -11,6 +11,7 @@ import { isFullAccess } from "../access/access-rules";
 import { newStudentText } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { StudentMergeService } from "./student-merge.service";
 import { StudentPickService } from "./student-pick.service";
 import { ManualStudentsService } from "./manual-students.service";
 
@@ -26,6 +27,7 @@ export class ProfileService {
     private readonly notify: NotifyService,
     private readonly manual: ManualStudentsService,
     private readonly picker: StudentPickService,
+    private readonly merger: StudentMergeService,
   ) {}
 
   async my(userId: string, role: RoleName): Promise<MyProfile> {
@@ -112,11 +114,15 @@ export class ProfileService {
       where: { userId, announcedAt: null },
       data: { announcedAt: new Date() },
     });
-    if (first.count)
-      await this.notify.toStaff(
-        newStudentText(name, u.phone),
-        this.notify.adminButton("Panelni ochish", "students"),
-        { choices: await this.picker.choices(userId), perm: "STUDENTS" },
-      );
+    if (!first.count) return;
+    const similar = await this.merger.candidates(name);
+    await this.notify.toStaff(
+      newStudentText(name, u.phone, similar),
+      this.notify.adminButton("Panelni ochish", "students"),
+      {
+        choices: [...this.merger.buttons(userId, similar), ...(await this.picker.choices(userId))],
+        perm: "STUDENTS",
+      },
+    );
   }
 }

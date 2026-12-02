@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { linkRowsOnly, pendingReply, pickOutcome, withNote } from "./student-pick";
+import { linkRowsOnly, mergeOutcome, pendingReply, pickOutcome, withNote } from "./student-pick";
 
 describe("T-196 guruh tugmasi natijasi", () => {
   it("qabul qilinsa guruh nomi, guruhsiz bo'lsa 'onlayn' yoziladi", () => {
@@ -49,5 +49,24 @@ describe("T-197 /yangi javobi", () => {
     expect(pendingReply({ status: "ok", sent: 30, total: 41 })).toContain("/yangi ni yana bosing");
     expect(pendingReply({ status: "forbidden" })).toContain("faqat ustoz");
     expect(pendingReply(null)).toContain("birozdan keyin");
+  });
+});
+
+describe("T-221 Birlashtirish tugmasi natijasi", () => {
+  it("BR-S10: birlashtirilsa ustoz yozgan ism va guruh yoziladi", () => {
+    expect(mergeOutcome({ status: "done", name: "Karimov Ali", group: "Kechki" }).note).toBe(
+      "✅ Birlashtirildi: Karimov Ali (Kechki)",
+    );
+    expect(mergeOutcome({ status: "done", name: "Karimov Ali", group: null }).note).toBe(
+      "✅ Birlashtirildi: Karimov Ali (onlayn, guruhsiz)",
+    );
+  });
+
+  it("BR-S10: ruxsat yo'q, topilmadi yoki tarmoq xatosida xabar o'zgarmaydi", () => {
+    for (const r of [{ status: "forbidden" } as const, { status: "missing" } as const, null]) {
+      const o = mergeOutcome(r);
+      expect(o.note).toBeNull();
+      expect(o.toast.length).toBeGreaterThan(0);
+    }
   });
 });

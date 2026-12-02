@@ -30,9 +30,28 @@ export const parentApprovedToStudent = (parent: string) =>
 
 export const parentRejectedToParent = (reason: string) => `Soʻrovingiz rad etildi.\nSabab: ${esc(reason)}`;
 
-/** Ustozga: o'quvchi ism va telefonni kiritdi, qabul qilishni kutmoqda */
-export const newStudentText = (name: string, phone: string) =>
-  `🆕 Yangi oʻquvchi: <b>${esc(name)}</b>\nTelefon: ${esc(phone)}\n\nGuruhini tanlang: tugma bosilsa oʻquvchi qabul qilinadi. Kirish rejimi va boshqa sozlamalar panelda.`;
+/** Ustoz qo'lda kiritgan, ismi o'xshash yozuv (T-221) */
+export interface SimilarManual {
+  fullName: string;
+  group: string | null;
+  phone: string | null;
+}
+
+const similarLines = (list: SimilarManual[]) =>
+  list.length
+    ? `\n\n🔗 Siz qoʻlda kiritgan oʻxshash yozuv:\n${list
+        .map(
+          (s) =>
+            `• <b>${esc(s.fullName)}</b> (${esc([s.group ?? "guruhsiz", s.phone].filter(Boolean).join(", "))})`,
+        )
+        .join(
+          "\n",
+        )}\nShu oʻquvchi boʻlsa «Birlashtirish»ni bosing: guruh, davomat, natijalar va ota-onalar unga oʻtadi.`
+    : "";
+
+/** Ustozga: o'quvchi ism va telefonni kiritdi, qabul qilishni kutmoqda. similar: T-221 */
+export const newStudentText = (name: string, phone: string, similar: SimilarManual[] = []) =>
+  `🆕 Yangi oʻquvchi: <b>${esc(name)}</b>\nTelefon: ${esc(phone)}${similarLines(similar)}\n\nGuruhini tanlang: tugma bosilsa oʻquvchi qabul qilinadi. Kirish rejimi va boshqa sozlamalar panelda.`;
 
 /** Ustozga: yangi to'lov cheki */
 export const paymentSubmittedText = (p: {

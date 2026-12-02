@@ -1,11 +1,18 @@
 import { Body, Controller, Get, HttpCode, Post, UseGuards } from "@nestjs/common";
-import { fullNameBody, pendingStudentsBody, studentPickBody, userPhoneBody } from "@samarqand/shared";
+import {
+  fullNameBody,
+  pendingStudentsBody,
+  studentMergeBody,
+  studentPickBody,
+  userPhoneBody,
+} from "@samarqand/shared";
 import { CurrentUser, JwtUser, Public, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { InternalGuard } from "../staff/internal.guard";
 import { MySchoolService } from "./my-school.service";
 import { PendingStudentsService } from "./pending-students.service";
 import { ProfileService } from "./profile.service";
+import { StudentMergeService } from "./student-merge.service";
 import { StudentPickService } from "./student-pick.service";
 
 @Controller()
@@ -15,6 +22,7 @@ export class ProfileController {
     private readonly school: MySchoolService,
     private readonly picker: StudentPickService,
     private readonly pending: PendingStudentsService,
+    private readonly merger: StudentMergeService,
   ) {}
 
   /** Guruh, ota-ona holati, davomat (T-065) */
@@ -51,6 +59,15 @@ export class ProfileController {
   @HttpCode(200)
   pick(@Body() body: unknown) {
     return this.picker.pick(parseBody(studentPickBody, body));
+  }
+
+  /** Faqat bot chaqiradi: xodim "Birlashtirish" tugmasini bosdi (T-221, BR-S10) */
+  @Public()
+  @UseGuards(InternalGuard)
+  @Post("internal/student-merge")
+  @HttpCode(200)
+  merge(@Body() body: unknown) {
+    return this.merger.merge(parseBody(studentMergeBody, body));
   }
 
   /** Faqat bot chaqiradi: xodimning /yangi buyrug'i (T-197) */
