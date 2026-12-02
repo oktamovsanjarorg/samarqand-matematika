@@ -1,4 +1,9 @@
-import { ATTENDANCE_LABELS, type AdminStudentCard, type AttendanceStatus } from "@samarqand/shared";
+import {
+  ATTENDANCE_LABELS,
+  ATTENDANCE_STATUSES,
+  type AdminStudentCard,
+  type AttendanceStatus,
+} from "@samarqand/shared";
 import { AlertTriangle, CheckCircle2, Circle } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatDate, paidLabel } from "../../lib/labels";
@@ -98,7 +103,6 @@ const DOT: Record<AttendanceStatus, string> = {
   PRESENT: "bg-success",
   LATE: "bg-brand",
   ABSENT: "bg-danger",
-  EXCUSED: "bg-hint",
 };
 
 /** Guruh, davomat va ota-ona (T-065 ma'lumoti) */
@@ -121,9 +125,7 @@ export function SchoolSection({ c }: { c: AdminStudentCard }) {
         <>
           <p className="text-sm">
             30 kun:{" "}
-            {(["PRESENT", "LATE", "ABSENT", "EXCUSED"] as const)
-              .map((s) => `${ATTENDANCE_LABELS[s].toLowerCase()} ${count(s)}`)
-              .join(", ")}
+            {ATTENDANCE_STATUSES.map((s) => `${ATTENDANCE_LABELS[s].toLowerCase()} ${count(s)}`).join(", ")}
           </p>
           <ul className="flex flex-wrap gap-1.5">
             {[...attendance].reverse().map((a) => (

@@ -36,14 +36,14 @@ export interface AdminGroupDetail extends AdminGroupRow {
   students: GroupStudent[];
 }
 
-export const ATTENDANCE_STATUSES = ["PRESENT", "LATE", "ABSENT", "EXCUSED"] as const;
+/** Ustoz ro'yxati tartibida (T-223): keldi, kelmadi, kechikdi. "Sababli" yo'q: sababi izohga yoziladi */
+export const ATTENDANCE_STATUSES = ["PRESENT", "ABSENT", "LATE"] as const;
 export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
 
 export const ATTENDANCE_LABELS = {
   PRESENT: "Keldi",
-  LATE: "Kechikdi",
   ABSENT: "Kelmadi",
-  EXCUSED: "Sababli",
+  LATE: "Kechikdi",
 } as const satisfies Record<AttendanceStatus, string>;
 
 /** Uy vazifasi (T-219, BR-G02): faqat kelgan (keldi, kechikdi) o'quvchiga */

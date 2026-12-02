@@ -244,7 +244,7 @@ describe("Admin agenti (T-156)", () => {
     expect(JSON.stringify(testAgent.calls[1]?.messages.at(-1))).toContain("topicTests");
     expect(r.pending).toMatchObject({
       title: "Davomat: 2026-11-02, 2 ta oʻquvchi",
-      lines: ["Keldi: 1, kechikdi: 0, sababli: 0", "Kelmadi: Vali"],
+      lines: ["Keldi: 1, kechikdi: 0", "Kelmadi: Vali"],
     });
     expect(await f.prisma.attendance.count({ where: { groupId: g.id } })).toBe(0);
 

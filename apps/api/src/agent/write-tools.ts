@@ -209,7 +209,7 @@ export const WRITE_TOOLS = [
     name: "mark_attendance",
     access: ["GROUPS"],
     description:
-      "Guruh davomatini belgilash (T-164). date: YYYY-MM-DD (odatda bugun). marks: har o'quvchi uchun userId (group_detail dan), name va status: PRESENT keldi, LATE kechikdi, ABSENT kelmadi, EXCUSED sababli. Ota-onalarga xabar boradi.",
+      "Guruh davomatini belgilash (T-164). date: YYYY-MM-DD (odatda bugun). marks: har o'quvchi uchun userId (group_detail dan), name va status: PRESENT keldi, ABSENT kelmadi, LATE kechikdi. Oʻquvchiga va ota-onalarga xabar boradi.",
     schema: z.object({
       groupId: id,
       date: isoDate,
@@ -229,7 +229,7 @@ export const WRITE_TOOLS = [
       const of = (st: string) => i.marks.filter((m) => m.status === st).map((m) => m.name);
       const absent = of("ABSENT");
       return [
-        `Keldi: ${of("PRESENT").length}, kechikdi: ${of("LATE").length}, sababli: ${of("EXCUSED").length}`,
+        `Keldi: ${of("PRESENT").length}, kechikdi: ${of("LATE").length}`,
         absent.length ? `Kelmadi: ${absent.join(", ")}` : "Kelmaganlar yoʻq",
       ];
     },

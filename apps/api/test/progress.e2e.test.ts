@@ -84,7 +84,7 @@ describe("O'quvchi yutuqlari (T-169)", () => {
     await f.prisma.weeklyAttempt.create({
       data: { weeklyTestId: wid, userId: s.id, submittedAt: new Date(now.getTime() - DAY), score: 2 },
     });
-    // Davomat: keldi + kelmadi; sababli hisobga kirmaydi
+    // Davomat: keldi + kechikdi "keldi", kelmadi; 30 kundan eskisi kirmaydi
     const g = await f.prisma.group.create({ data: { name: "Yutuq guruhi" } });
     groupId = g.id;
     const day = (n: number) => new Date(new Date(now.getTime() - n * DAY).toISOString().slice(0, 10));
@@ -92,14 +92,14 @@ describe("O'quvchi yutuqlari (T-169)", () => {
       data: [
         { groupId, userId: s.id, date: day(1), status: "PRESENT" },
         { groupId, userId: s.id, date: day(2), status: "ABSENT" },
-        { groupId, userId: s.id, date: day(3), status: "EXCUSED" },
+        { groupId, userId: s.id, date: day(3), status: "LATE" },
         { groupId, userId: s.id, date: day(40), status: "ABSENT" },
       ],
     });
     p = await get(s.headers);
     expect(p.weekly).toMatchObject({ title: "1-hafta", place: 1, participants: 1 });
     expect(p.badges.find((b) => b.key === "weekly-top3")?.done).toBe(true);
-    expect(p.attendance).toEqual({ present: 1, total: 2 });
+    expect(p.attendance).toEqual({ present: 2, total: 3 });
 
     // Boshqa o'quvchi: bo'sh
     const o = await get(other.headers);

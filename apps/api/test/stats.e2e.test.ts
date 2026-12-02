@@ -91,7 +91,7 @@ describe("Oy statistikasi (T-162)", () => {
       data: [
         { groupId, userId: s1.id, date, status: "PRESENT" },
         { groupId, userId: s2.id, date, status: "ABSENT" },
-        { groupId, userId: s3.id, date, status: "EXCUSED" },
+        { groupId, userId: s3.id, date, status: "ABSENT" },
       ],
     });
 
@@ -106,9 +106,9 @@ describe("Oy statistikasi (T-162)", () => {
       [s1.id, 100, 20],
       [s2.id, 50, 20],
     ]);
-    expect(s.attendance).toMatchObject({ rate: 33, marks: 3, absent: 1 });
+    expect(s.attendance).toMatchObject({ rate: 33, marks: 3, absent: 2 });
     expect(s.attendance.byGroup).toEqual([
-      { groupId, name: "Statistika guruhi", days: 1, rate: 33, absent: 1 },
+      { groupId, name: "Statistika guruhi", days: 1, rate: 33, absent: 2 },
     ]);
   });
 

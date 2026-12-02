@@ -39,7 +39,7 @@ const put = (g: string, marks: Mark[], date = DATE) =>
   f.call("PUT", `/admin/groups/${g}/attendance`, f.teacher, { date, marks });
 
 describe("davomat (T-055, BR-G02, BR-G03)", () => {
-  it("BR-G03: kelmagan va kechikkanning tasdiqlangan ota-onasiga xabar; kelganga yo'q; tuzatish bir marta", async () => {
+  it("BR-G03: har belgi o'quvchiga va tasdiqlangan ota-onaga, vazifa va izoh bilan; o'zgarsa Tuzatish", async () => {
     const [a, b, c] = [await f.student(), await f.student(), await f.student()];
     await f.prisma.studentProfile.update({ where: { userId: a.id }, data: { fullName: "Davomat Anvar" } });
     const g = await groupWith(a, b, c);
@@ -47,37 +47,64 @@ describe("davomat (T-055, BR-G02, BR-G03)", () => {
     const pending = await parentOf(a, "PENDING");
 
     const res = await put(g, [
-      { userId: a.id, status: "ABSENT" },
-      { userId: b.id, status: "LATE", note: "10 daqiqa" },
-      { userId: c.id, status: "PRESENT" },
+      { userId: a.id, status: "ABSENT", note: "Kasal" },
+      { userId: b.id, status: "LATE", homework: "PARTIAL", note: "10 daqiqa" },
+      { userId: c.id, status: "PRESENT", homework: "DONE" },
     ]);
     expect(res.statusCode).toBe(200);
     const sheet = res.json() as AttendanceSheet;
     expect(sheet.rows.find((r) => r.userId === b.id)).toMatchObject({ status: "LATE", note: "10 daqiqa" });
     expect(f.messagesTo(pa.telegramId)).toEqual([
-      expect.stringContaining("<b>Davomat Anvar</b> 02.11.2026 kuni darsga kelmadi"),
+      "📋 <b>Davomat Anvar</b> 02.11.2026 kuni darsga kelmadi (Davomat guruhi).\nIzoh: Kasal",
     ]);
-    expect(f.messagesTo(pb.telegramId)).toEqual([expect.stringContaining("darsga kechikdi")]);
-    expect(f.messagesTo(pc.telegramId)).toEqual([]);
+    expect(f.messagesTo(a.telegramId)).toEqual([
+      "📋 02.11.2026 kuni darsga kelmadingiz (Davomat guruhi).\nIzoh: Kasal",
+    ]);
+    expect(f.messagesTo(pb.telegramId)).toEqual([
+      expect.stringContaining(
+        "darsga kechikdi (Davomat guruhi).\nUy vazifasi: chala bajarilgan\nIzoh: 10 daqiqa",
+      ),
+    ]);
+    expect(f.messagesTo(b.telegramId)).toEqual([expect.stringContaining("darsga kechikdingiz")]);
+    expect(f.messagesTo(pc.telegramId)).toEqual([
+      expect.stringContaining("darsga keldi (Davomat guruhi).\nUy vazifasi: bajarilgan"),
+    ]);
+    expect(f.messagesTo(c.telegramId)).toEqual([expect.stringContaining("darsga keldingiz")]);
     expect(f.messagesTo(pending.telegramId)).toEqual([]);
 
-    // Qayta saqlash: holat o'zgarmasa xabar takrorlanmaydi; xato tuzatilsa "Tuzatish"
+    // Qayta saqlash: hech narsa o'zgarmasa (izohsiz ham) xabar takrorlanmaydi
     await put(g, [{ userId: a.id, status: "ABSENT" }]);
     expect(f.messagesTo(pa.telegramId)).toHaveLength(1);
+    expect(f.messagesTo(a.telegramId)).toHaveLength(1);
+    // Holat tuzatilsa ikkalasiga "Tuzatish"
     await put(g, [{ userId: a.id, status: "PRESENT" }]);
     expect(f.messagesTo(pa.telegramId)[1]).toContain(
       "Tuzatish: <b>Davomat Anvar</b> 02.11.2026 kuni darsga keldi",
     );
+    expect(f.messagesTo(a.telegramId)[1]).toContain("Tuzatish: 02.11.2026 kuni darsga keldingiz");
+    // Faqat uy vazifasi o'zgarsa ham "Tuzatish"
+    await put(g, [{ userId: c.id, status: "PRESENT", homework: "NOT_DONE" }]);
+    expect(f.messagesTo(pc.telegramId)[1]).toMatch(/^✏️ Tuzatish: .*\nUy vazifasi: bajarilmagan$/s);
+    expect(f.messagesTo(c.telegramId)).toHaveLength(2);
     const got = (
       await f.call("GET", `/admin/groups/${g}/attendance?date=${DATE}`, f.teacher)
     ).json() as AttendanceSheet;
     expect(got.rows.map((r) => r.status).sort()).toEqual(["LATE", "PRESENT", "PRESENT"]);
-    // Izohsiz qayta belgilash izohni o'chirmaydi
+    // Izohsiz qayta belgilash izohni o'chirmaydi va xabar yubormaydi
     await put(g, [{ userId: b.id, status: "LATE" }]);
     const again = (
       await f.call("GET", `/admin/groups/${g}/attendance?date=${DATE}`, f.teacher)
     ).json() as AttendanceSheet;
     expect(again.rows.find((r) => r.userId === b.id)?.note).toBe("10 daqiqa");
+    expect(f.messagesTo(pb.telegramId)).toHaveLength(1);
+  });
+
+  it("BR-G02, T-223: sababli holati yo'q (400), sababi kelmadi izohida", async () => {
+    const a = await f.student();
+    const g = await groupWith(a);
+    expect((await put(g, [{ userId: a.id, status: "EXCUSED" }])).statusCode).toBe(400);
+    const ok = await put(g, [{ userId: a.id, status: "ABSENT", note: "Sababli: toʻy" }]);
+    expect((ok.json() as AttendanceSheet).rows[0]).toMatchObject({ status: "ABSENT", note: "Sababli: toʻy" });
   });
 
   it("BR-G02, T-219: kelganga uy vazifasi va izoh; kelmaganda vazifa o'chadi, izoh qoladi; kelmaganga vazifa 400", async () => {
@@ -151,7 +178,7 @@ describe("oylik davomat (T-108)", () => {
     expect(m.rows[0]).toMatchObject({
       name: "Oylik Aziz",
       marks: { "2026-11-02": "PRESENT", "2026-11-05": "LATE" },
-      counts: { PRESENT: 1, LATE: 1, ABSENT: 0, EXCUSED: 0 },
+      counts: { PRESENT: 1, ABSENT: 0, LATE: 1 },
     });
     expect(m.rows[1]?.counts.ABSENT).toBe(1);
   });

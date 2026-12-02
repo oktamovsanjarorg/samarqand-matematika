@@ -6,7 +6,6 @@ const DOT: Record<AttendanceStatus, string> = {
   PRESENT: "bg-success",
   LATE: "bg-brand",
   ABSENT: "bg-danger",
-  EXCUSED: "bg-hint",
 };
 
 function ParentLine({ p }: { p: MySchool["parents"] }) {

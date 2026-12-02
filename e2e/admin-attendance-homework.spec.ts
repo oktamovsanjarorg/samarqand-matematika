@@ -4,7 +4,7 @@ import { E2E_PREFIX } from "./telegram";
 
 const API = "http://127.0.0.1:4300/api";
 
-test("T-219, BR-G02: keldi → uy vazifasi va izoh, kelmadi → izoh; saqlanib qayta ochilganda turadi", async ({
+test("T-219, T-223, BR-G02, BR-G03: keldi/kelmadi/kechikdi, uy vazifasi va izoh; xabar o'quvchi va ota-onaga", async ({
   page,
   request,
 }) => {
@@ -26,6 +26,8 @@ test("T-219, BR-G02: keldi → uy vazifasi va izoh, kelmadi → izoh; saqlanib q
   const homework = (n: string) => sheet.getByRole("radiogroup", { name: `${n}: uy vazifasi` });
   const note = (n: string) => sheet.getByRole("textbox", { name: `${n}: izoh` });
 
+  // T-223: ustoz tartibi, "Sababli" yo'q
+  await expect(status(came).getByRole("radio")).toHaveText(["Keldi", "Kelmadi", "Kechikdi"]);
   // Belgi qo'yilmaguncha qo'shimcha maydonlar yo'q
   await expect(homework(came)).toHaveCount(0);
   await expect(note(came)).toHaveCount(0);
@@ -39,7 +41,7 @@ test("T-219, BR-G02: keldi → uy vazifasi va izoh, kelmadi → izoh; saqlanib q
   await note(absent).fill("Kasal");
   await page.screenshot({ path: "e2e/.results/admin-attendance-homework.png", fullPage: true });
   await sheet.getByRole("button", { name: "Saqlash" }).click();
-  await expect(sheet).toContainText("Saqlandi");
+  await expect(sheet).toContainText("Saqlandi. Oʻquvchilarga va ota-onalariga xabar boradi");
 
   await page.reload();
   await expect(homework(came).getByRole("radio", { name: "Chala bajarilgan" })).toHaveAttribute(

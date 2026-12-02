@@ -187,23 +187,6 @@ export const offlineResultText = (title: string, r: OfflineMsg) =>
 export const offlineParentReport = (child: string, title: string, r: OfflineMsg) =>
   `📝 <b>${esc(child)}</b>, offline test <b>${esc(title)}</b>: ${offlineLine(r)}.`;
 
-const ATTENDANCE_TEXT = {
-  LATE: "darsga kechikdi",
-  ABSENT: "darsga kelmadi",
-  PRESENT: "darsga keldi",
-  EXCUSED: "sababli kelmadi",
-} as const;
-
-/** Ota-onaga: davomat (T-055). Oldin boshqa holat yuborilgan bo'lsa "Tuzatish" */
-export const attendanceParentText = (p: {
-  child: string;
-  group: string;
-  date: string;
-  status: keyof typeof ATTENDANCE_TEXT;
-  correction: boolean;
-}) =>
-  `${p.correction ? "✏️ Tuzatish: " : "📋 "}<b>${esc(p.child)}</b> ${p.date} kuni ${ATTENDANCE_TEXT[p.status]} (${esc(p.group)}).`;
-
 /** O'quvchiga: ustoz qabul qildi; to'liq kirish uchun nima qolgani aniq yoziladi (T-081) */
 export function acceptedText(f: AccessFacts): string {
   if (isFullAccess(f)) return "✅ Ustoz sizni qabul qildi. Barcha darslar va testlar ochiq.";

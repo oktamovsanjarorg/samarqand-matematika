@@ -17,9 +17,8 @@ export interface MarkDraft {
 
 const TONE: Record<AttendanceStatus, string> = {
   PRESENT: "bg-success text-white",
-  LATE: "bg-accent text-white",
   ABSENT: "bg-danger text-white",
-  EXCUSED: "bg-brand text-white",
+  LATE: "bg-accent text-white",
 };
 const HOMEWORK_TONE: Record<HomeworkStatus, string> = {
   DONE: "bg-success text-white",
@@ -61,7 +60,7 @@ const withStatus = (m: MarkDraft | undefined, status: AttendanceStatus): MarkDra
   note: m?.note ?? "",
 });
 
-/** Davomat qatori (T-219): keldi/kechikdi → uy vazifasi va izoh; kelmadi/sababli → izoh */
+/** Davomat qatori (T-219): keldi/kechikdi → uy vazifasi va izoh; kelmadi → izoh (sababi ham shu yerga, T-223) */
 export function AttendanceRow(p: { name: string; mark?: MarkDraft; onChange: (m: MarkDraft) => void }) {
   const { name, mark, onChange } = p;
   const came = !!mark && CAME_STATUSES.includes(mark.status);
