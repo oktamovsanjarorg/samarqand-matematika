@@ -164,7 +164,7 @@ export class GroupsService {
   }
 
   /**
-   * Guruhni o'chirish (T-188): o'quvchilar guruhsiz (online) qoladi, offline testlar guruh nomisiz
+   * Guruhni o'chirish (T-188): o'quvchilar guruhsiz qoladi, offline testlar guruh nomisiz
    * saqlanadi, davomat tarixi guruh bilan birga o'chadi. Audit'da nom va sonlar qoladi.
    */
   async destroy(actorId: string, id: string) {

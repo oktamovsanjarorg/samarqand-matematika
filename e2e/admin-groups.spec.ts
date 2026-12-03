@@ -103,7 +103,7 @@ test("T-188: ustoz guruhni oqibatlarini o'qib o'chiradi, o'quvchi guruhsiz qolad
   await loginAdmin(page, request, `groups/${g.id}`);
   await page.getByRole("button", { name: "Guruhni oʻchirish" }).click();
   const confirm = page.getByTestId("delete-group");
-  await expect(confirm).toContainText("1 ta oʻquvchi guruhsiz (online) boʻlib qoladi");
+  await expect(confirm).toContainText("1 ta oʻquvchi guruhsiz qoladi");
   await expect(confirm).toContainText("davomati tarixi ham oʻchadi");
   await page.screenshot({ path: "e2e/.results/admin-group-delete.png", fullPage: true });
   await confirm.getByRole("button", { name: "Ha, oʻchirish" }).click();
@@ -112,7 +112,7 @@ test("T-188: ustoz guruhni oqibatlarini o'qib o'chiradi, o'quvchi guruhsiz qolad
 
   await adminNav(page, "Oʻquvchilar");
   await page.getByPlaceholder("Ism, username yoki telefon").fill(stamp);
-  await expect(page.getByTestId("student").filter({ hasText: student })).toContainText("online");
+  await expect(page.getByTestId("student").filter({ hasText: student })).toContainText("guruhsiz");
 });
 
 test("T-204: o'quvchi kartasida guruhni almashtirish va olib tashlash", async ({ page, request }) => {
@@ -125,7 +125,7 @@ test("T-204: o'quvchi kartasida guruhni almashtirish va olib tashlash", async ({
   await page
     .getByTestId("newcomer")
     .filter({ hasText: name })
-    .getByRole("button", { name: "Online oʻquvchi" })
+    .getByRole("button", { name: "Guruhsiz qabul qilish" })
     .click();
   await page.getByRole("tab", { name: "Hammasi" }).click();
   await page.getByPlaceholder("Ism, username yoki telefon").fill(name);
@@ -139,7 +139,7 @@ test("T-204: o'quvchi kartasida guruhni almashtirish va olib tashlash", async ({
   await page.reload();
   await expect(page.getByLabel("Guruh", { exact: true }).locator("option:checked")).toHaveText(gName);
 
-  await page.getByLabel("Guruh", { exact: true }).selectOption({ label: "Online (guruhsiz)" });
+  await page.getByLabel("Guruh", { exact: true }).selectOption({ label: "Guruhsiz" });
   await expect(page.getByLabel("Guruh", { exact: true })).toBeEnabled();
   await page.reload();
   await expect(page.getByLabel("Guruh", { exact: true })).toHaveValue("");

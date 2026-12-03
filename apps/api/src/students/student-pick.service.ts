@@ -34,13 +34,13 @@ export class StudentPickService {
     });
   }
 
-  /** Har guruh alohida qatorda va oxirida "onlayn, guruhsiz" */
+  /** Har guruh alohida qatorda va oxirida "Guruhsiz" */
   async choices(studentId: string, groups?: PickGroup[]): Promise<ChoiceButton[][]> {
     return [
       ...(groups ?? (await this.groups())).map((g) => [
         { text: `👥 ${g.name.slice(0, 40)}`, data: newStudentPick(studentId, g.id) },
       ]),
-      [{ text: "🌐 Onlayn (guruhsiz)", data: newStudentPick(studentId, null) }],
+      [{ text: "👤 Guruhsiz", data: newStudentPick(studentId, null) }],
     ];
   }
 

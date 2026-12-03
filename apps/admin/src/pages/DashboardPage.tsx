@@ -37,7 +37,7 @@ const todos = (d: AdminDashboard): Todo[] =>
       to: "/students?filter=new",
       count: d.todo.newStudents,
       title: "Yangi oʻquvchilar",
-      hint: "Guruhga qoʻshing yoki online oʻquvchi deb qabul qiling",
+      hint: "Guruhga qoʻshing yoki guruhsiz qabul qiling",
       Icon: UserPlus,
     },
     {

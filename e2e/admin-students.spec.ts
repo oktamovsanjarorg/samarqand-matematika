@@ -5,7 +5,7 @@ import { createStudent, loginAdmin, requestParentLink } from "./api";
 const unique = () => Math.random().toString(36).slice(2, 7).replace(/\d/g, "x");
 
 test.describe("Admin: o'quvchilar", () => {
-  test("BR-S03, T-185, T-078, T-110, T-202: yangi kirgan ko'rib chiqiladi, online qabul qilinadi, kartada kirish tanlovi yo'q", async ({
+  test("BR-S03, T-185, T-078, T-110, T-202: yangi kirgan ko'rib chiqiladi, guruhsiz qabul qilinadi, kartada kirish tanlovi yo'q", async ({
     page,
     request,
   }) => {
@@ -18,7 +18,7 @@ test.describe("Admin: o'quvchilar", () => {
     const card = page.getByTestId("newcomer").filter({ hasText: name });
     await expect(card).toContainText("+998901234567");
     await page.screenshot({ path: "e2e/.results/admin-students-inbox.png", fullPage: true });
-    await card.getByRole("button", { name: "Online oʻquvchi" }).click();
+    await card.getByRole("button", { name: "Guruhsiz qabul qilish" }).click();
     await expect(card).toHaveCount(0);
 
     // T-110: qabul qilingan, lekin to'lamagan o'quvchi "To'lamagan" ro'yxatida, belgi bilan
@@ -31,8 +31,8 @@ test.describe("Admin: o'quvchilar", () => {
 
     // Guruhsizlar chipida ham bor
     await page.getByRole("tab", { name: "Hammasi" }).click();
-    await page.getByRole("button", { name: "Online (guruhsiz)" }).click();
-    await expect(page.getByTestId("student").filter({ hasText: name })).toContainText("online");
+    await page.getByRole("button", { name: "Guruhsiz", exact: true }).click();
+    await expect(page.getByTestId("student").filter({ hasText: name })).toContainText("guruhsiz");
     await page.screenshot({ path: "e2e/.results/admin-students.png", fullPage: true });
 
     // T-078: qidiruv natijasi Excel'ga, telefon matn ko'rinishida
@@ -92,7 +92,7 @@ test.describe("Admin: o'quvchini o'chirish", () => {
     await page
       .getByTestId("newcomer")
       .filter({ hasText: name })
-      .getByRole("button", { name: "Online oʻquvchi" })
+      .getByRole("button", { name: "Guruhsiz qabul qilish" })
       .click();
     await page.getByRole("tab", { name: "Hammasi" }).click();
     await page.getByPlaceholder("Ism, username yoki telefon").fill(name);

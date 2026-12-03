@@ -49,7 +49,9 @@ function Row({ s }: { s: PaymentStudentRow }) {
         <StudentLink id={s.id} className="font-semibold text-link hover:underline">
           {s.name}
         </StudentLink>
-        <p className="text-xs text-hint">{[s.groupName ?? "Online", s.phone].filter(Boolean).join(" · ")}</p>
+        <p className="text-xs text-hint">
+          {[s.groupName ?? "Guruhsiz", s.phone].filter(Boolean).join(" · ")}
+        </p>
         {last && (
           <p className="text-xs text-hint">
             Oxirgi toʻlov: {formatDate(last.at).slice(0, 10)},{" "}

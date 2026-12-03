@@ -79,7 +79,7 @@ export interface AdminStudentRow {
   attendance30: { present: number; absent: number; total: number };
 }
 
-/** Qabul qilish: guruhga qo'shib yoki online (guruhsiz) o'quvchi sifatida (T-185) */
+/** Qabul qilish: guruhga qo'shib yoki guruhsiz (T-185) */
 export const studentAcceptBody = z.object({ groupId: z.string().min(1).nullable().optional() });
 /** T-251: merged bo'lsa o'quvchi guruhdagi qo'lda kiritilgan yozuvga birlashtirildi (ustoz yozgan ism) */
 export type StudentAcceptResult = AdminStudentRow & { merged: { name: string; group: string | null } | null };
@@ -109,7 +109,7 @@ export function parseNewStudentPick(data: string): { studentId: string; groupId:
   return id.test(group) ? { studentId, groupId: group } : null;
 }
 
-/** Bot: xodim guruh tugmasini bosdi (groupId null: onlayn, guruhsiz) */
+/** Bot: xodim guruh tugmasini bosdi (groupId null: guruhsiz) */
 export const studentPickBody = z.object({
   from: telegramProfileSchema,
   studentId: z.string().min(1).max(40),

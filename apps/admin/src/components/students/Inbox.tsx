@@ -17,8 +17,8 @@ function Body(p: {
       {p.news.length > 0 && (
         <>
           <p className="text-xs text-hint">
-            Oʻquvchingiz boʻlsa, guruhiga qoʻshing yoki online oʻquvchi deb qabul qiling. Begona boʻlsa,
-            bloklang yoki oʻchiring.
+            Oʻquvchingiz boʻlsa, guruhiga qoʻshing yoki guruhsiz qabul qiling. Begona boʻlsa, bloklang yoki
+            oʻchiring.
           </p>
           <ul className="space-y-2">
             {p.news.map((s) => (

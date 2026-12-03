@@ -35,7 +35,7 @@ function GroupChips({ value, onChange }: { value: string; onChange: (g: string) 
           </Chip>
         ))}
       <Chip on={value === "none"} onClick={() => onChange("none")}>
-        Online (guruhsiz)
+        Guruhsiz
       </Chip>
     </div>
   );

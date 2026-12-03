@@ -15,7 +15,7 @@ export function DeleteGroup({ g }: { g: AdminGroupDetail }) {
       warning={
         <>
           «{g.name}» oʻchiriladi.{" "}
-          {g.students.length > 0 && `${g.students.length} ta oʻquvchi guruhsiz (online) boʻlib qoladi. `}
+          {g.students.length > 0 && `${g.students.length} ta oʻquvchi guruhsiz qoladi. `}
           Guruh davomati tarixi ham oʻchadi. Offline test natijalari saqlanadi.
         </>
       }
