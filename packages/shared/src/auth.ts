@@ -33,6 +33,8 @@ export const ERROR_CODES = {
   NOT_EMPTY: "NOT_EMPTY",
   /** Ustoz qabul qilgan: ismni endi faqat ustoz o'zgartiradi (BR-S01) */
   NAME_LOCKED: "NAME_LOCKED",
+  /** T-247: shu telefonli o'quvchi bor (qo'shish formasi uni guruhga qo'shishni yoki ota-ona raqami deb saqlashni taklif qiladi) */
+  PHONE_TAKEN: "PHONE_TAKEN",
   /** Yordamchi bu savol bo'yicha yordam bermaydi: haftalik test ochiq (BR-T01) */
   AI_BLOCKED: "AI_BLOCKED",
   /** Yordamchining kunlik limiti tugadi (BR-T03) */

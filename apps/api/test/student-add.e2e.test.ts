@@ -48,7 +48,10 @@ describe("o'quvchini bittalab qo'shish (T-240, BR-S07)", () => {
     expect((await add({ fullName: "Birinchi Odam", phone: p })).statusCode).toBe(201);
     const dup = await add({ fullName: "Ikkinchi Odam", phone: `+998${p}` });
     expect(dup.statusCode).toBe(409);
-    expect(dup.json().message).toContain("Birinchi Odam");
+    expect(dup.json()).toMatchObject({
+      code: "PHONE_TAKEN",
+      message: expect.stringContaining("Birinchi Odam"),
+    });
     expect((await add({ fullName: "Uchinchi Odam", phone: "12345" })).statusCode).toBe(400);
     expect((await add({ fullName: "Bittaism" })).statusCode).toBe(400);
     expect(
@@ -66,5 +69,22 @@ describe("o'quvchini bittalab qo'shish (T-240, BR-S07)", () => {
     });
     expect((await add({ fullName: "Begona Odam" }, a.headers)).statusCode).toBe(403);
     expect((await add({ fullName: "Begona Odam" }, { authorization: "" })).statusCode).toBe(401);
+  });
+
+  it("BR-S07, T-247: aka-uka bitta raqam: ikkinchisi raqamni ota-ona raqami deb oladi", async () => {
+    const p = phone9();
+    expect((await add({ fullName: "Akasi Aliyev", phone: p })).statusCode).toBe(201);
+    const res = await add({ fullName: "Ukasi Aliyev", parentPhone: p });
+    expect(res.statusCode).toBe(201);
+    expect(res.json()).toMatchObject({ fullName: "Ukasi Aliyev", phone: null });
+    const kid = await f.prisma.studentProfile.findUniqueOrThrow({
+      where: { userId: res.json<StudentAddResult>().id },
+      select: { parentPhones: true },
+    });
+    expect(kid.parentPhones).toEqual([`+998${p}`]);
+    expect((await add({ fullName: "Ikkala Raqam", phone: phone9(), parentPhone: phone9() })).statusCode).toBe(
+      400,
+    );
+    expect((await add({ fullName: "Yomon Raqam", parentPhone: "123" })).statusCode).toBe(400);
   });
 });
