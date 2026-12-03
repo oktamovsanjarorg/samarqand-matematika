@@ -26,7 +26,7 @@ test.describe("Admin: o'quvchilar", () => {
     await page.getByPlaceholder("Ism, username yoki telefon").fill(name);
     const unpaid = page.getByTestId("student").filter({ hasText: name });
     await expect(unpaid).toContainText("Obuna toʻlanmagan");
-    await expect(unpaid).toContainText("ota-ona yoʻq");
+    await expect(unpaid).not.toContainText("ota-ona yoʻq");
     await page.screenshot({ path: "e2e/.results/admin-students-unpaid.png" });
 
     // Guruhsizlar chipida ham bor
