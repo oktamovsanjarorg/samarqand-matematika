@@ -133,7 +133,7 @@ export function GroupPage() {
           <Attendance groupId={g.data.id} />
           <AttendanceMonthReport groupId={g.data.id} groupName={g.data.name} />
           <Members g={g.data} />
-          <AddStudents groupId={g.data.id} groupName={g.data.name} />
+          <AddStudents groupId={g.data.id} />
         </BackFrom>
       )}
     </div>

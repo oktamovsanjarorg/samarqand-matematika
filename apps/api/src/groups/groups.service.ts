@@ -1,7 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import type { AdminGroupDetail, AdminGroupRow, GroupInput, GroupPatch } from "@samarqand/shared";
+import { AccessService } from "../access/access.service";
 import { AuditService } from "../audit/audit.service";
 import { tashkentDate } from "../common/time";
+import { acceptedText } from "../notify/messages";
+import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 
 const ROW_SELECT = {
@@ -30,6 +33,8 @@ export class GroupsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly access: AccessService,
+    private readonly notify: NotifyService,
   ) {}
 
   /** T-217: bugun davomat belgilangan guruhlar (bitta belgi ham yetarli) */
@@ -99,21 +104,46 @@ export class GroupsService {
     return this.get(id);
   }
 
-  /** O'quvchilarni guruhga qo'shish: boshqa guruhda bo'lsa shu guruhga o'tadi */
+  /**
+   * O'quvchilarni guruhga qo'shish: boshqa guruhda bo'lsa shu guruhga o'tadi (BR-G01). T-244: guruh faol
+   * bo'lishi kerak, bloklangan o'quvchi qo'shilmaydi; hali qabul qilinmagan o'quvchi shu yerda qabul
+   * qilinadi va unga "qabul qilindi" xabari boradi (paneldagi "Qabul qilish" bilan bir xil)
+   */
   async add(actorId: string, id: string, userIds: string[]) {
-    if (!(await this.prisma.group.count({ where: { id } }))) throw new NotFoundException("Guruh topilmadi");
-    const found = await this.prisma.user.count({ where: { id: { in: userIds }, role: "STUDENT" } });
-    if (found !== new Set(userIds).size) throw new BadRequestException("Baʼzi oʻquvchilar topilmadi");
+    const group = await this.prisma.group.findUnique({ where: { id }, select: { isActive: true } });
+    if (!group) throw new NotFoundException("Guruh topilmadi");
+    if (!group.isActive) throw new BadRequestException("Guruh nofaol: avval uni faollashtiring");
+    const users = await this.prisma.user.findMany({
+      where: { id: { in: userIds }, role: "STUDENT" },
+      select: { id: true, isBlocked: true, student: { select: { acceptedAt: true } } },
+    });
+    if (users.length !== new Set(userIds).size) throw new BadRequestException("Baʼzi oʻquvchilar topilmadi");
+    if (users.some((u) => u.isBlocked))
+      throw new BadRequestException("Bloklangan oʻquvchini guruhga qoʻshib boʻlmaydi");
+    const fresh = new Set(users.filter((u) => !u.student?.acceptedAt).map((u) => u.id));
+    const accept = { acceptedAt: new Date(), acceptedById: actorId };
     await this.prisma.$transaction(
-      userIds.map((userId) =>
+      users.map(({ id: userId }) =>
         this.prisma.studentProfile.upsert({
           where: { userId },
-          update: { groupId: id },
-          create: { userId, groupId: id },
+          update: { groupId: id, ...(fresh.has(userId) ? accept : {}) },
+          create: { userId, groupId: id, ...accept },
         }),
       ),
     );
-    await this.audit.log({ actorId, action: "group.add", entity: "Group", entityId: id, data: { userIds } });
+    await this.audit.log({
+      actorId,
+      action: "group.add",
+      entity: "Group",
+      entityId: id,
+      data: { userIds, accepted: [...fresh] },
+    });
+    for (const userId of fresh)
+      await this.notify.toUser(
+        userId,
+        acceptedText(await this.access.facts(userId)),
+        this.notify.appButton("Ilovani ochish", ""),
+      );
     return this.get(id);
   }
 

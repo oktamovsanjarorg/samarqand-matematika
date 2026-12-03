@@ -19,7 +19,11 @@ const settle = () => f.app.get(AttendanceService).settled();
 
 async function setup() {
   const a = await f.student();
-  await f.prisma.studentProfile.update({ where: { userId: a.id }, data: { fullName: "Bekor Anvar" } });
+  // Qabul qilingan: guruhga qo'shilganda "qabul qilindi" xabari bormasin (T-244)
+  await f.prisma.studentProfile.update({
+    where: { userId: a.id },
+    data: { fullName: "Bekor Anvar", acceptedAt: new Date() },
+  });
   const p = await f.student(false);
   await f.prisma.user.update({ where: { id: p.id }, data: { role: "PARENT" } });
   const profile = await f.prisma.studentProfile.findUniqueOrThrow({ where: { userId: a.id } });
