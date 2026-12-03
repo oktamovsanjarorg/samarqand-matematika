@@ -59,6 +59,15 @@ export const HOMEWORK_LABELS = {
 /** Uy vazifasi so'raladigan holatlar: o'quvchi darsda bo'lgan */
 export const CAME_STATUSES: readonly AttendanceStatus[] = ["PRESENT", "LATE"];
 
+/** BR-G03 (T-242): xabar faqat bugungi va kechagi belgiga boradi; eski kunlar jim saqlanadi */
+export const NOTICE_DAYS_BACK = 1;
+
+/** Shu sanadagi belgi o'quvchi va ota-onaga xabar qilinadimi. Sanalar "YYYY-MM-DD", today Toshkent bo'yicha */
+export function attendanceNotifies(date: string, today: string): boolean {
+  const days = (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86_400_000;
+  return days <= NOTICE_DAYS_BACK;
+}
+
 /** Toshkent sanasi "YYYY-MM-DD" */
 export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Sana YYYY-MM-DD koʻrinishida");
 

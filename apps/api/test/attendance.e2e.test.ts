@@ -1,5 +1,6 @@
 import type { AttendanceMonth, AttendanceSheet } from "@samarqand/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { AttendanceService } from "../src/groups/attendance.service";
 import { weeklyFixture } from "./weekly-fixture";
 
 let f: Awaited<ReturnType<typeof weeklyFixture>>;
@@ -37,6 +38,16 @@ const DATE = "2026-11-02";
 type Mark = { userId: string; status: string; homework?: string | null; note?: string };
 const put = (g: string, marks: Mark[], date = DATE) =>
   f.call("PUT", `/admin/groups/${g}/attendance`, f.teacher, { date, marks });
+/** Toshkent bo'yicha bugun: xabar faqat bugun va kechaga boradi (T-242) */
+const TODAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tashkent" }).format(new Date());
+const HUMAN = TODAY.split("-").reverse().join(".");
+/** Xabarlar fonda ketadi: tekshirishdan oldin navbat kutiladi */
+const settle = () => f.app.get(AttendanceService).settled();
+const putToday = async (g: string, marks: Mark[]) => {
+  const res = await put(g, marks, TODAY);
+  await settle();
+  return res;
+};
 
 describe("davomat (T-055, BR-G02, BR-G03)", () => {
   it("BR-G03: har belgi o'quvchiga va tasdiqlangan ota-onaga, vazifa va izoh bilan; o'zgarsa Tuzatish", async () => {
@@ -46,7 +57,7 @@ describe("davomat (T-055, BR-G02, BR-G03)", () => {
     const [pa, pb, pc] = [await parentOf(a), await parentOf(b), await parentOf(c)];
     const pending = await parentOf(a, "PENDING");
 
-    const res = await put(g, [
+    const res = await putToday(g, [
       { userId: a.id, status: "ABSENT", note: "Kasal" },
       { userId: b.id, status: "LATE", homework: "PARTIAL", note: "10 daqiqa" },
       { userId: c.id, status: "PRESENT", homework: "DONE" },
@@ -55,10 +66,10 @@ describe("davomat (T-055, BR-G02, BR-G03)", () => {
     const sheet = res.json() as AttendanceSheet;
     expect(sheet.rows.find((r) => r.userId === b.id)).toMatchObject({ status: "LATE", note: "10 daqiqa" });
     expect(f.messagesTo(pa.telegramId)).toEqual([
-      "📋 <b>Davomat Anvar</b> 02.11.2026 kuni darsga kelmadi (Davomat guruhi).\nIzoh: Kasal",
+      `📋 <b>Davomat Anvar</b> ${HUMAN} kuni darsga kelmadi (Davomat guruhi).\nIzoh: Kasal`,
     ]);
     expect(f.messagesTo(a.telegramId)).toEqual([
-      "📋 02.11.2026 kuni darsga kelmadingiz (Davomat guruhi).\nIzoh: Kasal",
+      `📋 ${HUMAN} kuni darsga kelmadingiz (Davomat guruhi).\nIzoh: Kasal`,
     ]);
     expect(f.messagesTo(pb.telegramId)).toEqual([
       expect.stringContaining(
@@ -73,30 +84,54 @@ describe("davomat (T-055, BR-G02, BR-G03)", () => {
     expect(f.messagesTo(pending.telegramId)).toEqual([]);
 
     // Qayta saqlash: hech narsa o'zgarmasa (izohsiz ham) xabar takrorlanmaydi
-    await put(g, [{ userId: a.id, status: "ABSENT" }]);
+    await putToday(g, [{ userId: a.id, status: "ABSENT" }]);
     expect(f.messagesTo(pa.telegramId)).toHaveLength(1);
     expect(f.messagesTo(a.telegramId)).toHaveLength(1);
     // Holat tuzatilsa ikkalasiga "Tuzatish"
-    await put(g, [{ userId: a.id, status: "PRESENT" }]);
+    await putToday(g, [{ userId: a.id, status: "PRESENT" }]);
     expect(f.messagesTo(pa.telegramId)[1]).toContain(
-      "Tuzatish: <b>Davomat Anvar</b> 02.11.2026 kuni darsga keldi",
+      `Tuzatish: <b>Davomat Anvar</b> ${HUMAN} kuni darsga keldi`,
     );
-    expect(f.messagesTo(a.telegramId)[1]).toContain("Tuzatish: 02.11.2026 kuni darsga keldingiz");
+    expect(f.messagesTo(a.telegramId)[1]).toContain(`Tuzatish: ${HUMAN} kuni darsga keldingiz`);
     // Faqat uy vazifasi o'zgarsa ham "Tuzatish"
-    await put(g, [{ userId: c.id, status: "PRESENT", homework: "NOT_DONE" }]);
+    await putToday(g, [{ userId: c.id, status: "PRESENT", homework: "NOT_DONE" }]);
     expect(f.messagesTo(pc.telegramId)[1]).toMatch(/^✏️ Tuzatish: .*\nUy vazifasi: bajarilmagan$/s);
     expect(f.messagesTo(c.telegramId)).toHaveLength(2);
     const got = (
-      await f.call("GET", `/admin/groups/${g}/attendance?date=${DATE}`, f.teacher)
+      await f.call("GET", `/admin/groups/${g}/attendance?date=${TODAY}`, f.teacher)
     ).json() as AttendanceSheet;
     expect(got.rows.map((r) => r.status).sort()).toEqual(["LATE", "PRESENT", "PRESENT"]);
     // Izohsiz qayta belgilash izohni o'chirmaydi va xabar yubormaydi
-    await put(g, [{ userId: b.id, status: "LATE" }]);
+    await putToday(g, [{ userId: b.id, status: "LATE" }]);
     const again = (
-      await f.call("GET", `/admin/groups/${g}/attendance?date=${DATE}`, f.teacher)
+      await f.call("GET", `/admin/groups/${g}/attendance?date=${TODAY}`, f.teacher)
     ).json() as AttendanceSheet;
     expect(again.rows.find((r) => r.userId === b.id)?.note).toBe("10 daqiqa");
     expect(f.messagesTo(pb.telegramId)).toHaveLength(1);
+  });
+
+  it("BR-G03, T-242: eski kun jim saqlanadi; ketma-ket saqlashda xabar ikki marta ketmaydi", async () => {
+    const [a, b] = [await f.student(), await f.student()];
+    const g = await groupWith(a, b);
+    const pa = await parentOf(a);
+    // Eski kunni to'ldirish (kechadan oldingi): belgi saqlanadi, hech kimga xabar yo'q
+    const old = await put(g, [{ userId: a.id, status: "ABSENT", note: "Eski" }], DATE);
+    await settle();
+    expect((old.json() as AttendanceSheet).rows.find((r) => r.userId === a.id)?.status).toBe("ABSENT");
+    expect(f.messagesTo(a.telegramId)).toEqual([]);
+    expect(f.messagesTo(pa.telegramId)).toEqual([]);
+    // Bugun: saqlashlar xabarlarni kutmaydi; navbat har belgini bir marta, oxirgi holat bilan yuboradi
+    await Promise.all([
+      put(g, [{ userId: a.id, status: "PRESENT" }], TODAY),
+      put(g, [{ userId: b.id, status: "PRESENT" }], TODAY),
+    ]);
+    await put(g, [{ userId: a.id, status: "LATE" }], TODAY);
+    await settle();
+    const toParent = f.messagesTo(pa.telegramId);
+    expect(toParent[0]).toMatch(/^📋 /);
+    expect(toParent.at(-1)).toContain("darsga kechikdi");
+    expect(new Set(toParent).size).toBe(toParent.length);
+    expect(f.messagesTo(b.telegramId)).toHaveLength(1);
   });
 
   it("BR-G02, T-223: sababli holati yo'q (400), sababi kelmadi izohida", async () => {
