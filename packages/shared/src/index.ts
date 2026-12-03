@@ -42,3 +42,4 @@ export * from "./client-error";
 export * from "./away";
 export * from "./share";
 export * from "./name-match";
+export * from "./search";

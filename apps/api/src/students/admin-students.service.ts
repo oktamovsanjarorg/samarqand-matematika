@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "@samarqand/db";
 import {
   EXPIRING_DAYS,
+  parseSearch,
   type AdminStudentPatch,
   type AdminStudentRow,
   type StudentFilter,
@@ -100,18 +101,27 @@ const toRow = (u: Row, att = NO_ATTENDANCE): AdminStudentRow => ({
   ...extras(u, att),
 });
 
-/** Qidiruv: ism, Telegram ismi, username yoki telefon (bo'sh joylarsiz) */
+const like = (v: string) => ({ contains: v, mode: "insensitive" as const });
+
+/** Bitta so'z (va uning apostrof variantlari) ismning, Telegram ismining yoki username'ning istalgan joyida */
+const wordWhere = (variants: string[]): Prisma.UserWhereInput => ({
+  OR: variants.flatMap((v) => [
+    { student: { fullName: like(v) } },
+    { firstName: like(v) },
+    { lastName: like(v) },
+    { username: like(v) },
+  ]),
+});
+
+/**
+ * Qidiruv (T-246): raqam bo'lsa telefon bo'yicha; aks holda har so'z ismda bo'lishi kerak, tartib
+ * muhim emas ("Aziz Karimov" "Karimov Aziz" ni topadi), apostrof yozilishi farq qilmaydi
+ */
 export function searchWhere(q?: string): Prisma.UserWhereInput {
-  const text = q?.trim();
-  if (!text) return {};
-  return {
-    OR: [
-      { student: { fullName: { contains: text, mode: "insensitive" } } },
-      { firstName: { contains: text, mode: "insensitive" } },
-      { username: { contains: text, mode: "insensitive" } },
-      { phone: { contains: text.replace(/\s/g, "") } },
-    ],
-  };
+  const query = parseSearch(q ?? "");
+  if (!query) return {};
+  if (query.kind === "phone") return { phone: { contains: query.digits } };
+  return { AND: query.words.map(wordWhere) };
 }
 
 /** Guruh: "" hammasi, "none" guruhsiz (online), aks holda guruh id */
