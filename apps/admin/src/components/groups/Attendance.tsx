@@ -1,4 +1,4 @@
-import { CAME_STATUSES, type AttendanceSheet } from "@samarqand/shared";
+import { attendanceNotifies, CAME_STATUSES, type AttendanceSheet } from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { api } from "../../lib/api";
@@ -44,6 +44,8 @@ function Sheet({ groupId, sheet }: { groupId: string; sheet: AttendanceSheet }) 
   const allPresent = () =>
     setDraft(Object.fromEntries(sheet.rows.map((r) => [r.userId, draft[r.userId] ?? present])));
   const marked = Object.keys(draft).length;
+  // T-242 (BR-G03): bugun va kechadan eski kun xabarsiz saqlanadi
+  const notifies = attendanceNotifies(sheet.date, tashkentToday());
   return (
     <>
       <ol className="divide-y divide-hint/10">
@@ -56,6 +58,11 @@ function Sheet({ groupId, sheet }: { groupId: string; sheet: AttendanceSheet }) 
           />
         ))}
       </ol>
+      {!notifies && (
+        <p className="text-sm text-hint" data-testid="attendance-silent">
+          Eski sana: belgilar oʻquvchi va ota-onalarga xabar qilinmaydi
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Button onClick={() => save.mutate()} busy={save.isPending} disabled={!marked}>
           Saqlash
@@ -64,7 +71,9 @@ function Sheet({ groupId, sheet }: { groupId: string; sheet: AttendanceSheet }) 
           Qolganlar keldi
         </Button>
         {save.isSuccess && (
-          <span className="text-sm text-success">Saqlandi. Oʻquvchilarga va ota-onalariga xabar boradi</span>
+          <span className="text-sm text-success">
+            {notifies ? "Saqlandi. Oʻquvchilarga va ota-onalariga xabar boradi" : "Saqlandi"}
+          </span>
         )}
       </div>
       {save.error && <p className="text-sm text-danger">{save.error.message}</p>}

@@ -1,6 +1,17 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  type BeforeApplicationShutdown,
+} from "@nestjs/common";
 import type { Prisma } from "@samarqand/db";
-import { CAME_STATUSES, type AttendanceBody, type AttendanceSheet } from "@samarqand/shared";
+import {
+  attendanceNotifies,
+  CAME_STATUSES,
+  type AttendanceBody,
+  type AttendanceSheet,
+} from "@samarqand/shared";
 import { AuditService } from "../audit/audit.service";
 import { personName, PERSON_SELECT } from "../common/person";
 import { tashkentDayStart } from "../common/time";
@@ -45,10 +56,15 @@ const needsNotice = (r: Saved) =>
 
 /**
  * Davomat (T-055): guruh va kun bo'yicha belgilash. Har belgi o'quvchining o'ziga va tasdiqlangan
- * ota-onasiga boradi: holat, uy vazifasi va izoh bilan (T-223, BR-G03)
+ * ota-onasiga boradi: holat, uy vazifasi va izoh bilan (T-223, BR-G03). T-242: faqat bugun va kechaga,
+ * xabarlar fonda ketadi (saqlash ularni kutmaydi)
  */
 @Injectable()
-export class AttendanceService {
+export class AttendanceService implements BeforeApplicationShutdown {
+  private readonly log = new Logger("Davomat");
+  /** Guruh bo'yicha xabar navbati: ketma-ket saqlashda bir belgi ikki marta xabar qilinmasin */
+  private readonly queues = new Map<string, Promise<void>>();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
@@ -111,13 +127,39 @@ export class AttendanceService {
       entityId: groupId,
       data: { date: body.date, count: body.marks.length },
     });
-    // Saqlangan holat qayta o'qiladi: izoh yoki vazifa yuborilmasa eskisi qolgan bo'ladi
+    if (attendanceNotifies(body.date, today(now))) this.enqueue(groupId, group.name, body.date, userIds);
+    return this.sheet(groupId, body.date);
+  }
+
+  /** Navbatdagi barcha xabarlar yuborilib bo'lishini kutadi (testlar uchun ham) */
+  async settled(): Promise<void> {
+    await Promise.all(this.queues.values());
+  }
+
+  /** Yangilanishda (deploy) navbatdagi xabarlar yo'qolmasin: baza uzilishidan oldin yuborib bo'linadi */
+  beforeApplicationShutdown() {
+    return this.settled();
+  }
+
+  private enqueue(groupId: string, group: string, date: string, userIds: string[]) {
+    const next = (this.queues.get(groupId) ?? Promise.resolve())
+      .then(() => this.notifyChanged(group, date, userIds))
+      .catch((e: unknown) =>
+        this.log.error(`Davomat xabari yuborilmadi: ${e instanceof Error ? e.name : "xato"}`),
+      );
+    this.queues.set(groupId, next);
+    void next.then(() => {
+      if (this.queues.get(groupId) === next) this.queues.delete(groupId);
+    });
+  }
+
+  /** Saqlangan holat navbat kelganda qayta o'qiladi: oldingi xabar yozib qo'ygan notified* hisobga olinadi */
+  private async notifyChanged(group: string, date: string, userIds: string[]) {
     const saved = await this.prisma.attendance.findMany({
-      where: { userId: { in: userIds }, date },
+      where: { userId: { in: userIds }, date: dayOf(date) },
       select: NOTICE_SELECT,
     });
-    await this.sendNotices(group.name, body.date, saved.filter(needsNotice));
-    return this.sheet(groupId, body.date);
+    await this.sendNotices(group, date, saved.filter(needsNotice));
   }
 
   private async sendNotices(group: string, date: string, rows: Saved[]) {
