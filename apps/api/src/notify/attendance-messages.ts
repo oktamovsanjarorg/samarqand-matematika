@@ -39,3 +39,15 @@ export const attendanceParentText = (n: AttendanceNotice & { child: string }) =>
 /** O'quvchining o'ziga (T-223) */
 export const attendanceStudentText = (n: AttendanceNotice) =>
   `${noticeHead(n)}${n.date} kuni ${ATTENDANCE_YOU[n.status]} (${esc(n.group)}).${noticeDetails(n)}`;
+
+/** T-243: xabari ketgan belgi olib tashlandi (adashib qo'yilgan) */
+export interface AttendanceCancel {
+  group: string;
+  date: string;
+}
+
+export const attendanceCancelParentText = (n: AttendanceCancel & { child: string }) =>
+  `✏️ Tuzatish: <b>${esc(n.child)}</b> ${n.date} kungi davomat belgisi bekor qilindi (${esc(n.group)}).`;
+
+export const attendanceCancelStudentText = (n: AttendanceCancel) =>
+  `✏️ Tuzatish: ${n.date} kungi davomat belgingiz bekor qilindi (${esc(n.group)}).`;
