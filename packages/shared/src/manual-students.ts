@@ -39,11 +39,18 @@ export const studentBulkInput = z.object({
 export type StudentBulkInput = z.infer<typeof studentBulkInput>;
 
 /** Bitta o'quvchi (T-240): oddiy forma. Telefon ixtiyoriy: bolaning raqami bo'lmasligi mumkin */
-export const studentAddInput = z.object({
-  fullName,
-  phone: z.string().trim().max(30).nullable().optional(),
-  groupId: z.string().min(1).nullable().optional(),
-});
+export const studentAddInput = z
+  .object({
+    fullName,
+    phone: z.string().trim().max(30).nullable().optional(),
+    /** T-247: o'quvchining o'z raqami emas, ota-onasiniki (masalan aka-uka bitta raqam bilan) */
+    parentPhone: z.string().trim().max(30).nullable().optional(),
+    groupId: z.string().min(1).nullable().optional(),
+  })
+  .refine((v) => !(v.phone && v.parentPhone), {
+    message: "Telefon yoki ota-ona telefoni: bittasi",
+    path: ["parentPhone"],
+  });
 export type StudentAddInput = z.infer<typeof studentAddInput>;
 
 export interface StudentAddResult {

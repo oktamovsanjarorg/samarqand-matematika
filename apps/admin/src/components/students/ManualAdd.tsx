@@ -1,11 +1,12 @@
-import type { AdminGroupRow, StudentAddResult } from "@samarqand/shared";
+import { ERROR_CODES, type AdminGroupRow, type StudentAddResult } from "@samarqand/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, UserPlus } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
-import { api } from "../../lib/api";
+import { api, ApiError } from "../../lib/api";
 import { Button } from "../ui";
 import { ManualBulk } from "./ManualBulk";
 import { field, GroupSelect } from "./ManualFields";
+import { PhoneTaken } from "./PhoneTaken";
 
 function AddedList({ added }: { added: StudentAddResult[] }) {
   if (!added.length) return null;
@@ -17,6 +18,21 @@ function AddedList({ added }: { added: StudentAddResult[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+function PhoneField(p: { value: string; onChange: (v: string) => void }) {
+  return (
+    <label className="block space-y-1 text-sm font-semibold">
+      <span>Telefon (ixtiyoriy)</span>
+      <input
+        value={p.value}
+        onChange={(e) => p.onChange(e.target.value)}
+        inputMode="tel"
+        placeholder="90 123 45 67"
+        className={`${field} font-normal`}
+      />
+    </label>
   );
 }
 
@@ -33,14 +49,18 @@ function OneForm({ groupId, onDone }: { groupId: string; onDone: () => Promise<u
         phone: phone || null,
         groupId: groupId || null,
       }),
-    onSuccess: (r) => {
-      setAdded((a) => [r, ...a]);
-      setName("");
-      setPhone("");
-      nameRef.current?.focus();
-      return onDone();
-    },
+    onSuccess: (r) => done(r),
   });
+  const done = (r: StudentAddResult) => {
+    add.reset();
+    setAdded((a) => [r, ...a]);
+    setName("");
+    setPhone("");
+    nameRef.current?.focus();
+    return onDone();
+  };
+  // T-247: raqam boshqa o'quvchida bor: xato o'rniga tanlov
+  const taken = add.error instanceof ApiError && add.error.code === ERROR_CODES.PHONE_TAKEN;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (name.trim()) add.mutate();
@@ -58,20 +78,14 @@ function OneForm({ groupId, onDone }: { groupId: string; onDone: () => Promise<u
           className={`${field} font-normal`}
         />
       </label>
-      <label className="block space-y-1 text-sm font-semibold">
-        <span>Telefon (ixtiyoriy)</span>
-        <input
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          inputMode="tel"
-          placeholder="90 123 45 67"
-          className={`${field} font-normal`}
-        />
-      </label>
+      <PhoneField value={phone} onChange={setPhone} />
       <Button type="submit" busy={add.isPending} disabled={!name.trim()}>
         Qoʻshish
       </Button>
-      {add.error && <p className="text-sm text-danger">{add.error.message}</p>}
+      {taken && (
+        <PhoneTaken name={name} phone={phone} groupId={groupId} onAdded={done} onCancel={() => add.reset()} />
+      )}
+      {add.error && !taken && <p className="text-sm text-danger">{add.error.message}</p>}
       <AddedList added={added} />
     </form>
   );
