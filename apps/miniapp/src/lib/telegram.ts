@@ -11,6 +11,8 @@ interface TgWebApp {
   themeParams: Partial<Record<ThemeKey, string>>;
   ready(): void;
   expand(): void;
+  /** Bot API 7.7+: pastga surganda Telegram oynani yig'maydi (pastki menyu sakramaydi) */
+  disableVerticalSwipes?(): void;
   setHeaderColor(color: string): void;
   setBackgroundColor(color: string): void;
   isVersionAtLeast?(v: string): boolean;
@@ -52,6 +54,7 @@ export function initTelegram() {
   if (!tg) return;
   tg.ready();
   tg.expand();
+  if (tg.isVersionAtLeast?.("7.7")) tg.disableVerticalSwipes?.();
   if (tg.isVersionAtLeast?.("6.1")) {
     tg.setHeaderColor("secondary_bg_color");
     tg.setBackgroundColor("secondary_bg_color");

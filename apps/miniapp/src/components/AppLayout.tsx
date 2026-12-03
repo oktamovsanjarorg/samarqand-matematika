@@ -1,5 +1,5 @@
 import { BookOpen, Home, User } from "lucide-react";
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../store/auth";
 import { PageBoundary } from "./PageBoundary";
@@ -29,6 +29,41 @@ function usePrefetchTabs(isParent: boolean) {
   }, [isParent]);
 }
 
+const isTyping = (el: EventTarget | null) =>
+  el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+
+/** Klaviatura shuncha px dan ko'p joy egallasa "ochiq" deyiladi (manzil satri kabi mayda o'zgarishlar hisobga olinmaydi) */
+const KEYBOARD_PX = 120;
+const viewportHeight = () => window.visualViewport?.height ?? window.innerHeight;
+
+/**
+ * Klaviatura ochiqmi: maydonga yozilmoqda VA ekran balandligi sezilarli kichraygan.
+ * Faqat fokusga qaralmaydi: aks holda kompyuterda (klaviatura yo'q) ham menyu yo'qolib, sahifa siljirdi.
+ */
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let tallest = viewportHeight();
+    const update = () => {
+      const h = viewportHeight();
+      tallest = Math.max(tallest, h);
+      setOpen(isTyping(document.activeElement) && tallest - h > KEYBOARD_PX);
+    };
+    const vv = window.visualViewport;
+    vv?.addEventListener("resize", update);
+    window.addEventListener("resize", update);
+    document.addEventListener("focusin", update);
+    document.addEventListener("focusout", update);
+    return () => {
+      vv?.removeEventListener("resize", update);
+      window.removeEventListener("resize", update);
+      document.removeEventListener("focusin", update);
+      document.removeEventListener("focusout", update);
+    };
+  }, []);
+  return open;
+}
+
 /** Pastki navigatsiya: 3 tab, o'rtadagisi "Asosiy" (docs/11-ux.md) */
 export function AppLayout() {
   // Ota-onaga darslar kerak emas (hammasi yopiq ko'rinardi): faqat Asosiy va Profil (T-070)
@@ -36,9 +71,11 @@ export function AppLayout() {
   const tabs = isParent ? TABS.filter((t) => t.to !== "/lessons") : TABS;
   usePrefetchTabs(isParent);
   const { pathname } = useLocation();
+  const keyboard = useKeyboardOpen();
   return (
-    <div className="flex h-full flex-col pt-safe-top">
-      <main className="flex-1 overflow-y-auto p-4">
+    // fixed: hujjat siljisa (iOS "rezina" aylantirish) ham pastki menyu joyida qoladi
+    <div className="fixed inset-0 flex flex-col pt-safe-top">
+      <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
         {/* T-131: lazy sahifa yuklanguncha navigatsiya joyida qoladi */}
         <PageBoundary resetKey={pathname}>
           <Suspense fallback={<div className="skeleton h-64" aria-busy="true" />}>
@@ -47,7 +84,8 @@ export function AppLayout() {
         </PageBoundary>
       </main>
       <nav
-        className={`grid ${isParent ? "grid-cols-2" : "grid-cols-3"} border-t border-hint/15 bg-section pb-safe-bottom`}
+        aria-label="Pastki menyu"
+        className={`shrink-0 ${keyboard ? "hidden" : "grid"} ${isParent ? "grid-cols-2" : "grid-cols-3"} border-t border-hint/15 bg-section pb-safe-bottom`}
       >
         {tabs.map(({ to, label, Icon }) => (
           <NavLink

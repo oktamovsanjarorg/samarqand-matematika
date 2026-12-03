@@ -49,6 +49,7 @@ export async function openAsTelegram(
     initData: ${JSON.stringify(initData)}, colorScheme: ${JSON.stringify(theme)},
     themeParams: ${JSON.stringify(theme === "dark" ? DARK_THEME : {})},
     ready() {}, expand() {}, setHeaderColor() {}, setBackgroundColor() {},
+    disableVerticalSwipes() { window.__swipesOff = true; },
     isVersionAtLeast() { return true; }, onEvent() {},
     BackButton: { show() {}, hide() {}, onClick() {}, offClick() {} },
     requestContact(cb) { window.__contactRequested = true; if (cb) cb(true); },
