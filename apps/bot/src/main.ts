@@ -7,6 +7,7 @@ import {
   type StudentMergeResult,
   type StudentPickResult,
 } from "@samarqand/shared";
+import { keyboardCleaner, setupProfile, staleButton } from "./cleanup";
 import { createInternalApi, profileOf } from "./internal-api";
 import {
   ADMIN_FAILED,
@@ -40,6 +41,8 @@ const api = createInternalApi({ baseUrl: env.API_INTERNAL_URL, botToken: env.BOT
 const pendingParents = createPendingStore();
 // T-141: logga shaxsiy ma'lumot (ism, chat_id, xabar matni) tushmaydi
 const logError = (where: string, e: unknown) => console.error(`${where}: ${describeBotError(e)}`);
+// T-248: eski botdan qolgan pastki klaviatura birinchi xabarda olib tashlanadi (handler'lardan oldin)
+bot.use(keyboardCleaner((e) => logError("eski klaviatura", e)));
 const askParent = parentInvite(bot, { api, pending: pendingParents, logError });
 
 /** T-155: ustozning yordamchi taklif havolasi t.me/<bot>?start=s_<kod> */
@@ -174,20 +177,15 @@ bot.on("message:text", async (ctx) => {
   await ctx.reply(text, { reply_markup: keyboard });
 });
 
+// T-248: eski bot xabarlaridagi tugmalar (yuqoridagi handler'lar tanimagan): "eskirgan" va tugmalar olib tashlanadi
+bot.on("callback_query:data", (ctx) => staleButton(ctx, (e) => logError("eski tugma", e)));
+
 bot.catch((err) => logError("Bot xatosi", err.error));
 
-/** Menyu tugmasi (chap pastda "Ilova") va buyruqlar ro'yxati: har ishga tushishda bir xil holatga keltiriladi */
-async function setupMenu() {
-  await bot.api.setMyCommands([
-    { command: "start", description: "Ilovani ochish" },
-    { command: "ota", description: "Ota-onani ulash" },
-  ]);
-  await bot.api.setChatMenuButton({
-    menu_button: { type: "web_app", text: "Ilova", web_app: { url: env.MINIAPP_URL } },
-  });
-}
-
-setupMenu().catch((e: unknown) => logError("Menyu sozlanmadi", e));
+// Tavsif, buyruqlar va menyu tugmasi (chap pastda "Ilova") har ishga tushishda bir xil holatga keltiriladi (T-248)
+setupProfile(bot.api, { brand: env.BRAND_NAME, miniappUrl: env.MINIAPP_URL }).catch((e: unknown) =>
+  logError("Bot profili sozlanmadi", e),
+);
 
 /** T-195: ilova va disk nazorati: muammo bo'lsa dasturchiga (ALERT_TELEGRAM_IDS) bot orqali */
 function startWatch() {
