@@ -48,10 +48,12 @@ export class PendingStudentsService {
     for (const r of rows) {
       const name = r.student?.fullName ?? "";
       const similar = await this.merger.candidates(name);
-      await this.notify.toUser(actorId, newStudentText(name, r.phone ?? "", similar), panel, [
-        ...this.merger.buttons(r.id, similar),
-        ...(await this.picker.choices(r.id, groups)),
-      ]);
+      await this.notify.toUser(
+        actorId,
+        newStudentText(name, r.phone ?? "", similar),
+        panel,
+        await this.picker.choices(r.id, groups),
+      );
     }
     return { status: "ok", sent: rows.length, total };
   }

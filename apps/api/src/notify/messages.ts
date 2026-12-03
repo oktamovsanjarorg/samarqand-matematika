@@ -43,7 +43,7 @@ export const parentApprovedToStudent = (parent: string) =>
 
 export const parentRejectedToParent = (reason: string) => `Soʻrovingiz rad etildi.\nSabab: ${esc(reason)}`;
 
-/** Ustoz qo'lda kiritgan, ismi o'xshash yozuv (T-221) */
+/** Ustoz qo'lda kiritgan, ismi o'xshash yozuv (T-221). Guruh tanlansa o'zi birlashtiriladi (T-251) */
 export interface SimilarManual {
   fullName: string;
   group: string | null;
@@ -52,14 +52,14 @@ export interface SimilarManual {
 
 const similarLines = (list: SimilarManual[]) =>
   list.length
-    ? `\n\n🔗 Siz qoʻlda kiritgan oʻxshash yozuv:\n${list
+    ? `\n\n🔗 Roʻyxatingizda oʻxshash oʻquvchi bor:\n${list
         .map(
           (s) =>
             `• <b>${esc(s.fullName)}</b> (${esc([s.group ?? "guruhsiz", s.phone].filter(Boolean).join(", "))})`,
         )
         .join(
           "\n",
-        )}\nShu oʻquvchi boʻlsa «Birlashtirish»ni bosing: guruh, davomat, natijalar va ota-onalar unga oʻtadi.`
+        )}\nOʻsha guruhni tanlasangiz, avtomatik birlashtiriladi: davomat, natijalar va ota-onalar unga oʻtadi.`
     : "";
 
 /** Ustozga: o'quvchi ism va telefonni kiritdi, qabul qilishni kutmoqda. similar: T-221 */

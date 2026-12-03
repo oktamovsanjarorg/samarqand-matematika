@@ -1,4 +1,4 @@
-import type { AdminGroupRow, AdminStudentRow } from "@samarqand/shared";
+import type { AdminGroupRow, AdminStudentRow, StudentAcceptResult } from "@samarqand/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { formatDate } from "../../lib/labels";
@@ -6,12 +6,20 @@ import { loadSession } from "../../lib/session";
 import { Button } from "../ui";
 import { StudentLink } from "../BackNav";
 
-function useActions(id: string) {
+/** T-251: guruhdagi qo'lda kiritilgan yozuvga birlashtirilgani haqida qisqa xabar */
+export const mergedNote = (r: NonNullable<StudentAcceptResult["merged"]>) =>
+  `${r.name} (${r.group ?? "guruhsiz"}) roʻyxatda bor edi: birlashtirildi`;
+
+function useActions(id: string, onMerged: (note: string) => void) {
   const qc = useQueryClient();
   const done = () => void qc.invalidateQueries({ queryKey: ["students"] });
   const accept = useMutation({
-    mutationFn: (groupId: string | null) => api.post(`/admin/students/${id}/accept`, { groupId }),
-    onSuccess: done,
+    mutationFn: (groupId: string | null) =>
+      api.post<StudentAcceptResult>(`/admin/students/${id}/accept`, { groupId }),
+    onSuccess: (r) => {
+      if (r.merged) onMerged(mergedNote(r.merged));
+      done();
+    },
   });
   const block = useMutation({
     mutationFn: () => api.post(`/admin/students/${id}/block`, { blocked: true, reason: "Begona" }),
@@ -22,10 +30,18 @@ function useActions(id: string) {
   return { accept, block, remove, busy, error: accept.error ?? block.error ?? remove.error };
 }
 
-/** Botdan yangi kirgan o'quvchi: guruhga qo'shish, online qabul, bloklash yoki (ustoz) o'chirish */
-export function Newcomer({ s, groups }: { s: AdminStudentRow; groups: AdminGroupRow[] }) {
+/**
+ * Botdan yangi kirgan o'quvchi: guruhga qo'shish, online qabul, bloklash yoki (ustoz) o'chirish.
+ * Guruhda ismi o'xshash qo'lda kiritilgan yozuv bo'lsa, server o'zi birlashtiradi (T-251)
+ */
+export function Newcomer(p: {
+  s: AdminStudentRow;
+  groups: AdminGroupRow[];
+  onMerged: (note: string) => void;
+}) {
+  const { s, groups } = p;
   const teacher = loadSession()?.user.role === "TEACHER";
-  const { accept, block, remove, busy, error } = useActions(s.id);
+  const { accept, block, remove, busy, error } = useActions(s.id, p.onMerged);
   const name = s.fullName ?? s.telegramName;
   return (
     <li className="card space-y-2" data-testid="newcomer">

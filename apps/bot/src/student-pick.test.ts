@@ -14,6 +14,12 @@ describe("T-196 guruh tugmasi natijasi", () => {
     );
   });
 
+  it("T-251, BR-S10: guruhda o'xshash yozuv bo'lsa 'Birlashtirildi' va ustoz yozgan ism", () => {
+    const o = pickOutcome({ status: "merged", name: "Karimov Ali", group: "Kechki" });
+    expect(o.toast).toBe("Birlashtirildi");
+    expect(o.note).toBe("✅ Birlashtirildi: Karimov Ali (Kechki)");
+  });
+
   it("ruxsat yo'q, topilmadi yoki tarmoq xatosida xabar o'zgarmaydi", () => {
     for (const r of [{ status: "forbidden" } as const, { status: "missing" } as const, null]) {
       const o = pickOutcome(r);

@@ -1,13 +1,10 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import {
-  effectivePermissions,
-  newStudentPick,
-  type StudentPickBody,
-  type StudentPickResult,
-} from "@samarqand/shared";
+import { newStudentPick, type StudentPickBody, type StudentPickResult } from "@samarqand/shared";
 import type { ChoiceButton } from "../notify/telegram-transport";
 import { PrismaService } from "../prisma/prisma.service";
 import { AdminStudentsService } from "./admin-students.service";
+import { staffIdOf } from "./staff-id";
+import { StudentMergeService } from "./student-merge.service";
 
 /** Xabarda ko'pi bilan shuncha guruh tugmasi; qolgani panelda */
 const MAX_GROUPS = 12;
@@ -17,12 +14,14 @@ type PickGroup = { id: string; name: string };
 /**
  * T-196: ustoz "yangi o'quvchi" xabaridagi guruh tugmasini bosadi, o'quvchi qabul qilinib
  * shu guruhga qo'shiladi (paneldagi "Qabul qilish" bilan bir xil amal, audit va o'quvchiga xabar bilan).
+ * T-251: guruhda ismi o'xshash qo'lda kiritilgan yozuv bo'lsa, o'zi birlashtiriladi (BR-S10).
  */
 @Injectable()
 export class StudentPickService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly students: AdminStudentsService,
+    private readonly merger: StudentMergeService,
   ) {}
 
   /** Faol guruhlar (nom bo'yicha), xabar tugmalari uchun */
@@ -46,13 +45,8 @@ export class StudentPickService {
   }
 
   /** Tugmani bosgan faol ustoz yoki "O'quvchilar" huquqi bor yordamchi (T-198); boshqa har kim null */
-  async staffId(telegramId: number): Promise<string | null> {
-    const u = await this.prisma.user.findUnique({
-      where: { telegramId: BigInt(telegramId) },
-      select: { id: true, role: true, isBlocked: true, permissions: true },
-    });
-    if (!u || u.isBlocked) return null;
-    return effectivePermissions(u.role, u.permissions).includes("STUDENTS") ? u.id : null;
+  staffId(telegramId: number): Promise<string | null> {
+    return staffIdOf(this.prisma, telegramId);
   }
 
   async pick(body: StudentPickBody): Promise<StudentPickResult> {
@@ -70,6 +64,8 @@ export class StudentPickService {
     // Boshqa xodim allaqachon hal qilgan: guruh o'zgartirilmaydi (buni panelda qilish mumkin)
     if (s.student?.acceptedAt) return { status: "already", name, group: s.student.group?.name ?? null };
     try {
+      const merged = await this.merger.autoMerge(actorId, body.studentId, body.groupId);
+      if (merged) return { status: "merged", ...merged };
       const row = await this.students.accept(actorId, body.studentId, body.groupId);
       return { status: "done", name, group: row.groupName };
     } catch (e) {

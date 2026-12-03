@@ -6,6 +6,7 @@ import {
   studentBlockBody,
   studentAddInput,
   studentBulkInput,
+  type StudentAcceptResult,
   type StudentFilter,
 } from "@samarqand/shared";
 import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
@@ -13,6 +14,7 @@ import { parseBody } from "../common/zod";
 import { AdminStudentsService } from "./admin-students.service";
 import { ManualStudentsService } from "./manual-students.service";
 import { StudentCardService } from "./student-card.service";
+import { StudentMergeService } from "./student-merge.service";
 
 @Roles("TEACHER", "ASSISTANT")
 @Perm("STUDENTS")
@@ -22,6 +24,7 @@ export class AdminStudentsController {
     private readonly students: AdminStudentsService,
     private readonly card: StudentCardService,
     private readonly manual: ManualStudentsService,
+    private readonly merger: StudentMergeService,
   ) {}
 
   /** Bitta o'quvchini oddiy formadan qo'shish (T-240) */
@@ -51,10 +54,20 @@ export class AdminStudentsController {
     return this.card.get(id);
   }
 
+  /** T-251: guruhda ismi o'xshash qo'lda kiritilgan yozuv bo'lsa, qabul o'rniga birlashtiriladi (BR-S10) */
   @Post(":id/accept")
   @HttpCode(200)
-  accept(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
-    return this.students.accept(u.sub, id, parseBody(studentAcceptBody, body ?? {}).groupId);
+  async accept(
+    @CurrentUser() u: JwtUser,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ): Promise<StudentAcceptResult> {
+    const { groupId } = parseBody(studentAcceptBody, body ?? {});
+    if (groupId !== undefined) {
+      const merged = await this.merger.autoMerge(u.sub, id, groupId);
+      if (merged) return { ...(await this.students.get(id)), merged };
+    }
+    return { ...(await this.students.accept(u.sub, id, groupId)), merged: null };
   }
 
   @Post(":id/block")
