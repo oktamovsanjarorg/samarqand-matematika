@@ -15,7 +15,12 @@ import {
 import { AuditService } from "../audit/audit.service";
 import { personName, PERSON_SELECT } from "../common/person";
 import { tashkentDayStart } from "../common/time";
-import { attendanceParentText, attendanceStudentText } from "../notify/attendance-messages";
+import {
+  attendanceCancelParentText,
+  attendanceCancelStudentText,
+  attendanceParentText,
+  attendanceStudentText,
+} from "../notify/attendance-messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 
@@ -127,8 +132,33 @@ export class AttendanceService implements BeforeApplicationShutdown {
       entityId: groupId,
       data: { date: body.date, count: body.marks.length },
     });
-    if (attendanceNotifies(body.date, today(now))) this.enqueue(groupId, group.name, body.date, userIds);
+    if (attendanceNotifies(body.date, today(now)))
+      this.enqueue(groupId, () => this.notifyChanged(group.name, body.date, userIds));
     return this.sheet(groupId, body.date);
+  }
+
+  /**
+   * Belgini olib tashlash (T-243): adashib qo'yilgan kun yoki o'quvchi. Xabari ketgan bo'lsa
+   * (bugun yoki kecha) o'quvchi va ota-onaga "bekor qilindi" boradi
+   */
+  async unmark(actorId: string, groupId: string, mark: { userId: string; date: string }, now = new Date()) {
+    const { userId, date } = mark;
+    const row = await this.prisma.attendance.findFirst({
+      where: { groupId, userId, date: dayOf(date) },
+      select: { id: true, notifiedStatus: true, group: { select: { name: true } } },
+    });
+    if (!row) throw new NotFoundException("Belgi topilmadi");
+    await this.prisma.attendance.delete({ where: { id: row.id } });
+    await this.audit.log({
+      actorId,
+      action: "attendance.unmark",
+      entity: "Group",
+      entityId: groupId,
+      data: { date, userId },
+    });
+    if (row.notifiedStatus && attendanceNotifies(date, today(now)))
+      this.enqueue(groupId, () => this.sendCancel(row.group.name, date, userId));
+    return this.sheet(groupId, date);
   }
 
   /** Navbatdagi barcha xabarlar yuborilib bo'lishini kutadi (testlar uchun ham) */
@@ -141,9 +171,9 @@ export class AttendanceService implements BeforeApplicationShutdown {
     return this.settled();
   }
 
-  private enqueue(groupId: string, group: string, date: string, userIds: string[]) {
+  private enqueue(groupId: string, job: () => Promise<void>) {
     const next = (this.queues.get(groupId) ?? Promise.resolve())
-      .then(() => this.notifyChanged(group, date, userIds))
+      .then(job)
       .catch((e: unknown) =>
         this.log.error(`Davomat xabari yuborilmadi: ${e instanceof Error ? e.name : "xato"}`),
       );
@@ -162,12 +192,30 @@ export class AttendanceService implements BeforeApplicationShutdown {
     await this.sendNotices(group, date, saved.filter(needsNotice));
   }
 
-  private async sendNotices(group: string, date: string, rows: Saved[]) {
-    if (!rows.length) return;
-    const links = await this.prisma.parentLink.findMany({
-      where: { status: "APPROVED", student: { userId: { in: rows.map((r) => r.userId) } } },
+  private approvedParents(userIds: string[]) {
+    return this.prisma.parentLink.findMany({
+      where: { status: "APPROVED", student: { userId: { in: userIds } } },
       select: { parentId: true, student: { select: { userId: true, user: { select: PERSON_SELECT } } } },
     });
+  }
+
+  private async sendCancel(group: string, date: string, userId: string) {
+    const notice = { group, date: human(date) };
+    const parents = await this.approvedParents([userId]);
+    await Promise.all([
+      this.notify.toUser(userId, attendanceCancelStudentText(notice)),
+      ...parents.map((l) =>
+        this.notify.toUser(
+          l.parentId,
+          attendanceCancelParentText({ ...notice, child: personName(l.student.user) }),
+        ),
+      ),
+    ]);
+  }
+
+  private async sendNotices(group: string, date: string, rows: Saved[]) {
+    if (!rows.length) return;
+    const links = await this.approvedParents(rows.map((r) => r.userId));
     for (const r of rows) {
       const notice = {
         group,

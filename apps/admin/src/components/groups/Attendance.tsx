@@ -1,37 +1,27 @@
-import { attendanceNotifies, CAME_STATUSES, type AttendanceSheet } from "@samarqand/shared";
+import { attendanceNotifies, type AttendanceSheet } from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { api } from "../../lib/api";
+import { draftChanges, initialDraft, type Draft, type MarkDraft } from "../../lib/attendance-draft";
+import { useLocalDraft } from "../../lib/draft";
 import { tashkentToday } from "../../lib/groups";
 import { Button } from "../ui";
-import { AttendanceRow, type MarkDraft } from "./AttendanceRow";
+import { AttendanceRow } from "./AttendanceRow";
 
-type Draft = Record<string, MarkDraft>;
-const initial = (sheet: AttendanceSheet): Draft =>
-  Object.fromEntries(
-    sheet.rows.flatMap((r) =>
-      r.status ? [[r.userId, { status: r.status, homework: r.homework, note: r.note ?? "" }]] : [],
-    ),
-  );
+const PRESENT: MarkDraft = { status: "PRESENT", homework: null, note: "" };
 
-/** Serverga: kelmaganda uy vazifasi yo'q, bo'sh izoh o'chiriladi */
-const toMarks = (draft: Draft) =>
-  Object.entries(draft).map(([userId, m]) => ({
-    userId,
-    status: m.status,
-    homework: CAME_STATUSES.includes(m.status) ? m.homework : null,
-    note: m.note.trim() || null,
-  }));
-
-function Sheet({ groupId, sheet }: { groupId: string; sheet: AttendanceSheet }) {
+/** T-243: faqat o'zgarganlar yuboriladi; olib tashlanganlar alohida o'chiriladi */
+function useSave(groupId: string, sheet: AttendanceSheet, draft: Draft) {
   const qc = useQueryClient();
-  const [draft, setDraft] = useState<Draft>(() => initial(sheet));
-  const save = useMutation({
-    mutationFn: () =>
-      api.put<AttendanceSheet>(`/admin/groups/${groupId}/attendance`, {
-        date: sheet.date,
-        marks: toMarks(draft),
-      }),
+  const base = `/admin/groups/${groupId}/attendance`;
+  return useMutation({
+    mutationFn: async () => {
+      const { marks, removed } = draftChanges(sheet, draft);
+      let s = sheet;
+      for (const id of removed) s = await api.del<AttendanceSheet>(`${base}/${id}?date=${sheet.date}`);
+      if (marks.length) s = await api.put<AttendanceSheet>(base, { date: sheet.date, marks });
+      return s;
+    },
     onSuccess: (s) => {
       qc.setQueryData(["attendance", groupId, sheet.date], s);
       void qc.invalidateQueries({ queryKey: ["attendance-month", groupId] });
@@ -40,10 +30,37 @@ function Sheet({ groupId, sheet }: { groupId: string; sheet: AttendanceSheet }) 
       void qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
-  const present: MarkDraft = { status: "PRESENT", homework: null, note: "" };
+}
+
+function Status(p: { dirty: boolean; saved: boolean; notifies: boolean }) {
+  if (p.dirty)
+    return (
+      <span className="text-sm font-semibold text-accent" data-testid="attendance-dirty">
+        Saqlanmagan oʻzgarishlar bor
+      </span>
+    );
+  if (!p.saved) return null;
+  return (
+    <span className="text-sm text-success">
+      {p.notifies ? "Saqlandi. Oʻquvchilarga va ota-onalariga xabar boradi" : "Saqlandi"}
+    </span>
+  );
+}
+
+/**
+ * T-243: qoralama brauzerda turadi (boshqa guruh yoki sanaga o'tib qaytganda, sahifa yangilansa ham
+ * yo'qolmaydi), "Saqlandi" faqat o'zgarish qolmaganda; tanlangan holatni qayta bosish belgini olib tashlaydi
+ */
+function Sheet({ groupId, sheet }: { groupId: string; sheet: AttendanceSheet }) {
+  const server = useMemo(() => initialDraft(sheet), [sheet]);
+  const draft = useLocalDraft<Draft>(`attendance:${groupId}:${sheet.date}`, server);
+  const save = useSave(groupId, sheet, draft.value);
+  const { marks, removed } = draftChanges(sheet, draft.value);
+  const dirty = marks.length + removed.length > 0;
   const allPresent = () =>
-    setDraft(Object.fromEntries(sheet.rows.map((r) => [r.userId, draft[r.userId] ?? present])));
-  const marked = Object.keys(draft).length;
+    draft.set((d) => Object.fromEntries(sheet.rows.map((r) => [r.userId, d[r.userId] ?? PRESENT])));
+  const setMark = (id: string, m: MarkDraft | null) =>
+    draft.set(({ [id]: _old, ...rest }) => (m ? { ...rest, [id]: m } : rest));
   // T-242 (BR-G03): bugun va kechadan eski kun xabarsiz saqlanadi
   const notifies = attendanceNotifies(sheet.date, tashkentToday());
   return (
@@ -53,8 +70,8 @@ function Sheet({ groupId, sheet }: { groupId: string; sheet: AttendanceSheet }) 
           <AttendanceRow
             key={r.userId}
             name={r.name}
-            mark={draft[r.userId]}
-            onChange={(m) => setDraft((d) => ({ ...d, [r.userId]: m }))}
+            mark={draft.value[r.userId]}
+            onChange={(m) => setMark(r.userId, m)}
           />
         ))}
       </ol>
@@ -64,17 +81,18 @@ function Sheet({ groupId, sheet }: { groupId: string; sheet: AttendanceSheet }) 
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={() => save.mutate()} busy={save.isPending} disabled={!marked}>
+        <Button onClick={() => save.mutate()} busy={save.isPending} disabled={!dirty}>
           Saqlash
         </Button>
         <Button variant="ghost" onClick={allPresent}>
           Qolganlar keldi
         </Button>
-        {save.isSuccess && (
-          <span className="text-sm text-success">
-            {notifies ? "Saqlandi. Oʻquvchilarga va ota-onalariga xabar boradi" : "Saqlandi"}
-          </span>
+        {dirty && (
+          <Button variant="ghost" onClick={draft.discard}>
+            Bekor qilish
+          </Button>
         )}
+        <Status dirty={dirty} saved={save.isSuccess} notifies={notifies} />
       </div>
       {save.error && <p className="text-sm text-danger">{save.error.message}</p>}
     </>

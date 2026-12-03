@@ -54,7 +54,7 @@ export const api = {
   post: <T>(path: string, body?: object) => send("POST")(path, body) as Promise<T>,
   patch: <T>(path: string, body: object) => send("PATCH")(path, body) as Promise<T>,
   put: <T>(path: string, body: object) => send("PUT")(path, body) as Promise<T>,
-  del: (path: string) => send("DELETE")(path) as Promise<void>,
+  del: <T = void>(path: string) => send("DELETE")(path) as Promise<T>,
   /** Token bilan rasm (masalan, to'lov cheki): <img> sarlavha yubora olmaydi */
   blob: async (path: string) => (await raw(path)).blob(),
 };

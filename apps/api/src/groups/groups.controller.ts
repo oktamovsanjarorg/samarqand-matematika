@@ -73,6 +73,17 @@ export class GroupsController {
     return this.month.get(id, parseBody(attendanceMonthQuery, month));
   }
 
+  /** T-243: belgini olib tashlash */
+  @Delete(":id/attendance/:userId")
+  unmark(
+    @CurrentUser() u: JwtUser,
+    @Param("id") id: string,
+    @Param("userId") userId: string,
+    @Query("date") date: unknown,
+  ) {
+    return this.attendance.unmark(u.sub, id, { userId, date: parseBody(isoDate, date) });
+  }
+
   @Put(":id/attendance")
   mark(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
     return this.attendance.mark(u.sub, id, parseBody(attendanceBody, body));

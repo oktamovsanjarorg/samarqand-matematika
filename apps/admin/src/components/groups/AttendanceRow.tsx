@@ -6,14 +6,8 @@ import {
   type AttendanceStatus,
   type HomeworkStatus,
 } from "@samarqand/shared";
+import type { MarkDraft } from "../../lib/attendance-draft";
 import { ATTENDANCE_LABELS } from "../../lib/groups";
-
-/** Bitta o'quvchining belgisi: holat, uy vazifasi (faqat kelganda) va izoh (T-219) */
-export interface MarkDraft {
-  status: AttendanceStatus;
-  homework: HomeworkStatus | null;
-  note: string;
-}
 
 const TONE: Record<AttendanceStatus, string> = {
   PRESENT: "bg-success text-white",
@@ -60,8 +54,15 @@ const withStatus = (m: MarkDraft | undefined, status: AttendanceStatus): MarkDra
   note: m?.note ?? "",
 });
 
-/** Davomat qatori (T-219): keldi/kechikdi → uy vazifasi va izoh; kelmadi → izoh (sababi ham shu yerga, T-223) */
-export function AttendanceRow(p: { name: string; mark?: MarkDraft; onChange: (m: MarkDraft) => void }) {
+/**
+ * Davomat qatori (T-219): keldi/kechikdi → uy vazifasi va izoh; kelmadi → izoh (sababi ham shu yerga, T-223).
+ * T-243: tanlangan holatni qayta bosish belgini olib tashlaydi (null)
+ */
+export function AttendanceRow(p: {
+  name: string;
+  mark?: MarkDraft;
+  onChange: (m: MarkDraft | null) => void;
+}) {
   const { name, mark, onChange } = p;
   const came = !!mark && CAME_STATUSES.includes(mark.status);
   return (
@@ -74,7 +75,7 @@ export function AttendanceRow(p: { name: string; mark?: MarkDraft; onChange: (m:
           labels={ATTENDANCE_LABELS}
           tone={TONE}
           value={mark?.status}
-          onChange={(s) => onChange(withStatus(mark, s))}
+          onChange={(s) => onChange(s === mark?.status ? null : withStatus(mark, s))}
         />
       </div>
       {mark && came && (
