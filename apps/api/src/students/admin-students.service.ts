@@ -124,7 +124,7 @@ export function searchWhere(q?: string): Prisma.UserWhereInput {
   return { AND: query.words.map(wordWhere) };
 }
 
-/** Guruh: "" hammasi, "none" guruhsiz (online), aks holda guruh id */
+/** Guruh: "" hammasi, "none" guruhsiz, aks holda guruh id */
 export function groupWhere(groupId?: string): Prisma.UserWhereInput {
   if (!groupId) return {};
   if (groupId === "none") return { OR: [{ student: null }, { student: { groupId: null } }] };
@@ -177,7 +177,7 @@ export class AdminStudentsService {
     return out;
   }
 
-  /** Qabul: groupId berilsa shu guruhga qo'shiladi, null bo'lsa online (guruhsiz) qoladi */
+  /** Qabul: groupId berilsa shu guruhga qo'shiladi, null bo'lsa guruhsiz qoladi */
   async accept(actorId: string, id: string, groupId?: string | null): Promise<AdminStudentRow> {
     await this.mustStudent(id);
     if (groupId && !(await this.prisma.group.count({ where: { id: groupId, isActive: true } })))

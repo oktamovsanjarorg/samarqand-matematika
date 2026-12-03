@@ -31,7 +31,7 @@ export function GroupSelect({ s }: { s: AdminStudentRow }) {
       ]);
     },
   });
-  if (!canGroups || !s.acceptedAt || !groups.data) return <Badge>{s.groupName ?? "Online (guruhsiz)"}</Badge>;
+  if (!canGroups || !s.acceptedAt || !groups.data) return <Badge>{s.groupName ?? "Guruhsiz"}</Badge>;
   const options = groups.data.filter((g) => g.isActive || g.id === s.groupId);
   const choose = (id: string) => {
     const g = options.find((o) => o.id === id);
@@ -49,7 +49,7 @@ export function GroupSelect({ s }: { s: AdminStudentRow }) {
           onChange={(e) => choose(e.target.value)}
           className="min-h-11 rounded-xl border border-hint/25 bg-section px-3 text-sm"
         >
-          <option value={NONE}>Online (guruhsiz)</option>
+          <option value={NONE}>Guruhsiz</option>
           {options.map((g) => (
             <option key={g.id} value={g.id}>
               {g.name}

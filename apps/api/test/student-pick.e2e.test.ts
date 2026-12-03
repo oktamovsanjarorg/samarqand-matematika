@@ -56,14 +56,14 @@ afterAll(async () => {
 });
 
 describe("T-196 yangi o'quvchi xabarida guruh tanlash", () => {
-  it("BR-S04: xabarda faol guruhlar va 'onlayn' tugmasi, panel havolasi saqlanadi", async () => {
+  it("BR-S04: xabarda faol guruhlar va 'Guruhsiz' tugmasi, panel havolasi saqlanadi", async () => {
     const before = to(teacher.telegramId).length;
     const s = await newStudent("Guruh Tanlovchi");
     const msg = to(teacher.telegramId).slice(before)[0];
     expect(msg?.button?.url).toMatch(/\/students$/);
     const choices = (msg?.choices ?? []).flat();
     expect(choices).toContainEqual({ text: "👥 0 T-196 guruhi", data: newStudentPick(s.id, groupId) });
-    expect(choices.at(-1)).toEqual({ text: "🌐 Onlayn (guruhsiz)", data: newStudentPick(s.id, null) });
+    expect(choices.at(-1)).toEqual({ text: "👤 Guruhsiz", data: newStudentPick(s.id, null) });
     for (const c of choices) expect(parseNewStudentPick(c.data)?.studentId).toBe(s.id);
   });
 
@@ -85,7 +85,7 @@ describe("T-196 yangi o'quvchi xabarida guruh tanlash", () => {
     expect((await profile(s.id)).groupId).toBe(groupId);
   });
 
-  it("onlayn tugmasi: qabul qilinadi, guruhsiz qoladi", async () => {
+  it("Guruhsiz tugmasi: qabul qilinadi, guruhsiz qoladi", async () => {
     const s = await newStudent("Onlayn Oquvchi");
     expect((await pick(teacher.telegramId, s.id, null)).json()).toMatchObject({
       status: "done",
@@ -140,7 +140,7 @@ describe("T-197 /yangi: qabul kutayotganlar xodimga qayta yuboriladi", () => {
     expect(res.sent).toBe(Math.min(res.total, 30));
     const cards = to(teacher.telegramId).slice(before);
     expect(cards).toHaveLength(res.sent);
-    for (const c of cards) expect(c.choices?.flat().at(-1)?.text).toBe("🌐 Onlayn (guruhsiz)");
+    for (const c of cards) expect(c.choices?.flat().at(-1)?.text).toBe("👤 Guruhsiz");
     expect(cards.some((c) => c.html.includes("Kutayotgan Ikkinchi"))).toBe(false);
     if (res.total <= 30) {
       const card = cards.find((c) => c.html.includes("<b>Kutayotgan Birinchi</b>"));

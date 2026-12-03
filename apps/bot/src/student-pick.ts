@@ -8,7 +8,7 @@ export interface PickOutcome {
   note: string | null;
 }
 
-const where = (group: string | null) => group ?? "onlayn, guruhsiz";
+const where = (group: string | null) => group ?? "guruhsiz";
 
 /** result null: API javob bermadi */
 export function pickOutcome(result: StudentPickResult | null): PickOutcome {

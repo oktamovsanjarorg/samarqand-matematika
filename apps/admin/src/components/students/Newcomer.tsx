@@ -31,7 +31,7 @@ function useActions(id: string, onMerged: (note: string) => void) {
 }
 
 /**
- * Botdan yangi kirgan o'quvchi: guruhga qo'shish, online qabul, bloklash yoki (ustoz) o'chirish.
+ * Botdan yangi kirgan o'quvchi: guruhga qo'shish, guruhsiz qabul, bloklash yoki (ustoz) o'chirish.
  * Guruhda ismi o'xshash qo'lda kiritilgan yozuv bo'lsa, server o'zi birlashtiradi (T-251)
  */
 export function Newcomer(p: {
@@ -79,7 +79,7 @@ export function Newcomer(p: {
           busy={accept.isPending}
           disabled={busy}
         >
-          Online oʻquvchi
+          Guruhsiz qabul qilish
         </Button>
         <Button variant="ghost" onClick={() => block.mutate()} busy={block.isPending} disabled={busy}>
           Bloklash

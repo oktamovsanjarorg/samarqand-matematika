@@ -32,7 +32,7 @@ function Badges({ s }: { s: AdminStudentRow }) {
 
 /** Ro'yxat qatori: ism, telefon, guruh, oxirgi kirgan va belgilar; bosilsa o'quvchi kartasi (T-185) */
 export function StudentRow({ s, showGroup }: { s: AdminStudentRow; showGroup: boolean }) {
-  const info = [s.phone, s.username && `@${s.username}`, showGroup && (s.groupName ?? "online")].filter(
+  const info = [s.phone, s.username && `@${s.username}`, showGroup && (s.groupName ?? "guruhsiz")].filter(
     Boolean,
   );
   return (

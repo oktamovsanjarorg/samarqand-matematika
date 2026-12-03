@@ -85,7 +85,7 @@ describe("T-221 yangi o'quvchini qo'lda kiritilgan yozuvga birlashtirish", () =>
     expect(msg?.html).toContain("avtomatik birlashtiriladi");
     expect(msg?.choices?.flat().some((c) => c.data.startsWith("nm:"))).toBe(false);
     expect(msg?.choices?.flat().some((c) => c.data.endsWith(groupId))).toBe(true);
-    expect(msg?.choices?.flat().at(-1)?.text).toBe("🌐 Onlayn (guruhsiz)");
+    expect(msg?.choices?.flat().at(-1)?.text).toBe("👤 Guruhsiz");
     expect(parseNewStudentMerge(newStudentMerge("a", "b"))).toEqual({ studentId: "a", manualId: "b" });
   });
 

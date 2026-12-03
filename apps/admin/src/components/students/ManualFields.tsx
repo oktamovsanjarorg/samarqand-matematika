@@ -7,7 +7,7 @@ export function GroupSelect(p: { groups: AdminGroupRow[]; value: string; onChang
     <label className="block space-y-1 text-sm font-semibold">
       <span>Guruh</span>
       <select value={p.value} onChange={(e) => p.onChange(e.target.value)} className={`${field} font-normal`}>
-        <option value="">Guruhsiz (online)</option>
+        <option value="">Guruhsiz</option>
         {p.groups
           .filter((g) => g.isActive)
           .map((g) => (

@@ -2,13 +2,11 @@ import { describe, expect, it } from "vitest";
 import { linkRowsOnly, mergeOutcome, pendingReply, pickOutcome, withNote } from "./student-pick";
 
 describe("T-196 guruh tugmasi natijasi", () => {
-  it("qabul qilinsa guruh nomi, guruhsiz bo'lsa 'onlayn' yoziladi", () => {
+  it("qabul qilinsa guruh nomi, guruhsiz bo'lsa 'guruhsiz' yoziladi", () => {
     expect(pickOutcome({ status: "done", name: "A B", group: "Kechki" }).note).toBe(
       "✅ Qabul qilindi: Kechki",
     );
-    expect(pickOutcome({ status: "done", name: "A B", group: null }).note).toBe(
-      "✅ Qabul qilindi: onlayn, guruhsiz",
-    );
+    expect(pickOutcome({ status: "done", name: "A B", group: null }).note).toBe("✅ Qabul qilindi: guruhsiz");
     expect(pickOutcome({ status: "already", name: "A B", group: "Kechki" }).note).toContain(
       "Avval qabul qilingan",
     );
@@ -64,7 +62,7 @@ describe("T-221 Birlashtirish tugmasi natijasi", () => {
       "✅ Birlashtirildi: Karimov Ali (Kechki)",
     );
     expect(mergeOutcome({ status: "done", name: "Karimov Ali", group: null }).note).toBe(
-      "✅ Birlashtirildi: Karimov Ali (onlayn, guruhsiz)",
+      "✅ Birlashtirildi: Karimov Ali (guruhsiz)",
     );
   });
 
