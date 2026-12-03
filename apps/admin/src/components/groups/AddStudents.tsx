@@ -4,8 +4,52 @@ import { useState } from "react";
 import { api } from "../../lib/api";
 import { Button } from "../ui";
 
-/** Qidirib o'quvchi qo'shish; boshqa guruhdagi o'quvchi shu guruhga ko'chadi */
-export function AddStudents({ groupId, groupName }: { groupId: string; groupName: string }) {
+/** Nomzod holati (T-244): qo'shiladigan amal shu bo'yicha */
+function hint(s: AdminStudentRow): string {
+  if (s.blocked) return "Bloklangan: guruhga qoʻshib boʻlmaydi";
+  if (!s.acceptedAt) return "Yangi: qoʻshilganda qabul qilinadi";
+  if (s.groupName) return `Hozir: ${s.groupName}`;
+  return s.phone ?? "Guruhsiz";
+}
+
+function Candidate(p: { s: AdminStudentRow; busy: boolean; onAdd: () => void }) {
+  const { s } = p;
+  // Boshqa guruhdagi o'quvchi bir bosishda ko'chib ketmasin: avval tasdiq (T-244)
+  const [confirm, setConfirm] = useState(false);
+  const action = () => {
+    if (s.groupId && !confirm) setConfirm(true);
+    else p.onAdd();
+  };
+  return (
+    <li className="space-y-2 py-2" data-testid="candidate">
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold">{s.fullName ?? s.telegramName}</p>
+          <p className="text-xs text-hint">{hint(s)}</p>
+        </div>
+        {!s.blocked && !confirm && (
+          <Button variant="secondary" onClick={action} busy={p.busy}>
+            {!s.acceptedAt ? "Qabul qilib qoʻshish" : s.groupId ? "Koʻchirish" : "Qoʻshish"}
+          </Button>
+        )}
+      </div>
+      {confirm && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-accent/10 p-2 text-sm">
+          <span className="flex-1">«{s.groupName}» guruhidan chiqib, shu guruhga oʻtadi</span>
+          <Button onClick={action} busy={p.busy}>
+            Ha, koʻchirish
+          </Button>
+          <Button variant="ghost" onClick={() => setConfirm(false)}>
+            Yoʻq
+          </Button>
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** Qidirib o'quvchi qo'shish; boshqa guruhdagi o'quvchi tasdiq bilan shu guruhga ko'chadi */
+export function AddStudents({ groupId }: { groupId: string }) {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const found = useQuery({
@@ -20,7 +64,7 @@ export function AddStudents({ groupId, groupName }: { groupId: string; groupName
       void qc.invalidateQueries({ queryKey: ["students"] });
     },
   });
-  const rows = found.data?.filter((s) => s.groupName !== groupName) ?? [];
+  const rows = found.data?.filter((s) => s.groupId !== groupId) ?? [];
   return (
     <section className="card space-y-2">
       <h2 className="font-bold">Oʻquvchi qoʻshish</h2>
@@ -36,21 +80,12 @@ export function AddStudents({ groupId, groupName }: { groupId: string; groupName
       )}
       <ul className="divide-y divide-hint/10">
         {rows.map((s) => (
-          <li key={s.id} className="flex items-center gap-2 py-2" data-testid="candidate">
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold">{s.fullName ?? s.telegramName}</p>
-              <p className="text-xs text-hint">
-                {s.groupName ? `Hozir: ${s.groupName}` : (s.phone ?? "Guruhsiz")}
-              </p>
-            </div>
-            <Button
-              variant="secondary"
-              onClick={() => add.mutate(s.id)}
-              busy={add.isPending && add.variables === s.id}
-            >
-              {s.groupName ? "Koʻchirish" : "Qoʻshish"}
-            </Button>
-          </li>
+          <Candidate
+            key={s.id}
+            s={s}
+            busy={add.isPending && add.variables === s.id}
+            onAdd={() => add.mutate(s.id)}
+          />
         ))}
       </ul>
       {add.error && <p className="text-sm text-danger">{add.error.message}</p>}

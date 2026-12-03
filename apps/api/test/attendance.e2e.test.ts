@@ -30,6 +30,11 @@ async function groupWith(...students: { id: string }[]) {
   const id = (await f.call("POST", "/admin/groups", f.teacher, { name: "Davomat guruhi" })).json()
     .id as string;
   groupIds.push(id);
+  // Qabul qilingan o'quvchilar: aks holda guruhga qo'shilganda "qabul qilindi" xabari ham boradi (T-244)
+  await f.prisma.studentProfile.updateMany({
+    where: { userId: { in: students.map((s) => s.id) } },
+    data: { acceptedAt: new Date() },
+  });
   await f.call("POST", `/admin/groups/${id}/students`, f.teacher, { userIds: students.map((s) => s.id) });
   return id;
 }

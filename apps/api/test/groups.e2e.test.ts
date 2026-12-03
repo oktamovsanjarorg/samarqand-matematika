@@ -85,4 +85,29 @@ describe("offline guruhlar (T-054)", () => {
     const other = (await f.call("GET", `/admin/groups/${b}`, f.teacher)).json() as AdminGroupDetail;
     expect(other.markedToday).toBe(false);
   });
+
+  it("T-244, BR-G01: qabul qilinmagan o'quvchi guruhga qo'shilganda qabul qilinadi; bloklangan va nofaol guruh 400", async () => {
+    const g = await create("Qabul guruhi");
+    const [fresh, old, blocked] = [await f.student(), await f.student(), await f.student()];
+    await f.prisma.studentProfile.update({ where: { userId: old.id }, data: { acceptedAt: new Date() } });
+    const res = await f.call("POST", `/admin/groups/${g}/students`, f.teacher, {
+      userIds: [fresh.id, old.id],
+    });
+    expect(res.statusCode).toBe(201);
+    const profile = await f.prisma.studentProfile.findUniqueOrThrow({ where: { userId: fresh.id } });
+    expect(profile).toMatchObject({ groupId: g, acceptedById: expect.any(String) });
+    expect(profile.acceptedAt).not.toBeNull();
+    expect(f.messagesTo(fresh.telegramId)).toEqual([expect.stringContaining("qabul qil")]);
+    expect(f.messagesTo(old.telegramId)).toEqual([]);
+
+    await f.prisma.user.update({ where: { id: blocked.id }, data: { isBlocked: true } });
+    const add = (group: string, id: string) =>
+      f.call("POST", `/admin/groups/${group}/students`, f.teacher, { userIds: [id] });
+    expect((await add(g, blocked.id)).statusCode).toBe(400);
+    const off = await create("Nofaol guruh");
+    await f.call("PATCH", `/admin/groups/${off}`, f.teacher, { isActive: false });
+    expect((await add(off, old.id)).statusCode).toBe(400);
+    const still = await f.prisma.studentProfile.findUniqueOrThrow({ where: { userId: old.id } });
+    expect(still.groupId).toBe(g);
+  });
 });
