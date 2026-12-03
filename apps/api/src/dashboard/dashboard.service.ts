@@ -6,6 +6,7 @@ import { Injectable } from "@nestjs/common";
 import type { AdminDashboard } from "@samarqand/shared";
 import { AccessService } from "../access/access.service";
 import { tashkentDayStart } from "../common/time";
+import { fullyMarked, markedTodayCounts } from "../groups/marked-today";
 import { PrismaService } from "../prisma/prisma.service";
 
 const DAY = 24 * 3600_000;
@@ -20,7 +21,6 @@ export class DashboardService {
 
   async get(now = new Date()): Promise<AdminDashboard> {
     const dayStart = tashkentDayStart(now);
-    const today = new Date(dayStart.getTime() + 5 * 3600_000).toISOString().slice(0, 10);
     const p = this.prisma;
     const todo = await this.todo(now);
     const [
@@ -38,7 +38,7 @@ export class DashboardService {
       p.user.count({ where: { role: "STUDENT", lastSeenAt: { gte: dayStart } } }),
       p.user.count({ where: { role: "STUDENT", lastSeenAt: { gte: new Date(now.getTime() - 7 * DAY) } } }),
       p.group.count({ where: { isActive: true } }),
-      p.attendance.groupBy({ by: ["groupId"], where: { date: new Date(`${today}T00:00:00Z`) } }),
+      this.fullyMarkedGroups(now),
       this.lastWeekly(now),
       p.studentProfile.count({
         where: { user: { role: "STUDENT" }, parents: { some: { status: "APPROVED" } } },
@@ -53,13 +53,25 @@ export class DashboardService {
         activeToday,
         activeWeek,
         groups,
-        groupsMarkedToday: marked.length,
+        groupsMarkedToday: marked,
         lastWeekly,
         parentsLinked,
         expiringSoon,
         retries: { count: retry.retries, improved: retry.improved },
       },
     };
+  }
+
+  /** T-253: bugun hamma a'zosi belgilangan faol guruhlar soni */
+  private async fullyMarkedGroups(now: Date): Promise<number> {
+    const [groups, marked] = await Promise.all([
+      this.prisma.group.findMany({
+        where: { isActive: true },
+        select: { id: true, _count: { select: { students: true } } },
+      }),
+      markedTodayCounts(this.prisma, { now }),
+    ]);
+    return groups.filter((g) => fullyMarked(marked.get(g.id) ?? 0, g._count.students)).length;
   }
 
   /** Ustozni kutayotgan ishlar (T-061) va eskirgan zaxira (T-145) */

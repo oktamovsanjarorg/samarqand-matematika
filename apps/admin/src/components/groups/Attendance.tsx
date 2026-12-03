@@ -1,7 +1,7 @@
-import { attendanceNotifies, type AttendanceSheet } from "@samarqand/shared";
+import { attendanceNotifies, ERROR_CODES, type AttendanceSheet } from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
-import { api } from "../../lib/api";
+import { api, ApiError } from "../../lib/api";
 import { draftChanges, initialDraft, type Draft, type MarkDraft } from "../../lib/attendance-draft";
 import { useLocalDraft } from "../../lib/draft";
 import { tashkentToday } from "../../lib/groups";
@@ -17,8 +17,13 @@ function useSave(groupId: string, sheet: AttendanceSheet, draft: Draft) {
   return useMutation({
     mutationFn: async () => {
       const { marks, removed } = draftChanges(sheet, draft);
+      const seen = new Map(sheet.rows.map((r) => [r.userId, r.updatedAt]));
       let s = sheet;
-      for (const id of removed) s = await api.del<AttendanceSheet>(`${base}/${id}?date=${sheet.date}`);
+      for (const id of removed) {
+        const since = seen.get(id);
+        const q = `date=${sheet.date}${since ? `&since=${encodeURIComponent(since)}` : ""}`;
+        s = await api.del<AttendanceSheet>(`${base}/${id}?${q}`);
+      }
       if (marks.length) s = await api.put<AttendanceSheet>(base, { date: sheet.date, marks });
       return s;
     },
@@ -28,6 +33,11 @@ function useSave(groupId: string, sheet: AttendanceSheet, draft: Draft) {
       // T-217: "bugun belgilangan" belgisi (Davomat bo'limi) va bosh sahifa hisobi yangilanadi
       void qc.invalidateQueries({ queryKey: ["groups"] });
       void qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
+    // T-253: boshqa xodim oraliqda o'zgartirgan (409): varaq qayta yuklanadi, xabar ko'rinadi
+    onError: (e) => {
+      if (e instanceof ApiError && e.code === ERROR_CODES.ATTENDANCE_CHANGED)
+        void qc.invalidateQueries({ queryKey: ["attendance", groupId, sheet.date] });
     },
   });
 }

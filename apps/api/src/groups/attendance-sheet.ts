@@ -25,7 +25,14 @@ export async function loadSheet(prisma: PrismaService, groupId: string, date: st
     }),
     prisma.attendance.findMany({
       where: { groupId, date: dayOf(date) },
-      select: { userId: true, status: true, homework: true, note: true, user: { select: PERSON_SELECT } },
+      select: {
+        userId: true,
+        status: true,
+        homework: true,
+        note: true,
+        updatedAt: true,
+        user: { select: PERSON_SELECT },
+      },
     }),
   ]);
   const current = new Set(members.map((s) => s.userId));
@@ -36,6 +43,7 @@ export async function loadSheet(prisma: PrismaService, groupId: string, date: st
       name: personName(s.user),
       left: false,
       later: !!s.groupJoinedAt && s.groupJoinedAt >= dayEnd,
+      updatedAt: null,
       status: null,
       homework: null,
       note: null,
@@ -46,10 +54,23 @@ export async function loadSheet(prisma: PrismaService, groupId: string, date: st
       name: personName(m.user),
       left: !current.has(m.userId),
       later: rows.get(m.userId)?.later ?? false,
+      updatedAt: m.updatedAt.toISOString(),
       status: m.status,
       homework: m.homework,
       note: m.note,
     });
   const sorted = [...rows.values()].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
   return { date, rows: sorted } satisfies AttendanceSheet;
+}
+
+/**
+ * T-253: mijoz ko'rgan holat eskirganmi. since berilgan belgida joriy updatedAt (yo'q bo'lsa null) undan
+ * farq qilsa, demak oraliqda boshqa xodim shu o'quvchini belgilagan yoki o'zgartirgan
+ */
+export function staleMarks(
+  sheet: AttendanceSheet,
+  marks: readonly { userId: string; since?: string | null }[],
+): boolean {
+  const current = new Map(sheet.rows.map((r) => [r.userId, r.updatedAt]));
+  return marks.some((m) => m.since !== undefined && (current.get(m.userId) ?? null) !== m.since);
 }

@@ -35,6 +35,8 @@ export const ERROR_CODES = {
   NAME_LOCKED: "NAME_LOCKED",
   /** T-247: shu telefonli o'quvchi bor (qo'shish formasi uni guruhga qo'shishni yoki ota-ona raqami deb saqlashni taklif qiladi) */
   PHONE_TAKEN: "PHONE_TAKEN",
+  /** T-253: davomat belgisini oraliqda boshqa xodim o'zgartirdi */
+  ATTENDANCE_CHANGED: "ATTENDANCE_CHANGED",
   /** Yordamchi bu savol bo'yicha yordam bermaydi: haftalik test ochiq (BR-T01) */
   AI_BLOCKED: "AI_BLOCKED",
   /** Yordamchining kunlik limiti tugadi (BR-T03) */

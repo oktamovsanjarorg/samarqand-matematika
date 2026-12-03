@@ -31,15 +31,23 @@ type Mark = ReturnType<typeof toMark>;
 
 const same = (a: Mark, b: Mark) => a.status === b.status && a.homework === b.homework && a.note === b.note;
 
-/** T-243: saqlanganidan farqi: yangi yoki o'zgargan belgilar va olib tashlanganlar */
-export function draftChanges(sheet: AttendanceSheet, draft: Draft): { marks: Mark[]; removed: string[] } {
+/**
+ * T-243: saqlanganidan farqi: yangi yoki o'zgargan belgilar va olib tashlanganlar.
+ * T-253: har belgiga varaqda ko'rilgan updatedAt (since) qo'shiladi: oraliqda boshqa xodim o'zgartirsa server 409
+ */
+export function draftChanges(
+  sheet: AttendanceSheet,
+  draft: Draft,
+): { marks: (Mark & { since: string | null })[]; removed: string[] } {
   const saved = initialDraft(sheet);
+  const seen = new Map(sheet.rows.map((r) => [r.userId, r.updatedAt]));
   const marks = Object.entries(draft)
     .map(([id, m]) => toMark(id, m))
     .filter((m) => {
       const s = saved[m.userId];
       return !s || !same(m, toMark(m.userId, s));
-    });
+    })
+    .map((m) => ({ ...m, since: seen.get(m.userId) ?? null }));
   const removed = Object.keys(saved).filter((id) => !draft[id]);
   return { marks, removed };
 }

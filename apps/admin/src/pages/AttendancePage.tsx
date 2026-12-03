@@ -8,6 +8,12 @@ import { AttendanceMonthReport } from "../components/groups/AttendanceMonth";
 import { Chip, EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
 import { useGroups } from "../lib/groups";
 
+/** T-253: qisman belgilangan guruh: hammasi emas, lekin kamida bittasi */
+const partial = (g: AdminGroupRow) => !g.markedToday && g.markedTodayCount > 0;
+/** Chipdagi son: qisman bo'lsa "belgilangan/jami", aks holda a'zolar soni */
+const chipCount = (g: AdminGroupRow) =>
+  partial(g) ? `${g.markedTodayCount}/${g.studentCount}` : g.studentCount;
+
 function GroupPicker(p: { groups: AdminGroupRow[]; value: string; onChange: (id: string) => void }) {
   const marked = p.groups.filter((g) => g.markedToday).length;
   return (
@@ -17,8 +23,9 @@ function GroupPicker(p: { groups: AdminGroupRow[]; value: string; onChange: (id:
         {p.groups.map((g) => (
           <Chip key={g.id} on={g.id === p.value} onClick={() => p.onChange(g.id)}>
             {g.markedToday && <Check size={14} className="-ml-1 mr-1 inline align-[-2px]" aria-hidden />}
-            {g.name} <span className="opacity-60">{g.studentCount}</span>
+            {g.name} <span className="opacity-60">{chipCount(g)}</span>
             {g.markedToday && <span className="sr-only">, bugun belgilangan</span>}
+            {partial(g) && <span className="sr-only">, bugun qisman belgilangan</span>}
           </Chip>
         ))}
       </div>

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query } from "@nestjs/common";
 import {
   attendanceBody,
@@ -79,9 +80,12 @@ export class GroupsController {
     @CurrentUser() u: JwtUser,
     @Param("id") id: string,
     @Param("userId") userId: string,
-    @Query("date") date: unknown,
+    @Query() q: { date?: unknown; since?: unknown },
   ) {
-    return this.attendance.unmark(u.sub, id, { userId, date: parseBody(isoDate, date) });
+    const date = parseBody(isoDate, q.date);
+    // T-253: varaq ochilganda ko'rilgan belgi vaqti: oraliqda o'zgargan bo'lsa 409
+    const since = q.since === undefined ? undefined : parseBody(z.string().datetime(), q.since);
+    return this.attendance.unmark(u.sub, id, { userId, date, since });
   }
 
   @Put(":id/attendance")
