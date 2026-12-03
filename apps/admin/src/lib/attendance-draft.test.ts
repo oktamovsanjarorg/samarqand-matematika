@@ -5,9 +5,9 @@ import { draftChanges, initialDraft } from "./attendance-draft";
 const sheet: AttendanceSheet = {
   date: "2026-12-03",
   rows: [
-    { userId: "a", name: "A", status: "PRESENT", homework: "DONE", note: null },
-    { userId: "b", name: "B", status: "ABSENT", homework: null, note: "Kasal" },
-    { userId: "c", name: "C", status: null, homework: null, note: null },
+    { userId: "a", name: "A", left: false, later: false, status: "PRESENT", homework: "DONE", note: null },
+    { userId: "b", name: "B", left: false, later: false, status: "ABSENT", homework: null, note: "Kasal" },
+    { userId: "c", name: "C", left: false, later: false, status: null, homework: null, note: null },
   ],
 };
 

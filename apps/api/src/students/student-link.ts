@@ -14,8 +14,12 @@ type Profile = {
 /** Ikki marta bo'lmasligi kerak bo'lgan yozuvlar: Telegram'li o'quvchida bor bo'lsa qo'lda kiritilganinikini tashlaymiz */
 async function dropClashes(tx: Tx, ids: { fromUser: string; toUser: string; from: string; to: string }) {
   const { fromUser, toUser, from, to } = ids;
-  const dates = await tx.attendance.findMany({ where: { userId: toUser }, select: { date: true } });
-  await tx.attendance.deleteMany({ where: { userId: fromUser, date: { in: dates.map((d) => d.date) } } });
+  // T-245: davomat guruh va kun bo'yicha noyob
+  const marks = await tx.attendance.findMany({
+    where: { userId: toUser },
+    select: { groupId: true, date: true },
+  });
+  if (marks.length) await tx.attendance.deleteMany({ where: { userId: fromUser, OR: marks } });
   const parents = await tx.parentLink.findMany({ where: { studentId: to }, select: { parentId: true } });
   await tx.parentLink.deleteMany({
     where: { studentId: from, parentId: { in: parents.map((p) => p.parentId) } },

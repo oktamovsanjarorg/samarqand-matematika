@@ -60,6 +60,8 @@ const withStatus = (m: MarkDraft | undefined, status: AttendanceStatus): MarkDra
  */
 export function AttendanceRow(p: {
   name: string;
+  /** T-245: "Guruhdan chiqqan" yoki "Keyin qo'shilgan" */
+  tag?: string;
   mark?: MarkDraft;
   onChange: (m: MarkDraft | null) => void;
 }) {
@@ -68,7 +70,10 @@ export function AttendanceRow(p: {
   return (
     <li className="space-y-2 py-3" data-testid="attendance-row">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-semibold">{name}</span>
+        <span className="text-sm font-semibold">
+          {name}
+          {p.tag && <span className="ml-2 text-xs font-normal text-hint">{p.tag}</span>}
+        </span>
         <Choice
           label={name}
           options={ATTENDANCE_STATUSES}

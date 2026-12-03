@@ -4,7 +4,10 @@ import { E2E_PREFIX } from "./telegram";
 
 const API = "http://127.0.0.1:4300/api";
 
-test("T-242, BR-G03: bugun ogohlantirish yo'q; eski kun xabarsiz saqlanadi", async ({ page, request }) => {
+test("T-242, T-245, BR-G03: bugun ogohlantirish yo'q; eski kun xabarsiz saqlanadi", async ({
+  page,
+  request,
+}) => {
   const admin = await adminHeaders(request);
   const stamp = [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
   const fullName = `Jim Belgi${stamp}`;
@@ -28,6 +31,10 @@ test("T-242, BR-G03: bugun ogohlantirish yo'q; eski kun xabarsiz saqlanadi", asy
   await expect(sheet.getByTestId("attendance-silent")).toHaveText(
     "Eski sana: belgilar oʻquvchi va ota-onalarga xabar qilinmaydi",
   );
+  // T-245: bugun qo'shilgan o'quvchi eski kunda "Keyin qo'shilgan", "Qolganlar keldi" uni belgilamaydi
+  await expect(sheet.getByTestId("attendance-row")).toContainText("Keyin qoʻshilgan");
+  await sheet.getByRole("button", { name: "Qolganlar keldi" }).click();
+  await expect(status.getByRole("radio", { name: "Keldi" })).toHaveAttribute("aria-checked", "false");
   await status.getByRole("radio", { name: "Kelmadi" }).click();
   await sheet.getByRole("button", { name: "Saqlash" }).click();
   await expect(sheet.getByText("Saqlandi", { exact: true })).toBeVisible();

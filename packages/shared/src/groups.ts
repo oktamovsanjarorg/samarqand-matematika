@@ -115,6 +115,10 @@ export interface AttendanceSheet {
   rows: {
     userId: string;
     name: string;
+    /** T-245: guruhdan chiqib ketgan, lekin shu kunga belgisi bor */
+    left: boolean;
+    /** T-245: shu kundan keyin guruhga qo'shilgan ("Qolganlar keldi" uni belgilamaydi) */
+    later: boolean;
     status: AttendanceStatus | null;
     homework: HomeworkStatus | null;
     note: string | null;
