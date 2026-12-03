@@ -22,8 +22,10 @@ export interface AdminGroupRow {
   schedule: string | null;
   isActive: boolean;
   studentCount: number;
-  /** Bugun (Toshkent) davomat belgilangan (T-217) */
+  /** Bugun (Toshkent) davomat to'liq belgilangan: hamma a'zoga belgi qo'yilgan (T-217, T-253) */
   markedToday: boolean;
+  /** T-253: bugun belgilangan a'zolar soni (qisman belgilanganini ko'rsatish uchun) */
+  markedTodayCount: number;
 }
 
 export interface GroupStudent {
@@ -81,6 +83,11 @@ export const attendanceBody = z.object({
           userId: z.string().min(1),
           status: z.enum(ATTENDANCE_STATUSES),
           homework: z.enum(HOMEWORK_STATUSES).nullable().optional(),
+          /**
+           * T-253: varaq ochilganda ko'rilgan belgining updatedAt qiymati (belgi yo'q bo'lsa null). Berilsa va
+           * oraliqda boshqa xodim o'zgartirgan bo'lsa 409 ATTENDANCE_CHANGED. Berilmasa tekshirilmaydi (AI agent)
+           */
+          since: z.string().datetime().nullable().optional(),
           note: z.string().trim().max(200).nullable().optional(),
         })
         .refine((m) => !m.homework || CAME_STATUSES.includes(m.status), {
@@ -119,6 +126,8 @@ export interface AttendanceSheet {
     left: boolean;
     /** T-245: shu kundan keyin guruhga qo'shilgan ("Qolganlar keldi" uni belgilamaydi) */
     later: boolean;
+    /** T-253: belgining oxirgi o'zgarishi (ISO), belgi yo'q bo'lsa null */
+    updatedAt: string | null;
     status: AttendanceStatus | null;
     homework: HomeworkStatus | null;
     note: string | null;

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
@@ -9,12 +10,13 @@ import type { Prisma } from "@samarqand/db";
 import {
   attendanceNotifies,
   CAME_STATUSES,
+  ERROR_CODES,
   type AttendanceBody,
   type AttendanceSheet,
 } from "@samarqand/shared";
 import { AuditService } from "../audit/audit.service";
 import { personName, PERSON_SELECT } from "../common/person";
-import { dayOf, loadSheet } from "./attendance-sheet";
+import { dayOf, loadSheet, staleMarks } from "./attendance-sheet";
 import { tashkentDayStart } from "../common/time";
 import {
   attendanceCancelParentText,
@@ -43,6 +45,7 @@ const markData = (m: AttendanceBody["marks"][number]) => ({
 
 const NOTICE_SELECT = {
   id: true,
+  updatedAt: true,
   userId: true,
   status: true,
   homework: true,
@@ -52,6 +55,13 @@ const NOTICE_SELECT = {
   notifiedNote: true,
 } satisfies Prisma.AttendanceSelect;
 type Saved = Prisma.AttendanceGetPayload<{ select: typeof NOTICE_SELECT }>;
+
+/** T-253: oraliqda boshqa xodim o'zgartirgan: mijoz varaqni yangilab, qayta saqlaydi */
+const changedElsewhere = () =>
+  new ConflictException({
+    code: ERROR_CODES.ATTENDANCE_CHANGED,
+    message: "Bu kunni boshqa xodim oʻzgartirdi: yangilangan holatni tekshirib, qayta saqlang",
+  });
 
 /** Xabar kerakmi (BR-G03): hali yuborilmagan, yoki holat, uy vazifasi yoki izoh yuborilganidan farq qiladi */
 const needsNotice = (r: Saved) =>
@@ -94,9 +104,11 @@ export class AttendanceService implements BeforeApplicationShutdown {
     if (!group) throw new NotFoundException("Guruh topilmadi");
     const userIds = [...new Set(body.marks.map((m) => m.userId))];
     // T-245: shu kuni guruhda bo'lganlar (yoki shu kunga belgisi borlar) belgilanadi
-    const roster = new Set((await loadSheet(this.prisma, groupId, body.date)).rows.map((r) => r.userId));
+    const before = await loadSheet(this.prisma, groupId, body.date);
+    const roster = new Set(before.rows.map((r) => r.userId));
     if (userIds.some((id) => !roster.has(id)))
       throw new BadRequestException("Baʼzi oʻquvchilar bu kuni guruhda emas");
+    if (staleMarks(before, body.marks)) throw changedElsewhere();
     const date = dayOf(body.date);
     await this.prisma.$transaction(
       body.marks.map((m) => {
@@ -124,13 +136,20 @@ export class AttendanceService implements BeforeApplicationShutdown {
    * Belgini olib tashlash (T-243): adashib qo'yilgan kun yoki o'quvchi. Xabari ketgan bo'lsa
    * (bugun yoki kecha) o'quvchi va ota-onaga "bekor qilindi" boradi
    */
-  async unmark(actorId: string, groupId: string, mark: { userId: string; date: string }, now = new Date()) {
+  async unmark(
+    actorId: string,
+    groupId: string,
+    mark: { userId: string; date: string; since?: string },
+    now = new Date(),
+  ) {
     const { userId, date } = mark;
     const row = await this.prisma.attendance.findFirst({
       where: { groupId, userId, date: dayOf(date) },
-      select: { id: true, notifiedStatus: true, group: { select: { name: true } } },
+      select: { id: true, notifiedStatus: true, updatedAt: true, group: { select: { name: true } } },
     });
     if (!row) throw new NotFoundException("Belgi topilmadi");
+    // T-253: varaq ochilgandan keyin boshqa xodim shu belgini o'zgartirgan
+    if (mark.since && row.updatedAt.toISOString() !== mark.since) throw changedElsewhere();
     await this.prisma.attendance.delete({ where: { id: row.id } });
     await this.audit.log({
       actorId,
@@ -221,7 +240,13 @@ export class AttendanceService implements BeforeApplicationShutdown {
       ]);
       await this.prisma.attendance.update({
         where: { id: r.id },
-        data: { notifiedStatus: r.status, notifiedHomework: r.homework, notifiedNote: r.note },
+        // T-253: xabar qayd etilishi belgini "o'zgartirmaydi": updatedAt saqlanadi (aks holda yolg'on 409)
+        data: {
+          notifiedStatus: r.status,
+          notifiedHomework: r.homework,
+          notifiedNote: r.note,
+          updatedAt: r.updatedAt,
+        },
       });
     }
   }

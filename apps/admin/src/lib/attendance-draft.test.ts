@@ -5,9 +5,36 @@ import { draftChanges, initialDraft } from "./attendance-draft";
 const sheet: AttendanceSheet = {
   date: "2026-12-03",
   rows: [
-    { userId: "a", name: "A", left: false, later: false, status: "PRESENT", homework: "DONE", note: null },
-    { userId: "b", name: "B", left: false, later: false, status: "ABSENT", homework: null, note: "Kasal" },
-    { userId: "c", name: "C", left: false, later: false, status: null, homework: null, note: null },
+    {
+      userId: "a",
+      name: "A",
+      left: false,
+      later: false,
+      updatedAt: "2026-12-03T05:00:00.000Z",
+      status: "PRESENT",
+      homework: "DONE",
+      note: null,
+    },
+    {
+      userId: "b",
+      name: "B",
+      left: false,
+      later: false,
+      updatedAt: "2026-12-03T05:01:00.000Z",
+      status: "ABSENT",
+      homework: null,
+      note: "Kasal",
+    },
+    {
+      userId: "c",
+      name: "C",
+      left: false,
+      later: false,
+      updatedAt: null,
+      status: null,
+      homework: null,
+      note: null,
+    },
   ],
 };
 
@@ -23,8 +50,8 @@ describe("davomat qoralamasi (T-243, BR-G02)", () => {
     d.c = { status: "LATE", homework: null, note: "" };
     expect(draftChanges(sheet, d)).toEqual({
       marks: [
-        { userId: "a", status: "ABSENT", homework: null, note: null },
-        { userId: "c", status: "LATE", homework: null, note: null },
+        { userId: "a", status: "ABSENT", homework: null, note: null, since: "2026-12-03T05:00:00.000Z" },
+        { userId: "c", status: "LATE", homework: null, note: null, since: null },
       ],
       removed: ["b"],
     });

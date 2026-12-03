@@ -2,10 +2,10 @@ import { BadRequestException, Injectable, NotFoundException } from "@nestjs/comm
 import type { AdminGroupDetail, AdminGroupRow, GroupInput, GroupPatch } from "@samarqand/shared";
 import { AccessService } from "../access/access.service";
 import { AuditService } from "../audit/audit.service";
-import { tashkentDate } from "../common/time";
 import { acceptedText } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { fullyMarked, markedTodayCounts } from "./marked-today";
 
 const ROW_SELECT = {
   id: true,
@@ -17,15 +17,19 @@ const ROW_SELECT = {
 
 const toRow = (
   g: { id: string; name: string; schedule: string | null; isActive: boolean; _count: { students: number } },
-  marked: ReadonlySet<string>,
-): AdminGroupRow => ({
-  id: g.id,
-  name: g.name,
-  schedule: g.schedule,
-  isActive: g.isActive,
-  studentCount: g._count.students,
-  markedToday: marked.has(g.id),
-});
+  marked: ReadonlyMap<string, number>,
+): AdminGroupRow => {
+  const count = marked.get(g.id) ?? 0;
+  return {
+    id: g.id,
+    name: g.name,
+    schedule: g.schedule,
+    isActive: g.isActive,
+    studentCount: g._count.students,
+    markedTodayCount: count,
+    markedToday: fullyMarked(count, g._count.students),
+  };
+};
 
 /** Ustoz va yordamchi: offline guruhlar va a'zolar (T-054). O'quvchi bitta guruhda */
 @Injectable()
@@ -37,13 +41,9 @@ export class GroupsService {
     private readonly notify: NotifyService,
   ) {}
 
-  /** T-217: bugun davomat belgilangan guruhlar (bitta belgi ham yetarli) */
-  private async markedToday(groupId?: string): Promise<Set<string>> {
-    const rows = await this.prisma.attendance.groupBy({
-      by: ["groupId"],
-      where: { date: tashkentDate(new Date()), ...(groupId ? { groupId } : {}) },
-    });
-    return new Set(rows.map((r) => r.groupId));
+  /** T-217, T-253: bugun belgilangan a'zolar soni (guruh "belgilangan" = hammasi) */
+  private markedToday(groupId?: string) {
+    return markedTodayCounts(this.prisma, { groupId });
   }
 
   async list(): Promise<AdminGroupRow[]> {
