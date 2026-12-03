@@ -15,6 +15,7 @@ test("T-186, BR-S07, BR-S11: ustoz o'quvchini qo'lda kiritadi, o'quvchi raqamini
 
   await page.getByRole("button", { name: "Oʻquvchi qoʻshish" }).click();
   const form = page.getByTestId("manual-add");
+  await form.getByRole("button", { name: "Roʻyxat bilan qoʻshish" }).click();
   await form.getByLabel("Oʻquvchilar roʻyxati").fill(`${name}, ${phone}\nBittaism, 901112233`);
   await form.getByRole("button", { name: "Qoʻshish", exact: true }).click();
   const result = page.getByTestId("manual-result");

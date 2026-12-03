@@ -38,6 +38,20 @@ export const studentBulkInput = z.object({
 });
 export type StudentBulkInput = z.infer<typeof studentBulkInput>;
 
+/** Bitta o'quvchi (T-240): oddiy forma. Telefon ixtiyoriy: bolaning raqami bo'lmasligi mumkin */
+export const studentAddInput = z.object({
+  fullName,
+  phone: z.string().trim().max(30).nullable().optional(),
+  groupId: z.string().min(1).nullable().optional(),
+});
+export type StudentAddInput = z.infer<typeof studentAddInput>;
+
+export interface StudentAddResult {
+  id: string;
+  fullName: string;
+  phone: string | null;
+}
+
 export interface StudentBulkResult {
   created: { id: string; fullName: string; phone: string }[];
   /** line: 1 dan boshlanadi */

@@ -1,92 +1,125 @@
-import type { AdminGroupRow, StudentBulkResult } from "@samarqand/shared";
+import type { AdminGroupRow, StudentAddResult } from "@samarqand/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { UserPlus } from "lucide-react";
-import { useState } from "react";
+import { Check, UserPlus } from "lucide-react";
+import { useRef, useState, type FormEvent } from "react";
 import { api } from "../../lib/api";
 import { Button } from "../ui";
+import { ManualBulk } from "./ManualBulk";
+import { field, GroupSelect } from "./ManualFields";
 
-const field = "min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
-
-function Result({ r }: { r: StudentBulkResult }) {
+function AddedList({ added }: { added: StudentAddResult[] }) {
+  if (!added.length) return null;
   return (
-    <div className="space-y-1 text-sm" data-testid="manual-result">
-      <p className="font-semibold text-success">{r.created.length} ta oʻquvchi qoʻshildi</p>
-      {r.skipped.length > 0 && (
-        <ul className="space-y-0.5 text-danger">
-          {r.skipped.map((s) => (
-            <li key={s.line}>
-              {s.line}-qator «{s.text}»: {s.reason}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <ul className="space-y-0.5 text-sm text-success" data-testid="manual-added">
+      {added.map((a) => (
+        <li key={a.id} className="flex items-center gap-1">
+          <Check size={14} /> {a.fullName} qoʻshildi
+        </li>
+      ))}
+    </ul>
   );
 }
 
-function GroupSelect(p: { groups: AdminGroupRow[]; value: string; onChange: (id: string) => void }) {
-  return (
-    <select value={p.value} onChange={(e) => p.onChange(e.target.value)} aria-label="Guruh" className={field}>
-      <option value="">Guruhsiz (online)</option>
-      {p.groups
-        .filter((g) => g.isActive)
-        .map((g) => (
-          <option key={g.id} value={g.id}>
-            {g.name}
-          </option>
-        ))}
-    </select>
-  );
-}
-
-/** O'quvchini qo'lda kiritish (T-186): botga kirib raqamini ulashganda avtomatik bog'lanadi */
-export function ManualAdd({ groups }: { groups: AdminGroupRow[] }) {
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState("");
-  const [groupId, setGroupId] = useState("");
-  const qc = useQueryClient();
+/** Bittalab qo'shish (T-240): ism, telefon (ixtiyoriy), guruh. Guruh keyingisi uchun saqlanadi */
+function OneForm({ groupId, onDone }: { groupId: string; onDone: () => Promise<unknown> }) {
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [added, setAdded] = useState<StudentAddResult[]>([]);
+  const nameRef = useRef<HTMLInputElement>(null);
   const add = useMutation({
-    mutationFn: () => api.post<StudentBulkResult>("/admin/students/bulk", { text, groupId: groupId || null }),
+    mutationFn: () =>
+      api.post<StudentAddResult>("/admin/students", {
+        fullName: name,
+        phone: phone || null,
+        groupId: groupId || null,
+      }),
     onSuccess: (r) => {
-      if (!r.skipped.length) setText("");
-      return Promise.all([
-        qc.invalidateQueries({ queryKey: ["students"] }),
-        qc.invalidateQueries({ queryKey: ["groups"] }),
-      ]);
+      setAdded((a) => [r, ...a]);
+      setName("");
+      setPhone("");
+      nameRef.current?.focus();
+      return onDone();
     },
   });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (name.trim()) add.mutate();
+  };
+  return (
+    <form onSubmit={submit} className="space-y-2">
+      <label className="block space-y-1 text-sm font-semibold">
+        <span>Ism familiya</span>
+        <input
+          ref={nameRef}
+          autoFocus
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Karimov Aziz"
+          className={`${field} font-normal`}
+        />
+      </label>
+      <label className="block space-y-1 text-sm font-semibold">
+        <span>Telefon (ixtiyoriy)</span>
+        <input
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          inputMode="tel"
+          placeholder="90 123 45 67"
+          className={`${field} font-normal`}
+        />
+      </label>
+      <Button type="submit" busy={add.isPending} disabled={!name.trim()}>
+        Qoʻshish
+      </Button>
+      {add.error && <p className="text-sm text-danger">{add.error.message}</p>}
+      <AddedList added={added} />
+    </form>
+  );
+}
+
+/**
+ * O'quvchi qo'shish (T-186, T-240): odatda bittalab oddiy forma; ko'pini ro'yxat bilan ham bo'ladi.
+ * O'quvchi botga kirib shu raqamni ulashganda hisobi shu yozuvga bog'lanadi.
+ */
+export function ManualAdd({ groups, defaultGroup = "" }: { groups: AdminGroupRow[]; defaultGroup?: string }) {
+  const [open, setOpen] = useState(false);
+  const [bulk, setBulk] = useState(false);
+  const [groupId, setGroupId] = useState(defaultGroup);
+  const qc = useQueryClient();
+  const refresh = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: ["students"] }),
+      qc.invalidateQueries({ queryKey: ["groups"] }),
+    ]);
   if (!open)
     return (
-      <Button variant="secondary" onClick={() => setOpen(true)}>
+      <Button
+        variant="secondary"
+        onClick={() => {
+          setGroupId(defaultGroup);
+          setOpen(true);
+        }}
+      >
         <UserPlus size={16} /> Oʻquvchi qoʻshish
       </Button>
     );
   return (
-    <section className="card space-y-2" data-testid="manual-add">
+    <section className="card space-y-3" data-testid="manual-add">
       <h2 className="font-extrabold">Oʻquvchi qoʻshish</h2>
-      <p className="text-xs text-hint">
-        Har qatorga bitta oʻquvchi: «Ism Familiya, telefon». Oʻquvchi botga kirib shu raqamni ulashganda
-        hisobiga avtomatik bogʻlanadi.
-      </p>
-      <textarea
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        rows={5}
-        aria-label="Oʻquvchilar roʻyxati"
-        placeholder={"Aziz Karimov, 90 123 45 67\nLola Ergasheva, +998 93 765 43 21"}
-        className={`${field} py-2`}
-      />
       <GroupSelect groups={groups} value={groupId} onChange={setGroupId} />
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={() => add.mutate()} busy={add.isPending} disabled={!text.trim()}>
-          Qoʻshish
+      {bulk ? (
+        <ManualBulk groupId={groupId} onDone={refresh} />
+      ) : (
+        <OneForm groupId={groupId} onDone={refresh} />
+      )}
+      <div className="flex flex-wrap gap-2 border-t border-hint/15 pt-2">
+        <Button variant="ghost" onClick={() => setBulk(!bulk)}>
+          {bulk ? "Bittalab qoʻshish" : "Roʻyxat bilan qoʻshish"}
         </Button>
         <Button variant="ghost" onClick={() => setOpen(false)}>
           Yopish
         </Button>
       </div>
-      {add.data && <Result r={add.data} />}
-      {add.error && <p className="text-sm text-danger">{add.error.message}</p>}
     </section>
   );
 }

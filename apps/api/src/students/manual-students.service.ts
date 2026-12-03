@@ -1,7 +1,10 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import {
   MANUAL_MAX_LINES,
+  normUzPhone,
   parseStudentLine,
+  type StudentAddInput,
+  type StudentAddResult,
   type StudentBulkInput,
   type StudentBulkResult,
 } from "@samarqand/shared";
@@ -18,10 +21,33 @@ export class ManualStudentsService {
     private readonly audit: AuditService,
   ) {}
 
+  /** Bitta o'quvchi (T-240): oddiy formadan. Telefon bo'lsa noyob; bo'lmasa Telegram'ga qo'lda birlashtiriladi */
+  async add(actorId: string, input: StudentAddInput): Promise<StudentAddResult> {
+    await this.mustGroup(input.groupId);
+    const raw = input.phone?.trim();
+    const phone = raw ? normUzPhone(raw) : null;
+    if (raw && !phone) throw new BadRequestException("Telefon notoʻgʻri: 9 yoki 998 bilan 12 raqam boʻlsin");
+    const taken = phone ? await this.taken(phone) : null;
+    if (taken) throw new ConflictException(taken);
+    const id = await this.create(actorId, input.fullName, phone, input.groupId ?? null);
+    await this.audit.log({
+      actorId,
+      action: "student.create",
+      entity: "User",
+      entityId: id,
+      data: { created: 1, skipped: 0, groupId: input.groupId ?? null },
+    });
+    return { id, fullName: input.fullName, phone };
+  }
+
+  private async mustGroup(groupId?: string | null) {
+    if (groupId && !(await this.prisma.group.count({ where: { id: groupId, isActive: true } })))
+      throw new NotFoundException("Guruh topilmadi");
+  }
+
   /** Har qator "Ism Familiya, telefon"; shu telefonli o'quvchi bor bo'lsa qator o'tkazib yuboriladi */
   async bulk(actorId: string, input: StudentBulkInput): Promise<StudentBulkResult> {
-    if (input.groupId && !(await this.prisma.group.count({ where: { id: input.groupId, isActive: true } })))
-      throw new NotFoundException("Guruh topilmadi");
+    await this.mustGroup(input.groupId);
     const lines: Line[] = input.text
       .split(/\r?\n/)
       .map((text, i) => ({ line: i + 1, text: text.trim() }))
@@ -63,7 +89,7 @@ export class ManualStudentsService {
     return `Bu telefon bilan oʻquvchi bor: ${u.student?.fullName ?? u.firstName}`;
   }
 
-  private async create(actorId: string, fullName: string, phone: string, groupId: string | null) {
+  private async create(actorId: string, fullName: string, phone: string | null, groupId: string | null) {
     const [first = fullName, ...rest] = fullName.split(" ");
     const now = new Date();
     const u = await this.prisma.user.create({
