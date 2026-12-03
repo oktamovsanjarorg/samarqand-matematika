@@ -14,6 +14,7 @@ import {
 } from "@samarqand/shared";
 import { AuditService } from "../audit/audit.service";
 import { personName, PERSON_SELECT } from "../common/person";
+import { dayOf, loadSheet } from "./attendance-sheet";
 import { tashkentDayStart } from "../common/time";
 import {
   attendanceCancelParentText,
@@ -24,7 +25,6 @@ import {
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 
-const dayOf = (date: string) => new Date(`${date}T00:00:00Z`);
 const human = (date: string) => date.split("-").reverse().join(".");
 /** Toshkent bo'yicha bugungi sana "YYYY-MM-DD" */
 const today = (now: Date) =>
@@ -42,6 +42,7 @@ const markData = (m: AttendanceBody["marks"][number]) => ({
 });
 
 const NOTICE_SELECT = {
+  id: true,
   userId: true,
   status: true,
   homework: true,
@@ -77,29 +78,9 @@ export class AttendanceService implements BeforeApplicationShutdown {
   ) {}
 
   async sheet(groupId: string, date: string): Promise<AttendanceSheet> {
-    const g = await this.prisma.group.findUnique({
-      where: { id: groupId },
-      select: { students: { select: { userId: true, user: { select: PERSON_SELECT } } } },
-    });
-    if (!g) throw new NotFoundException("Guruh topilmadi");
-    const marks = await this.prisma.attendance.findMany({
-      where: { groupId, date: dayOf(date) },
-      select: { userId: true, status: true, homework: true, note: true },
-    });
-    const byUser = new Map(marks.map((m) => [m.userId, m]));
-    const rows = g.students
-      .map((s) => {
-        const m = byUser.get(s.userId);
-        return {
-          userId: s.userId,
-          name: personName(s.user),
-          status: m?.status ?? null,
-          homework: m?.homework ?? null,
-          note: m?.note ?? null,
-        };
-      })
-      .sort((a, b) => a.name.localeCompare(b.name));
-    return { date, rows };
+    if (!(await this.prisma.group.count({ where: { id: groupId } })))
+      throw new NotFoundException("Guruh topilmadi");
+    return loadSheet(this.prisma, groupId, date);
   }
 
   async mark(
@@ -112,14 +93,16 @@ export class AttendanceService implements BeforeApplicationShutdown {
     const group = await this.prisma.group.findUnique({ where: { id: groupId }, select: { name: true } });
     if (!group) throw new NotFoundException("Guruh topilmadi");
     const userIds = [...new Set(body.marks.map((m) => m.userId))];
-    const members = await this.prisma.studentProfile.count({ where: { userId: { in: userIds }, groupId } });
-    if (members !== userIds.length) throw new BadRequestException("Baʼzi oʻquvchilar bu guruhda emas");
+    // T-245: shu kuni guruhda bo'lganlar (yoki shu kunga belgisi borlar) belgilanadi
+    const roster = new Set((await loadSheet(this.prisma, groupId, body.date)).rows.map((r) => r.userId));
+    if (userIds.some((id) => !roster.has(id)))
+      throw new BadRequestException("Baʼzi oʻquvchilar bu kuni guruhda emas");
     const date = dayOf(body.date);
     await this.prisma.$transaction(
       body.marks.map((m) => {
         const data = { groupId, markedById: actorId, ...markData(m) };
         return this.prisma.attendance.upsert({
-          where: { userId_date: { userId: m.userId, date } },
+          where: { userId_groupId_date: { userId: m.userId, groupId, date } },
           update: data,
           create: { ...data, userId: m.userId, date },
         });
@@ -133,7 +116,7 @@ export class AttendanceService implements BeforeApplicationShutdown {
       data: { date: body.date, count: body.marks.length },
     });
     if (attendanceNotifies(body.date, today(now)))
-      this.enqueue(groupId, () => this.notifyChanged(group.name, body.date, userIds));
+      this.enqueue(groupId, () => this.notifyChanged(group.name, { groupId, date: body.date }, userIds));
     return this.sheet(groupId, body.date);
   }
 
@@ -184,9 +167,10 @@ export class AttendanceService implements BeforeApplicationShutdown {
   }
 
   /** Saqlangan holat navbat kelganda qayta o'qiladi: oldingi xabar yozib qo'ygan notified* hisobga olinadi */
-  private async notifyChanged(group: string, date: string, userIds: string[]) {
+  private async notifyChanged(group: string, at: { groupId: string; date: string }, userIds: string[]) {
+    const { groupId, date } = at;
     const saved = await this.prisma.attendance.findMany({
-      where: { userId: { in: userIds }, date: dayOf(date) },
+      where: { groupId, userId: { in: userIds }, date: dayOf(date) },
       select: NOTICE_SELECT,
     });
     await this.sendNotices(group, date, saved.filter(needsNotice));
@@ -236,7 +220,7 @@ export class AttendanceService implements BeforeApplicationShutdown {
         ),
       ]);
       await this.prisma.attendance.update({
-        where: { userId_date: { userId: r.userId, date: dayOf(date) } },
+        where: { id: r.id },
         data: { notifiedStatus: r.status, notifiedHomework: r.homework, notifiedNote: r.note },
       });
     }

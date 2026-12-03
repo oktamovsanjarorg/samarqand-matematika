@@ -256,30 +256,33 @@ enum StudentAccess {
 
 /// O'quvchi profili (T-020). User.firstName Telegram'dan har kirishda yangilanadi, haqiqiy ism shu yerda
 model StudentProfile {
-  id           String        @id @default(cuid())
-  userId       String        @unique
-  user         User          @relation("Student", fields: [userId], references: [id], onDelete: Cascade)
+  id              String        @id @default(cuid())
+  userId          String        @unique
+  user            User          @relation("Student", fields: [userId], references: [id], onDelete: Cascade)
   /// O'quvchi o'zi kiritgan ism-familiya (BR-S01)
-  fullName     String?
-  accessMode   StudentAccess @default(AUTO)
+  fullName        String?
+  accessMode      StudentAccess @default(AUTO)
   /// Ustoz "o'quvchim" deb qabul qilgan vaqt (BR-S03)
-  acceptedAt   DateTime?     @db.Timestamptz
-  acceptedById String?
-  acceptedBy   User?         @relation("AcceptedBy", fields: [acceptedById], references: [id], onDelete: SetNull)
+  acceptedAt      DateTime?     @db.Timestamptz
+  acceptedById    String?
+  acceptedBy      User?         @relation("AcceptedBy", fields: [acceptedById], references: [id], onDelete: SetNull)
   /// Ustozga "yangi o'quvchi" xabari yuborilgan vaqt (bir marta)
-  announcedAt  DateTime?     @db.Timestamptz
+  announcedAt     DateTime?     @db.Timestamptz
   /// Ota-ona botga shu kod bilan ulanadi (t.me/<bot>?start=p_<kod>)
-  parentCode   String?       @unique
-  parents      ParentLink[]
+  parentCode      String?       @unique
+  parents         ParentLink[]
   /// Offline guruh (T-054)
-  groupId      String?
-  group        Group?        @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  groupId         String?
+  group           Group?        @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  /// Shu guruhga qo'shilgan vaqt (T-245): kunlik davomat varag'ida o'quvchi shu kundan boshlab chiqadi.
+  /// Baza trigger'i (student_group_joined) groupId o'zgarganda o'zi yozadi; null: T-245 dan oldin qo'shilgan
+  groupJoinedAt   DateTime?     @db.Timestamptz
   /// Ustoz yozgan ota-ona telefonlari "+998...": shu raqamli odam kirsa "ota-onasimisiz?" deb so'raladi (T-224)
-  parentPhones    String[]  @default([])
+  parentPhones    String[]      @default([])
   /// O'quvchi "ro'yxatdagilardan hech biri emasman" degan vaqt: mos yozuv qayta taklif qilinmaydi (T-224)
-  matchDeclinedAt DateTime? @db.Timestamptz
-  createdAt    DateTime      @default(now()) @db.Timestamptz
-  updatedAt    DateTime      @updatedAt @db.Timestamptz
+  matchDeclinedAt DateTime?     @db.Timestamptz
+  createdAt       DateTime      @default(now()) @db.Timestamptz
+  updatedAt       DateTime      @updatedAt @db.Timestamptz
 
   @@index([acceptedAt])
   @@index([groupId])
@@ -697,7 +700,8 @@ model Attendance {
   notifiedNote     String?
   updatedAt        DateTime          @updatedAt @db.Timestamptz
 
-  @@unique([userId, date])
+  /// T-245: belgi guruh bo'yicha: ko'chgan o'quvchining eski guruhdagi belgisi o'sha guruhda qoladi
+  @@unique([userId, groupId, date])
   @@index([groupId, date])
 }
 

@@ -58,7 +58,13 @@ function Sheet({ groupId, sheet }: { groupId: string; sheet: AttendanceSheet }) 
   const { marks, removed } = draftChanges(sheet, draft.value);
   const dirty = marks.length + removed.length > 0;
   const allPresent = () =>
-    draft.set((d) => Object.fromEntries(sheet.rows.map((r) => [r.userId, d[r.userId] ?? PRESENT])));
+    draft.set((d) => ({
+      ...d,
+      // T-245: chiqib ketgan va keyin qo'shilgan o'quvchi avtomatik "keldi" bo'lmaydi
+      ...Object.fromEntries(
+        sheet.rows.filter((r) => !r.left && !r.later).map((r) => [r.userId, d[r.userId] ?? PRESENT]),
+      ),
+    }));
   const setMark = (id: string, m: MarkDraft | null) =>
     draft.set(({ [id]: _old, ...rest }) => (m ? { ...rest, [id]: m } : rest));
   // T-242 (BR-G03): bugun va kechadan eski kun xabarsiz saqlanadi
@@ -70,6 +76,7 @@ function Sheet({ groupId, sheet }: { groupId: string; sheet: AttendanceSheet }) 
           <AttendanceRow
             key={r.userId}
             name={r.name}
+            tag={r.left ? "Guruhdan chiqqan" : r.later ? "Keyin qoʻshilgan" : undefined}
             mark={draft.value[r.userId]}
             onChange={(m) => setMark(r.userId, m)}
           />
