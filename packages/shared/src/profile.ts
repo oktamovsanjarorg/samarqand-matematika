@@ -81,6 +81,8 @@ export interface AdminStudentRow {
 
 /** Qabul qilish: guruhga qo'shib yoki online (guruhsiz) o'quvchi sifatida (T-185) */
 export const studentAcceptBody = z.object({ groupId: z.string().min(1).nullable().optional() });
+/** T-251: merged bo'lsa o'quvchi guruhdagi qo'lda kiritilgan yozuvga birlashtirildi (ustoz yozgan ism) */
+export type StudentAcceptResult = AdminStudentRow & { merged: { name: string; group: string | null } | null };
 export const studentBlockBody = z.object({
   blocked: z.boolean(),
   reason: z.string().trim().max(300).nullable().optional(),
@@ -114,8 +116,10 @@ export const studentPickBody = z.object({
   groupId: z.string().min(1).max(40).nullable(),
 });
 export type StudentPickBody = z.infer<typeof studentPickBody>;
+/** merged (T-251): guruhda ismi o'xshash qo'lda kiritilgan yozuv bor edi, o'quvchi unga birlashtirildi */
 export type StudentPickResult =
-  { status: "done" | "already"; name: string; group: string | null } | { status: "forbidden" | "missing" };
+  | { status: "done" | "already" | "merged"; name: string; group: string | null }
+  | { status: "forbidden" | "missing" };
 
 /** T-197: xodimning /yangi buyrug'i: qabul kutayotganlar unga tugmalar bilan qayta yuboriladi */
 export const pendingStudentsBody = z.object({ from: telegramProfileSchema });

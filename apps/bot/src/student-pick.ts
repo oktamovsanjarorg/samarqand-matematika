@@ -18,6 +18,9 @@ export function pickOutcome(result: StudentPickResult | null): PickOutcome {
       return { toast: "Qabul qilindi", note: `✅ Qabul qilindi: ${where(result.group)}` };
     case "already":
       return { toast: "Avval qabul qilingan", note: `ℹ️ Avval qabul qilingan: ${where(result.group)}` };
+    // T-251: guruhda ismi o'xshash qo'lda kiritilgan yozuv bor edi (BR-S10)
+    case "merged":
+      return { toast: "Birlashtirildi", note: `✅ Birlashtirildi: ${result.name} (${where(result.group)})` };
     case "missing":
       return { toast: "Oʻquvchi yoki guruh topilmadi", note: null };
     case "forbidden":

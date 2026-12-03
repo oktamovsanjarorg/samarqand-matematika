@@ -9,12 +9,19 @@ const prisma = new PrismaClient();
 let app: NestFastifyApplication;
 let teacher: { headers: Record<string, string>; telegramId: bigint };
 let groupId = "";
+let otherGroupId = "";
 const tgIds: bigint[] = [];
 const manualIds: string[] = [];
 const KEY = { "x-internal-key": internalKey(BOT_TOKEN) };
 const post = (url: string, headers: Record<string, string>, payload: object = {}) =>
   app.inject({ method: "POST", url: `/api${url}`, headers, payload });
 const to = (chatId: bigint) => sentMessages.filter((m) => m.chatId === chatId);
+const pick = (tg: bigint, studentId: string, group: string | null) =>
+  post("/internal/student-pick", KEY, {
+    from: { id: Number(tg), first_name: "X" },
+    studentId,
+    groupId: group,
+  });
 const merge = (tg: bigint, studentId: string, manualId: string) =>
   post("/internal/student-merge", KEY, { from: { id: Number(tg), first_name: "X" }, studentId, manualId });
 /** Har ishga tushishda boshqa: ism so'zi faqat harflardan, telefon 77 + 7 raqam */
@@ -23,8 +30,11 @@ const word = () =>
 const phone9 = () => `77${String(Math.floor(Math.random() * 1e7)).padStart(7, "0")}`;
 
 /** Ustoz qo'lda kiritgan o'quvchi (Telegram'siz, qabul qilingan, guruhda) */
-async function manual(name: string) {
-  const res = await post("/admin/students/bulk", teacher.headers, { text: `${name}, ${phone9()}`, groupId });
+async function manual(name: string, group: string = groupId) {
+  const res = await post("/admin/students/bulk", teacher.headers, {
+    text: `${name}, ${phone9()}`,
+    groupId: group,
+  });
   const id = (res.json() as StudentBulkResult).created[0]?.id ?? "";
   manualIds.push(id);
   return id;
@@ -50,6 +60,8 @@ beforeAll(async () => {
   tgIds.push(teacher.telegramId);
   const res = await post("/admin/groups", teacher.headers, { name: `T-221 guruhi ${word()}` });
   groupId = (res.json() as { id: string }).id;
+  const other = await post("/admin/groups", teacher.headers, { name: `T-251 boshqa ${word()}` });
+  otherGroupId = (other.json() as { id: string }).id;
 });
 
 afterAll(async () => {
@@ -57,24 +69,66 @@ afterAll(async () => {
   await prisma.auditLog.deleteMany({ where: { actorId: { in: users.map((u) => u.id) } } });
   await prisma.user.deleteMany({ where: { id: { in: manualIds }, telegramId: null } });
   await prisma.user.deleteMany({ where: { telegramId: { in: tgIds } } });
-  await prisma.group.deleteMany({ where: { id: groupId } });
+  await prisma.group.deleteMany({ where: { id: { in: [groupId, otherGroupId] } } });
   await prisma.$disconnect();
   await app.close();
 });
 
 describe("T-221 yangi o'quvchini qo'lda kiritilgan yozuvga birlashtirish", () => {
-  it("BR-S10: o'xshash ism xabarda, Birlashtirish tugmasi guruh tugmalaridan oldin", async () => {
+  it("BR-S10, T-251: o'xshash ism xabarda, alohida Birlashtirish tugmasi yo'q, faqat guruh tugmalari", async () => {
     const tag = word();
-    const manualId = await manual(`Usmonov Sardorbek ${tag}`);
+    await manual(`Usmonov Sardorbek ${tag}`);
     const before = to(teacher.telegramId).length;
-    const s = await newStudent(`Sardor Usmanov ${tag}`);
+    await newStudent(`Sardor Usmanov ${tag}`);
     const msg = to(teacher.telegramId).slice(before)[0];
     expect(msg?.html).toContain(`<b>Usmonov Sardorbek ${tag}</b>`);
-    expect(msg?.choices?.[0]).toEqual([
-      { text: `🔗 Birlashtirish: Usmonov Sardorbek ${tag}`, data: newStudentMerge(s.id, manualId) },
-    ]);
-    expect(parseNewStudentMerge(newStudentMerge(s.id, manualId))).toEqual({ studentId: s.id, manualId });
+    expect(msg?.html).toContain("avtomatik birlashtiriladi");
+    expect(msg?.choices?.flat().some((c) => c.data.startsWith("nm:"))).toBe(false);
+    expect(msg?.choices?.flat().some((c) => c.data.endsWith(groupId))).toBe(true);
     expect(msg?.choices?.flat().at(-1)?.text).toBe("🌐 Onlayn (guruhsiz)");
+    expect(parseNewStudentMerge(newStudentMerge("a", "b"))).toEqual({ studentId: "a", manualId: "b" });
+  });
+
+  it("BR-S10, T-251: guruh tanlansa shu guruhdagi o'xshash yozuv bilan o'zi birlashadi", async () => {
+    const tag = word();
+    const manualId = await manual(`Nazarov Javohir ${tag}`);
+    const s = await newStudent(`Javohir Nazarov ${tag}`);
+    const res = await pick(teacher.telegramId, s.id, groupId);
+    expect(res.json()).toMatchObject({ status: "merged", name: `Nazarov Javohir ${tag}` });
+    const p = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: s.id } });
+    expect(p).toMatchObject({ fullName: `Nazarov Javohir ${tag}`, groupId });
+    expect(p.acceptedAt).not.toBeNull();
+    expect(await prisma.user.count({ where: { id: manualId } })).toBe(0);
+    const audit = await prisma.auditLog.findFirst({ where: { action: "student.merge", entityId: s.id } });
+    expect(audit?.data).toEqual({ from: manualId });
+  });
+
+  it("BR-S10, T-251: boshqa guruh tanlansa birlashmaydi, oddiy qabul qilinadi", async () => {
+    const tag = word();
+    const manualId = await manual(`Ergashev Doniyor ${tag}`);
+    const s = await newStudent(`Doniyor Ergashev ${tag}`);
+    expect((await pick(teacher.telegramId, s.id, otherGroupId)).json()).toMatchObject({ status: "done" });
+    const p = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: s.id } });
+    expect(p.groupId).toBe(otherGroupId);
+    expect(await prisma.user.count({ where: { id: manualId } })).toBe(1);
+  });
+
+  it("BR-S10, T-251: panelda guruhga qo'shish ham o'zi birlashtiradi; javobda merged", async () => {
+    const tag = word();
+    const manualId = await manual(`Sobirova Madina ${tag}`);
+    const s = await newStudent(`Madina Sobirova ${tag}`);
+    const res = await post(`/admin/students/${s.id}/accept`, teacher.headers, { groupId });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ id: s.id, merged: { name: `Sobirova Madina ${tag}` } });
+    expect(await prisma.user.count({ where: { id: manualId } })).toBe(0);
+    const plain = await newStudent(`Yangi Kelgan ${word()}`);
+    const r2 = await post(`/admin/students/${plain.id}/accept`, teacher.headers, { groupId });
+    expect(r2.json()).toMatchObject({ id: plain.id, merged: null });
+  });
+
+  it("BR-S10, T-251: o'quvchi o'zi panel orqali qabul qila olmaydi (403)", async () => {
+    const s = await newStudent(`Ozi Qabul ${word()}`);
+    expect((await post(`/admin/students/${s.id}/accept`, s.headers, { groupId })).statusCode).toBe(403);
   });
 
   it("BR-S10: boshqa odam (faqat ismi bir xil) taklif qilinmaydi", async () => {
