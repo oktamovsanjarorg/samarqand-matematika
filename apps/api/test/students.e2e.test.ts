@@ -235,3 +235,26 @@ describe("Kirish rejimi", () => {
     expect((await call("PATCH", `/admin/students/${s.id}`, teacher, {})).statusCode).toBe(400);
   });
 });
+
+describe("o'quvchi qidiruvi (T-246)", () => {
+  it("so'zlar tartibi va apostrof yozilishi farq qilmaydi; raqam telefon bo'yicha", async () => {
+    const s = await newStudent();
+    await prisma.studentProfile.upsert({
+      where: { userId: s.id },
+      update: { fullName: "Qidiruvov Gʻulomjon" },
+      create: { userId: s.id, fullName: "Qidiruvov Gʻulomjon" },
+    });
+    await prisma.user.update({ where: { id: s.id }, data: { phone: "+998935550199" } });
+    const find = async (q: string) =>
+      (
+        (
+          await call("GET", `/admin/students?filter=all&q=${encodeURIComponent(q)}`, teacher)
+        ).json() as AdminStudentRow[]
+      ).map((r) => r.id);
+    expect(await find("Gʻulomjon Qidiruvov")).toContain(s.id);
+    expect(await find("g'ulomjon qidiruv")).toContain(s.id);
+    expect(await find("G‘ulomjon")).toContain(s.id);
+    expect(await find("93 555 01 99")).toContain(s.id);
+    expect(await find("Qidiruvov Boshqa")).not.toContain(s.id);
+  });
+});
