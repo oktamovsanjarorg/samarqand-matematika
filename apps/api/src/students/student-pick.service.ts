@@ -6,10 +6,19 @@ import { AdminStudentsService } from "./admin-students.service";
 import { staffIdOf } from "./staff-id";
 import { StudentMergeService } from "./student-merge.service";
 
-/** Xabarda ko'pi bilan shuncha guruh tugmasi; qolgani panelda */
-const MAX_GROUPS = 12;
+/**
+ * Xabarda ko'pi bilan shuncha guruh tugmasi (T-254: 12 edi, guruhlar ko'payganda oxirgilari tushib qolardi).
+ * Telegram bitta xabarda 100 tagacha tugmaga ruxsat beradi; qatorda ikkitadan
+ */
+const MAX_GROUPS = 40;
+const PER_ROW = 2;
 
 type PickGroup = { id: string; name: string };
+
+const rows = (buttons: ChoiceButton[]): ChoiceButton[][] =>
+  Array.from({ length: Math.ceil(buttons.length / PER_ROW) }, (_, i) =>
+    buttons.slice(i * PER_ROW, i * PER_ROW + PER_ROW),
+  );
 
 /**
  * T-196: ustoz "yangi o'quvchi" xabaridagi guruh tugmasini bosadi, o'quvchi qabul qilinib
@@ -37,9 +46,12 @@ export class StudentPickService {
   /** Har guruh alohida qatorda va oxirida "Guruhsiz" */
   async choices(studentId: string, groups?: PickGroup[]): Promise<ChoiceButton[][]> {
     return [
-      ...(groups ?? (await this.groups())).map((g) => [
-        { text: `👥 ${g.name.slice(0, 40)}`, data: newStudentPick(studentId, g.id) },
-      ]),
+      ...rows(
+        (groups ?? (await this.groups())).map((g) => ({
+          text: `👥 ${g.name.slice(0, 30)}`,
+          data: newStudentPick(studentId, g.id),
+        })),
+      ),
       [{ text: "👤 Guruhsiz", data: newStudentPick(studentId, null) }],
     ];
   }

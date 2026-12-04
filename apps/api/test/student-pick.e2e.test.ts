@@ -3,6 +3,7 @@ import { PrismaClient } from "@samarqand/db";
 import { newStudentPick, parseNewStudentPick } from "@samarqand/shared";
 import { internalKey } from "@samarqand/shared/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { StudentPickService } from "../src/students/student-pick.service";
 import { BOT_TOKEN, createApp, loginAs, sentMessages } from "./helpers";
 
 const prisma = new PrismaClient();
@@ -157,5 +158,27 @@ describe("T-197 /yangi: qabul kutayotganlar xodimga qayta yuboriladi", () => {
     const before = to(s.telegramId).length;
     expect((await pending(s.telegramId)).json()).toEqual({ status: "forbidden" });
     expect(to(s.telegramId).length).toBe(before);
+  });
+
+  it("T-254: 12 dan ko'p guruh ham tushib qolmaydi; qatorda ikkitadan, oxirida 'Guruhsiz'", async () => {
+    // "0 " bilan: nom bo'yicha boshqa testlarning guruhlaridan oldin turadi
+    const extra = await prisma.$transaction(
+      Array.from({ length: 13 }, (_, i) =>
+        prisma.group.create({
+          data: { name: `0 T-254 ${String(i).padStart(2, "0")}` },
+          select: { id: true },
+        }),
+      ),
+    );
+    try {
+      const s = await newStudent("Koʻp Guruhli");
+      const choices = await app.get(StudentPickService).choices(s.id);
+      const texts = choices.flat().map((c) => c.text);
+      for (let i = 0; i < 13; i++) expect(texts).toContain(`👥 0 T-254 ${String(i).padStart(2, "0")}`);
+      expect(choices.slice(0, -1).every((row) => row.length <= 2)).toBe(true);
+      expect(choices.at(-1)).toEqual([{ text: "👤 Guruhsiz", data: newStudentPick(s.id, null) }]);
+    } finally {
+      await prisma.group.deleteMany({ where: { id: { in: extra.map((g) => g.id) } } });
+    }
   });
 });
