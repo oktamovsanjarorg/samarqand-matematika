@@ -278,3 +278,26 @@
 | T-248 | Eski bot qoldiqlari: tavsif va qisqa tavsif yangilanadi, til/scope bo'yicha eski buyruqlar o'chadi; pastki eski klaviatura birinchi xabarda olib tashlanadi; eski inline tugma "eskirgan"                                                                              | ✅    |
 | T-253 | Davomat (BR-G02): bir vaqtda tahrirda ustidan yozilmaydi (`since`, 409 `ATTENDANCE_CHANGED`); "bugun belgilangan" faqat hammasi belgilanganda, qisman "3/25" (guruhlar, Davomat, bosh sahifa)                                                                          | ✅    |
 | T-254 | Botdagi "yangi o'quvchi" xabarida guruh tugmalari 12 tadan 40 tagacha, qatorda ikkitadan: guruhlar ko'payganda oxirgilari tushib qolmaydi                                                                                                                              | ✅    |
+
+## 7-bosqich: ona tili loyihasi tajribasi (2026-12-05)
+
+Ona tili loyihasining (`~/projects/sherzodabduxalimov`) 23.11–04.12 dagi o'zgarishlari matematikaga moslab olinadi. Esse va unga bog'liq hamma narsa (AI bilan qog'oz ishini baholash, guruh essesi, sinov to'plami) olinmaydi: matematikada esse yo'q. Tartib prod ma'lumotiga qarab: 30 kunda 11 o'quvchi va 4 guruh qaytarib bo'lmaydigan qilib o'chirilgan, eng ko'p ishlatiladigan bo'limlar o'quvchilar, ota-onalar, guruhlar va to'lovlar.
+
+| ID    | Vazifa                                                                                                                                                                                             | Holat |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| T-260 | Axlat qutisi (BR-C06) offline testni natijalari bilan va tasdiqlangan ota-ona ulanishini ushlaydi; tiklashda to'qnashuv 409 aniq xabar bilan; audit `trash.restore`, `trash.purge`, `trash.expire` | ⬜    |
+| T-261 | Guruhni o'chirish axlat qutisiga: a'zolar ro'yxati va davomati bilan tiklanadi                                                                                                                     | ⬜    |
+| T-262 | O'quvchini o'chirish qaytariladigan: 30 kun axlat qutisida (urinishlar, davomat, to'lovlar joyida), keyin butunlay o'chadi. T-241 (arxiv) bilan bitta "ko'rinmaydi" filtri                         | ⬜    |
+| T-263 | Ball qayta qo'yilsa (haftalik tekshiruv, offline natija) eski ball audit `prev` da qoladi                                                                                                          | ⬜    |
+| T-264 | Offline test e'lon qilinmaguncha (`publishedAt`) natija o'quvchi va ota-onaga ko'rinmaydi; "Xabar yuborish" o'rniga "E'lon qilish"; mavjud xabar yuborilgan testlar ochiq qoladi                   | ⬜    |
+| T-265 | Offline test natijalari Excel'ga: to'g'ri/xato/bo'sh, foiz, ball, daraja, har fan bo'limi alohida ustunda                                                                                          | ⬜    |
+| T-266 | Offline test: kanal uchun reyting rasmi (Top 10/20/hammasi, familiyadan keyin bosh harf), tayyor post matni, har o'quvchi natija kartasi rasmi                                                     | ⬜    |
+| T-267 | Offline testlar: o'quvchi ismi bo'yicha barcha testlardan qidirish; PDF yoki Word tanlansa nima qilish kerakligi yoziladi                                                                          | ⬜    |
+| T-268 | AI hisob xatosi (402/401/403): qayta urinilmaydi, 10 daqiqa AI chaqirilmaydi, egaga Telegram xabari (6 soatda bir), hisob tiklansa to'xtaganlar o'zi navbatga qaytadi                              | ⬜    |
+| T-269 | Guruh jadvali tushuniladi (Du/Chor/Ju 14:00, toq/juft kunlar, oraliq, kirillcha); formada "Dars kunlari: ..." yoki "tushunilmadi" izohi                                                            | ⬜    |
+| T-270 | Bosh sahifada "bugungi dars: davomat olinmagan 0/N" har guruh uchun, yashirish (✕) va "Yana N ta ish"; dars vaqti o'tgach ustozga bot eslatmasi                                                    | ⬜    |
+| T-271 | `pnpm ui:audit`: hamma admin sahifasi 320/390/1024/1440 kenglikda skrinshot, axe va gorizontal toshish tekshiruvi                                                                                  | ⬜    |
+| T-272 | Admin dizayni: iliq neytral fon, oq yuzalar, brend ko'ki faqat urg'u (`ui-tokens`); katta sarlavha, segment, pastdan chiqadigan oyna, avatar komponentlari                                         | ⬜    |
+| T-273 | Admin navigatsiyasi: kompyuterda ☰ bilan yig'iladigan yon panel; telefonda pastki 4 tab (O'quvchilar, Davomat, To'lov, Baholash), qolgani ☰ ichida                                               | ⬜    |
+| T-274 | "Bugun" bosh sahifasi: sana, kutayotgan ishlar, tezkor amallar, ko'rsatkichlar                                                                                                                     | ⬜    |
+| T-275 | O'quvchilar, guruh, davomat va to'lov sahifalari yangi uslubda                                                                                                                                     | ⬜    |
