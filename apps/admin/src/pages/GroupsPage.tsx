@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { Badge, Button, EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
 import { useGroups } from "../lib/groups";
+import { ScheduleHint } from "../components/groups/ScheduleHint";
 
 const field = "min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
 
@@ -38,6 +39,11 @@ function NewGroup() {
         aria-label="Jadval"
         className={field}
       />
+      {schedule.trim() && (
+        <div className="sm:col-span-3 sm:row-start-2">
+          <ScheduleHint schedule={schedule} />
+        </div>
+      )}
       <Button
         onClick={() => create.mutate()}
         busy={create.isPending}

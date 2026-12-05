@@ -4,12 +4,23 @@ import { E2E_PREFIX } from "./telegram";
 
 const API = "http://127.0.0.1:4300/api";
 
-test("T-054: ustoz guruh tuzadi, o'quvchini qidirib qo'shadi va chiqaradi", async ({ page, request }) => {
+test("T-054, T-269: ustoz guruh tuzadi, o'quvchini qidirib qo'shadi va chiqaradi", async ({
+  page,
+  request,
+}) => {
   const name = `${E2E_PREFIX}Guruh ${Date.now()}`;
   await createStudent(request, { fullName: "Guruhli Oquvchi", phone: "998901112261" });
   await loginAdmin(page, request, "groups");
   await page.getByLabel("Guruh nomi").fill(name);
+  // T-269: tizim jadvalni qanday tushungani yozayotganda ko'rinadi
+  await page.getByLabel("Jadval").fill("ertalab");
+  await expect(page.getByTestId("schedule-hint")).toHaveText(
+    "Kunlar tushunilmadi: davomat olinmagani eslatilmaydi",
+  );
   await page.getByLabel("Jadval").fill("Du/Chor/Ju 14:00");
+  await expect(page.getByTestId("schedule-hint")).toHaveText(
+    "Dars kunlari: dushanba, chorshanba, juma · 14:00",
+  );
   await page.getByRole("button", { name: "Qoʻshish" }).click();
   const row = page.getByTestId("group").filter({ hasText: name });
   await expect(row).toContainText("Du/Chor/Ju 14:00 · 0 oʻquvchi");
