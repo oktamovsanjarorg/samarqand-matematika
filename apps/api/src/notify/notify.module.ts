@@ -1,5 +1,6 @@
 import { Global, Module } from "@nestjs/common";
 import { ENV, type Env } from "../config/env";
+import { AiWatch } from "./ai-watch";
 import { AlertService } from "./alert.service";
 import { NotifyService } from "./notify.service";
 import { TELEGRAM_TRANSPORT, botApiTransport, rateLimited, silentTransport } from "./telegram-transport";
@@ -12,6 +13,8 @@ const SENDS_PER_SECOND = 25;
   providers: [
     NotifyService,
     AlertService,
+    // T-268: AI hisobi to'xtasa yoki qoldig'i kam bo'lsa dasturchiga xabar
+    AiWatch,
     {
       provide: TELEGRAM_TRANSPORT,
       inject: [ENV],

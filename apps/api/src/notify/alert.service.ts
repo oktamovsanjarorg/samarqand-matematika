@@ -48,6 +48,12 @@ export class AlertService {
     this.send(`server|${head}`, `🛑 <b>Server xatosi</b>\n<pre>${esc(cut(described, 1500))}</pre>`);
   }
 
+  /** T-268: AI hisobi to'xtadi yoki tiklandi, qoldiq kam. Kalit bir xil xabarni soatiga bir martaga cheklaydi */
+  ai(key: string, html: string): void {
+    this.log.warn(`AI: ${key}`);
+    this.send(`ai|${key}`, html);
+  }
+
   private send(key: string, html: string): void {
     if (!this.ids.length || !this.gate.allow(key)) return;
     for (const id of this.ids)
