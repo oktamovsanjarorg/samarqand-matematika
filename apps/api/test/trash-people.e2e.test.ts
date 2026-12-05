@@ -63,6 +63,7 @@ describe("axlat qutisi: offline test va ota-ona (T-260)", () => {
     const s = await f.student();
     await f.prisma.studentProfile.update({ where: { userId: s.id }, data: { fullName: `Aziz T${tag}` } });
     const t = await offlineTest(tag, `Aziz T${tag}`);
+    await f.call("POST", `/admin/offline-tests/${t.id}/publish`, f.teacher);
     expect((await f.call("DELETE", `/admin/offline-tests/${t.id}`, f.teacher)).statusCode).toBe(204);
     expect(await f.prisma.offlineResult.count({ where: { offlineTestId: t.id } })).toBe(0);
     expect((await f.call("GET", "/me/offline-results", s.headers)).json()).toEqual([]);

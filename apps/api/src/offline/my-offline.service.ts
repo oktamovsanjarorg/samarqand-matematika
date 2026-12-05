@@ -40,6 +40,9 @@ type Rec = {
   };
 };
 
+/** T-264: faqat e'lon qilingan test natijasi ko'rinadi (BR-G04) */
+const PUBLISHED = { offlineTest: { publishedAt: { not: null } } } as const;
+
 /** O'quvchi o'z offline natijalarini ko'radi (T-181); ota-ona tasdiqlangan farzandinikini */
 @Injectable()
 export class MyOfflineService {
@@ -69,7 +72,7 @@ export class MyOfflineService {
 
   async list(userId: string): Promise<StudentOfflineResult[]> {
     const mine = await this.prisma.offlineResult.findMany({
-      where: { userId },
+      where: { userId, ...PUBLISHED },
       orderBy: { offlineTest: { date: "desc" } },
       take: 50,
       select: RESULT,
@@ -84,7 +87,7 @@ export class MyOfflineService {
         ? { user: { student: { parents: { some: { parentId: viewer.id, status: "APPROVED" as const } } } } }
         : { userId: viewer.id };
     const r = await this.prisma.offlineResult.findFirst({
-      where: { id, ...owner },
+      where: { id, ...owner, ...PUBLISHED },
       select: {
         ...RESULT,
         wrong: true,

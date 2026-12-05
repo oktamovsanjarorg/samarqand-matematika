@@ -37,6 +37,7 @@ function TestList() {
                   {t.groupName ? ` · ${t.groupName}` : ""} · {t.questionCount} savol · {t.count} qatnashchi
                 </p>
               </div>
+              {!t.publishedAt && <Badge tone="accent">eʼlon qilinmagan</Badge>}
               {t.matched < t.count && <Badge tone="danger">{t.count - t.matched} moslanmagan</Badge>}
               {t.avgScore !== null && (
                 <Badge tone="brand">{`oʻrtacha ${fmtScore(t.avgScore)}/${t.scaleMax}`}</Badge>

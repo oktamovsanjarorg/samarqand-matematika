@@ -34,6 +34,7 @@ export const TEST_SELECT = {
   questionCount: true,
   scaleMax: true,
   notifiedAt: true,
+  publishedAt: true,
   group: { select: { name: true } },
 } as const;
 
@@ -47,6 +48,7 @@ type TestHead = {
   questionCount: number;
   scaleMax: number;
   notifiedAt: Date | null;
+  publishedAt: Date | null;
   group: { name: string } | null;
 };
 type Score = { userId: string | null; percent: number; score: number };
@@ -66,6 +68,7 @@ export function toRow(t: TestHead, rs: Score[]): AdminOfflineTestRow {
     avgScore: avg(rs.map((r) => r.score)),
     scaleMax: t.scaleMax,
     notifiedAt: t.notifiedAt?.toISOString() ?? null,
+    publishedAt: t.publishedAt?.toISOString() ?? null,
   };
 }
 

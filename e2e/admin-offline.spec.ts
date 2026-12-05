@@ -5,7 +5,7 @@ import { E2E_PREFIX } from "./telegram";
 /** Ismda raqam bo'lmaydi: vaqt belgisini harflarga aylantiramiz */
 const tag = () => [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
 
-test("T-181, BR-G04: ustoz Q1..Qn jadvalini yuklaydi, tekshiradi, saqlaydi va moslanmaganni biriktiradi", async ({
+test("T-181, T-264, BR-G04: ustoz Q1..Qn jadvalini yuklaydi, tekshiradi, saqlaydi, biriktiradi va e'lon qiladi", async ({
   page,
   request,
 }) => {
@@ -52,8 +52,12 @@ test("T-181, BR-G04: ustoz Q1..Qn jadvalini yuklaydi, tekshiradi, saqlaydi va mo
   const card = page.getByTestId("offline-card");
   await expect(card).toContainText("Algebra · 1/2");
   await expect(card).toContainText("Eng zaif boʻlim");
-  await page.getByRole("button", { name: "Xabar yuborish (3)" }).click();
+  // T-264: e'lon qilinmaguncha ogohlantirish, "E'lon qilish" natijani ochadi va xabar yuboradi
+  await expect(page.getByTestId("offline-unpublished")).toContainText("oʻquvchi va ota-ona hali koʻrmaydi");
+  await page.screenshot({ path: "e2e/.results/admin-offline-unpublished.png", fullPage: true });
+  await page.getByRole("button", { name: "Eʼlon qilish" }).click();
   await expect(page.getByText(/Yuborildi: \d+ oʻquvchi/)).toBeVisible();
+  await expect(page.getByTestId("offline-unpublished")).toBeHidden();
   await expect(page.getByRole("button", { name: "Xabar yuborish" })).toBeDisabled();
   await page.screenshot({ path: "e2e/.results/admin-offline-test.png", fullPage: true });
 });

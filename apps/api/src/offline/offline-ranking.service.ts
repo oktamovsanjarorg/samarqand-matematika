@@ -69,11 +69,14 @@ export class OfflineRankingService {
       where: { id },
       select: {
         title: true,
+        publishedAt: true,
         scaleMax: true,
         results: { select: { id: true, userId: true, score: true, grade: true, notifiedAt: true } },
       },
     });
     if (!t) throw new NotFoundException("Test topilmadi");
+    // T-264: avval natija ochiladi, keyin xabar boradi (xabardagi tugma ishlashi uchun)
+    if (!t.publishedAt) await this.publish(actorId, id);
     const place = (score: number) => t.results.filter((x) => x.score > score).length + 1;
     const todo = t.results.filter((r) => r.userId && !r.notifiedAt);
     let students = 0;
@@ -105,6 +108,15 @@ export class OfflineRankingService {
       data: { students, parents },
     });
     return { students, parents };
+  }
+
+  /** T-264: natija o'quvchi va ota-onaga ochiladi; qayta bosilsa vaqt o'zgarmaydi */
+  private async publish(actorId: string, id: string) {
+    await this.prisma.offlineTest.updateMany({
+      where: { id, publishedAt: null },
+      data: { publishedAt: new Date() },
+    });
+    await this.audit.log({ actorId, action: "offline.publish", entity: "OfflineTest", entityId: id });
   }
 
   private async toParents(

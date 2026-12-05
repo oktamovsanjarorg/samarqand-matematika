@@ -16,7 +16,7 @@ test("T-181, T-184: o'quvchi offline natijasini ball, o'rin, fan bo'limlari va h
   const admin = await adminHeaders(request);
   await grantFree(request, admin, name);
   const csv = ["Ism;Telefon;Q1;Q2;Q3", `Boshqa Bola${t};;1;1;1`, `${name};${phone};1;0;`].join("\n");
-  await apiPost(request, "/admin/offline-tests", admin, {
+  const test = await apiPost<{ id: string }>(request, "/admin/offline-tests", admin, {
     title: `${E2E_PREFIX}Oktabr ${t}`,
     date: "2026-10-30",
     csv,
@@ -26,7 +26,14 @@ test("T-181, T-184: o'quvchi offline natijasini ball, o'rin, fan bo'limlari va h
     ],
   });
 
+  // T-264: e'londan oldin o'quvchi natijani ko'rmaydi
   await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/mocks");
+  await expect(page.getByRole("heading", { name: "Mock imtihonlar" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByTestId("offline-result").filter({ hasText: `Oktabr ${t}` })).toHaveCount(0);
+  await apiPost(request, `/admin/offline-tests/${test.id}/publish`, admin, {});
+
+  await page.reload();
   const card = page.getByTestId("offline-result").filter({ hasText: `Oktabr ${t}` });
   await expect(card).toContainText("30.10.2026 · 1/3 toʻgʻri · 2-oʻrin, 2 kishidan");
   await expect(card).toContainText("75 dan");

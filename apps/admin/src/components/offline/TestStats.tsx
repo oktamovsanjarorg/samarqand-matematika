@@ -43,8 +43,8 @@ export function Tiles({ t }: { t: T }) {
         hint={t.stats.median === null ? undefined : `mediana ${fmtScore(t.stats.median)}%`}
       />
       <Tile
-        label="Xabar"
-        value={t.notifiedAt ? "yuborilgan" : "yuborilmagan"}
+        label="Holat"
+        value={t.publishedAt ? "eʼlon qilingan" : "eʼlon qilinmagan"}
         hint={waiting ? `${waiting} ta oʻquvchi kutmoqda` : undefined}
       />
     </div>
