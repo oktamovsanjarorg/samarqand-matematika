@@ -1,11 +1,11 @@
 import type { AdminStudentRow } from "@samarqand/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Phone } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import { formatDate, paidLabel } from "../../lib/labels";
 import { Badge, Button } from "../ui";
 import { GroupSelect } from "./GroupSelect";
+import { PhonesEdit } from "./PhonesEdit";
 
 function NameBlock({ s, link }: { s: AdminStudentRow; link: boolean }) {
   return (
@@ -60,18 +60,7 @@ export function StudentCard({ s, link = false }: { s: AdminStudentRow; link?: bo
     <li className="card space-y-3" data-testid="student">
       <Header s={s} link={link} />
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        {s.phone ? (
-          <a href={`tel:${s.phone}`} className="flex items-center gap-1 font-semibold text-link">
-            <Phone size={14} /> {s.phone}
-          </a>
-        ) : (
-          <span className="text-hint">Telefon yoʻq</span>
-        )}
-        {s.parentPhones.map((p) => (
-          <a key={p} href={`tel:${p}`} className="flex items-center gap-1 font-semibold text-link">
-            <Phone size={14} /> {p} <span className="font-normal text-hint">ota-ona</span>
-          </a>
-        ))}
+        <PhonesEdit s={s} />
         <GroupSelect s={s} />
         {/* T-110: pullik rejimdagi qabul qilingan o'quvchining obunasi */}
         {s.acceptedAt && s.accessMode === "AUTO" && (

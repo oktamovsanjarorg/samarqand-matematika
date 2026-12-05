@@ -42,8 +42,11 @@ function PayTag({ s }: { s: AdminStudentRow }) {
   return <Tag step={soon ? "wait" : "ok"}>{`toʻlov ${formatDate(s.paidUntil).slice(0, 5)} gacha`}</Tag>;
 }
 
-const parentStep = (s: AdminStudentRow): Step =>
-  s.parentPhones.length > 0 ? "ok" : s.parentsPending > 0 ? "wait" : "no";
+/** Ota-ona: ulangan ✓; so'rov kutmoqda yoki ustoz raqamini yozgan (botga hali kirmagan, T-280) ◷; yo'q ✕ */
+const parentStep = (s: AdminStudentRow): Step => {
+  if (s.parentPhones.length > 0) return "ok";
+  return s.parentsPending > 0 || s.notedParentPhones.length > 0 ? "wait" : "no";
+};
 
 /** T-279 (ustoz so'rovi 5, 10): o'quvchining umumiy holati bir qarashda */
 function Tags({ s }: { s: AdminStudentRow }) {

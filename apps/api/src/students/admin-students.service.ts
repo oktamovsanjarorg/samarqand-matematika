@@ -30,6 +30,7 @@ const SELECT = {
       accessMode: true,
       acceptedAt: true,
       groupId: true,
+      parentPhones: true,
       group: { select: { name: true } },
       parents: {
         where: { status: { not: "REJECTED" } },
@@ -96,6 +97,7 @@ const toRow = (u: Row, att = NO_ATTENDANCE): AdminStudentRow => ({
   groupName: u.student?.group?.name ?? null,
   paidUntil: activeUntil(u),
   parentPhones: parentsBy(u, "APPROVED").map((p) => p.phone),
+  notedParentPhones: u.student?.parentPhones ?? [],
   createdAt: u.createdAt.toISOString(),
   lastSeenAt: iso(u.lastSeenAt),
   ...extras(u, att),
