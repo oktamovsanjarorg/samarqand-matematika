@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
 } from "@nestjs/common";
 import {
@@ -18,6 +19,7 @@ import {
   studentAddInput,
   studentBulkInput,
   studentMergeAdminBody,
+  studentPhonesBody,
   type MergeCandidateRow,
   type StudentAcceptResult,
   type StudentMergeDone,
@@ -29,6 +31,7 @@ import { AdminStudentsService } from "./admin-students.service";
 import { ManualStudentsService } from "./manual-students.service";
 import { StudentCardService } from "./student-card.service";
 import { StudentMergeService } from "./student-merge.service";
+import { StudentPhonesService } from "./student-phones.service";
 
 @Roles("TEACHER", "ASSISTANT")
 @Perm("STUDENTS")
@@ -39,6 +42,7 @@ export class AdminStudentsController {
     private readonly card: StudentCardService,
     private readonly manual: ManualStudentsService,
     private readonly merger: StudentMergeService,
+    private readonly phones: StudentPhonesService,
   ) {}
 
   /** Bitta o'quvchini oddiy formadan qo'shish (T-240) */
@@ -97,6 +101,13 @@ export class AdminStudentsController {
     const done = await this.merger.byStaff(u.sub, id, parseBody(studentMergeAdminBody, body).manualId);
     if (!done) throw new NotFoundException("Yozuv topilmadi: avval birlashtirilgan yoki oʻchirilgan");
     return done;
+  }
+
+  /** T-280: o'quvchi va ota-ona telefonlari (ustoz yoki STUDENTS huquqli yordamchi) */
+  @Put(":id/phones")
+  @HttpCode(204)
+  setPhones(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown): Promise<void> {
+    return this.phones.set(u.sub, id, parseBody(studentPhonesBody, body));
   }
 
   @Post(":id/block")
