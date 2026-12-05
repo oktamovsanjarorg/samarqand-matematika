@@ -1,6 +1,7 @@
 import type {
   AdminOfflineTestDetail,
   AdminOfflineTestRow,
+  OfflineFindRow,
   OfflinePreview,
   OfflineRankingRow,
   StudentOfflineDetail,
@@ -189,6 +190,38 @@ describe("offline test (T-181, BR-G04, BR-M05)", () => {
     expect((await f.call("GET", `/admin/offline-tests/${t.id}`, f.teacher)).json().publishedAt).toBe(
       published.publishedAt,
     );
+  });
+
+  it("T-267: o'quvchi barcha testlardan ism (tartibsiz, apostrof) va telefon bo'yicha topiladi", async () => {
+    const tag = unique();
+    const s = await f.student();
+    await f.prisma.studentProfile.update({ where: { userId: s.id }, data: { fullName: `Gʻayrat Q${tag}` } });
+    await f.prisma.user.update({
+      where: { id: s.id },
+      data: { phone: `99893${tag.length}${Date.now() % 1000000}` },
+    });
+    const mk = async (title: string, date: string, csv: string) => {
+      const t = (
+        await f.call("POST", "/admin/offline-tests", f.teacher, { title, date, csv, sections: [] })
+      ).json() as AdminOfflineTestDetail;
+      testIds.push(t.id);
+      return t;
+    };
+    await mk(`Birinchi ${tag}`, "2026-11-01", `Ism;Q1;Q2\nGʻayrat Q${tag};1;0\nBoshqa B${tag};1;1\n`);
+    await mk(`Ikkinchi ${tag}`, "2026-11-15", `Ism;Q1;Q2\nG'ayrat Q${tag};1;1\n`);
+
+    const find = async (q: string) =>
+      (
+        await f.call("GET", `/admin/offline-tests/find?q=${encodeURIComponent(q)}`, f.teacher)
+      ).json() as OfflineFindRow[];
+    const hits = await find(`Q${tag} g'ayrat`);
+    expect(hits.map((h) => h.title)).toEqual([`Ikkinchi ${tag}`, `Birinchi ${tag}`]);
+    expect(hits[1]).toMatchObject({ userId: s.id, place: 2, participants: 2 });
+    const phone = (await f.prisma.user.findUniqueOrThrow({ where: { id: s.id } })).phone ?? "";
+    expect((await find(phone.slice(-7))).some((h) => h.title === `Birinchi ${tag}`)).toBe(true);
+    expect(await find("  ")).toEqual([]);
+    const other = await f.student();
+    expect((await f.call("GET", "/admin/offline-tests/find?q=a", other.headers)).statusCode).toBe(403);
   });
 
   it("BR-G04: tanilmagan fayl 400 sabab bilan; ruxsat yo'q: o'quvchiga 403, ustozga /me 403", async () => {

@@ -148,3 +148,21 @@ export interface StudentOfflineDetail extends StudentOfflineResult {
   sections: OfflineSectionScore[];
   avgPercent: number;
 }
+
+/** T-267: o'quvchini barcha offline testlardan qidirish natijasi */
+export interface OfflineFindRow {
+  resultId: string;
+  testId: string;
+  title: string;
+  date: string;
+  /** Fayldagi ism */
+  name: string;
+  userId: string | null;
+  userName: string | null;
+  score: number;
+  scaleMax: number;
+  percent: number;
+  grade: string | null;
+  place: number;
+  participants: number;
+}

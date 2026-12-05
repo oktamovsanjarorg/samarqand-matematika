@@ -27,6 +27,12 @@ export class OfflineController {
     return this.offline.list();
   }
 
+  /** T-267: o'quvchini barcha testlardan qidirish */
+  @Get("find")
+  find(@Query("q") q?: string) {
+    return this.offline.find(q ?? "");
+  }
+
   @Get("ranking")
   ranking(@Query("days") days?: string) {
     const d = Number(days ?? 90);

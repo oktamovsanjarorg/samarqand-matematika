@@ -116,3 +116,34 @@ test("T-182: reyting tabi moslangan o'quvchilarni o'rtacha ball bo'yicha ko'rsat
   await expect(second).toBeVisible();
   await page.screenshot({ path: "e2e/.results/admin-offline-ranking.png", fullPage: true });
 });
+
+test("T-267: o'quvchini barcha offline testlardan qidirish, PDF tanlansa sababi", async ({
+  page,
+  request,
+}) => {
+  const t = tag();
+  const admin = await adminHeaders(request);
+  for (const [title, date] of [
+    ["Birinchi", "2026-11-01"],
+    ["Ikkinchi", "2026-11-20"],
+  ])
+    await apiPost(request, "/admin/offline-tests", admin, {
+      title: `${E2E_PREFIX}${title} ${t}`,
+      date,
+      csv: `Ism;Q1;Q2\nQidiriladigan Bola${t};1;0\nBoshqa Bola${t};1;1\n`,
+      sections: [],
+    });
+  await loginAdmin(page, request, "offline");
+  await page.getByLabel("Oʻquvchini barcha testlardan qidirish").fill(`bola${t} qidiriladigan`);
+  const found = page.getByTestId("offline-found");
+  await expect(found.getByRole("link")).toHaveCount(2);
+  await expect(found.getByRole("link").first()).toContainText(`Ikkinchi ${t}`);
+  await expect(found.getByRole("link").first()).toContainText("2-oʻrin, 2 kishidan");
+  await page.screenshot({ path: "e2e/.results/admin-offline-find.png", fullPage: true });
+
+  await page.getByLabel("Oʻquvchini barcha testlardan qidirish").fill("");
+  await page
+    .getByLabel("Excel yoki CSV fayl")
+    .setInputFiles({ name: "natija.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\n") });
+  await expect(page.getByRole("alert")).toContainText("PDF fayldagi jadvalni aniq oʻqib boʻlmaydi");
+});

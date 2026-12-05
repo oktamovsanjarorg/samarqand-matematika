@@ -14,6 +14,7 @@ import { AuditService } from "../audit/audit.service";
 import { personName, PERSON_SELECT } from "../common/person";
 import { PrismaService } from "../prisma/prisma.service";
 import { trashRecord } from "../trash/trash-people";
+import { findOffline } from "./offline-find";
 import { matchRows, type Candidate } from "./offline-match";
 import { scoreOffline } from "./offline-scoring";
 import { OfflineTemplate } from "./offline-template";
@@ -191,6 +192,11 @@ export class OfflineService {
       data: { resultId, userId },
     });
     return this.get(id);
+  }
+
+  /** T-267: o'quvchini barcha testlardan qidirish */
+  find(q: string) {
+    return findOffline(this.prisma, q);
   }
 
   /** T-260: natijalari bilan axlat qutisiga tushadi, 30 kun ichida tiklanadi (BR-C06) */
