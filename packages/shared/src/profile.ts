@@ -99,6 +99,8 @@ export interface MergeCandidateRow {
   fullName: string;
   group: string | null;
   phone: string | null;
+  /** T-277: o'quvchi ilovada o'zi "men shuman" deb tanlagan yozuv */
+  claimed?: boolean;
 }
 /** Ustoz panelda "Shu o'quvchi" ni bosdi: qo'lda kiritilgan yozuv shu o'quvchiga birlashadi */
 export const studentMergeAdminBody = z.object({ manualId: z.string().min(1).max(40) });

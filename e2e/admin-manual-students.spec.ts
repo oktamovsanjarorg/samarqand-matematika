@@ -34,7 +34,16 @@ test("T-186, BR-S07, BR-S11: ustoz o'quvchini qo'lda kiritadi, o'quvchi raqamini
   const me = (await res.json()) as { match: { self: { id: string }[] } | null };
   const manualId = me.match?.self[0]?.id ?? "";
   await apiPost(request, "/me/phone-match", s.headers, { answer: "self", id: manualId });
-  await page.reload();
+  // T-277: darhol birlashmaydi: yangi o'quvchi kartasida "o'zi tanladi" bilan, ustoz "Ha, shu" ni bosadi
+  await page.goto("http://127.0.0.1:5191/admin/students?filter=new");
+  const card = page.getByTestId("newcomer").filter({ hasText: `Boshqa Ism${stamp}` });
+  const box = card.getByTestId("merge-candidates");
+  await expect(box).toContainText("Oʻquvchi oʻzi shu yozuvni tanladi");
+  await expect(box).toContainText("Tasdiqlaysizmi?");
+  await page.screenshot({ path: "e2e/.results/admin-claim.png" });
+  await box.getByRole("button", { name: `Ha, ${name}` }).click();
+  await expect(card).toHaveCount(0);
+  await page.goto("http://127.0.0.1:5191/admin/students");
   await page.getByPlaceholder("Ism, username yoki telefon").fill(stamp);
   await expect(page.getByTestId("student")).toHaveCount(1);
   await expect(row).not.toContainText("botga kirmagan");

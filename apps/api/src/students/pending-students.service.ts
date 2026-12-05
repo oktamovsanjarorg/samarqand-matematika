@@ -47,7 +47,7 @@ export class PendingStudentsService {
     const panel = this.notify.adminButton("Panelni ochish", "students");
     for (const r of rows) {
       const name = r.student?.fullName ?? "";
-      const similar = await this.merger.candidates(name);
+      const similar = await this.merger.similarFor(r.id);
       await this.notify.toUser(
         actorId,
         newStudentText(name, r.phone ?? "", similar),

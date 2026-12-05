@@ -282,6 +282,8 @@ model StudentProfile {
   parentPhones    String[]      @default([])
   /// O'quvchi "ro'yxatdagilardan hech biri emasman" degan vaqt: mos yozuv qayta taklif qilinmaydi (T-224)
   matchDeclinedAt DateTime?     @db.Timestamptz
+  /// T-277: o'quvchi ilovada "Men shu o'quvchiman" deb tanlagan qo'lda kiritilgan yozuv; ustoz tasdiqlaguncha birlashmaydi
+  claimedManualId String?
   createdAt       DateTime      @default(now()) @db.Timestamptz
   updatedAt       DateTime      @updatedAt @db.Timestamptz
 

@@ -8,7 +8,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { mergeManualInto } from "./student-link";
 import { staffIdOf } from "./staff-id";
 
-export type MergeCandidate = SimilarManual & { id: string };
+export type MergeCandidate = SimilarManual & { id: string; claimed?: boolean };
 export type Merged = { name: string; group: string | null };
 
 /** Qo'lda kiritilgan yozuvlardan ko'pi bilan shunchasi solishtiriladi */
@@ -70,10 +70,34 @@ export class StudentMergeService {
   async similarFor(studentId: string): Promise<MergeCandidate[]> {
     const s = await this.prisma.user.findFirst({
       where: { id: studentId, role: "STUDENT", telegramId: { not: null } },
-      select: { student: { select: { fullName: true, acceptedAt: true } } },
+      select: { student: { select: { fullName: true, acceptedAt: true, claimedManualId: true } } },
     });
     const name = s?.student?.fullName;
-    return name && !s.student?.acceptedAt ? this.candidates(name) : [];
+    if (!s?.student || s.student.acceptedAt) return [];
+    const list = name ? await this.candidates(name) : [];
+    const claimed = await this.claimed(s.student?.claimedManualId ?? null);
+    return claimed ? [claimed, ...list.filter((c) => c.id !== claimed.id)].slice(0, 3) : list;
+  }
+
+  /** T-277: o'quvchi o'zi "men shuman" deb tanlagan yozuv (o'chirilgan yoki birlashgan bo'lsa null) */
+  private async claimed(id: string | null): Promise<MergeCandidate | null> {
+    if (!id) return null;
+    const m = await this.prisma.user.findFirst({
+      where: { id, telegramId: null, role: "STUDENT" },
+      select: {
+        id: true,
+        phone: true,
+        student: { select: { fullName: true, group: { select: { name: true } } } },
+      },
+    });
+    if (!m?.student) return null;
+    return {
+      id: m.id,
+      fullName: m.student.fullName ?? "",
+      group: m.student.group?.name ?? null,
+      phone: m.phone,
+      claimed: true,
+    };
   }
 
   /** T-276: ustoz panelda "Shu o'quvchi" ni bosdi. null: yozuv yoki o'quvchi topilmadi */
@@ -103,6 +127,7 @@ export class StudentMergeService {
       });
       if (!manual?.student) return null;
       await mergeManualInto(tx, manualId, student.id, manual.student);
+      await tx.studentProfile.update({ where: { userId: student.id }, data: { claimedManualId: null } });
       return manual.student;
     });
     if (!from) return null;
