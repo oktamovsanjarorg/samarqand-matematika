@@ -15,7 +15,8 @@
     "db:generate": "pnpm --filter @samarqand/db generate",
     "prepare": "husky",
     "e2e": "playwright test",
-    "dev:init-data": "node --env-file=.env -r @swc-node/register scripts/dev-init-data.ts"
+    "dev:init-data": "node --env-file=.env -r @swc-node/register scripts/dev-init-data.ts",
+    "ui:audit": "UI_AUDIT=1 playwright test e2e/ui-audit.spec.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
