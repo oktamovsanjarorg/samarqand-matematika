@@ -5,6 +5,8 @@ import {
   TRASH_ENTITIES,
   TRASH_LABELS,
   TRASH_PERMS,
+  TRASH_TEACHER_ONLY,
+  type RoleName,
   type StaffPermission,
   type TrashEntity,
   type TrashRow,
@@ -12,6 +14,7 @@ import {
 import { AuditService } from "../audit/audit.service";
 import { PERSON_SELECT, personName } from "../common/person";
 import { PrismaService } from "../prisma/prisma.service";
+import { restoreGroup, type GroupTrash } from "./trash-group";
 import { restoreOfflineTest, restoreParentLink, trashRecord, type OfflineTrash } from "./trash-people";
 
 const DAY = 86_400_000;
@@ -22,9 +25,18 @@ const str = (v: unknown) => (typeof v === "string" ? v : null);
 export type ContentRow = { id: string } & Record<string, unknown>;
 type ContentEntity = "Course" | "Topic" | "Lesson" | "Question";
 
-/** Yordamchi huquqiga qarab ko'radigan yozuvlari (T-260); ustozda hamma huquq bor */
-const visible = (perms: readonly StaffPermission[]): TrashEntity[] =>
-  TRASH_ENTITIES.filter((e) => perms.includes(TRASH_PERMS[e]));
+/** Kim ko'ryapti: rol va huquqlar (ustozda hammasi) */
+export interface TrashViewer {
+  role: RoleName;
+  permissions: readonly StaffPermission[];
+}
+
+/** Yordamchi huquqiga qarab ko'radigan yozuvlari (T-260); guruh faqat ustozda (T-261) */
+const visible = (v: TrashViewer): TrashEntity[] =>
+  TRASH_ENTITIES.filter(
+    (e) =>
+      v.permissions.includes(TRASH_PERMS[e]) && (v.role === "TEACHER" || !TRASH_TEACHER_ONLY.includes(e)),
+  );
 
 /**
  * Axlat qutisi (T-099, T-260, FR-U05, BR-C06). O'chirishda qatorning to'liq nusxasi yoziladi, TRASH_DAYS kun
@@ -64,10 +76,10 @@ export class TrashService {
     });
   }
 
-  async list(now: Date, perms: readonly StaffPermission[]): Promise<TrashRow[]> {
+  async list(now: Date, viewer: TrashViewer): Promise<TrashRow[]> {
     await this.expire(now);
     const rows = await this.prisma.trashItem.findMany({
-      where: { entity: { in: visible(perms) } },
+      where: { entity: { in: visible(viewer) } },
       orderBy: { deletedAt: "desc" },
       take: LIST_LIMIT,
       select: {
@@ -91,21 +103,23 @@ export class TrashService {
     }));
   }
 
-  private async item(id: string, perms: readonly StaffPermission[]) {
+  private async item(id: string, viewer: TrashViewer) {
     const item = await this.prisma.trashItem.findUnique({ where: { id } });
     if (!item) throw new NotFoundException("Axlat qutisida topilmadi");
     const entity = item.entity as TrashEntity;
-    if (!visible(perms).includes(entity)) throw new ForbiddenException("Bu yozuvni tiklash huquqi yoʻq");
+    if (!visible(viewer).includes(entity)) throw new ForbiddenException("Bu yozuvni tiklash huquqi yoʻq");
     return { ...item, entity };
   }
 
-  async restore(actorId: string, perms: readonly StaffPermission[], id: string) {
-    const item = await this.item(id, perms);
+  async restore(actorId: string, viewer: TrashViewer, id: string) {
+    const item = await this.item(id, viewer);
     const { entity } = item;
-    if (entity === "OfflineTest" || entity === "ParentLink") {
+    if (entity === "OfflineTest" || entity === "ParentLink" || entity === "Group") {
       await this.prisma.$transaction(async (tx) => {
-        if (entity === "OfflineTest") await restoreOfflineTest(tx, item.data as unknown as OfflineTrash);
-        else await restoreParentLink(tx, item.data as Prisma.JsonObject);
+        const data = item.data as unknown;
+        if (entity === "OfflineTest") await restoreOfflineTest(tx, data as OfflineTrash);
+        else if (entity === "Group") await restoreGroup(tx, data as GroupTrash);
+        else await restoreParentLink(tx, data as Prisma.JsonObject);
         await tx.trashItem.delete({ where: { id } });
       });
     } else {
@@ -124,8 +138,8 @@ export class TrashService {
   }
 
   /** Muddatidan oldin butunlay o'chirish (T-260, faqat ustoz): izi jurnalda nomi bilan qoladi */
-  async purge(actorId: string, perms: readonly StaffPermission[], id: string): Promise<void> {
-    const item = await this.item(id, perms);
+  async purge(actorId: string, viewer: TrashViewer, id: string): Promise<void> {
+    const item = await this.item(id, viewer);
     await this.prisma.trashItem.delete({ where: { id } });
     await this.audit.log({
       actorId,

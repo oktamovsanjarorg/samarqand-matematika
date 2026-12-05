@@ -17,7 +17,16 @@ function daysLeft(expiresAt: string) {
 }
 
 /** Tiklangan yozuv ko'rinadigan ro'yxatlar yangilanadi (T-260: offline test va ota-ona ham) */
-const AFTER = [KEY, TREE_KEY, ["questions"], ["offline"], ["parent-links"], ["students"], ["student"]];
+const AFTER = [
+  KEY,
+  TREE_KEY,
+  ["questions"],
+  ["offline"],
+  ["parent-links"],
+  ["students"],
+  ["student"],
+  ["groups"],
+];
 
 function Row({ r }: { r: TrashRow }) {
   const qc = useQueryClient();
@@ -73,8 +82,9 @@ export function TrashPage() {
     <div className="space-y-4">
       <PageTitle title="Axlat qutisi" />
       <p className="text-sm text-hint">
-        Oʻchirilgan kurs, mavzu, dars, savol, offline test va ota-ona ulanishlari {TRASH_DAYS} kun shu yerda
-        turadi. Tiklangan dars va savol roʻyxat oxiriga qoʻyiladi.
+        Oʻchirilgan guruh, offline test, ota-ona ulanishi, kurs, mavzu, dars va savollar {TRASH_DAYS} kun shu
+        yerda turadi. Guruh oʻquvchilari va davomati bilan tiklanadi; shu orada boshqa guruhga oʻtgan oʻquvchi
+        oʻsha yerda qoladi.
       </p>
       {list.isPending && <SkeletonList rows={3} />}
       {list.isError && <ErrorState message={list.error.message} onRetry={() => list.refetch()} />}

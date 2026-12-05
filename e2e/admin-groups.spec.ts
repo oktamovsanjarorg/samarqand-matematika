@@ -86,7 +86,7 @@ test("T-055, T-108, BR-G02: ustoz guruh davomatini belgilaydi va saqlaydi", asyn
   expect(file.suggestedFilename()).toMatch(/davomat \d{4}-\d{2}\.xlsx$/);
 });
 
-test("T-188: ustoz guruhni oqibatlarini o'qib o'chiradi, o'quvchi guruhsiz qoladi", async ({
+test("T-188, T-261: ustoz guruhni oqibatlarini o'qib o'chiradi va axlat qutisidan tiklaydi", async ({
   page,
   request,
 }) => {
@@ -104,7 +104,7 @@ test("T-188: ustoz guruhni oqibatlarini o'qib o'chiradi, o'quvchi guruhsiz qolad
   await page.getByRole("button", { name: "Guruhni oʻchirish" }).click();
   const confirm = page.getByTestId("delete-group");
   await expect(confirm).toContainText("1 ta oʻquvchi guruhsiz qoladi");
-  await expect(confirm).toContainText("davomati tarixi ham oʻchadi");
+  await expect(confirm).toContainText("30 kun axlat qutisida turadi");
   await page.screenshot({ path: "e2e/.results/admin-group-delete.png", fullPage: true });
   await confirm.getByRole("button", { name: "Ha, oʻchirish" }).click();
   await expect(page).toHaveURL(/\/admin\/groups$/);
@@ -113,6 +113,15 @@ test("T-188: ustoz guruhni oqibatlarini o'qib o'chiradi, o'quvchi guruhsiz qolad
   await adminNav(page, "Oʻquvchilar");
   await page.getByPlaceholder("Ism, username yoki telefon").fill(stamp);
   await expect(page.getByTestId("student").filter({ hasText: student })).toContainText("guruhsiz");
+
+  // T-261: axlat qutisidan o'quvchisi bilan qaytadi
+  await page.goto("http://127.0.0.1:5191/admin/trash");
+  const row = page.getByTestId("trash-row").filter({ hasText: name });
+  await expect(row).toContainText("Guruh");
+  await row.getByRole("button", { name: "Tiklash" }).click();
+  await expect(row).toBeHidden();
+  await page.goto(`http://127.0.0.1:5191/admin/groups/${g.id}`);
+  await expect(page.getByText(student).first()).toBeVisible();
 });
 
 test("T-204: o'quvchi kartasida guruhni almashtirish va olib tashlash", async ({ page, request }) => {

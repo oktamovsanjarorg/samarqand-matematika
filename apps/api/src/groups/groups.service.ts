@@ -5,6 +5,8 @@ import { AuditService } from "../audit/audit.service";
 import { acceptedText } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { groupSnapshot } from "../trash/trash-group";
+import { trashRecord } from "../trash/trash-people";
 import { fullyMarked, markedTodayCounts } from "./marked-today";
 
 const ROW_SELECT = {
@@ -164,22 +166,24 @@ export class GroupsService {
   }
 
   /**
-   * Guruhni o'chirish (T-188): o'quvchilar guruhsiz qoladi, offline testlar guruh nomisiz
-   * saqlanadi, davomat tarixi guruh bilan birga o'chadi. Audit'da nom va sonlar qoladi.
+   * Guruhni o'chirish (T-188, T-261): o'quvchilar guruhsiz qoladi, offline testlar guruh nomisiz
+   * saqlanadi. Guruh a'zolari va davomati bilan axlat qutisiga tushadi, 30 kun ichida tiklanadi (BR-C06).
    */
   async destroy(actorId: string, id: string) {
-    const g = await this.prisma.group.findUnique({
-      where: { id },
-      select: { name: true, _count: { select: { students: true, attendance: true } } },
+    const snap = await this.prisma.$transaction(async (tx) => {
+      const s = await groupSnapshot(tx, id);
+      if (!s) throw new NotFoundException("Guruh topilmadi");
+      const title = s.group.name;
+      await trashRecord(tx, { actorId, entity: "Group", entityId: id, title, data: s });
+      await tx.group.delete({ where: { id } });
+      return s;
     });
-    if (!g) throw new NotFoundException("Guruh topilmadi");
-    await this.prisma.group.delete({ where: { id } });
     await this.audit.log({
       actorId,
       action: "group.delete",
       entity: "Group",
       entityId: id,
-      data: { name: g.name, students: g._count.students, attendance: g._count.attendance },
+      data: { name: snap.group.name, students: snap.members.length, attendance: snap.attendance.length },
     });
   }
 }
