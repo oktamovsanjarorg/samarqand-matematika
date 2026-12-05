@@ -63,8 +63,13 @@ const similarLines = (list: SimilarManual[]) =>
     : "";
 
 /** Ustozga: o'quvchi ism va telefonni kiritdi, qabul qilishni kutmoqda. similar: T-221 */
-export const newStudentText = (name: string, phone: string, similar: SimilarManual[] = []) =>
-  `🆕 Yangi oʻquvchi: <b>${esc(name)}</b>\nTelefon: ${esc(phone)}${similarLines(similar)}${similar.length ? "" : "\n\nGuruhini tanlang: tugma bosilsa oʻquvchi qabul qilinadi."}`;
+export const newStudentText = (
+  name: string,
+  phone: string,
+  similar: SimilarManual[] = [],
+  claimed?: string,
+) =>
+  `🆕 Yangi oʻquvchi: <b>${esc(name)}</b>\nTelefon: ${esc(phone)}${claimed ? `\n🙋 Oʻzi roʻyxatdagi <b>${esc(claimed)}</b> ekanini aytdi. Toʻgʻri boʻlsa «🔗 Shu» ni bosing.` : ""}${similarLines(similar)}${similar.length ? "" : "\n\nGuruhini tanlang: tugma bosilsa oʻquvchi qabul qilinadi."}`;
 
 /** Ustozga: yangi to'lov cheki */
 export const paymentSubmittedText = (p: {

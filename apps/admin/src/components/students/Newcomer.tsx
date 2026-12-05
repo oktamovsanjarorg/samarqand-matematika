@@ -57,13 +57,19 @@ function Candidates(p: { list: MergeCandidateRow[]; busy: boolean; onPick: (id: 
       data-testid="merge-candidates"
     >
       <p className="flex items-center gap-1.5 text-sm font-bold">
-        <Link2 size={16} className="text-brand" /> Roʻyxatingizda oʻxshash oʻquvchi bor. Shu oʻquvchimi?
+        <Link2 size={16} className="text-brand" />{" "}
+        {p.list.some((c) => c.claimed)
+          ? "Oʻquvchi roʻyxatdagi yozuv menman dedi. Tasdiqlaysizmi?"
+          : "Roʻyxatingizda oʻxshash oʻquvchi bor. Shu oʻquvchimi?"}
       </p>
       <ul className="space-y-1.5">
         {p.list.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-section px-3 py-2">
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{c.fullName}</p>
+              {c.claimed && (
+                <p className="text-xs font-bold text-success">✓ Oʻquvchi oʻzi shu yozuvni tanladi</p>
+              )}
               <p className="truncate text-xs text-hint">
                 {[c.group ?? "guruhsiz", c.phone].filter(Boolean).join(" · ")}
               </p>

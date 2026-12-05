@@ -118,7 +118,10 @@ export class ProfileService {
 
   /** T-224: "men shuman", "ota-onasiman" yoki "hech biri emasman" */
   async answerMatch(userId: string, body: PhoneMatchAnswer): Promise<PhoneMatchResult> {
-    if (body.answer === "self") await this.match.linkSelf(userId, body.id);
+    if (body.answer === "self") {
+      await this.match.claimSelf(userId, body.id);
+      await this.announce(userId);
+    }
     if (body.answer === "parent") {
       await this.match.linkParent(userId);
       return { role: "PARENT" };
@@ -149,9 +152,10 @@ export class ProfileService {
       data: { announcedAt: new Date() },
     });
     if (!first.count) return;
-    const similar = await this.merger.candidates(name);
+    const similar = await this.merger.similarFor(userId);
+    const claimed = similar.find((s) => s.claimed);
     await this.notify.toStaff(
-      newStudentText(name, u.phone, similar),
+      newStudentText(name, u.phone, similar, claimed?.fullName),
       this.notify.adminButton("Panelni ochish", "students"),
       {
         choices: await this.picker.choices(userId, undefined, similar),

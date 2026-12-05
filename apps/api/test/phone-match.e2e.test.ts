@@ -38,7 +38,7 @@ async function manual(name: string, phone: string, parents: string[] = []) {
 }
 
 describe("raqam ro'yxatdagi yozuvga mos (T-224, BR-S11)", () => {
-  it("BR-S11: o'quvchi raqami mos: so'raladi, 'men shuman' desa birlashadi", async () => {
+  it("BR-S11, T-277: o'quvchi raqami mos: 'men shuman' desa ustozga ko'rinadi, ustoz tasdiqlagach birlashadi", async () => {
     const p = phone9();
     const id = await manual("Ozod Tanlovchi", p);
     const s = await f.student(false);
@@ -48,8 +48,21 @@ describe("raqam ro'yxatdagi yozuvga mos (T-224, BR-S11)", () => {
     expect(me.match?.self).toEqual([{ id, name: "Ozod Tanlovchi", group: null }]);
     expect((await answer(s.headers, { answer: "self", id: "boshqa" })).statusCode).toBe(404);
     expect((await answer(s.headers, { answer: "self", id })).json()).toEqual({ role: "STUDENT" });
+    // T-277: darhol birlashmaydi; ilova qayta so'ramaydi, yozuv joyida
+    expect(await profile(s.headers)).toMatchObject({ needsOnboarding: false, match: null });
+    expect(await f.prisma.user.count({ where: { id } })).toBe(1);
+    const similar = (await f.call("GET", `/admin/students/${s.id}/similar`, f.teacher)).json() as {
+      id: string;
+      claimed?: boolean;
+    }[];
+    expect(similar[0]).toMatchObject({ id, claimed: true });
+    expect(
+      (await f.call("POST", `/admin/students/${s.id}/merge`, f.teacher, { manualId: id })).statusCode,
+    ).toBe(200);
     const after = await profile(s.headers);
     expect(after).toMatchObject({ fullName: "Ozod Tanlovchi", needsOnboarding: false, match: null });
+    const p2 = await f.prisma.studentProfile.findUniqueOrThrow({ where: { userId: s.id } });
+    expect(p2.claimedManualId).toBeNull();
   });
 
   it("BR-S11: ota-ona raqami mos: 'ota-onasiman' desa ota-ona bo'ladi va darhol tasdiqlanadi", async () => {

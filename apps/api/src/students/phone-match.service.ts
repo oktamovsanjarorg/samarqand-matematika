@@ -10,7 +10,6 @@ import {
 } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { mergeManualInto } from "./student-link";
 
 const PROFILE = {
   id: true,
@@ -23,6 +22,11 @@ type Row = Prisma.StudentProfileGetPayload<{ select: typeof PROFILE }>;
 
 const nameOf = (p: Row) => p.fullName ?? [p.user.firstName, p.user.lastName].filter(Boolean).join(" ");
 const view = (p: Row): MatchStudent => ({ id: p.userId, name: nameOf(p), group: p.group?.name ?? null });
+
+/** Javob kerak emas: qabul qilingan, "hech biri" degan yoki o'zi tanlab ustozni kutyapti (T-277) */
+const settled = (
+  st: { acceptedAt: Date | null; matchDeclinedAt: Date | null; claimedManualId: string | null } | null,
+) => !!(st?.acceptedAt || st?.matchDeclinedAt || st?.claimedManualId);
 
 /**
  * T-224 (BR-S11): ulashilgan raqam ustoz ro'yxatidagi yozuvga mos kelsa, odam o'zi tanlaydi.
@@ -42,9 +46,13 @@ export class PhoneMatchService {
   async pending(userId: string): Promise<PhoneMatch | null> {
     const u = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { role: true, phone: true, student: { select: { acceptedAt: true, matchDeclinedAt: true } } },
+      select: {
+        role: true,
+        phone: true,
+        student: { select: { acceptedAt: true, matchDeclinedAt: true, claimedManualId: true } },
+      },
     });
-    if (u?.role !== "STUDENT" || !u.phone || u.student?.acceptedAt || u.student?.matchDeclinedAt) return null;
+    if (u?.role !== "STUDENT" || !u.phone || settled(u.student)) return null;
     const others = { userId: { not: userId } };
     const [self, children] = await Promise.all([
       this.prisma.studentProfile.findMany({
@@ -62,29 +70,26 @@ export class PhoneMatchService {
     return { self: self.map(view), children: children.map(view) };
   }
 
-  /** "Men shuman": tanlangan qo'lda kiritilgan yozuv shu hisobga ko'chadi */
-  async linkSelf(userId: string, manualId: string): Promise<void> {
+  /**
+   * "Men shuman" (T-277): darhol birlashmaydi. Tanlov saqlanadi va ustozga ko'rsatiladi; ustoz "Ha, shu"
+   * bosgandagina yozuv shu hisobga ko'chadi (BR-S10, BR-S11)
+   */
+  async claimSelf(userId: string, manualId: string): Promise<void> {
     const match = await this.pending(userId);
     if (!match?.self.some((s) => s.id === manualId)) throw new NotFoundException("Yozuv topilmadi");
-    const from = await this.prisma.studentProfile.findUniqueOrThrow({
-      where: { userId: manualId },
-      select: {
-        id: true,
-        fullName: true,
-        accessMode: true,
-        acceptedAt: true,
-        acceptedById: true,
-        groupId: true,
-        parentCode: true,
-      },
+    // Ismi hali yozilmagan bo'lsa, tanlagan yozuvdagi ism olinadi: ilova qayta so'ramaydi
+    const named = match.self.find((x) => x.id === manualId)?.name;
+    await this.prisma.studentProfile.updateMany({
+      where: { userId, fullName: null },
+      data: { fullName: named ?? null },
     });
-    await this.prisma.$transaction((tx) => mergeManualInto(tx, manualId, userId, from));
+    await this.prisma.studentProfile.update({ where: { userId }, data: { claimedManualId: manualId } });
     await this.audit.log({
       actorId: userId,
-      action: "student.link",
+      action: "student.claim",
       entity: "User",
       entityId: userId,
-      data: { from: manualId, confirmed: true },
+      data: { manual: manualId },
     });
   }
 

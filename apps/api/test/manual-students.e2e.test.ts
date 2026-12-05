@@ -78,6 +78,9 @@ describe("o'quvchini qo'lda kiritish (T-186, BR-S07, BR-S01, BR-S02)", () => {
     expect(await f.prisma.user.count({ where: { id: manualId } })).toBe(1);
     const ok = await f.call("POST", "/me/phone-match", s.headers, { answer: "self", id: manualId });
     expect(ok.json()).toEqual({ role: "STUDENT" });
+    // T-277: ustoz tasdiqlaguncha birlashmaydi
+    expect(await f.prisma.user.count({ where: { id: manualId } })).toBe(1);
+    await f.call("POST", `/admin/students/${s.id}/merge`, f.teacher, { manualId });
     expect(await f.prisma.user.count({ where: { id: manualId } })).toBe(0);
     const row = (await f.call("GET", `/admin/students/${s.id}`, f.teacher)).json() as {
       student: AdminStudentRow;
