@@ -28,5 +28,11 @@ test("BR-S09, T-207: ustoz tasdiqlangan ota-onani ajratadi, kartadan ham ketadi"
   await page.goto("http://127.0.0.1:5191/admin/students");
   await page.getByRole("tab", { name: "Hammasi" }).click();
   await page.getByPlaceholder("Ism, username yoki telefon").fill(name);
-  await expect(page.getByTestId("student").filter({ hasText: name })).not.toContainText("ota-ona");
+  // T-279: ota-ona tegi kulrang (yo'q) bo'ladi
+  const tag = page
+    .getByTestId("student")
+    .filter({ hasText: name })
+    .getByTestId("student-tags")
+    .getByText("ota-ona");
+  await expect(tag).toHaveAttribute("data-step", "no");
 });

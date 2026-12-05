@@ -149,7 +149,7 @@ test("T-204: o'quvchi kartasida guruhni almashtirish va olib tashlash", async ({
     .click();
   await page.getByRole("tab", { name: "Hammasi" }).click();
   await page.getByPlaceholder("Ism, username yoki telefon").fill(name);
-  await page.getByTestId("student").filter({ hasText: name }).click();
+  await page.getByTestId("student").filter({ hasText: name }).getByRole("link").click();
 
   const select = page.getByLabel("Guruh", { exact: true });
   await expect(select).toHaveValue("");

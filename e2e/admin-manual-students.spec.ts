@@ -25,7 +25,7 @@ test("T-186, BR-S07, BR-S11: ustoz o'quvchini qo'lda kiritadi, o'quvchi raqamini
 
   await page.getByPlaceholder("Ism, username yoki telefon").fill(stamp);
   const row = page.getByTestId("student").filter({ hasText: name });
-  await expect(row).toContainText("Telegramʼga ulanmagan");
+  await expect(row).toContainText("botga kirmagan");
   await expect(row).toContainText(`+998${phone}`);
 
   // O'quvchi botga kirib o'zi boshqa ism yozsa ham, raqam mos: "men shu o'quvchiman" deb tasdiqlaydi (BR-S11)
@@ -37,7 +37,7 @@ test("T-186, BR-S07, BR-S11: ustoz o'quvchini qo'lda kiritadi, o'quvchi raqamini
   await page.reload();
   await page.getByPlaceholder("Ism, username yoki telefon").fill(stamp);
   await expect(page.getByTestId("student")).toHaveCount(1);
-  await expect(row).not.toContainText("Telegramʼga ulanmagan");
+  await expect(row).not.toContainText("botga kirmagan");
   await expect(row).toContainText("oxirgi kirgan");
   await page.screenshot({ path: "e2e/.results/admin-manual-linked.png" });
 });
