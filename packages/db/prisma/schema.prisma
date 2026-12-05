@@ -61,6 +61,7 @@ model User {
   attendanceMarked  Attendance[]      @relation("AttendanceMarker")
   offlineTests      OfflineTest[]     @relation("OfflineTestCreator")
   offlineResults    OfflineResult[]   @relation("OfflineResults")
+  offlineAbsences   OfflineAbsence[]
   trashItems        TrashItem[]       @relation("TrashDeleter")
 
   @@index([role])
@@ -728,8 +729,24 @@ model OfflineTest {
   createdBy     User?           @relation("OfflineTestCreator", fields: [createdById], references: [id], onDelete: SetNull)
   createdAt     DateTime        @default(now()) @db.Timestamptz
   results       OfflineResult[]
+  absences      OfflineAbsence[]
 
   @@index([date])
+}
+
+/// T-283: testga kelmagan guruh a'zosining ota-onasiga ogohlantirish yuborilgan (bir marta)
+model OfflineAbsence {
+  id            String      @id @default(cuid())
+  offlineTestId String
+  offlineTest   OfflineTest @relation(fields: [offlineTestId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Ustoz izohi (xabarga qo'shilgan)
+  note          String?
+  parents       Int
+  notifiedAt    DateTime    @default(now()) @db.Timestamptz
+
+  @@unique([offlineTestId, userId])
 }
 
 /// Fayl qatori: o'quvchiga telefon yoki ism bo'yicha moslanadi, topilmasa ustoz qo'lda biriktiradi

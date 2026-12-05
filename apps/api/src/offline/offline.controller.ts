@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query } from "@nestjs/common";
 import {
+  offlineAbsentBody,
   offlineImportInput,
   offlineMatchBody,
   offlinePreviewInput,
@@ -7,6 +8,7 @@ import {
 } from "@samarqand/shared";
 import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
+import { OfflineAbsentService } from "./offline-absent.service";
 import { OfflineRankingService } from "./offline-ranking.service";
 import { OfflineService } from "./offline.service";
 
@@ -20,6 +22,7 @@ export class OfflineController {
   constructor(
     private readonly offline: OfflineService,
     private readonly rank: OfflineRankingService,
+    private readonly absentees: OfflineAbsentService,
   ) {}
 
   @Get()
@@ -66,6 +69,19 @@ export class OfflineController {
   @HttpCode(200)
   publish(@CurrentUser() u: JwtUser, @Param("id") id: string) {
     return this.rank.sendNotices(u.sub, id);
+  }
+
+  /** T-283: testga kelmagan guruh a'zolari (ota-onasiga ogohlantirish holati bilan) */
+  @Get(":id/absent")
+  absent(@Param("id") id: string) {
+    return this.absentees.list(id);
+  }
+
+  /** T-283: tanlangan kelmaganlarning ota-onalariga ogohlantirish, ustoz izohi bilan */
+  @Post(":id/absent-notices")
+  @HttpCode(200)
+  absentNotices(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
+    return this.absentees.send(u.sub, id, parseBody(offlineAbsentBody, body));
   }
 
   @Patch(":id/results/:resultId")

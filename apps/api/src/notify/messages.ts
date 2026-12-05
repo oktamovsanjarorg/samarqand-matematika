@@ -200,6 +200,10 @@ export const offlineResultText = (title: string, r: OfflineMsg) =>
 export const offlineParentReport = (child: string, title: string, r: OfflineMsg) =>
   `📝 <b>${esc(child)}</b>, offline test <b>${esc(title)}</b>: ${offlineLine(r)}.`;
 
+/** Ota-onaga: farzand offline testga kelmadi (T-283), ustoz izohi bilan */
+export const offlineAbsentParentText = (child: string, title: string, date: string, note?: string) =>
+  `⚠️ <b>${esc(child)}</b> ${date} kungi <b>${esc(title)}</b> testiga kelmadi.${note ? `\n\nUstoz izohi: ${esc(note)}` : ""}`;
+
 /** O'quvchiga: ustoz qabul qildi; to'liq kirish uchun nima qolgani aniq yoziladi (T-081) */
 export function acceptedText(f: AccessFacts): string {
   if (isFullAccess(f)) return "✅ Ustoz sizni qabul qildi. Barcha darslar va testlar ochiq.";

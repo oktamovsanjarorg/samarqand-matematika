@@ -166,3 +166,21 @@ export interface OfflineFindRow {
   place: number;
   participants: number;
 }
+
+/** T-283: offline test guruhidagi, natijasi yo'q (testga kelmagan) o'quvchi */
+export interface OfflineAbsentRow {
+  userId: string;
+  name: string;
+  /** Tasdiqlangan ota-onalar soni: 0 bo'lsa xabar boradigan odam yo'q */
+  parents: number;
+  /** Ota-onasiga ogohlantirish yuborilgan payt; null: hali yuborilmagan */
+  notifiedAt: string | null;
+}
+
+/** T-283: kelmaganlar ota-onasiga ogohlantirish: kimga va ustoz izohi (ixtiyoriy) */
+export const offlineAbsentBody = z.object({
+  userIds: z.array(z.string().min(1).max(40)).min(1, "Hech kim tanlanmagan").max(500),
+  note: z.string().trim().max(300).optional(),
+});
+export type OfflineAbsentInput = z.infer<typeof offlineAbsentBody>;
+export type OfflineAbsentResult = { students: number; parents: number };
