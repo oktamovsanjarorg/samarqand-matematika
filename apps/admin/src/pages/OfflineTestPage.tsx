@@ -12,6 +12,8 @@ import { api } from "../lib/api";
 import { fmtDay, useOfflineTest } from "../lib/offline";
 import { BackLink } from "../components/BackNav";
 import { ConfirmDelete } from "../components/ConfirmDelete";
+import { ExportButton } from "../components/ExportButton";
+import { exportOffline } from "../lib/offline-export";
 
 /** T-264: e'lon qilish natijani o'quvchi va ota-onaga ochadi va xabar yuboradi; keyin moslanganlarga xabar */
 function Actions({ t }: { t: AdminOfflineTestDetail }) {
@@ -33,6 +35,7 @@ function Actions({ t }: { t: AdminOfflineTestDetail }) {
           <Megaphone size={16} /> Eʼlon qilish
         </Button>
       )}
+      <ExportButton onClick={() => exportOffline(t)} />
       <ConfirmDelete
         label="Testni oʻchirish"
         testId="delete-offline"
