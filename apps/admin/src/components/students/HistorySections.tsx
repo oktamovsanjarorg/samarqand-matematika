@@ -1,5 +1,7 @@
 import { formatSum, type AdminStudentCard, type PaymentStatus } from "@samarqand/shared";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { RevokePayment } from "../billing/RevokePayment";
 import { formatDate } from "../../lib/labels";
 import { Badge } from "../ui";
 
@@ -40,8 +42,16 @@ export function WeeklySection({ c }: { c: AdminStudentCard }) {
   );
 }
 
-/** Oxirgi to'lovlar: holati, naqdmi (BR-B09), rad etilgan bo'lsa sababi (T-111) */
+/** Oxirgi to'lovlar: holati, naqdmi (BR-B09), rad etilgan bo'lsa sababi (T-111); tasdiqlanganini qaytarib olish (T-281) */
 export function PaymentsSection({ c }: { c: AdminStudentCard }) {
+  const qc = useQueryClient();
+  // T-281: qaytarib olingach karta, ro'yxat va to'lovlar yangilanadi
+  const done = () =>
+    Promise.all(
+      [["student", c.student.id], ["students"], ["payments"], ["income"]].map((queryKey) =>
+        qc.invalidateQueries({ queryKey }),
+      ),
+    );
   if (!c.payments.length) return null;
   return (
     <section className="card space-y-2" data-testid="card-payments">
@@ -60,6 +70,7 @@ export function PaymentsSection({ c }: { c: AdminStudentCard }) {
               {formatDate(p.createdAt)}
               {p.reviewNote ? ` · Sabab: ${p.reviewNote}` : ""}
             </p>
+            {p.status === "APPROVED" && <RevokePayment id={p.id} amountUzs={p.amountUzs} onDone={done} />}
           </li>
         ))}
       </ul>
