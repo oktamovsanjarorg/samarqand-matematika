@@ -39,6 +39,13 @@ export const adminStudentPatch = z
   .refine((v) => Object.keys(v).length > 0, "Oʻzgartirish yoʻq");
 export type AdminStudentPatch = z.infer<typeof adminStudentPatch>;
 
+/** T-280: o'quvchi va ota-ona telefonlarini ustoz tahrirlaydi. Bo'sh qator: raqam o'chiriladi */
+export const studentPhonesBody = z.object({
+  phone: z.string().trim().max(30).nullable(),
+  parentPhones: z.array(z.string().trim().max(30)).max(2),
+});
+export type StudentPhonesInput = z.infer<typeof studentPhonesBody>;
+
 /** O'quvchining o'z profili: onboarding va kirish holati */
 export interface MyProfile {
   fullName: string | null;
@@ -65,6 +72,8 @@ export interface AdminStudentRow {
   paidUntil: string | null;
   /** Tasdiqlangan ota-onalar telefoni (T-123): ustoz qo'ng'iroq qilishi uchun */
   parentPhones: string[];
+  /** Ustoz yozgan ota-ona raqamlari (T-224, T-280): shu raqamli odam botga kirsa ota-ona bo'lib ulanadi */
+  notedParentPhones: string[];
   createdAt: string;
   lastSeenAt: string | null;
   groupId: string | null;
