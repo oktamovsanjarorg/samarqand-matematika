@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { lazy, useCallback, useEffect, useState } from "react";
+import { lazy, useCallback, useEffect, useState, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
 import { AdminLayout } from "./components/AdminLayout";
 import { setUnauthorizedHandler } from "./lib/api";
@@ -29,6 +29,15 @@ const GroupsPage = lazy(() => import("./pages/GroupsPage").then((m) => ({ defaul
 const MockEditPage = lazy(() => import("./pages/MockEditPage").then((m) => ({ default: m.MockEditPage })));
 const OfflineListPage = lazy(() =>
   import("./pages/OfflineListPage").then((m) => ({ default: m.OfflineListPage })),
+);
+const OfflinePrintPage = lazy(() =>
+  import("./pages/OfflinePrintPage").then((m) => ({ default: m.OfflinePrintPage })),
+);
+/** T-286: chop etish sahifasi menyusiz, AdminLayout tashqarisida: o'z Suspense'i bilan */
+const printPage = (
+  <Suspense fallback={null}>
+    <OfflinePrintPage />
+  </Suspense>
 );
 const OfflineTestPage = lazy(() =>
   import("./pages/OfflineTestPage").then((m) => ({ default: m.OfflineTestPage })),
@@ -104,6 +113,7 @@ export function App() {
       <BrowserRouter basename="/admin">
         <Routes>
           <Route path="/login" element={<LoginPage onLogin={refresh} />} />
+          {session && <Route path="/offline/:id/print" element={printPage} />}
           {session ? (
             <Route element={<AdminLayout session={session} onLogout={logout} />}>
               <Route index element={<DashboardPage />} />

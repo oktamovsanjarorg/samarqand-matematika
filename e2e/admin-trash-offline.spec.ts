@@ -38,7 +38,7 @@ test("T-260, BR-C06: o'chirilgan offline test axlat qutisidan natijalari bilan t
   await expect(page.getByText("Birinchi Qator")).toBeVisible();
 });
 
-test("T-265: offline test natijalari Excel'ga: ball, daraja, fan bo'limi va har savol", async ({
+test("T-265, T-286: offline test natijalari Excel'ga va PDF: ball, daraja, fan bo'limi va har savol", async ({
   page,
   request,
 }) => {
@@ -60,4 +60,23 @@ test("T-265: offline test natijalari Excel'ga: ball, daraja, fan bo'limi va har 
   // CSV ko'rinishida kasr vergul bilan, "+" oldida formula himoyasi (')
   expect(xlsx.text).toMatch(/1;Birinchi Qator;;;2;1;0;66,7;[\d,]+;[^;]*;[\d,]+;2\/2;'\+;'\+;−/);
   expect(xlsx.text).toMatch(/2;Ikkinchi Qator;;;1;1;1;33,3;[\d,]+;[^;]*;[\d,]+;1\/2;'\+;;−/);
+  // T-286: tepada hisobot sarlavhasi: nom, sana, umumiy ko'rsatkichlar
+  expect(xlsx.text.split("\n")[0]).toContain(title);
+  expect(xlsx.text).toContain("02.12.2026 · 3 ta savol · 2 ta qatnashchi");
+  expect(xlsx.text).toMatch(/Oʻrtacha: [\d,]+ ball \(75 dan, Rasch\) · 1,5 ta toʻgʻri · 50%/);
+
+  // T-286: PDF: chop etish sahifasi menyusiz, jadval bilan
+  await expect(page.getByRole("link", { name: "PDF" })).toHaveAttribute(
+    "href",
+    `/admin/offline/${t.id}/print`,
+  );
+  await page.goto(`http://127.0.0.1:5191/admin/offline/${t.id}/print`);
+  const table = page.getByTestId("print-table");
+  await expect(table).toContainText("Birinchi Qator");
+  await expect(table).toContainText("Algebra");
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Chop etish / PDF" })).toBeVisible();
+  await page.screenshot({ path: "e2e/.results/admin-offline-print.png", fullPage: true });
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("button", { name: "Chop etish / PDF" })).toBeHidden();
 });

@@ -11,11 +11,13 @@ const fileName = (title: string) => `${title.replace(/[^\p{L}\p{N} _-]+/gu, "").
 
 /**
  * Jadvalni Excel (.xlsx) qilib brauzerda yasab yuklab beradi (T-076, T-154): server ishtirok etmaydi.
- * Birinchi qator sarlavha. Yozuvchi kod faqat bosilganda yuklanadi.
+ * Birinchi qator sarlavha. intro berilsa hisobot ko'rinishi: tepada nom va izoh, chegarali jadval (T-286).
+ * Yozuvchi kod faqat bosilganda yuklanadi.
  */
-export function downloadExcel(title: string, rows: CsvCell[][]) {
+export function downloadExcel(title: string, rows: CsvCell[][], intro?: string[]) {
   void import("./xlsx").then(({ writeXlsx }) => {
-    const url = URL.createObjectURL(new Blob([writeXlsx(rows, title) as BlobPart], { type: XLSX_MIME }));
+    const data = writeXlsx(rows, title, intro ? { intro } : undefined);
+    const url = URL.createObjectURL(new Blob([data as BlobPart], { type: XLSX_MIME }));
     const a = document.createElement("a");
     a.href = url;
     a.download = fileName(title);
