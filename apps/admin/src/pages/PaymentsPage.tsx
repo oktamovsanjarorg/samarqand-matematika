@@ -11,6 +11,7 @@ import { useSearchParams } from "react-router-dom";
 import { IncomeCard } from "../components/billing/IncomeCard";
 import { PaymentStudents } from "../components/billing/PaymentStudents";
 import { PaymentsSummary } from "../components/billing/PaymentsSummary";
+import { RevokePayment } from "../components/billing/RevokePayment";
 import { ReceiptImage } from "../components/ReceiptImage";
 import { RejectForm, StatusTabs, type Status } from "../components/ReviewParts";
 import { Button, EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
@@ -18,37 +19,6 @@ import { api } from "../lib/api";
 import { formatDate } from "../lib/labels";
 import { loadSession } from "../lib/session";
 import { StudentLink } from "../components/BackNav";
-
-/** Tasdiqlangan to'lovni bekor qilish (T-208, BR-B08): faqat ustoz, sabab bilan */
-function Revoke({ p, onDone }: { p: AdminPayment; onDone: () => void }) {
-  const [open, setOpen] = useState(false);
-  if (!open)
-    return (
-      <Button variant="ghost" onClick={() => setOpen(true)}>
-        Toʻlovni bekor qilish
-      </Button>
-    );
-  return (
-    <div
-      className="space-y-2 rounded-xl border border-danger/40 bg-danger/5 p-3"
-      data-testid="revoke-payment"
-    >
-      <p className="text-sm">
-        {formatSum(p.amountUzs)} soʻm tushumdan chiqadi, obuna shu toʻlov kunlariga qisqaradi (keyingi
-        toʻlovlari surilib, kunlari saqlanadi). Sabab oʻquvchiga boradi.
-      </p>
-      <RejectForm
-        url={`/admin/payments/${p.id}/revoke`}
-        placeholder="Sabab (oʻquvchiga yuboriladi)"
-        confirmLabel="Bekor qilishni tasdiqlash"
-        onDone={onDone}
-      />
-      <Button variant="ghost" onClick={() => setOpen(false)}>
-        Yopish
-      </Button>
-    </div>
-  );
-}
 
 function Actions({ p, onDone }: { p: AdminPayment; onDone: () => void }) {
   const [rejecting, setRejecting] = useState(false);
@@ -89,7 +59,7 @@ function StatusFooter({ p, onDone }: { p: AdminPayment; onDone: () => void }) {
   if (p.status === "REJECTED")
     return p.reviewNote ? <p className="text-sm text-hint">Sabab: {p.reviewNote}</p> : null;
   if (p.status === "PENDING") return <Actions p={p} onDone={onDone} />;
-  return loadSession()?.user.role === "TEACHER" ? <Revoke p={p} onDone={onDone} /> : null;
+  return <RevokePayment id={p.id} amountUzs={p.amountUzs} onDone={onDone} />;
 }
 
 /** Naqd to'lovda chek yo'q (BR-B09): kim qayd etgani ko'rinadi */

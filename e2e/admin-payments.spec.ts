@@ -131,10 +131,10 @@ test("BR-B08, T-208: ustoz tasdiqlangan to'lovni sabab bilan bekor qiladi", asyn
   await loginAdmin(page, request, "payments?view=cheklar");
   await page.getByRole("tab", { name: "Tasdiqlangan" }).click();
   const card = page.getByTestId("payment").filter({ hasText: name });
-  await card.getByRole("button", { name: "Toʻlovni bekor qilish" }).click();
+  await card.getByRole("button", { name: "Toʻlovni qaytarib olish" }).click();
   const form = card.getByTestId("revoke-payment");
   await expect(form).toContainText("tushumdan chiqadi");
-  const confirm = form.getByRole("button", { name: "Bekor qilishni tasdiqlash" });
+  const confirm = form.getByRole("button", { name: "Ha, qaytarib olish" });
   await expect(confirm).toBeDisabled();
   await form.getByLabel("Rad etish sababi").fill("Pul kartaga tushmagan");
   await page.screenshot({ path: "e2e/.results/admin-payment-revoke.png", fullPage: true });
