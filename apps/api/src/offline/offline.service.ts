@@ -175,7 +175,7 @@ export class OfflineService {
   async match(actorId: string, id: string, resultId: string, userId: string | null) {
     const r = await this.prisma.offlineResult.findFirst({
       where: { id: resultId, offlineTestId: id },
-      select: { id: true },
+      select: { id: true, userId: true },
     });
     if (!r) throw new NotFoundException("Qator topilmadi");
     if (userId) {
@@ -192,7 +192,8 @@ export class OfflineService {
       action: "offline.match",
       entity: "OfflineTest",
       entityId: id,
-      data: { resultId, userId },
+      // T-263: qayta biriktirilsa avvalgi o'quvchi "prev" da qoladi
+      data: { resultId, userId, prev: r.userId },
     });
     return this.get(id);
   }

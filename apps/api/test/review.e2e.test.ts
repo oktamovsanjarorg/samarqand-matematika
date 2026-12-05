@@ -37,6 +37,23 @@ const grade = (attemptId: string, qid: string, body: object, headers = f.teacher
   f.call("PUT", `/admin/weekly/attempts/${attemptId}/answers/${qid}/grade`, headers, body);
 
 describe("Ustoz navbati (T-034)", () => {
+  it("T-263: ball qayta qo'yilsa eski ball va urinish bali auditda prev bo'lib qoladi", async () => {
+    const q = await f.questions();
+    const id = await f.weekly(q);
+    const s = await solve(id, q, "3/4");
+    const qid = q[1] ?? "";
+    expect((await grade(s.attemptId, qid, { points: 1 })).statusCode).toBe(200);
+    expect((await grade(s.attemptId, qid, { points: 0 })).statusCode).toBe(200);
+    const logs = await f.prisma.auditLog.findMany({
+      where: { action: "weekly.grade", entityId: s.attemptId },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(logs.map((l) => l.data)).toEqual([
+      expect.objectContaining({ points: 1, prev: null }),
+      expect.objectContaining({ points: 0, prev: { points: 1, score: expect.any(Number) } }),
+    ]);
+  });
+
   it("ruxsat: o'quvchiga navbat va baholash 403", async () => {
     const q = await f.questions();
     const id = await f.weekly(q);
