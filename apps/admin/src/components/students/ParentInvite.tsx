@@ -21,6 +21,10 @@ export function ParentInvite({ studentId, name }: { studentId: string; name: str
         ulashadi. Raqam roʻyxatdagi ota-ona raqamiga mos kelsa darhol ulanadi, aks holda «Ota-onalar»
         boʻlimida tasdiqlaysiz.
       </p>
+      <p className="text-sm text-hint" data-testid="parent-invite-phoneless">
+        Oʻquvchining telefoni boʻlmasa ham ishlaydi. Ota-ona raqamini yuqorida «Tahrirlash» orqali yozib
+        qoʻysangiz, tasdiqsiz ulanadi.
+      </p>
       {q.data?.url && (
         <ShareLink
           link={q.data.url}
