@@ -12,13 +12,13 @@ export class TrashController {
 
   @Get()
   list(@CurrentUser() u: JwtUser) {
-    return this.trash.list(new Date(), u.permissions ?? []);
+    return this.trash.list(new Date(), { role: u.role, permissions: u.permissions ?? [] });
   }
 
   @Post(":id/restore")
   @HttpCode(200)
   restore(@CurrentUser() u: JwtUser, @Param("id") id: string) {
-    return this.trash.restore(u.sub, u.permissions ?? [], id);
+    return this.trash.restore(u.sub, { role: u.role, permissions: u.permissions ?? [] }, id);
   }
 
   /** Muddatidan oldin butunlay o'chirish faqat ustozda */
@@ -26,6 +26,6 @@ export class TrashController {
   @Roles("TEACHER")
   @HttpCode(204)
   purge(@CurrentUser() u: JwtUser, @Param("id") id: string) {
-    return this.trash.purge(u.sub, u.permissions ?? [], id);
+    return this.trash.purge(u.sub, { role: u.role, permissions: u.permissions ?? [] }, id);
   }
 }
