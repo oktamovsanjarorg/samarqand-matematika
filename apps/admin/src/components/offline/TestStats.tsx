@@ -29,18 +29,25 @@ function Tile({ label, value, hint }: { label: string; value: string; hint?: str
 /** Asosiy raqamlar: qatnashchi, o'rtacha ball, o'rtacha foiz, xabar holati */
 export function Tiles({ t }: { t: T }) {
   const waiting = t.rows.filter((r) => r.userId && !r.notifiedAt).length;
+  // T-285: oddiy hisob: o'rtacha to'g'ri javoblar soni
+  const avgCorrect = t.rows.length ? t.rows.reduce((a, r) => a + r.correct, 0) / t.rows.length : null;
   return (
     <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" data-testid="offline-tiles">
       <Tile label="Qatnashchi" value={String(t.count)} hint={`${t.matched} tasi oʻquvchiga moslangan`} />
       <Tile
-        label="Oʻrtacha ball"
+        label="Oʻrtacha ball (Rasch)"
         value={t.avgScore === null ? "—" : fmtScore(t.avgScore)}
         hint={`${t.scaleMax} dan · darajali: ${t.rows.filter((r) => r.grade).length} ta`}
       />
       <Tile
-        label="Oʻrtacha foiz"
-        value={t.avgPercent === null ? "—" : `${fmtScore(t.avgPercent)}%`}
-        hint={t.stats.median === null ? undefined : `mediana ${fmtScore(t.stats.median)}%`}
+        label="Oddiy: oʻrtacha toʻgʻri"
+        value={avgCorrect === null ? "—" : `${fmtScore(avgCorrect)} / ${t.questionCount}`}
+        hint={[
+          t.avgPercent === null ? null : `${fmtScore(t.avgPercent)}%`,
+          t.stats.median === null ? null : `mediana ${fmtScore(t.stats.median)}%`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       />
       <Tile
         label="Holat"

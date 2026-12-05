@@ -28,6 +28,7 @@ export class OfflineRankingService {
         userId: true,
         percent: true,
         score: true,
+        correct: true,
         user: {
           select: {
             ...PERSON_SELECT,
@@ -36,7 +37,7 @@ export class OfflineRankingService {
         },
       },
     });
-    const by = new Map<string, OfflineRankingRow & { sumP: number; sumS: number }>();
+    const by = new Map<string, OfflineRankingRow & { sumP: number; sumS: number; sumC: number }>();
     for (const r of rows) {
       if (!r.userId || !r.user) continue;
       const cur = by.get(r.userId) ?? {
@@ -48,18 +49,28 @@ export class OfflineRankingService {
         avgScore: 0,
         best: 0,
         last: 0,
+        avgCorrect: 0,
+        bestCorrect: 0,
         sumP: 0,
         sumS: 0,
+        sumC: 0,
       };
       cur.tests++;
       cur.sumP += r.percent;
       cur.sumS += r.score;
+      cur.sumC += r.correct;
+      cur.bestCorrect = Math.max(cur.bestCorrect, r.correct);
       cur.best = Math.max(cur.best, r.score);
       cur.last = r.score;
       by.set(r.userId, cur);
     }
     return [...by.values()]
-      .map(({ sumP, sumS, ...x }) => ({ ...x, avgPercent: r1(sumP / x.tests), avgScore: r1(sumS / x.tests) }))
+      .map(({ sumP, sumS, sumC, ...x }) => ({
+        ...x,
+        avgPercent: r1(sumP / x.tests),
+        avgScore: r1(sumS / x.tests),
+        avgCorrect: r1(sumC / x.tests),
+      }))
       .sort((a, b) => b.avgScore - a.avgScore || b.tests - a.tests);
   }
 

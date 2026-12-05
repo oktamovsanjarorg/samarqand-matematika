@@ -89,7 +89,7 @@ test("T-165, T-181: eski Excel (.xls) fayldan natija: son katak va bo'sh katak t
   await expect(page.getByRole("button", { name: "Saqlash" })).toBeEnabled();
 });
 
-test("T-182: reyting tabi moslangan o'quvchilarni o'rtacha ball bo'yicha ko'rsatadi", async ({
+test("T-182, T-285: reyting tabi moslangan o'quvchilarni o'rtacha ball bo'yicha ko'rsatadi", async ({
   page,
   request,
 }) => {
@@ -115,6 +115,13 @@ test("T-182: reyting tabi moslangan o'quvchilarni o'rtacha ball bo'yicha ko'rsat
   expect(pos(`Reyting Birinchi${t}`)).toBeLessThan(pos(`Reyting Ikkinchi${t}`));
   await expect(second).toBeVisible();
   await page.screenshot({ path: "e2e/.results/admin-offline-ranking.png", fullPage: true });
+
+  // T-285: oddiy hisob: o'rtacha to'g'ri javoblar soni
+  await page.getByRole("button", { name: "Oddiy (toʻgʻri javoblar)" }).click();
+  await expect(first).toContainText("3 ta");
+  await expect(first).toContainText("eng koʻpi 3 ta toʻgʻri");
+  await expect(second).toContainText("eng koʻpi 1 ta toʻgʻri");
+  await page.screenshot({ path: "e2e/.results/admin-offline-ranking-plain.png", fullPage: true });
 });
 
 test("T-267: o'quvchini barcha offline testlardan qidirish, PDF tanlansa sababi", async ({
