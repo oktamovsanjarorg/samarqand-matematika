@@ -135,15 +135,15 @@ export class AdminReviewService {
   async grade(actorId: string, attemptId: string, questionId: string, input: GradeInput) {
     const a = await this.prisma.weeklyAttempt.findUnique({
       where: { id: attemptId },
-      select: { submittedAt: true, weeklyTestId: true },
+      select: { submittedAt: true, weeklyTestId: true, score: true },
     });
     const x = await this.prisma.weeklyAnswer.findUnique({
       where: { attemptId_questionId: { attemptId, questionId } },
-      select: { questionId: true },
+      select: { questionId: true, teacherPoints: true },
     });
     if (!a || !x) throw new NotFoundException("Javob topilmadi");
     if (!a.submittedAt) throw new ConflictException("Test topshirilmagan: ball 0 (BR-W03)");
-    await this.prisma.$transaction(async (tx) => {
+    const score = await this.prisma.$transaction(async (tx) => {
       await tx.weeklyAnswer.update({
         where: { attemptId_questionId: { attemptId, questionId } },
         data: {
@@ -173,13 +173,20 @@ export class AdminReviewService {
         0,
       );
       await tx.weeklyAttempt.update({ where: { id: attemptId }, data: { score } });
+      return score;
     });
     await this.audit.log({
       actorId,
       action: "weekly.grade",
       entity: "WeeklyAttempt",
       entityId: attemptId,
-      data: { questionId, points: input.points },
+      // T-263: ball qayta qo'yilsa eskisi "prev" da qoladi (kim nimani o'zgartirgani ko'rinsin)
+      data: {
+        questionId,
+        points: input.points,
+        score,
+        prev: x.teacherPoints === null ? null : { points: x.teacherPoints, score: a.score },
+      },
     });
     return { ok: true };
   }

@@ -111,6 +111,12 @@ describe("offline test (T-181, BR-G04, BR-M05)", () => {
       await f.call("PATCH", `/admin/offline-tests/${t.id}/results/${free.id}`, f.teacher, { userId: c.id })
     ).json() as AdminOfflineTestDetail;
     expect(linked.matched).toBe(3);
+    // T-263: biriktirish auditida avvalgi o'quvchi (bo'sh qatorda null)
+    const log = await f.prisma.auditLog.findFirst({
+      where: { action: "offline.match", entityId: t.id },
+      orderBy: { createdAt: "desc" },
+    });
+    expect(log?.data).toMatchObject({ resultId: free.id, userId: c.id, prev: null });
     const dup = await f.call("PATCH", `/admin/offline-tests/${t.id}/results/${free.id}`, f.teacher, {
       userId: a.id,
     });
