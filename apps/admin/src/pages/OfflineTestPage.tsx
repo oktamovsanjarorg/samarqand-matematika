@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Megaphone, Send } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { AbsentNotice } from "../components/offline/AbsentNotice";
 import { RaschTable } from "../components/offline/RaschTable";
 import { ResultsList } from "../components/offline/ResultsList";
 import { SectionsEditor } from "../components/offline/SectionsEditor";
@@ -142,6 +143,7 @@ export function OfflineTestPage() {
             </p>
           )}
           <Actions t={t.data} />
+          <AbsentNotice t={t.data} />
           <Analysis t={t.data} />
         </>
       )}
