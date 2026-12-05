@@ -5,7 +5,7 @@ import { newTgId } from "./telegram";
 
 const API = "http://127.0.0.1:4300/api";
 const token = () => process.env.BOT_TOKEN ?? "";
-const internal = () => ({ "x-internal-key": internalKey(token()) });
+export const internal = () => ({ "x-internal-key": internalKey(token()) });
 
 /** Bot /admin buyrug'idagidek bir martalik kirish havolasi */
 export async function adminLink(request: APIRequestContext) {
