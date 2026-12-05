@@ -2,6 +2,7 @@ import { ChevronRight, FileSpreadsheet } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ImportForm } from "../components/offline/ImportForm";
+import { OfflineFind } from "../components/offline/OfflineFind";
 import { OfflineRanking } from "../components/offline/OfflineRanking";
 import { Badge, EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
 import { fmtDay, fmtScore, useOfflineTests } from "../lib/offline";
@@ -13,9 +14,32 @@ const TABS = [
 
 function TestList() {
   const list = useOfflineTests();
+  const [q, setQ] = useState("");
   return (
     <>
-      <ImportForm />
+      <input
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Oʻquvchini barcha testlardan qidirish"
+        aria-label="Oʻquvchini barcha testlardan qidirish"
+        className="min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-base"
+      />
+      {q.trim().length >= 2 ? (
+        <OfflineFind q={q} />
+      ) : (
+        <>
+          <ImportForm />
+          <Tests list={list} />
+        </>
+      )}
+    </>
+  );
+}
+
+function Tests({ list }: { list: ReturnType<typeof useOfflineTests> }) {
+  return (
+    <>
       {list.isPending && <SkeletonList rows={3} />}
       {list.isError && <ErrorState message={list.error.message} onRetry={() => list.refetch()} />}
       {list.data?.length === 0 && (

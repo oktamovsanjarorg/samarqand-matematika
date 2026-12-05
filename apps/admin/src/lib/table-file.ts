@@ -42,8 +42,26 @@ export function readHtmlTable(html: string): XlsxCell[][] {
   return rows;
 }
 
+const EXPORT_HINT = "Skaner yoki jadval dasturidan natijani Excel (.xlsx) yoki CSV qilib saqlang";
+
+/**
+ * T-267: jadval bo'lmagan fayl uchun sabab va nima qilish kerakligi. PDF va Word'dagi jadvalni aniq o'qib
+ * bo'lmaydi (ustunlar surilib ketadi), rasm esa umuman jadval emas.
+ */
+export function notTable(b: Uint8Array, name: string): string | null {
+  const ascii = new TextDecoder().decode(b.subarray(0, 4));
+  if (ascii === "%PDF") return `PDF fayldagi jadvalni aniq oʻqib boʻlmaydi. ${EXPORT_HINT}`;
+  if (/\.docx?$/i.test(name)) return `Word fayldagi jadvalni aniq oʻqib boʻlmaydi. ${EXPORT_HINT}`;
+  const png = b[0] === 0x89 && ascii.slice(1) === "PNG";
+  const jpg = b[0] === 0xff && b[1] === 0xd8;
+  if (png || jpg) return `Rasm jadval emas. ${EXPORT_HINT}`;
+  return null;
+}
+
 /** Jadval fayli → CSV matni: tekshiruv va import bitta yo'ldan o'tadi (T-154, T-165) */
 export async function tableText(bytes: Uint8Array, name = ""): Promise<string> {
+  const bad = notTable(bytes, name);
+  if (bad) throw new XlsxError(bad);
   const kind = kindOf(bytes);
   // Nomi Excel, ichi jadval emas: CSV deb jimgina o'qib yubormaslik
   if (kind === "text" && /\.xlsx?$/i.test(name)) throw new XlsxError("Fayl Excel (.xlsx) emas yoki buzilgan");

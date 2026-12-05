@@ -49,4 +49,17 @@ describe("Jadval fayl turi ichidan aniqlanadi (T-165)", () => {
     await expect(tableText(enc("emas"), "eski.XLS")).rejects.toThrow("emas yoki buzilgan");
     expect(await tableText(enc("Ism;Ball"), "natija.csv")).toBe("Ism;Ball");
   });
+
+  it("T-267: PDF, Word va rasm jadval emas: sababi va nima qilish kerakligi aytiladi", async () => {
+    const bytes = (...b: number[]) => new Uint8Array([...b, 0, 0, 0, 0]);
+    await expect(tableText(enc("%PDF-1.7 ..."), "natija.pdf")).rejects.toThrow(
+      "PDF fayldagi jadvalni aniq oʻqib boʻlmaydi. Skaner yoki jadval dasturidan natijani Excel (.xlsx) yoki CSV qilib saqlang",
+    );
+    await expect(tableText(bytes(0x50, 0x4b, 3, 4), "natija.docx")).rejects.toThrow("Word fayldagi jadvalni");
+    await expect(tableText(bytes(0xd0, 0xcf, 0x11, 0xe0), "eski.DOC")).rejects.toThrow(
+      "Word fayldagi jadvalni",
+    );
+    await expect(tableText(bytes(0x89, 0x50, 0x4e, 0x47), "varaq.png")).rejects.toThrow("Rasm jadval emas");
+    await expect(tableText(bytes(0xff, 0xd8, 0xff, 0xe0), "IMG_1.jpg")).rejects.toThrow("Rasm jadval emas");
+  });
 });

@@ -101,10 +101,10 @@ const toRow = (u: Row, att = NO_ATTENDANCE): AdminStudentRow => ({
   ...extras(u, att),
 });
 
-const like = (v: string) => ({ contains: v, mode: "insensitive" as const });
+export const like = (v: string) => ({ contains: v, mode: "insensitive" as const });
 
 /** Bitta so'z (va uning apostrof variantlari) ismning, Telegram ismining yoki username'ning istalgan joyida */
-const wordWhere = (variants: string[]): Prisma.UserWhereInput => ({
+export const wordWhere = (variants: string[]): Prisma.UserWhereInput => ({
   OR: variants.flatMap((v) => [
     { student: { fullName: like(v) } },
     { firstName: like(v) },
