@@ -145,6 +145,20 @@ describe("offline test (T-181, BR-G04, BR-M05)", () => {
     ).json() as AdminOfflineTestDetail;
     testIds.push(t.id);
 
+    // T-264, BR-G04: e'londan oldin o'quvchi va ota-ona natijani ko'rmaydi
+    expect(t.publishedAt).toBeNull();
+    expect((await f.call("GET", "/me/offline-results", b.headers)).json()).toEqual([]);
+    const hidden = await f.prisma.offlineResult.findFirstOrThrow({
+      where: { offlineTestId: t.id, userId: b.id },
+    });
+    expect((await f.call("GET", `/me/offline-results/${hidden.id}`, b.headers)).statusCode).toBe(404);
+    expect((await f.call("GET", `/me/offline-results/${hidden.id}`, parent.headers)).statusCode).toBe(404);
+    const before = sentMessages.length;
+    const n = (await f.call("POST", `/admin/offline-tests/${t.id}/publish`, f.teacher)).json();
+    // Hozircha faqat b ning ota-onasi ulangan (a ning ota-onasi pastda qo'shiladi)
+    expect(n).toEqual({ students: 2, parents: 1 });
+    expect(sentMessages.slice(before).some((m) => m.html.includes(`Matritsa ${tag}`))).toBe(true);
+
     const own = (await f.call("GET", "/me/offline-results", b.headers)).json() as StudentOfflineResult[];
     expect(own).toEqual([
       expect.objectContaining({ title: `Matritsa ${tag}`, correct: 1, place: 2, participants: 2 }),
@@ -165,14 +179,16 @@ describe("offline test (T-181, BR-G04, BR-M05)", () => {
     const mine = (rank as OfflineRankingRow[]).filter((r) => [a.id, b.id].includes(r.userId));
     expect(mine.map((r) => r.userId)).toEqual([a.id, b.id]);
 
-    const before = sentMessages.length;
-    const n = (await f.call("POST", `/admin/offline-tests/${t.id}/notify`, f.teacher)).json();
-    expect(n).toEqual({ students: 2, parents: 2 });
-    expect(sentMessages.slice(before).some((m) => m.html.includes(`Matritsa ${tag}`))).toBe(true);
-    expect((await f.call("POST", `/admin/offline-tests/${t.id}/notify`, f.teacher)).json()).toEqual({
+    const published = (await f.call("GET", `/admin/offline-tests/${t.id}`, f.teacher)).json();
+    expect(published.publishedAt).toEqual(expect.any(String));
+    // Qayta bosilsa xabar takrorlanmaydi, e'lon vaqti o'zgarmaydi
+    expect((await f.call("POST", `/admin/offline-tests/${t.id}/publish`, f.teacher)).json()).toEqual({
       students: 0,
       parents: 0,
     });
+    expect((await f.call("GET", `/admin/offline-tests/${t.id}`, f.teacher)).json().publishedAt).toBe(
+      published.publishedAt,
+    );
   });
 
   it("BR-G04: tanilmagan fayl 400 sabab bilan; ruxsat yo'q: o'quvchiga 403, ustozga /me 403", async () => {
@@ -188,7 +204,7 @@ describe("offline test (T-181, BR-G04, BR-M05)", () => {
     for (const [m, url] of [
       ["GET", "/admin/offline-tests"],
       ["GET", "/admin/offline-tests/ranking"],
-      ["POST", "/admin/offline-tests/x/notify"],
+      ["POST", "/admin/offline-tests/x/publish"],
       ["PUT", "/admin/offline-tests/x/sections"],
     ] as const)
       expect((await f.call(m, url, s.headers, { sections: [] })).statusCode).toBe(403);

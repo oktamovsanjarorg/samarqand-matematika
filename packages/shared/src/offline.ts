@@ -74,6 +74,8 @@ export interface AdminOfflineTestRow {
   avgScore: number | null;
   scaleMax: number;
   notifiedAt: string | null;
+  /** T-264: null bo'lsa natijani o'quvchi va ota-ona hali ko'rmaydi */
+  publishedAt: string | null;
 }
 
 export interface AdminOfflineResultRow {

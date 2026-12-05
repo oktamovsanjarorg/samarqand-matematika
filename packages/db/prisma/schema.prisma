@@ -722,6 +722,8 @@ model OfflineTest {
   /// Import paytidagi shkala (faol imtihon shablonidan)
   scaleMax      Float
   notifiedAt    DateTime?       @db.Timestamptz
+  /// T-264: e'lon qilinmaguncha natija faqat xodimlarga ko'rinadi (BR-G04)
+  publishedAt   DateTime?       @db.Timestamptz
   createdById   String?
   createdBy     User?           @relation("OfflineTestCreator", fields: [createdById], references: [id], onDelete: SetNull)
   createdAt     DateTime        @default(now()) @db.Timestamptz

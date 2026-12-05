@@ -55,9 +55,10 @@ export class OfflineController {
     return this.offline.setSections(u.sub, id, parseBody(offlineSectionsBody, body).sections);
   }
 
-  @Post(":id/notify")
+  /** T-264: "E'lon qilish": natija ochiladi va hali xabar olmaganlarga xabar boradi */
+  @Post(":id/publish")
   @HttpCode(200)
-  notify(@CurrentUser() u: JwtUser, @Param("id") id: string) {
+  publish(@CurrentUser() u: JwtUser, @Param("id") id: string) {
     return this.rank.sendNotices(u.sub, id);
   }
 

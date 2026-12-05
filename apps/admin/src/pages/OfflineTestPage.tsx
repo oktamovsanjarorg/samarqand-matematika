@@ -1,6 +1,6 @@
 import type { AdminOfflineTestDetail } from "@samarqand/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Send } from "lucide-react";
+import { Megaphone, Send } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { RaschTable } from "../components/offline/RaschTable";
@@ -13,19 +13,26 @@ import { fmtDay, useOfflineTest } from "../lib/offline";
 import { BackLink } from "../components/BackNav";
 import { ConfirmDelete } from "../components/ConfirmDelete";
 
+/** T-264: e'lon qilish natijani o'quvchi va ota-onaga ochadi va xabar yuboradi; keyin moslanganlarga xabar */
 function Actions({ t }: { t: AdminOfflineTestDetail }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const waiting = t.rows.filter((r) => r.userId && !r.notifiedAt).length;
   const notify = useMutation({
-    mutationFn: () => api.post<{ students: number; parents: number }>(`/admin/offline-tests/${t.id}/notify`),
+    mutationFn: () => api.post<{ students: number; parents: number }>(`/admin/offline-tests/${t.id}/publish`),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["offline"] }),
   });
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button onClick={() => notify.mutate()} busy={notify.isPending} disabled={!waiting}>
-        <Send size={16} /> Xabar yuborish{waiting ? ` (${waiting})` : ""}
-      </Button>
+      {t.publishedAt ? (
+        <Button onClick={() => notify.mutate()} busy={notify.isPending} disabled={!waiting}>
+          <Send size={16} /> Xabar yuborish{waiting ? ` (${waiting})` : ""}
+        </Button>
+      ) : (
+        <Button onClick={() => notify.mutate()} busy={notify.isPending}>
+          <Megaphone size={16} /> Eʼlon qilish
+        </Button>
+      )}
       <ConfirmDelete
         label="Testni oʻchirish"
         testId="delete-offline"
@@ -122,6 +129,15 @@ export function OfflineTestPage() {
               {t.data.matched}/{t.data.count} moslangan
             </p>
           </div>
+          {!t.data.publishedAt && (
+            <p
+              className="rounded-xl bg-accent/10 px-3 py-2 text-sm text-accent"
+              data-testid="offline-unpublished"
+            >
+              Natijalar eʼlon qilinmagan: oʻquvchi va ota-ona hali koʻrmaydi. Tekshirib boʻlgach «Eʼlon
+              qilish»ni bosing.
+            </p>
+          )}
           <Actions t={t.data} />
           <Analysis t={t.data} />
         </>
