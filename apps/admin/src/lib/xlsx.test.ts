@@ -1,4 +1,4 @@
-import { strToU8, zipSync } from "fflate";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { XlsxError, readXlsx, writeXlsx } from "./xlsx";
 
@@ -44,5 +44,23 @@ describe("xlsx (T-154)", () => {
 
   it("xlsx bo'lmagan fayl tushunarli xato beradi", () => {
     expect(() => readXlsx(strToU8("Tur,Savol\nbitta,2+2"))).toThrow(XlsxError);
+  });
+});
+
+describe("xlsx hisobot ko'rinishi (T-286)", () => {
+  it("tepada nom va izoh, keyin jadval; filtr, +/− rang, A4 yotiq, qayta o'qiladi", () => {
+    const rows = [
+      ["Oʻrin", "Ism", "1"],
+      [1, "Ali", "+"],
+      [2, "Vali", "−"],
+    ];
+    const file = writeXlsx(rows, "Test", { intro: ["Haftalik test", "05.12.2026 · 2 ta qatnashchi"] });
+    expect(readXlsx(file)).toEqual([["Haftalik test"], ["05.12.2026 · 2 ta qatnashchi"], [], ...rows]);
+    const sheet = strFromU8(unzipSync(file)["xl/worksheets/sheet1.xml"]!);
+    expect(sheet).toContain('<autoFilter ref="A4:C6"/>');
+    expect(sheet).toContain('<pane ySplit="4" topLeftCell="A5"');
+    expect(sheet).toContain('orientation="landscape"');
+    expect(sheet).toMatch(/<c r="C5" t="inlineStr" s="7">/);
+    expect(sheet).toMatch(/<c r="C6" t="inlineStr" s="8">/);
   });
 });
