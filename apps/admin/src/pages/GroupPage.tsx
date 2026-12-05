@@ -14,6 +14,7 @@ import { useGroup } from "../lib/groups";
 import { usePermissions } from "../lib/permissions";
 import { loadSession } from "../lib/session";
 import { BackFrom, BackLink, StudentLink } from "../components/BackNav";
+import { ScheduleHint } from "../components/groups/ScheduleHint";
 
 const field = "min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
 
@@ -52,6 +53,7 @@ function Settings({ g }: { g: AdminGroupDetail }) {
           className={field}
         />
       </div>
+      <ScheduleHint schedule={schedule} />
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => save.mutate()} busy={save.isPending}>
           Saqlash
