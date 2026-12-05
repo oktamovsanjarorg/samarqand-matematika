@@ -26,9 +26,9 @@ const MANUAL_PROFILE = {
 } as const;
 
 /**
- * T-221, T-251 (BR-S10): botdan kelgan o'quvchining ismi ustoz qo'lda kiritgan (Telegram'siz) yozuvga
- * o'xshasa (telefon boshqa, BR-S07 bog'lamagan holat). Ustoz guruhni tanlaganda shu guruhdagi
- * o'xshash yozuv bilan avtomatik birlashtiriladi; alohida "Birlashtirish" tugmasi yo'q.
+ * T-221, T-276 (BR-S10): botdan kelgan o'quvchining ismi ustoz qo'lda kiritgan (Telegram'siz) yozuvga
+ * o'xshasa (telefon boshqa, BR-S07 bog'lamagan holat), o'xshash yozuvlar ustozga ko'rsatiladi.
+ * Birlashtirishni faqat ustoz hal qiladi: botda "🔗 Shu" tugmasi yoki panelda "Shu o'quvchi".
  */
 @Injectable()
 export class StudentMergeService {
@@ -66,23 +66,22 @@ export class StudentMergeService {
     return similarNames(name, pool);
   }
 
-  /**
-   * T-251: ustoz guruhni tanladi. Shu guruhda ismi o'xshash qo'lda kiritilgan yozuv bo'lsa, o'quvchi
-   * unga birlashtiriladi (ism, guruh, davomat, natijalar, ota-onalar o'tadi). Yo'q bo'lsa null:
-   * oddiy qabul qilinadi.
-   */
-  async autoMerge(actorId: string, studentId: string, groupId: string | null): Promise<Merged | null> {
+  /** T-276: panelda yangi o'quvchi kartasi uchun o'xshash yozuvlar (qabul qilinmagan Telegram'li o'quvchi) */
+  async similarFor(studentId: string): Promise<MergeCandidate[]> {
     const s = await this.prisma.user.findFirst({
       where: { id: studentId, role: "STUDENT", telegramId: { not: null } },
       select: { student: { select: { fullName: true, acceptedAt: true } } },
     });
     const name = s?.student?.fullName;
-    if (!name || s.student?.acceptedAt) return null;
-    const [twin] = await this.candidates(name, groupId);
-    return twin ? this.mergeInto(actorId, studentId, twin.id) : null;
+    return name && !s.student?.acceptedAt ? this.candidates(name) : [];
   }
 
-  /** Bot: eski xabarlardagi "Birlashtirish" tugmasi (T-221) */
+  /** T-276: ustoz panelda "Shu o'quvchi" ni bosdi. null: yozuv yoki o'quvchi topilmadi */
+  byStaff(actorId: string, studentId: string, manualId: string): Promise<Merged | null> {
+    return this.mergeInto(actorId, studentId, manualId);
+  }
+
+  /** Bot: "🔗 Shu" tugmasi (T-221, T-276) */
   async merge(body: StudentMergeBody): Promise<StudentMergeResult> {
     const actorId = await staffIdOf(this.prisma, body.from.id);
     if (!actorId) return { status: "forbidden" };

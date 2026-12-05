@@ -75,55 +75,77 @@ afterAll(async () => {
 });
 
 describe("T-221 yangi o'quvchini qo'lda kiritilgan yozuvga birlashtirish", () => {
-  it("BR-S10, T-251: o'xshash ism xabarda, alohida Birlashtirish tugmasi yo'q, faqat guruh tugmalari", async () => {
+  it("BR-S10, T-276: o'xshash ism xabarda; har o'xshash yozuvga \"🔗 Shu\" tugmasi, keyin guruhlar", async () => {
     const tag = word();
-    await manual(`Usmonov Sardorbek ${tag}`);
+    const manualId = await manual(`Usmonov Sardorbek ${tag}`);
     const before = to(teacher.telegramId).length;
-    await newStudent(`Sardor Usmanov ${tag}`);
+    const s = await newStudent(`Sardor Usmanov ${tag}`);
     const msg = to(teacher.telegramId).slice(before)[0];
-    expect(msg?.html).toContain(`<b>Usmonov Sardorbek ${tag}</b>`);
-    expect(msg?.html).toContain("avtomatik birlashtiriladi");
-    expect(msg?.choices?.flat().some((c) => c.data.startsWith("nm:"))).toBe(false);
-    expect(msg?.choices?.flat().some((c) => c.data.endsWith(groupId))).toBe(true);
-    expect(msg?.choices?.flat().at(-1)?.text).toBe("👤 Guruhsiz");
+    if (!msg?.choices) throw new Error("xabar yoki tugmalar yo'q");
+    expect(msg.html).toContain(`<b>Usmonov Sardorbek ${tag}</b>`);
+    expect(msg.html).toContain("«🔗» tugmasini bosing");
+    expect(msg.html).not.toContain("avtomatik");
+    const flat = msg.choices.flat();
+    expect(flat[0]).toEqual({
+      text: expect.stringMatching(/^🔗 Shu: Usmonov Sardorbek/),
+      data: newStudentMerge(s.id, manualId),
+    });
+    expect(flat.some((c) => c.data.endsWith(groupId))).toBe(true);
+    expect(flat.at(-1)?.text).toBe("👤 Guruhsiz");
     expect(parseNewStudentMerge(newStudentMerge("a", "b"))).toEqual({ studentId: "a", manualId: "b" });
   });
 
-  it("BR-S10, T-251: guruh tanlansa shu guruhdagi o'xshash yozuv bilan o'zi birlashadi", async () => {
+  it("BR-S10, T-276: guruh tanlansa o'xshash yozuv bo'lsa ham birlashmaydi, oddiy qabul qilinadi", async () => {
     const tag = word();
     const manualId = await manual(`Nazarov Javohir ${tag}`);
     const s = await newStudent(`Javohir Nazarov ${tag}`);
-    const res = await pick(teacher.telegramId, s.id, groupId);
-    expect(res.json()).toMatchObject({ status: "merged", name: `Nazarov Javohir ${tag}` });
+    expect((await pick(teacher.telegramId, s.id, groupId)).json()).toMatchObject({ status: "done" });
     const p = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: s.id } });
-    expect(p).toMatchObject({ fullName: `Nazarov Javohir ${tag}`, groupId });
-    expect(p.acceptedAt).not.toBeNull();
-    expect(await prisma.user.count({ where: { id: manualId } })).toBe(0);
-    const audit = await prisma.auditLog.findFirst({ where: { action: "student.merge", entityId: s.id } });
-    expect(audit?.data).toEqual({ from: manualId });
-  });
-
-  it("BR-S10, T-251: boshqa guruh tanlansa birlashmaydi, oddiy qabul qilinadi", async () => {
-    const tag = word();
-    const manualId = await manual(`Ergashev Doniyor ${tag}`);
-    const s = await newStudent(`Doniyor Ergashev ${tag}`);
-    expect((await pick(teacher.telegramId, s.id, otherGroupId)).json()).toMatchObject({ status: "done" });
-    const p = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: s.id } });
-    expect(p.groupId).toBe(otherGroupId);
+    expect(p).toMatchObject({ fullName: `Javohir Nazarov ${tag}`, groupId });
     expect(await prisma.user.count({ where: { id: manualId } })).toBe(1);
   });
 
-  it("BR-S10, T-251: panelda guruhga qo'shish ham o'zi birlashtiradi; javobda merged", async () => {
+  it("BR-S10, T-276: panelda o'xshash yozuvlar ko'rinadi; qabul birlashtirmaydi; \"Shu o'quvchi\" birlashtiradi", async () => {
     const tag = word();
     const manualId = await manual(`Sobirova Madina ${tag}`);
     const s = await newStudent(`Madina Sobirova ${tag}`);
-    const res = await post(`/admin/students/${s.id}/accept`, teacher.headers, { groupId });
+    const similar = await app.inject({
+      method: "GET",
+      url: `/api/admin/students/${s.id}/similar`,
+      headers: teacher.headers,
+    });
+    expect(similar.json()).toEqual([
+      expect.objectContaining({ id: manualId, fullName: `Sobirova Madina ${tag}` }),
+    ]);
+
+    const res = await post(`/admin/students/${s.id}/merge`, teacher.headers, { manualId });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({ id: s.id, merged: { name: `Sobirova Madina ${tag}` } });
+    expect(res.json()).toEqual({ name: `Sobirova Madina ${tag}`, group: expect.any(String) });
+    const p = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: s.id } });
+    expect(p).toMatchObject({ fullName: `Sobirova Madina ${tag}`, groupId });
+    expect(p.acceptedAt).not.toBeNull();
     expect(await prisma.user.count({ where: { id: manualId } })).toBe(0);
-    const plain = await newStudent(`Yangi Kelgan ${word()}`);
+    expect((await post(`/admin/students/${s.id}/merge`, teacher.headers, { manualId })).statusCode).toBe(404);
+
+    const other = await manual(`Abdullayev Sherzod ${tag}`);
+    const plain = await newStudent(`Sherzod Abdullayev ${tag}`);
     const r2 = await post(`/admin/students/${plain.id}/accept`, teacher.headers, { groupId });
-    expect(r2.json()).toMatchObject({ id: plain.id, merged: null });
+    expect(r2.json()).toMatchObject({ id: plain.id, groupName: expect.any(String) });
+    expect(await prisma.user.count({ where: { id: other } })).toBe(1);
+  });
+
+  it("BR-S10, T-276: ruxsat yo'q: o'quvchi o'xshashlarni ko'rmaydi va birlashtira olmaydi (403)", async () => {
+    const tag = word();
+    const manualId = await manual(`Toshmatov Aziz ${tag}`);
+    const s = await newStudent(`Aziz Toshmatov ${tag}`);
+    const get = await app.inject({
+      method: "GET",
+      url: `/api/admin/students/${s.id}/similar`,
+      headers: s.headers,
+    });
+    expect(get.statusCode).toBe(403);
+    expect((await post(`/admin/students/${s.id}/merge`, s.headers, { manualId })).statusCode).toBe(403);
+    expect(await prisma.user.count({ where: { id: manualId } })).toBe(1);
   });
 
   it("BR-S10, T-251: o'quvchi o'zi panel orqali qabul qila olmaydi (403)", async () => {
