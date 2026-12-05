@@ -1,4 +1,15 @@
 /** Admin bosh sahifa (T-061): ustozni kutayotgan ishlar va qisqa holat */
+/** T-270: bugun jadval bo'yicha darsi bor guruh va davomat holati */
+export interface TodayLesson {
+  groupId: string;
+  name: string;
+  /** "14:00"; jadvalda vaqt yozilmagan bo'lsa null */
+  time: string | null;
+  members: number;
+  /** Bugun belgilangan a'zolar */
+  marked: number;
+}
+
 export interface AdminDashboard {
   todo: {
     newStudents: number;
@@ -10,6 +21,8 @@ export interface AdminDashboard {
     /** Zaxira 36 soatdan beri olinmagan bo'lsa oxirgi muvaffaqiyatli zaxira vaqti (T-145), aks holda null */
     backupStaleSince: string | null;
   };
+  /** T-270: bugungi darslar (vaqt bo'yicha) */
+  lessonsToday: TodayLesson[];
   stats: {
     students: number;
     activeToday: number;

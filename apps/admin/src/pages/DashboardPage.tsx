@@ -15,6 +15,7 @@ import { AdviceList } from "../components/dashboard/AdviceList";
 import { AttentionList } from "../components/dashboard/AttentionList";
 import { BackupAlert } from "../components/dashboard/BackupAlert";
 import { InviteCard } from "../components/dashboard/InviteCard";
+import { TodayLessons } from "../components/dashboard/TodayLessons";
 import { PaymentTiles } from "../components/dashboard/PaymentTiles";
 import { StatCard } from "../components/stats/StatCard";
 import { ErrorState, PageTitle, SkeletonList } from "../components/ui";
@@ -177,6 +178,7 @@ export function DashboardPage() {
               </ul>
             )}
           </section>
+          <TodayLessons lessons={d.data.lessonsToday} canMark={canOpen("/attendance", perms)} />
           <AdviceList />
           {canOpen("/students", perms) && <AttentionList />}
           <section className="space-y-2" aria-label="Holat">
