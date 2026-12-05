@@ -6,6 +6,7 @@ import { Injectable } from "@nestjs/common";
 import type { AdminDashboard } from "@samarqand/shared";
 import { AccessService } from "../access/access.service";
 import { tashkentDayStart } from "../common/time";
+import { lessonsToday } from "../groups/lessons-today";
 import { fullyMarked, markedTodayCounts } from "../groups/marked-today";
 import { PrismaService } from "../prisma/prisma.service";
 
@@ -48,6 +49,7 @@ export class DashboardService {
     ]);
     return {
       todo,
+      lessonsToday: (await lessonsToday(p, now)).map(({ minutes: _m, ...l }) => l),
       stats: {
         students,
         activeToday,

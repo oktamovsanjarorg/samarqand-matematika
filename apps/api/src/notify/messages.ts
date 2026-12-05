@@ -205,6 +205,10 @@ export const offlineResultText = (title: string, r: OfflineMsg) =>
 export const offlineParentReport = (child: string, title: string, r: OfflineMsg) =>
   `📝 <b>${esc(child)}</b>, offline test <b>${esc(title)}</b>: ${offlineLine(r)}.`;
 
+/** Ustoz va yordamchiga: bugungi dars o'tdi, davomat olinmagan (T-270) */
+export const attendanceReminderText = (group: string, time: string, marked: number, members: number) =>
+  `⏰ <b>${esc(group)}</b> guruhining bugungi darsi (${time}) davomati olinmagan: ${marked}/${members} belgilangan.`;
+
 /** Ota-onaga: farzand offline testga kelmadi (T-283), ustoz izohi bilan */
 export const offlineAbsentParentText = (child: string, title: string, date: string, note?: string) =>
   `⚠️ <b>${esc(child)}</b> ${date} kungi <b>${esc(title)}</b> testiga kelmadi.${note ? `\n\nUstoz izohi: ${esc(note)}` : ""}`;
