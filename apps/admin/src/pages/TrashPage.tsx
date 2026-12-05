@@ -1,9 +1,11 @@
 import { TRASH_DAYS, TRASH_LABELS, type TrashRow } from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RotateCcw } from "lucide-react";
+import { ConfirmDelete } from "../components/ConfirmDelete";
 import { MathText } from "../components/MathText";
 import { Badge, Button, EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
+import { loadSession } from "../lib/session";
 import { TREE_KEY } from "../lib/content";
 import { formatDate } from "../lib/labels";
 
@@ -14,15 +16,15 @@ function daysLeft(expiresAt: string) {
   return Math.max(0, Math.ceil((new Date(expiresAt).getTime() - Date.now()) / DAY));
 }
 
+/** Tiklangan yozuv ko'rinadigan ro'yxatlar yangilanadi (T-260: offline test va ota-ona ham) */
+const AFTER = [KEY, TREE_KEY, ["questions"], ["offline"], ["parent-links"], ["students"], ["student"]];
+
 function Row({ r }: { r: TrashRow }) {
   const qc = useQueryClient();
+  const refresh = () => Promise.all(AFTER.map((queryKey) => qc.invalidateQueries({ queryKey })));
   const restore = useMutation({
     mutationFn: () => api.post(`/admin/trash/${r.id}/restore`, {}),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: KEY });
-      void qc.invalidateQueries({ queryKey: TREE_KEY });
-      void qc.invalidateQueries({ queryKey: ["questions"] });
-    },
+    onSuccess: () => void refresh(),
   });
   return (
     <li className="space-y-2 px-4 py-3" data-testid="trash-row">
@@ -46,6 +48,15 @@ function Row({ r }: { r: TrashRow }) {
           <RotateCcw size={16} /> Tiklash
         </Button>
       </div>
+      {loadSession()?.user.role === "TEACHER" && (
+        <ConfirmDelete
+          label="Butunlay oʻchirish"
+          testId="trash-purge"
+          path={`/admin/trash/${r.id}`}
+          warning={<>«{r.title}» axlat qutisidan ham oʻchadi.</>}
+          onDone={refresh}
+        />
+      )}
       {restore.error && (
         <p className="text-sm text-danger" role="alert">
           {restore.error.message}
@@ -55,23 +66,20 @@ function Row({ r }: { r: TrashRow }) {
   );
 }
 
-/** Axlat qutisi (T-099, FR-U05): o'chirilgan kontentni tiklash */
+/** Axlat qutisi (T-099, T-260, FR-U05): o'chirilgan kontent, offline test va ota-ona ulanishini tiklash */
 export function TrashPage() {
   const list = useQuery({ queryKey: KEY, queryFn: () => api.get<TrashRow[]>("/admin/trash") });
   return (
     <div className="space-y-4">
       <PageTitle title="Axlat qutisi" />
       <p className="text-sm text-hint">
-        Oʻchirilgan kurs, mavzu, dars va savollar {TRASH_DAYS} kun shu yerda turadi. Tiklangani roʻyxat
-        oxiriga qoʻyiladi.
+        Oʻchirilgan kurs, mavzu, dars, savol, offline test va ota-ona ulanishlari {TRASH_DAYS} kun shu yerda
+        turadi. Tiklangan dars va savol roʻyxat oxiriga qoʻyiladi.
       </p>
       {list.isPending && <SkeletonList rows={3} />}
       {list.isError && <ErrorState message={list.error.message} onRetry={() => list.refetch()} />}
       {list.data?.length === 0 && (
-        <EmptyState
-          title="Axlat qutisi boʻsh"
-          hint="Kontentdan biror narsa oʻchirilsa, shu yerda paydo boʻladi"
-        />
+        <EmptyState title="Axlat qutisi boʻsh" hint="Biror narsa oʻchirilsa, shu yerda paydo boʻladi" />
       )}
       {!!list.data?.length && (
         <ul className="card divide-y divide-hint/10 p-0">

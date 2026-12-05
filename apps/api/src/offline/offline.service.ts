@@ -13,6 +13,7 @@ import {
 import { AuditService } from "../audit/audit.service";
 import { personName, PERSON_SELECT } from "../common/person";
 import { PrismaService } from "../prisma/prisma.service";
+import { trashRecord } from "../trash/trash-people";
 import { matchRows, type Candidate } from "./offline-match";
 import { scoreOffline } from "./offline-scoring";
 import { OfflineTemplate } from "./offline-template";
@@ -192,9 +193,24 @@ export class OfflineService {
     return this.get(id);
   }
 
+  /** T-260: natijalari bilan axlat qutisiga tushadi, 30 kun ichida tiklanadi (BR-C06) */
   async remove(actorId: string, id: string) {
-    const { count } = await this.prisma.offlineTest.deleteMany({ where: { id } });
-    if (!count) throw new NotFoundException("Test topilmadi");
+    await this.prisma.$transaction(async (tx) => {
+      const test = await tx.offlineTest.findUnique({ where: { id }, include: { results: true } });
+      if (!test) throw new NotFoundException("Test topilmadi");
+      const { results, ...row } = test;
+      const title = `${row.title} (${row.date.toISOString().slice(0, 10)})`;
+      const data = { test: row, results };
+      await trashRecord(tx, {
+        actorId,
+        entity: "OfflineTest",
+        entityId: id,
+        title,
+        parentId: row.groupId,
+        data,
+      });
+      await tx.offlineTest.delete({ where: { id } });
+    });
     await this.audit.log({ actorId, action: "offline.delete", entity: "OfflineTest", entityId: id });
   }
 

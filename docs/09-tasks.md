@@ -285,7 +285,7 @@ Ona tili loyihasining (`~/projects/sherzodabduxalimov`) 23.11–04.12 dagi o'zga
 
 | ID    | Vazifa                                                                                                                                                                                             | Holat |
 | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| T-260 | Axlat qutisi (BR-C06) offline testni natijalari bilan va tasdiqlangan ota-ona ulanishini ushlaydi; tiklashda to'qnashuv 409 aniq xabar bilan; audit `trash.restore`, `trash.purge`, `trash.expire` | ⬜    |
+| T-260 | Axlat qutisi (BR-C06) offline testni natijalari bilan va tasdiqlangan ota-ona ulanishini ushlaydi; tiklashda to'qnashuv 409 aniq xabar bilan; audit `trash.restore`, `trash.purge`, `trash.expire` | ✅    |
 | T-261 | Guruhni o'chirish axlat qutisiga: a'zolar ro'yxati va davomati bilan tiklanadi                                                                                                                     | ⬜    |
 | T-262 | O'quvchini o'chirish qaytariladigan: 30 kun axlat qutisida (urinishlar, davomat, to'lovlar joyida), keyin butunlay o'chadi. T-241 (arxiv) bilan bitta "ko'rinmaydi" filtri                         | ⬜    |
 | T-263 | Ball qayta qo'yilsa (haftalik tekshiruv, offline natija) eski ball audit `prev` da qoladi                                                                                                          | ⬜    |

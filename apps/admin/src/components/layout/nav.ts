@@ -1,4 +1,4 @@
-import { STAFF_PERMISSIONS, type RoleName, type StaffPermission } from "@samarqand/shared";
+import { STAFF_PERMISSIONS, TRASH_ANY_PERMS, type RoleName, type StaffPermission } from "@samarqand/shared";
 import {
   ChartColumn,
   ClipboardCheck,
@@ -19,9 +19,13 @@ export interface NavItem {
   to: string;
   label: string;
   Icon: LucideIcon;
-  /** T-199: yordamchida shu huquq bo'lsa ko'rinadi */
-  perm?: StaffPermission;
+  /** T-199: yordamchida shu huquq (ro'yxat bo'lsa bittasi) bo'lsa ko'rinadi */
+  perm?: Need;
 }
+
+type Need = StaffPermission | readonly StaffPermission[];
+const allowed = (need: Need, perms: readonly StaffPermission[]) =>
+  typeof need === "string" ? perms.includes(need) : need.some((p) => perms.includes(p));
 
 export interface NavGroup {
   title: string;
@@ -29,11 +33,12 @@ export interface NavGroup {
 }
 
 /** T-199: sahifa yo'li → yordamchi huquqi (bosh sahifadagi havolalar ham shunga qarab yashiriladi) */
-const PATH_PERMS: [string, StaffPermission][] = [
+const PATH_PERMS: [string, Need][] = [
   ["/content", "CONTENT"],
   ["/lessons", "CONTENT"],
   ["/questions", "CONTENT"],
-  ["/trash", "CONTENT"],
+  // T-260: axlat qutisida kontent, offline test va ota-ona ulanishi
+  ["/trash", TRASH_ANY_PERMS],
   ["/weekly", "TESTS"],
   ["/mocks", "TESTS"],
   ["/groups", "GROUPS"],
@@ -49,7 +54,7 @@ const PATH_PERMS: [string, StaffPermission][] = [
 export function canOpen(to: string, perms: readonly StaffPermission[]): boolean {
   const path = to.split(/[?#]/)[0] ?? to;
   const hit = PATH_PERMS.find(([p]) => path === p || path.startsWith(`${p}/`));
-  return !hit || perms.includes(hit[1]);
+  return !hit || allowed(hit[1], perms);
 }
 
 /** T-209: telefonda pastki panelda turadigan bo'limlar (menyuning boshidagi tartibda) */
@@ -81,8 +86,8 @@ const COMMON_GROUPS: NavGroup[] = [
     items: [
       // T-213: Kontent, Haftalik va Mock hozircha menyuda yo'q (sahifalar manzil bilan ochiladi)
       { to: "/offline", label: "Offline", Icon: FileSpreadsheet, perm: "GROUPS" },
-      // T-099: o'chirilgan kontentni tiklash
-      { to: "/trash", label: "Axlat qutisi", Icon: Trash2, perm: "CONTENT" },
+      // T-099, T-260: o'chirilgan kontent, offline test va ota-ona ulanishini tiklash
+      { to: "/trash", label: "Axlat qutisi", Icon: Trash2, perm: TRASH_ANY_PERMS },
     ],
   },
   {
@@ -108,7 +113,7 @@ export function navGroups(role: RoleName, perms: readonly StaffPermission[]): Na
   const groups = role === "TEACHER" ? [...COMMON_GROUPS, TEACHER_GROUP] : COMMON_GROUPS;
   // T-199: ustozda hamma huquq bor; yordamchida berilmagan bo'lim va bo'sh guruh ko'rinmaydi
   return groups
-    .map((g) => ({ ...g, items: g.items.filter((i) => !i.perm || perms.includes(i.perm)) }))
+    .map((g) => ({ ...g, items: g.items.filter((i) => !i.perm || allowed(i.perm, perms)) }))
     .filter((g) => g.items.length > 0);
 }
 

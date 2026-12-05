@@ -1,7 +1,9 @@
-/** Axlat qutisi (T-099, FR-U05): o'chirilgan kontent shuncha kun tiklanadi */
+import type { StaffPermission } from "./staff";
+
+/** Axlat qutisi (T-099, T-260, FR-U05): o'chirilgan yozuv shuncha kun tiklanadi */
 export const TRASH_DAYS = 30;
 
-export const TRASH_ENTITIES = ["Course", "Topic", "Lesson", "Question"] as const;
+export const TRASH_ENTITIES = ["Course", "Topic", "Lesson", "Question", "OfflineTest", "ParentLink"] as const;
 export type TrashEntity = (typeof TRASH_ENTITIES)[number];
 
 export const TRASH_LABELS: Record<TrashEntity, string> = {
@@ -9,13 +11,28 @@ export const TRASH_LABELS: Record<TrashEntity, string> = {
   Topic: "Mavzu",
   Lesson: "Dars",
   Question: "Savol",
+  OfflineTest: "Offline test",
+  ParentLink: "Ota-ona ulanishi",
 };
+
+/** T-260: yozuvni o'chira oladigan yordamchi uni ko'radi va tiklaydi (ustozda hammasi) */
+export const TRASH_PERMS: Record<TrashEntity, StaffPermission> = {
+  Course: "CONTENT",
+  Topic: "CONTENT",
+  Lesson: "CONTENT",
+  Question: "CONTENT",
+  OfflineTest: "GROUPS",
+  ParentLink: "STUDENTS",
+};
+
+/** Axlat qutisini ochishga yetadigan huquqlar (bittasi bo'lsa ham) */
+export const TRASH_ANY_PERMS: readonly StaffPermission[] = [...new Set(Object.values(TRASH_PERMS))];
 
 export interface TrashRow {
   id: string;
   entity: TrashEntity;
   title: string;
-  /** Qayerda edi: kurs yoki "Kurs · Mavzu"; ota ham o'chirilgan bo'lsa null */
+  /** Qayerda edi: kurs, "Kurs · Mavzu" yoki guruh; ota o'chirilgan yoki yo'q bo'lsa null */
   place: string | null;
   deletedAt: string;
   deletedBy: string | null;

@@ -42,6 +42,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "question.import": "Excel'dan savollar import qildi",
   "question.publish_all": "Mavzudagi qoralamalarni nashr qildi",
   "trash.restore": "Axlat qutisidan tikladi",
+  "trash.purge": "Axlat qutisidan butunlay oʻchirdi",
+  "trash.expire": "Axlat qutisida 30 kun turganlar oʻchdi",
   "group.create": "Guruh yaratdi",
   "group.update": "Guruhni tahrirladi",
   "group.add": "Guruhga oʻquvchi qoʻshdi",

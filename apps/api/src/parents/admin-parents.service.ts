@@ -2,9 +2,11 @@ import { ConflictException, Injectable, NotFoundException } from "@nestjs/common
 import type { Prisma } from "@samarqand/db";
 import type { AdminParentLink, ParentFlag, ParentLinkStatus } from "@samarqand/shared";
 import { AuditService } from "../audit/audit.service";
+import { PERSON_SELECT, personName } from "../common/person";
 import { parentApprovedToParent, parentApprovedToStudent, parentRejectedToParent } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { trashRecord } from "../trash/trash-people";
 
 const INCLUDE = {
   parent: { select: { id: true, firstName: true, lastName: true, username: true } },
@@ -65,11 +67,20 @@ export class AdminParentsService {
   async unlink(actorId: string, id: string): Promise<void> {
     const link = await this.prisma.parentLink.findUnique({
       where: { id },
-      select: { status: true, parentId: true, student: { select: { userId: true } } },
+      include: {
+        parent: { select: PERSON_SELECT },
+        student: { select: { userId: true, user: { select: PERSON_SELECT } } },
+      },
     });
     if (!link) throw new NotFoundException("Ulanish topilmadi");
     if (link.status !== "APPROVED") throw new ConflictException("Faqat tasdiqlangan ota-ona ajratiladi");
-    await this.prisma.parentLink.delete({ where: { id } });
+    // T-260: axlat qutisiga tushadi, 30 kun ichida tiklanadi
+    const { parent, student, ...row } = link;
+    const title = `${personName(parent)} → ${personName(student.user)}`;
+    await this.prisma.$transaction(async (tx) => {
+      await trashRecord(tx, { actorId, entity: "ParentLink", entityId: id, title, data: row });
+      await tx.parentLink.delete({ where: { id } });
+    });
     await this.audit.log({
       actorId,
       action: "parent.unlink",
