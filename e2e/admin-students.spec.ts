@@ -44,7 +44,7 @@ test.describe("Admin: o'quvchilar", () => {
     expect(csv.text).toContain(";998 90 123 45 67;");
 
     // T-202: kartada kirish rejimi tanlovi yo'q
-    await page.getByTestId("student").filter({ hasText: name }).click();
+    await page.getByTestId("student").filter({ hasText: name }).getByRole("link").click();
     await expect(page.getByTestId("student")).toContainText("Toʻlov qilinmagan");
     await expect(page.getByText("Kirish:")).toHaveCount(0);
     await expect(page.getByRole("option", { name: "Bepul ochiq" })).toHaveCount(0);
@@ -64,7 +64,7 @@ test.describe("Admin: begona o'quvchi", () => {
     await expect(page.getByTestId("student").filter({ hasText: name })).toContainText("bloklangan");
 
     // T-187: kartada Sozlamalar tabidan sabab bilan qayta bloklash va chiqarish
-    await page.getByTestId("student").filter({ hasText: name }).click();
+    await page.getByTestId("student").filter({ hasText: name }).getByRole("link").click();
     await expect(page.getByTestId("student")).toContainText("Bloklangan");
     await page.getByRole("tab", { name: "Sozlamalar" }).click();
     const control = page.getByTestId("block-control");
@@ -96,7 +96,7 @@ test.describe("Admin: o'quvchini o'chirish", () => {
       .click();
     await page.getByRole("tab", { name: "Hammasi" }).click();
     await page.getByPlaceholder("Ism, username yoki telefon").fill(name);
-    await page.getByTestId("student").filter({ hasText: name }).click();
+    await page.getByTestId("student").filter({ hasText: name }).getByRole("link").click();
     await page.getByRole("tab", { name: "Sozlamalar" }).click();
 
     await page.getByRole("button", { name: "Oʻquvchini oʻchirish" }).click();
@@ -150,7 +150,7 @@ test.describe("Admin: ota-onalar", () => {
     await page.goto("http://127.0.0.1:5191/admin/students");
     await page.getByRole("tab", { name: "Hammasi" }).click();
     await page.getByPlaceholder("Ism, username yoki telefon").fill(bName);
-    await page.getByTestId("student").filter({ hasText: bName }).click();
+    await page.getByTestId("student").filter({ hasText: bName }).getByRole("link").click();
     const card = page.getByTestId("student");
     await expect(card.getByRole("link", { name: "+998977770002 ota-ona" })).toHaveAttribute(
       "href",

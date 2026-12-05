@@ -43,6 +43,8 @@ test("T-127: bosh sahifada obunasi tugayotganlar, bosilsa roʻyxatda 'Tugayotgan
   await page.getByTestId("todo").filter({ hasText: "Obunasi tugayotganlar" }).click();
   await expect(page.getByRole("tab", { name: "Tugayotgan" })).toHaveAttribute("aria-selected", "true");
   await page.getByPlaceholder("Ism, username yoki telefon").fill(stamp);
-  await expect(page.getByTestId("student").filter({ hasText: name })).toContainText("Obuna");
+  await expect(page.getByTestId("student").filter({ hasText: name })).toContainText(
+    /toʻlov \d\d\.\d\d gacha/,
+  );
   await page.screenshot({ path: "e2e/.results/admin-expiring.png" });
 });
