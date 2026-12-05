@@ -84,7 +84,7 @@
 | FR-U02 | "E'tibor kerak" o'quvchilar faktli sabab bilan; o'quvchi kartasi (haftalik, mock natijalari va cheklar bilan)   | BR-R02 | T-063, T-068, T-111, T-112 | ✅    |
 | FR-U03 | O'quvchiga faktli tavsiya: kuchsiz mavzular, dars va testga havola                                              | BR-R01 | T-062                      | ✅    |
 | FR-U04 | Audit jurnali: kim, qachon, nimani o'zgartirdi (yozuv backend'da; admin sahifasi T-213 da olib tashlandi)       | BR-C04 | T-075, T-213               | ✅    |
-| FR-U05 | Axlat qutisi: o'chirilgan kurs, mavzu, dars va savolni 30 kun ichida qaytarish                                  | BR-C06 | T-099                      | ✅    |
+| FR-U05 | Axlat qutisi: o'chirilgan kurs, mavzu, dars, savol, offline test va ota-ona ulanishini 30 kun ichida qaytarish  | BR-C06 | T-099, T-260               | ✅    |
 | FR-U06 | O'quvchilar ro'yxatida "To'lamagan" va "Tugayotgan" filtrlari, obuna muddati va ota-ona telefoni (Excel'da ham) | BR-A04 | T-110, T-123, T-127        | ✅    |
 
 ## Nofunksional (NFR)

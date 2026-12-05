@@ -1,22 +1,31 @@
-import { Controller, Get, HttpCode, Param, Post } from "@nestjs/common";
+import { Controller, Delete, Get, HttpCode, Param, Post } from "@nestjs/common";
+import { TRASH_ANY_PERMS } from "@samarqand/shared";
 import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
 import { TrashService } from "./trash.service";
 
-/** Kontentni o'chira oladiganlar tiklay ham oladi */
+/** O'chira oladigan tiklay ham oladi (T-260): yordamchi faqat o'z bo'limlaridagi yozuvlarni ko'radi */
 @Roles("TEACHER", "ASSISTANT")
-@Perm("CONTENT")
+@Perm(...TRASH_ANY_PERMS)
 @Controller("admin/trash")
 export class TrashController {
   constructor(private readonly trash: TrashService) {}
 
   @Get()
-  list() {
-    return this.trash.list(new Date());
+  list(@CurrentUser() u: JwtUser) {
+    return this.trash.list(new Date(), u.permissions ?? []);
   }
 
   @Post(":id/restore")
   @HttpCode(200)
   restore(@CurrentUser() u: JwtUser, @Param("id") id: string) {
-    return this.trash.restore(u.sub, id);
+    return this.trash.restore(u.sub, u.permissions ?? [], id);
+  }
+
+  /** Muddatidan oldin butunlay o'chirish faqat ustozda */
+  @Delete(":id")
+  @Roles("TEACHER")
+  @HttpCode(204)
+  purge(@CurrentUser() u: JwtUser, @Param("id") id: string) {
+    return this.trash.purge(u.sub, u.permissions ?? [], id);
   }
 }

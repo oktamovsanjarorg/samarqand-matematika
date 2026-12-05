@@ -22,7 +22,8 @@ function Unlink({ link, onDone }: { link: AdminParentLink; onDone: () => Promise
       warning={
         <>
           {link.parentName} va «{link.studentName}» ulanishi uziladi: ota-ona farzandining natija va
-          toʻlovlarini endi koʻrmaydi. Qayta soʻrov yuborsa, yana sizning tasdigʻingizga tushadi.
+          toʻlovlarini endi koʻrmaydi. Qayta soʻrov yuborsa, yana sizning tasdigʻingizga tushadi. Ulanish 30
+          kun axlat qutisida turadi.
         </>
       }
       onDone={() =>

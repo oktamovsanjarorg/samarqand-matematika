@@ -26,7 +26,8 @@ export default async function teardown() {
       ...(await prisma.topic.findMany({ where: e2eCourse, select: { id: true } })),
     ].map((r) => r.id);
     await prisma.trashItem.deleteMany({
-      where: { OR: [{ title: { startsWith: E2E_PREFIX } }, { parentId: { in: parents } }] },
+      // T-260: ota-ona ulanishi nomi "Ota-ona → o'quvchi", prefiks o'rtada
+      where: { OR: [{ title: { contains: E2E_PREFIX } }, { parentId: { in: parents } }] },
     });
     await prisma.question.deleteMany({ where: inCourse });
     await prisma.lesson.deleteMany({ where: inCourse });

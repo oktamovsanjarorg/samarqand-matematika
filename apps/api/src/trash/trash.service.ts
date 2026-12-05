@@ -1,9 +1,18 @@
-import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@samarqand/db";
-import { TRASH_DAYS, TRASH_LABELS, type TrashEntity, type TrashRow } from "@samarqand/shared";
+import {
+  TRASH_DAYS,
+  TRASH_ENTITIES,
+  TRASH_LABELS,
+  TRASH_PERMS,
+  type StaffPermission,
+  type TrashEntity,
+  type TrashRow,
+} from "@samarqand/shared";
 import { AuditService } from "../audit/audit.service";
 import { PERSON_SELECT, personName } from "../common/person";
 import { PrismaService } from "../prisma/prisma.service";
+import { restoreOfflineTest, restoreParentLink, trashRecord, type OfflineTrash } from "./trash-people";
 
 const DAY = 86_400_000;
 const LIST_LIMIT = 200;
@@ -11,10 +20,16 @@ const str = (v: unknown) => (typeof v === "string" ? v : null);
 
 /** O'chirilayotgan qator: kurs, mavzu, dars yoki savol */
 export type ContentRow = { id: string } & Record<string, unknown>;
+type ContentEntity = "Course" | "Topic" | "Lesson" | "Question";
+
+/** Yordamchi huquqiga qarab ko'radigan yozuvlari (T-260); ustozda hamma huquq bor */
+const visible = (perms: readonly StaffPermission[]): TrashEntity[] =>
+  TRASH_ENTITIES.filter((e) => perms.includes(TRASH_PERMS[e]));
 
 /**
- * Axlat qutisi (T-099, FR-U05). O'chirishda qatorning to'liq nusxasi yoziladi, TRASH_DAYS kun ichida tiklanadi.
- * Faqat bo'sh yoki ishlatilmagan kontent o'chiriladi (BR-C03, BR-P05), shuning uchun bitta qatorni tiklash yetarli.
+ * Axlat qutisi (T-099, T-260, FR-U05, BR-C06). O'chirishda qatorning to'liq nusxasi yoziladi, TRASH_DAYS kun
+ * ichida tiklanadi. Kontentdan faqat bo'sh yoki ishlatilmagan qator o'chiriladi (BR-C03, BR-P05), shuning uchun
+ * bitta qatorni tiklash yetarli; offline test natijalari bilan, ota-ona ulanishi bitta qator bo'lib tushadi.
  */
 @Injectable()
 export class TrashService {
@@ -24,24 +39,35 @@ export class TrashService {
   ) {}
 
   /** O'chirish bilan bitta tranzaksiyada bajariladigan yozuv */
-  record(actorId: string, entity: TrashEntity, row: ContentRow) {
-    return this.prisma.trashItem.create({
-      data: {
-        entity,
-        entityId: row.id,
-        title: (str(row.title) ?? str(row.text) ?? "").slice(0, 160),
-        parentId: str(row.courseId) ?? str(row.topicId),
-        data: JSON.parse(JSON.stringify(row)) as Prisma.InputJsonObject,
-        deletedById: actorId,
-      },
+  record(actorId: string, entity: ContentEntity, row: ContentRow) {
+    return trashRecord(this.prisma, {
+      actorId,
+      entity,
+      entityId: row.id,
+      title: str(row.title) ?? str(row.text) ?? "",
+      parentId: str(row.courseId) ?? str(row.topicId),
+      data: row,
     });
   }
 
-  async list(now: Date): Promise<TrashRow[]> {
-    await this.prisma.trashItem.deleteMany({
-      where: { deletedAt: { lt: new Date(now.getTime() - TRASH_DAYS * DAY) } },
+  /** 30 kundan eskilari butunlay o'chadi, izi jurnalda qoladi (T-260) */
+  private async expire(now: Date) {
+    const where = { deletedAt: { lt: new Date(now.getTime() - TRASH_DAYS * DAY) } };
+    const old = await this.prisma.trashItem.findMany({ where, select: { entity: true, title: true } });
+    if (!old.length) return;
+    await this.prisma.trashItem.deleteMany({ where });
+    await this.audit.log({
+      actorId: null,
+      action: "trash.expire",
+      entity: "TrashItem",
+      data: { count: old.length, items: old.slice(0, 50) },
     });
+  }
+
+  async list(now: Date, perms: readonly StaffPermission[]): Promise<TrashRow[]> {
+    await this.expire(now);
     const rows = await this.prisma.trashItem.findMany({
+      where: { entity: { in: visible(perms) } },
       orderBy: { deletedAt: "desc" },
       take: LIST_LIMIT,
       select: {
@@ -65,22 +91,53 @@ export class TrashService {
     }));
   }
 
-  async restore(actorId: string, id: string): Promise<{ entity: TrashEntity; entityId: string }> {
+  private async item(id: string, perms: readonly StaffPermission[]) {
     const item = await this.prisma.trashItem.findUnique({ where: { id } });
     if (!item) throw new NotFoundException("Axlat qutisida topilmadi");
     const entity = item.entity as TrashEntity;
-    await this.mustParent(entity, item.parentId);
-    const data = { ...(item.data as Prisma.JsonObject), order: await this.nextOrder(entity, item.parentId) };
-    await this.prisma.$transaction([
-      this.create(entity, data),
-      this.prisma.trashItem.delete({ where: { id } }),
-    ]);
+    if (!visible(perms).includes(entity)) throw new ForbiddenException("Bu yozuvni tiklash huquqi yoʻq");
+    return { ...item, entity };
+  }
+
+  async restore(actorId: string, perms: readonly StaffPermission[], id: string) {
+    const item = await this.item(id, perms);
+    const { entity } = item;
+    if (entity === "OfflineTest" || entity === "ParentLink") {
+      await this.prisma.$transaction(async (tx) => {
+        if (entity === "OfflineTest") await restoreOfflineTest(tx, item.data as unknown as OfflineTrash);
+        else await restoreParentLink(tx, item.data as Prisma.JsonObject);
+        await tx.trashItem.delete({ where: { id } });
+      });
+    } else {
+      await this.mustParent(entity, item.parentId);
+      const data = {
+        ...(item.data as Prisma.JsonObject),
+        order: await this.nextOrder(entity, item.parentId),
+      };
+      await this.prisma.$transaction([
+        this.create(entity, data),
+        this.prisma.trashItem.delete({ where: { id } }),
+      ]);
+    }
     await this.audit.log({ actorId, action: "trash.restore", entity, entityId: item.entityId });
     return { entity, entityId: item.entityId };
   }
 
+  /** Muddatidan oldin butunlay o'chirish (T-260, faqat ustoz): izi jurnalda nomi bilan qoladi */
+  async purge(actorId: string, perms: readonly StaffPermission[], id: string): Promise<void> {
+    const item = await this.item(id, perms);
+    await this.prisma.trashItem.delete({ where: { id } });
+    await this.audit.log({
+      actorId,
+      action: "trash.purge",
+      entity: item.entity,
+      entityId: item.entityId,
+      data: { title: item.title },
+    });
+  }
+
   /** Ota yozuv joyida bo'lishi kerak: aks holda avval otani tiklash so'raladi */
-  private async mustParent(entity: TrashEntity, parentId: string | null) {
+  private async mustParent(entity: ContentEntity, parentId: string | null) {
     if (!parentId) return;
     const where = { where: { id: parentId } };
     const exists =
@@ -98,7 +155,7 @@ export class TrashService {
   }
 
   /** Tiklangan qator ro'yxat oxiriga qo'yiladi: tartib raqamlari to'qnashmaydi */
-  private nextOrder(entity: TrashEntity, parentId: string | null): Promise<number> {
+  private nextOrder(entity: ContentEntity, parentId: string | null): Promise<number> {
     const p = parentId ?? "";
     if (entity === "Course") return this.prisma.course.count();
     if (entity === "Topic") return this.prisma.topic.count({ where: { courseId: p } });
@@ -106,7 +163,7 @@ export class TrashService {
     return this.prisma.question.count({ where: { topicId: p } });
   }
 
-  private create(entity: TrashEntity, data: Prisma.JsonObject) {
+  private create(entity: ContentEntity, data: Prisma.JsonObject) {
     const d = data as unknown;
     if (entity === "Course")
       return this.prisma.course.create({ data: d as Prisma.CourseUncheckedCreateInput });
@@ -118,17 +175,19 @@ export class TrashService {
     return this.prisma.question.create({ data: { ...q, answer: q.answer ?? Prisma.DbNull } });
   }
 
-  /** Ota id → "Kurs" yoki "Kurs · Mavzu" */
+  /** Ota id → "Kurs", "Kurs · Mavzu" yoki guruh nomi (offline test) */
   private async places(ids: string[]): Promise<Map<string, string>> {
     const unique = [...new Set(ids)];
-    const [courses, topics] = await Promise.all([
+    const [courses, topics, groups] = await Promise.all([
       this.prisma.course.findMany({ where: { id: { in: unique } }, select: { id: true, title: true } }),
       this.prisma.topic.findMany({
         where: { id: { in: unique } },
         select: { id: true, title: true, course: { select: { title: true } } },
       }),
+      this.prisma.group.findMany({ where: { id: { in: unique } }, select: { id: true, name: true } }),
     ]);
     return new Map([
+      ...groups.map((g) => [g.id, g.name] as const),
       ...courses.map((c) => [c.id, c.title] as const),
       ...topics.map((t) => [t.id, `${t.course.title} · ${t.title}`] as const),
     ]);

@@ -11,6 +11,7 @@ import { Button, ErrorState, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
 import { fmtDay, useOfflineTest } from "../lib/offline";
 import { BackLink } from "../components/BackNav";
+import { ConfirmDelete } from "../components/ConfirmDelete";
 
 function Actions({ t }: { t: AdminOfflineTestDetail }) {
   const qc = useQueryClient();
@@ -20,29 +21,33 @@ function Actions({ t }: { t: AdminOfflineTestDetail }) {
     mutationFn: () => api.post<{ students: number; parents: number }>(`/admin/offline-tests/${t.id}/notify`),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["offline"] }),
   });
-  const remove = useMutation({
-    mutationFn: () => api.del(`/admin/offline-tests/${t.id}`),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["offline"] });
-      navigate("/offline");
-    },
-  });
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button onClick={() => notify.mutate()} busy={notify.isPending} disabled={!waiting}>
         <Send size={16} /> Xabar yuborish{waiting ? ` (${waiting})` : ""}
       </Button>
-      <Button variant="danger" onClick={() => remove.mutate()} busy={remove.isPending}>
-        Testni oʻchirish
-      </Button>
+      <ConfirmDelete
+        label="Testni oʻchirish"
+        testId="delete-offline"
+        path={`/admin/offline-tests/${t.id}`}
+        final={false}
+        warning={
+          <>
+            «{t.title}» natijalari bilan axlat qutisiga tushadi: oʻquvchi va ota-ona uni koʻrmaydi. 30 kun
+            ichida «Axlat qutisi»dan tiklash mumkin.
+          </>
+        }
+        onDone={async () => {
+          await qc.invalidateQueries({ queryKey: ["offline"] });
+          navigate("/offline");
+        }}
+      />
       {notify.data && (
         <p className="text-sm text-success">
           Yuborildi: {notify.data.students} oʻquvchi, {notify.data.parents} ota-ona
         </p>
       )}
-      {(notify.error ?? remove.error) && (
-        <p className="text-sm text-danger">{(notify.error ?? remove.error)?.message}</p>
-      )}
+      {notify.error && <p className="text-sm text-danger">{notify.error.message}</p>}
     </div>
   );
 }
