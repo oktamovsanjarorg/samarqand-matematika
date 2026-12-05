@@ -49,7 +49,7 @@ test("T-069, T-070, T-073, BR-PA01: ota-ona Asosiy sahifada farzandining davomat
   await expect(child).toContainText("Mavzu testlari: 0 ta");
   // T-070: kirish holati aniq sabab bilan, kutilayotgan farzand, Darslar tabi yo'q
   await expect(child.getByTestId("child-access")).toContainText(
-    "Pullik darslar yopiq: ustoz qabul qilmagan, obuna toʻlanmagan",
+    "Pullik darslar yopiq: ustoz qabul qilmagan, toʻlov qilinmagan",
   );
   // T-121: ota-ona obunani o'zi to'laydi
   await expect(

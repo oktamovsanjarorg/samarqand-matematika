@@ -33,7 +33,7 @@ test("T-220, BR-B09: to'lovlar sahifasida statistika, o'quvchini qidirib naqd ki
   await search.fill(names[0] ?? "");
   await expect(rows).toHaveCount(1);
   const row = rows.first();
-  await expect(row).toContainText("Toʻlanmagan");
+  await expect(row).toContainText("Toʻlov qilinmagan");
   await row.getByRole("button", { name: `${names[0]}: naqd toʻlov` }).click();
   const form = row.getByTestId("member-cash");
   await form.getByLabel("Tarif").selectOption(planId);

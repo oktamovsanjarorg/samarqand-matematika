@@ -82,7 +82,7 @@ describe("Obuna tugashi eslatmasi (T-090, T-230)", () => {
     await tick();
     await tick();
     expect(f.messagesTo(s.telegramId)).toEqual([
-      expect.stringContaining("Obunangiz tugaganiga 3 kun boʻldi, hali toʻlanmagan"),
+      expect.stringContaining("Obunangiz tugaganiga 3 kun boʻldi, hali toʻlov qilinmagan"),
     ]);
     expect(f.messagesTo(p.telegramId)).toEqual([
       expect.stringContaining("<b>Obuna Egasi</b>ning obunasi tugaganiga 3 kun boʻldi"),
