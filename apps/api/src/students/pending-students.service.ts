@@ -52,7 +52,7 @@ export class PendingStudentsService {
         actorId,
         newStudentText(name, r.phone ?? "", similar),
         panel,
-        await this.picker.choices(r.id, groups),
+        await this.picker.choices(r.id, groups, similar),
       );
     }
     return { status: "ok", sent: rows.length, total };

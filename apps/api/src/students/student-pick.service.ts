@@ -1,10 +1,15 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { newStudentPick, type StudentPickBody, type StudentPickResult } from "@samarqand/shared";
+import {
+  newStudentMerge,
+  newStudentPick,
+  type StudentPickBody,
+  type StudentPickResult,
+} from "@samarqand/shared";
 import type { ChoiceButton } from "../notify/telegram-transport";
 import { PrismaService } from "../prisma/prisma.service";
 import { AdminStudentsService } from "./admin-students.service";
 import { staffIdOf } from "./staff-id";
-import { StudentMergeService } from "./student-merge.service";
+import type { MergeCandidate } from "./student-merge.service";
 
 /**
  * Xabarda ko'pi bilan shuncha guruh tugmasi (T-254: 12 edi, guruhlar ko'payganda oxirgilari tushib qolardi).
@@ -23,14 +28,14 @@ const rows = (buttons: ChoiceButton[]): ChoiceButton[][] =>
 /**
  * T-196: ustoz "yangi o'quvchi" xabaridagi guruh tugmasini bosadi, o'quvchi qabul qilinib
  * shu guruhga qo'shiladi (paneldagi "Qabul qilish" bilan bir xil amal, audit va o'quvchiga xabar bilan).
- * T-251: guruhda ismi o'xshash qo'lda kiritilgan yozuv bo'lsa, o'zi birlashtiriladi (BR-S10).
+ * T-276 (BR-S10): guruh tanlansa faqat qabul qilinadi; o'xshash yozuv bilan birlashtirishni ustoz o'zi
+ * "🔗" tugmasi bilan hal qiladi (avval T-251 da o'zi birlashardi).
  */
 @Injectable()
 export class StudentPickService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly students: AdminStudentsService,
-    private readonly merger: StudentMergeService,
   ) {}
 
   /** Faol guruhlar (nom bo'yicha), xabar tugmalari uchun */
@@ -43,9 +48,22 @@ export class StudentPickService {
     });
   }
 
-  /** Har guruh alohida qatorda va oxirida "Guruhsiz" */
-  async choices(studentId: string, groups?: PickGroup[]): Promise<ChoiceButton[][]> {
+  /**
+   * Avval o'xshash yozuvlar ("🔗 Shu: ism · guruh", har biri o'z qatorida, T-276), keyin guruhlar qatorda
+   * ikkitadan va oxirida "Guruhsiz"
+   */
+  async choices(
+    studentId: string,
+    groups?: PickGroup[],
+    similar: MergeCandidate[] = [],
+  ): Promise<ChoiceButton[][]> {
     return [
+      ...similar.map((m) => [
+        {
+          text: `🔗 Shu: ${m.fullName.slice(0, 28)} · ${(m.group ?? "guruhsiz").slice(0, 20)}`,
+          data: newStudentMerge(studentId, m.id),
+        },
+      ]),
       ...rows(
         (groups ?? (await this.groups())).map((g) => ({
           text: `👥 ${g.name.slice(0, 30)}`,
@@ -76,8 +94,6 @@ export class StudentPickService {
     // Boshqa xodim allaqachon hal qilgan: guruh o'zgartirilmaydi (buni panelda qilish mumkin)
     if (s.student?.acceptedAt) return { status: "already", name, group: s.student.group?.name ?? null };
     try {
-      const merged = await this.merger.autoMerge(actorId, body.studentId, body.groupId);
-      if (merged) return { status: "merged", ...merged };
       const row = await this.students.accept(actorId, body.studentId, body.groupId);
       return { status: "done", name, group: row.groupName };
     } catch (e) {

@@ -1,4 +1,15 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  NotFoundException,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from "@nestjs/common";
 import {
   adminStudentPatch,
   STUDENT_FILTERS,
@@ -6,7 +17,10 @@ import {
   studentBlockBody,
   studentAddInput,
   studentBulkInput,
+  studentMergeAdminBody,
+  type MergeCandidateRow,
   type StudentAcceptResult,
+  type StudentMergeDone,
   type StudentFilter,
 } from "@samarqand/shared";
 import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
@@ -54,20 +68,35 @@ export class AdminStudentsController {
     return this.card.get(id);
   }
 
-  /** T-251: guruhda ismi o'xshash qo'lda kiritilgan yozuv bo'lsa, qabul o'rniga birlashtiriladi (BR-S10) */
+  /** Qabul qilish (T-185); o'xshash yozuv bo'lsa ham birlashtirilmaydi, buni ustoz o'zi tanlaydi (T-276) */
   @Post(":id/accept")
   @HttpCode(200)
-  async accept(
+  accept(
     @CurrentUser() u: JwtUser,
     @Param("id") id: string,
     @Body() body: unknown,
   ): Promise<StudentAcceptResult> {
     const { groupId } = parseBody(studentAcceptBody, body ?? {});
-    if (groupId !== undefined) {
-      const merged = await this.merger.autoMerge(u.sub, id, groupId);
-      if (merged) return { ...(await this.students.get(id)), merged };
-    }
-    return { ...(await this.students.accept(u.sub, id, groupId)), merged: null };
+    return this.students.accept(u.sub, id, groupId);
+  }
+
+  /** T-276 (BR-S10): yangi o'quvchiga ismi o'xshash qo'lda kiritilgan yozuvlar */
+  @Get(":id/similar")
+  similar(@Param("id") id: string): Promise<MergeCandidateRow[]> {
+    return this.merger.similarFor(id);
+  }
+
+  /** T-276: ustoz "Shu o'quvchi" ni tanladi: qo'lda kiritilgan yozuv shu o'quvchiga birlashadi */
+  @Post(":id/merge")
+  @HttpCode(200)
+  async merge(
+    @CurrentUser() u: JwtUser,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ): Promise<StudentMergeDone> {
+    const done = await this.merger.byStaff(u.sub, id, parseBody(studentMergeAdminBody, body).manualId);
+    if (!done) throw new NotFoundException("Yozuv topilmadi: avval birlashtirilgan yoki oʻchirilgan");
+    return done;
   }
 
   @Post(":id/block")

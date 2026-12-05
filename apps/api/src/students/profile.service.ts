@@ -154,7 +154,7 @@ export class ProfileService {
       newStudentText(name, u.phone, similar),
       this.notify.adminButton("Panelni ochish", "students"),
       {
-        choices: await this.picker.choices(userId),
+        choices: await this.picker.choices(userId, undefined, similar),
         perm: "STUDENTS",
       },
     );

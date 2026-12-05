@@ -81,8 +81,23 @@ export interface AdminStudentRow {
 
 /** Qabul qilish: guruhga qo'shib yoki guruhsiz (T-185) */
 export const studentAcceptBody = z.object({ groupId: z.string().min(1).nullable().optional() });
-/** T-251: merged bo'lsa o'quvchi guruhdagi qo'lda kiritilgan yozuvga birlashtirildi (ustoz yozgan ism) */
-export type StudentAcceptResult = AdminStudentRow & { merged: { name: string; group: string | null } | null };
+/** T-276: qabul faqat qabul; birlashtirishni ustoz alohida tanlaydi */
+export type StudentAcceptResult = AdminStudentRow;
+
+/** T-276 (BR-S10): yangi o'quvchiga ismi o'xshash, ustoz qo'lda kiritgan (Telegram'siz) yozuv */
+export interface MergeCandidateRow {
+  id: string;
+  fullName: string;
+  group: string | null;
+  phone: string | null;
+}
+/** Ustoz panelda "Shu o'quvchi" ni bosdi: qo'lda kiritilgan yozuv shu o'quvchiga birlashadi */
+export const studentMergeAdminBody = z.object({ manualId: z.string().min(1).max(40) });
+export interface StudentMergeDone {
+  /** Ustoz yozgan ism va guruh (birlashgandan keyin o'quvchida shu qoladi) */
+  name: string;
+  group: string | null;
+}
 export const studentBlockBody = z.object({
   blocked: z.boolean(),
   reason: z.string().trim().max(300).nullable().optional(),
