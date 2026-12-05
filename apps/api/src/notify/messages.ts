@@ -238,9 +238,9 @@ export const subscriptionEndedParentText = (child: string) =>
   `🔒 <b>${esc(child)}</b>ning obunasi tugadi: pullik darslar va testlar yopildi.\n${PARENT_PAY}`;
 /** Tugaganiga OVERDUE kun bo'ldi, hali to'lanmagan (T-230): o'quvchiga va ota-onaga */
 export const subscriptionOverdueText = (days: number) =>
-  `⏰ Obunangiz tugaganiga ${days} kun boʻldi, hali toʻlanmagan. Darslar va testlar yopiq.\n${RENEW}`;
+  `⏰ Obunangiz tugaganiga ${days} kun boʻldi, hali toʻlov qilinmagan. Darslar va testlar yopiq.\n${RENEW}`;
 export const subscriptionOverdueParentText = (child: string, days: number) =>
-  `⏰ <b>${esc(child)}</b>ning obunasi tugaganiga ${days} kun boʻldi, hali toʻlanmagan. Pullik darslar va testlar yopiq.\n${PARENT_PAY}`;
+  `⏰ <b>${esc(child)}</b>ning obunasi tugaganiga ${days} kun boʻldi, hali toʻlov qilinmagan. Pullik darslar va testlar yopiq.\n${PARENT_PAY}`;
 
 /** Naqd to'lov qayd etildi (BR-B09): o'quvchiga va tasdiqlangan ota-onaga */
 export const cashPaymentText = (amount: string, until: string) =>

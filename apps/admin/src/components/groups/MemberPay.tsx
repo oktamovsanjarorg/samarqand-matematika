@@ -23,7 +23,7 @@ export function MemberPay({ id, name, paidUntil }: { id: string; name: string; p
   return (
     <>
       <Badge tone={paidUntil ? "success" : "danger"}>
-        {paidUntil ? `${formatDate(paidUntil).slice(0, 5)} gacha` : "Toʻlanmagan"}
+        {paidUntil ? `${formatDate(paidUntil).slice(0, 5)} gacha` : "Toʻlov qilinmagan"}
       </Badge>
       <button
         type="button"

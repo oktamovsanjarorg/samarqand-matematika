@@ -29,7 +29,7 @@ test("BR-B09, T-216: guruh sahifasida kim toʻlamagani koʻrinadi, naqd shu yerd
   const members = page.getByTestId("members");
   await expect(members.getByRole("heading", { name: /Oʻquvchilar/ })).toContainText("toʻlamagan: 2");
   const anvar = members.getByRole("listitem").filter({ hasText: names[0] });
-  await expect(anvar).toContainText("Toʻlanmagan");
+  await expect(anvar).toContainText("Toʻlov qilinmagan");
   await anvar.getByRole("button", { name: `${names[0]}: naqd toʻlov` }).click();
   const form = anvar.getByTestId("member-cash");
   await form.getByLabel("Tarif").selectOption(planId);

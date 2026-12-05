@@ -147,7 +147,7 @@ function Access({ a, studentId }: { a: ChildSummary["access"]; studentId: string
   const missing = [
     !a.accepted && "ustoz qabul qilmagan",
     !a.parentApproved && "ota-ona tasdiqlanmagan",
-    !a.paid && "obuna toʻlanmagan",
+    !a.paid && "toʻlov qilinmagan",
   ].filter(Boolean);
   if (a.full)
     return (
