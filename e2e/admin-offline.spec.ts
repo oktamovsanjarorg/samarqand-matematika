@@ -154,3 +154,29 @@ test("T-267: o'quvchini barcha offline testlardan qidirish, PDF tanlansa sababi"
     .setInputFiles({ name: "natija.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\n") });
   await expect(page.getByRole("alert")).toContainText("PDF fayldagi jadvalni aniq oʻqib boʻlmaydi");
 });
+
+test("T-284: offline testga bir nechta guruh belgilanadi; ro'yxat va sahifada ikkala guruh", async ({
+  page,
+  request,
+}) => {
+  const t = tag();
+  const admin = await adminHeaders(request);
+  const a = `${E2E_PREFIX}Ertalab ${t}`;
+  const b = `${E2E_PREFIX}Kechki ${t}`;
+  await apiPost(request, "/admin/groups", admin, { name: a });
+  await apiPost(request, "/admin/groups", admin, { name: b });
+  await loginAdmin(page, request, "offline");
+  await page.getByLabel("Test nomi").fill(`${E2E_PREFIX}Ikki guruh ${t}`);
+  const picks = page.getByRole("group", { name: "Guruhlar" });
+  await picks.getByRole("button", { name: a }).click();
+  await picks.getByRole("button", { name: b }).click();
+  await expect(picks.getByRole("button", { name: a })).toHaveAttribute("aria-pressed", "true");
+  await page
+    .getByLabel("Excel yoki CSV fayl")
+    .setInputFiles({ name: "n.csv", mimeType: "text/csv", buffer: Buffer.from("Ism;Q1;Q2\nBirov;1;0\n") });
+  await page.getByRole("button", { name: "Tekshirish" }).click();
+  await page.screenshot({ path: "e2e/.results/admin-offline-groups.png", fullPage: true });
+  await page.getByRole("button", { name: "Saqlash" }).click();
+  await expect(page.getByRole("heading", { name: `${E2E_PREFIX}Ikki guruh ${t}` })).toBeVisible();
+  await expect(page.getByText(`${a}, ${b}`)).toBeVisible();
+});

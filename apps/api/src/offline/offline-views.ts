@@ -35,7 +35,7 @@ export const TEST_SELECT = {
   scaleMax: true,
   notifiedAt: true,
   publishedAt: true,
-  group: { select: { name: true } },
+  groupIds: true,
 } as const;
 
 /** Natijalar tartibi: ball, keyin foiz, keyin fayldagi qator */
@@ -49,18 +49,22 @@ type TestHead = {
   scaleMax: number;
   notifiedAt: Date | null;
   publishedAt: Date | null;
-  group: { name: string } | null;
+  groupIds: string[];
 };
 type Score = { userId: string | null; percent: number; score: number };
 
 export const day = (d: Date) => d.toISOString().slice(0, 10);
 
-export function toRow(t: TestHead, rs: Score[]): AdminOfflineTestRow {
+/** Guruh nomlari (o'chirilgan guruh tushib qoladi), vergul bilan: "5-A, 5-B" */
+const groupNames = (ids: string[], names: Map<string, string>) =>
+  ids.flatMap((id) => names.get(id) ?? []).join(", ") || null;
+
+export function toRow(t: TestHead, rs: Score[], names: Map<string, string>): AdminOfflineTestRow {
   return {
     id: t.id,
     title: t.title,
     date: day(t.date),
-    groupName: t.group?.name ?? null,
+    groupName: groupNames(t.groupIds, names),
     questionCount: t.questionCount,
     count: rs.length,
     matched: rs.filter((r) => r.userId).length,

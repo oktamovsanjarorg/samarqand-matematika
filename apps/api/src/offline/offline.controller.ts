@@ -46,7 +46,7 @@ export class OfflineController {
   @HttpCode(200)
   preview(@Body() body: unknown) {
     const b = parseBody(offlinePreviewInput, body);
-    return this.offline.preview(b.csv, b.groupId);
+    return this.offline.preview(b.csv, b.groupIds);
   }
 
   @Post()

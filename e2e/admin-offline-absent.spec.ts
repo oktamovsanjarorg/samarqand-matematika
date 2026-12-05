@@ -35,7 +35,7 @@ test("T-283: offline testga kelmaganlar ota-onasiga izoh bilan ogohlantirish", a
     date: "2026-12-05",
     csv: `Ism;Q1;Q2\nKeldi ${t}ov;1;0\n`,
     sections: [],
-    groupId: g.id,
+    groupIds: [g.id],
   });
 
   await loginAdmin(page, request, `offline/${test_.id}`);
