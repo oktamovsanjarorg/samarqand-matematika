@@ -21,7 +21,11 @@ export const phoneKey = (p: string | null | undefined) => {
 
 const csv = z.string().min(1, "Fayl boʻsh").max(900_000, "Fayl juda katta");
 
-export const offlinePreviewInput = z.object({ csv, groupId: z.string().min(1).nullable().optional() });
+/** T-284: test bir nechta guruhga yozilishi mumkin; birinchisi asosiy */
+export const offlinePreviewInput = z.object({
+  csv,
+  groupIds: z.array(z.string().min(1).max(40)).max(20).default([]),
+});
 
 export const offlineImportInput = offlinePreviewInput.extend({
   title: z.string().trim().min(2, "Nom kamida 2 belgi").max(120),

@@ -49,7 +49,7 @@ export class OfflineService {
     }
   }
 
-  private async graded(csv: string, groupId?: string | null) {
+  private async graded(csv: string, groupIds: string[]) {
     const file = this.parse(csv);
     const t = await this.template.get();
     const { rasch, rows } = scoreOffline(
@@ -60,11 +60,11 @@ export class OfflineService {
       const sc = rows[i];
       return sc ? [{ ...r, ...sc }] : [];
     });
-    return { file, t, rasch, rows: matchRows(scored, await this.candidates(groupId)) };
+    return { file, t, rasch, rows: matchRows(scored, await this.candidates(groupIds)) };
   }
 
-  async preview(csv: string, groupId?: string | null): Promise<OfflinePreview> {
-    const { file, t, rasch, rows } = await this.graded(csv, groupId);
+  async preview(csv: string, groupIds: string[]): Promise<OfflinePreview> {
+    const { file, t, rasch, rows } = await this.graded(csv, groupIds);
     return {
       format: file.format,
       exam: file.exam,
@@ -87,9 +87,10 @@ export class OfflineService {
   }
 
   async create(actorId: string, input: OfflineImportInput): Promise<AdminOfflineTestDetail> {
-    if (input.groupId && !(await this.prisma.group.count({ where: { id: input.groupId } })))
+    const groupIds = [...new Set(input.groupIds)];
+    if ((await this.prisma.group.count({ where: { id: { in: groupIds } } })) !== groupIds.length)
       throw new NotFoundException("Guruh topilmadi");
-    const { file, t, rasch, rows } = await this.graded(input.csv, input.groupId);
+    const { file, t, rasch, rows } = await this.graded(input.csv, groupIds);
     const sections = this.checkSections(
       input.sections.length ? input.sections : file.sections,
       file.questionCount,
@@ -98,7 +99,8 @@ export class OfflineService {
       data: {
         title: input.title,
         date: new Date(`${input.date}T00:00:00Z`),
-        groupId: input.groupId ?? null,
+        groupId: groupIds[0] ?? null,
+        groupIds,
         format: file.format,
         questionCount: file.questionCount,
         sections,
@@ -129,7 +131,8 @@ export class OfflineService {
       select: { ...TEST_SELECT, results: { select: { userId: true, percent: true, score: true } } },
       take: 200,
     });
-    return tests.map((t) => toRow(t, t.results));
+    const names = await this.groupNames(tests.flatMap((t) => t.groupIds));
+    return tests.map((t) => toRow(t, t.results, names));
   }
 
   async get(id: string): Promise<AdminOfflineTestDetail> {
@@ -148,7 +151,7 @@ export class OfflineService {
     const sections = asSections(t.sections);
     const grades = (await this.template.get()).grades.map((g) => g.label);
     return {
-      ...toRow(t, rows),
+      ...toRow(t, rows, await this.groupNames(t.groupIds)),
       format: t.format === "omr" ? "omr" : "matrix",
       sections,
       rasch: asRasch(t.rasch, t.questionCount),
@@ -247,7 +250,16 @@ export class OfflineService {
     });
   }
 
-  private async candidates(groupId?: string | null): Promise<Candidate[]> {
+  private async groupNames(ids: string[]): Promise<Map<string, string>> {
+    if (!ids.length) return new Map();
+    const gs = await this.prisma.group.findMany({
+      where: { id: { in: [...new Set(ids)] } },
+      select: { id: true, name: true },
+    });
+    return new Map(gs.map((g) => [g.id, g.name]));
+  }
+
+  private async candidates(groupIds: string[]): Promise<Candidate[]> {
     const users = await this.prisma.user.findMany({
       where: { role: "STUDENT" },
       select: {
@@ -261,7 +273,7 @@ export class OfflineService {
       id: u.id,
       name: personName(u),
       phone: u.phone,
-      inGroup: !!groupId && u.student?.groupId === groupId,
+      inGroup: !!u.student?.groupId && groupIds.includes(u.student.groupId),
     }));
   }
 }

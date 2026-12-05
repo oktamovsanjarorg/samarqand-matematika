@@ -17,12 +17,46 @@ import { SectionsField } from "./SectionsField";
 
 const field = "min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
 
-type Head = { title: string; date: string; groupId: string };
+type Head = { title: string; date: string; groupIds: string[] };
+
+/** T-284 (ustoz so'rovi 1): bir nechta guruh tanlanadi; birinchisi asosiy. Hech biri: guruhsiz */
+function GroupPicks({ v, set }: { v: Head; set: (h: Head) => void }) {
+  const groups = useGroups();
+  const active = (groups.data ?? []).filter((g) => g.isActive);
+  if (!active.length) return null;
+  const toggle = (id: string) =>
+    set({
+      ...v,
+      groupIds: v.groupIds.includes(id) ? v.groupIds.filter((x) => x !== id) : [...v.groupIds, id],
+    });
+  return (
+    <div className="space-y-1.5">
+      <p className="text-sm font-semibold">
+        Guruhlar <span className="font-normal text-hint">(bir nechtasini tanlash mumkin)</span>
+      </p>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Guruhlar">
+        {active.map((g) => {
+          const on = v.groupIds.includes(g.id);
+          return (
+            <button
+              key={g.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => toggle(g.id)}
+              className={`tap min-h-10 rounded-full border px-3.5 text-sm font-semibold ${on ? "border-brand bg-brand text-white" : "border-hint/25 bg-section"}`}
+            >
+              {g.name}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 function HeadFields({ v, set }: { v: Head; set: (h: Head) => void }) {
-  const groups = useGroups();
   return (
-    <div className="grid gap-2 sm:grid-cols-3">
+    <div className="grid gap-2 sm:grid-cols-2">
       <input
         value={v.title}
         onChange={(e) => set({ ...v, title: e.target.value })}
@@ -38,19 +72,6 @@ function HeadFields({ v, set }: { v: Head; set: (h: Head) => void }) {
         aria-label="Sana"
         className={field}
       />
-      <select
-        value={v.groupId}
-        onChange={(e) => set({ ...v, groupId: e.target.value })}
-        aria-label="Guruh"
-        className={field}
-      >
-        <option value="">Guruhsiz</option>
-        {groups.data?.map((g) => (
-          <option key={g.id} value={g.id}>
-            {g.name}
-          </option>
-        ))}
-      </select>
     </div>
   );
 }
@@ -67,10 +88,10 @@ function readSections(text: string, n: number): { list: OfflineSection[] } | { e
 function useImport() {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const [head, setHead] = useState<Head>({ title: "", date: tashkentToday(), groupId: "" });
+  const [head, setHead] = useState<Head>({ title: "", date: tashkentToday(), groupIds: [] });
   const [csv, setCsv] = useState("");
   const [text, setText] = useState("");
-  const body = { csv, groupId: head.groupId || null };
+  const body = { csv, groupIds: head.groupIds };
   const preview = useMutation({
     mutationFn: () => api.post<OfflinePreview>("/admin/offline-tests/preview", body),
     onSuccess: (p) => {
@@ -109,6 +130,7 @@ export function ImportForm() {
         Q1, Q2 … ustunlarida 1 (toʻgʻri), 0 (xato) yoki boʻsh.
       </p>
       <HeadFields v={head} set={setHead} />
+      <GroupPicks v={head} set={setHead} />
       <TablePicker
         onText={(t) => {
           setCsv(t);

@@ -23,7 +23,7 @@ export class OfflineAbsentService {
   private async test(id: string) {
     const t = await this.prisma.offlineTest.findUnique({
       where: { id },
-      select: { title: true, date: true, groupId: true, results: { select: { userId: true } } },
+      select: { title: true, date: true, groupIds: true, results: { select: { userId: true } } },
     });
     if (!t) throw new NotFoundException("Test topilmadi");
     return t;
@@ -32,10 +32,10 @@ export class OfflineAbsentService {
   /** Guruh tanlanmagan testda bo'sh ro'yxat */
   async list(id: string): Promise<OfflineAbsentRow[]> {
     const t = await this.test(id);
-    if (!t.groupId) return [];
+    if (!t.groupIds.length) return [];
     const came = t.results.map((r) => r.userId).filter((u): u is string => !!u);
     const rows = await this.prisma.user.findMany({
-      where: { role: "STUDENT", id: { notIn: came }, student: { groupId: t.groupId } },
+      where: { role: "STUDENT", id: { notIn: came }, student: { groupId: { in: t.groupIds } } },
       select: {
         ...PERSON_SELECT,
         id: true,

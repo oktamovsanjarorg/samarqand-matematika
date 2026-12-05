@@ -43,7 +43,7 @@ async function setup() {
       date: "2026-12-05",
       csv: `Ism;Q1;Q2\nKeldi ${t};1;0\n`,
       sections: [],
-      groupId: g.id,
+      groupIds: [g.id],
     })
   ).json() as AdminOfflineTestDetail;
   testIds.push(test.id);
@@ -79,6 +79,41 @@ describe("T-283 offline testga kelmaganlar ota-onasiga ogohlantirish", () => {
       where: { action: "offline.absent", entityId: test.id },
     });
     expect(audit?.data).toEqual({ students: 1, parents: 1, note: true });
+  });
+
+  it("T-284: test ikki guruhga yoziladi: nomlar ro'yxatda, ikkala guruhdan kelmaganlar chiqadi", async () => {
+    const { t, absent } = await setup();
+    const g2 = await f.prisma.group.create({ data: { name: `Ikkinchi guruh ${t}` } });
+    groupIds.push(g2.id);
+    const other = await f.student();
+    await f.prisma.studentProfile.update({
+      where: { userId: other.id },
+      data: { fullName: `Boshqa ${t}`, groupId: g2.id },
+    });
+    const g1 = (await f.prisma.studentProfile.findUniqueOrThrow({ where: { userId: absent.id } })).groupId!;
+    const test = (
+      await f.call("POST", "/admin/offline-tests", f.teacher, {
+        title: `Ikki guruh ${t}`,
+        date: "2026-12-05",
+        csv: `Ism;Q1\nKeldi ${t};1\n`,
+        sections: [],
+        groupIds: [g1, g2.id],
+      })
+    ).json() as AdminOfflineTestDetail;
+    testIds.push(test.id);
+    expect(test.groupName).toBe(`Kelmagan guruh ${t}, Ikkinchi guruh ${t}`);
+    const list = (
+      await f.call("GET", `/admin/offline-tests/${test.id}/absent`, f.teacher)
+    ).json() as OfflineAbsentRow[];
+    expect(list.map((r) => r.name).sort()).toEqual([`Boshqa ${t}`, `Kelmadi ${t}`]);
+    const bad = await f.call("POST", "/admin/offline-tests", f.teacher, {
+      title: `Yo'q guruh ${t}`,
+      date: "2026-12-05",
+      csv: "Ism;Q1\nX;1\n",
+      sections: [],
+      groupIds: ["yoqguruh"],
+    });
+    expect(bad.statusCode).toBe(404);
   });
 
   it("kelgan o'quvchiga yoki guruhsiz testda yuborilmaydi (400)", async () => {

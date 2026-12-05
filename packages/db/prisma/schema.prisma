@@ -711,8 +711,11 @@ model OfflineTest {
   id            String          @id @default(cuid())
   title         String
   date          DateTime        @db.Date
+  /// Asosiy (birinchi tanlangan) guruh; hammasi groupIds da (T-284)
   groupId       String?
   group         Group?          @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  /// T-284: test yozilgan barcha guruhlar (bir nechta guruh birga yozishi mumkin)
+  groupIds      String[]        @default([])
   /// omr (skaner) yoki matrix
   format        String
   questionCount Int
