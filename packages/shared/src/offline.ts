@@ -122,6 +122,9 @@ export interface OfflineRankingRow {
   avgScore: number;
   best: number;
   last: number;
+  /** T-285: oddiy hisob: o'rtacha to'g'ri javoblar soni va eng ko'pi */
+  avgCorrect: number;
+  bestCorrect: number;
 }
 
 /** O'quvchi (va ota-ona) ko'radigan natija: ro'yxatda */
