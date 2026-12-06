@@ -60,10 +60,15 @@ function Settings({ g }: { g: AdminGroupDetail }) {
           Saqlash
         </Button>
         <Button variant="ghost" onClick={() => toggle.mutate()} busy={toggle.isPending}>
-          {g.isActive ? "Faol emas deb belgilash" : "Faollashtirish"}
+          {g.isActive ? "Guruhni tugatish" : "Qayta ochish"}
         </Button>
         {loadSession()?.user.role === "TEACHER" && <DeleteGroup g={g} />}
       </div>
+      <p className="text-xs text-hint">
+        {g.isActive
+          ? "Tugatilgan guruh boshqa sahifalardagi guruh tanlovlarida chiqmaydi. Oʻquvchilar va tarix saqlanadi."
+          : "Guruh tugatilgan: tanlovlarda chiqmaydi. Qayta ochsangiz yana chiqadi."}
+      </p>
       {(save.error ?? toggle.error) && (
         <p className="text-sm text-danger">{(save.error ?? toggle.error)?.message}</p>
       )}
