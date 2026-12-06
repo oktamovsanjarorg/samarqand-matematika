@@ -40,6 +40,8 @@ const link = (
     from,
     contact: { phone_number: opts.phone ?? "+998 91 000 00 01", user_id: opts.userId ?? from.id },
   });
+const roleOf = (tg: number) =>
+  prisma.user.findUniqueOrThrow({ where: { telegramId: BigInt(tg) }, select: { role: true } });
 async function parentHeaders(from: { id: number; first_name: string }) {
   const res = await post("/auth/telegram", {}, { initData: initData(from) });
   return { authorization: `Bearer ${res.json().token}` };
@@ -147,6 +149,8 @@ describe("Ustoz navbati", () => {
       reason: "Raqam javob bermadi",
     });
     expect(res.json()).toMatchObject({ status: "REJECTED", rejectReason: "Raqam javob bermadi" });
+    // T-302: boshqa ulanishi yo'q: hisob ota-ona bo'lib qolib ketmaydi
+    expect((await roleOf(p.id)).role).toBe("STUDENT");
     expect((await link(s.code, p)).json().status).toBe("rejected_before");
     expect((await post("/admin/parent-links/yoq/approve", teacher)).statusCode).toBe(404);
   });
@@ -163,11 +167,15 @@ describe("Ustoz navbati", () => {
     await post(`/admin/parent-links/${row.id}/approve`, teacher);
 
     expect((await del(`/admin/parent-links/${row.id}`, s.headers)).statusCode).toBe(403);
+    const ph = await parentHeaders(p);
     expect((await del(`/admin/parent-links/${row.id}`, teacher)).statusCode).toBe(204);
-    expect((await get("/me/children", await parentHeaders(p))).json()).toEqual([]);
+    // T-302: oxirgi ulanish ajratildi: hisob yana oddiy hisob, ota-ona kabinetiga kira olmaydi
+    expect((await roleOf(p.id)).role).toBe("STUDENT");
+    expect((await get("/me/children", ph)).statusCode).toBe(403);
     const log = await prisma.auditLog.findFirst({ where: { action: "parent.unlink", entityId: row.id } });
     expect(log?.data).toMatchObject({ studentId: s.id });
     expect((await del(`/admin/parent-links/${row.id}`, teacher)).statusCode).toBe(404);
     expect((await link(s.code, p)).json().status).not.toBe("rejected_before");
+    expect((await roleOf(p.id)).role).toBe("PARENT");
   });
 });

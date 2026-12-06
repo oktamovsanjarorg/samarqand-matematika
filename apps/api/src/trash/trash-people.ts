@@ -1,6 +1,7 @@
 import { ConflictException } from "@nestjs/common";
 import { Prisma } from "@samarqand/db";
 import type { TrashEntity } from "@samarqand/shared";
+import { restoreParentRole } from "../parents/parent-role";
 import type { PrismaService } from "../prisma/prisma.service";
 
 type Tx = Prisma.TransactionClient;
@@ -75,4 +76,5 @@ export async function restoreParentLink(tx: Tx, data: Row): Promise<void> {
   const reviewedById =
     typeof link.reviewedById === "string" && reviewers.has(link.reviewedById) ? link.reviewedById : null;
   await tx.parentLink.create({ data: { ...link, reviewedById } });
+  await restoreParentRole(tx, link.parentId);
 }
