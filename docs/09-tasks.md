@@ -1,28 +1,28 @@
 # 09: Vazifalar
 
-> Holat: ⬜ boshlanmagan · 🟨 jarayonda · ✅ tayyor. Bitta vazifa uchun bitta PR (≤400 qator).
+> Holat: ⬜ boshlanmagan · 🟨 jarayonda · ⏸ to'xtatilgan (sababi qatorda) · ✅ tayyor. Bitta vazifa uchun bitta PR (≤400 qator).
 > Bosqichlar: `docs/PLAN.md` §10.
 
 ## 0-bosqich: poydevor
 
-| ID    | Vazifa                                                                                                                             | Holat |
-| ----- | ---------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| T-001 | Monorepo: pnpm, Turborepo, TS strict, aniq versiyalar, `minimumReleaseAge`                                                         | ✅    |
-| T-002 | ESLint strict (≤300/≤60, complexity, paket chegaralari, hex rang taqiqi), Prettier, husky, lint-staged, commitlint                 | ✅    |
-| T-003 | `packages/shared`: rollar, auth sxemalari, initData HMAC tekshiruvi va testlari                                                    | ✅    |
-| T-004 | `packages/db`: Prisma, boshlang'ich sxema (User, LoginToken, AppSetting, AuditLog)                                                 | ✅    |
-| T-005 | `packages/ui-tokens`: logodan olingan ko'k brend, tungi rejim, Tailwind preset                                                     | ✅    |
-| T-006 | API: NestJS (Fastify), env Zod bilan, Telegram auth → JWT, global AuthGuard va RBAC, health, rate limit, e2e testlar               | ✅    |
-| T-007 | Bot: `/start` va Mini App tugmasi                                                                                                  | ✅    |
-| T-008 | Mini App: Telegram mavzusi, kirish, 3 tab (Darslar, Asosiy, Profil). Admin: skelet                                                 | ✅    |
-| T-009 | CI (GitHub Actions): format, lint, typecheck, test (Postgres bilan), build                                                         | ✅    |
-| T-010 | Admin kirishi: bot `/admin` → 5 daqiqalik bir martalik havola → admin JWT (12 soat)                                                | ✅    |
-| T-011 | Production: Dockerfile, compose, Caddy (HTTPS, sslip.io domen kelguncha), deploy skriptlari, CI auto-deploy (cheklangan SSH kalit) | ✅    |
-| T-012 | Staging: test bot, `scripts/staging.sh`                                                                                            | ⬜    |
-| T-013 | `packages/ui`: umumiy komponentlar (Button, Card, Skeleton, EmptyState, ErrorState, Dialog), `/_kit` sahifasi                      | ⬜    |
-| T-014 | `packages/math`: KaTeX ko'rsatish, LaTeX sanitizatsiya, son javob ekvivalentligi (BR-M04) va jadvalli testlar (ADR-0003)           | ✅    |
-| T-015 | Hujjatlar: 00-vision, 01-requirements, 02-roles-permissions, 03-architecture, 05-data-model, 11-ux (PLAN.md'dan ajratish)          | ✅    |
-| T-016 | Brauzer testlari (Playwright): Mini App Telegram stub bilan, admin bir martalik havola; CI'da alohida job, deploy unga bog'liq     | ✅    |
+| ID    | Vazifa                                                                                                                                                                                                                                      | Holat |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| T-001 | Monorepo: pnpm, Turborepo, TS strict, aniq versiyalar, `minimumReleaseAge`                                                                                                                                                                  | ✅    |
+| T-002 | ESLint strict (≤300/≤60, complexity, paket chegaralari, hex rang taqiqi), Prettier, husky, lint-staged, commitlint                                                                                                                          | ✅    |
+| T-003 | `packages/shared`: rollar, auth sxemalari, initData HMAC tekshiruvi va testlari                                                                                                                                                             | ✅    |
+| T-004 | `packages/db`: Prisma, boshlang'ich sxema (User, LoginToken, AppSetting, AuditLog)                                                                                                                                                          | ✅    |
+| T-005 | `packages/ui-tokens`: logodan olingan ko'k brend, tungi rejim, Tailwind preset                                                                                                                                                              | ✅    |
+| T-006 | API: NestJS (Fastify), env Zod bilan, Telegram auth → JWT, global AuthGuard va RBAC, health, rate limit, e2e testlar                                                                                                                        | ✅    |
+| T-007 | Bot: `/start` va Mini App tugmasi                                                                                                                                                                                                           | ✅    |
+| T-008 | Mini App: Telegram mavzusi, kirish, 3 tab (Darslar, Asosiy, Profil). Admin: skelet                                                                                                                                                          | ✅    |
+| T-009 | CI (GitHub Actions): format, lint, typecheck, test (Postgres bilan), build                                                                                                                                                                  | ✅    |
+| T-010 | Admin kirishi: bot `/admin` → 5 daqiqalik bir martalik havola → admin JWT (12 soat)                                                                                                                                                         | ✅    |
+| T-011 | Production: Dockerfile, compose, Caddy (HTTPS, sslip.io domen kelguncha), deploy skriptlari, CI auto-deploy (cheklangan SSH kalit)                                                                                                          | ✅    |
+| T-012 | Staging: test bot, `scripts/staging.sh`. ⏸ Ustozdan BotFather test bot tokeni kerak; hozircha har PR CI'da to'liq e2e bilan tekshiriladi                                                                                                    | ⏸     |
+| T-013 | `packages/ui`: umumiy komponentlar (Button, Card, Skeleton, EmptyState, ErrorState, Dialog), `/_kit` sahifasi. ⏸ Ranglar `ui-tokens` da umumiy; Mini App Telegram mavzusiga moslanadi, admin yo'q, shuning uchun komponentlar alohida qoldi | ⏸     |
+| T-014 | `packages/math`: KaTeX ko'rsatish, LaTeX sanitizatsiya, son javob ekvivalentligi (BR-M04) va jadvalli testlar (ADR-0003)                                                                                                                    | ✅    |
+| T-015 | Hujjatlar: 00-vision, 01-requirements, 02-roles-permissions, 03-architecture, 05-data-model, 11-ux (PLAN.md'dan ajratish)                                                                                                                   | ✅    |
+| T-016 | Brauzer testlari (Playwright): Mini App Telegram stub bilan, admin bir martalik havola; CI'da alohida job, deploy unga bog'liq                                                                                                              | ✅    |
 
 ## 1-bosqich: MVP
 
@@ -43,7 +43,7 @@
 | T-025  | Qo'lda to'lov va obuna (API): tariflar, karta, chek yuklash, tasdiq/rad, obuna uzayishi (BR-B01–B05)                                                                 | ✅    |
 | T-025b | Admin: "To'lovlar" (cheklar navbati, rasm, tasdiq/rad), "Sozlamalar" (tariflar, karta; faqat ustoz). Cheklar kunlik zaxirada (S3 media/)                             | ✅    |
 | T-025c | Mini App "Obuna": tarif tanlash, karta (nusxalash), chek rasmi (1600px JPEG'ga siqiladi), holat, bekor qilish; Asosiy va Profildan havola                            | ✅    |
-| T-026  | Word'dan savol import (pandoc, OMML → LaTeX). Excel (CSV) qismi T-100 da                                                                                             | ⬜    |
+| T-026  | Word'dan savol import (pandoc, OMML → LaTeX). Excel (CSV) qismi T-100 da. ⏸ Kontent bo'limi T-213 bo'yicha menyuda yo'q, savollar hozir ishlatilmayapti              | ⏸     |
 | T-027  | Bot xabarnomalari: ustozga yangi o'quvchi va ota-ona so'rovi, ota-onaga va o'quvchiga natija (NotifyService)                                                         | ✅    |
 
 ## 2-bosqich: haftalik test va AI tekshiruvi
