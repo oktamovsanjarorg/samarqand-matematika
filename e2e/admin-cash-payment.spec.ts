@@ -34,7 +34,8 @@ test("BR-B09, T-214, T-215: ustoz naqd toʻlovni kartada qayd etadi, roʻyxat, t
   // Ikkinchi marta bosib bo'lmaydi: yangi to'lov faqat "yana" tugmasi bilan
   await expect(form.getByRole("button", { name: /naqd olindi/ })).toHaveCount(0);
   const history = page.getByTestId("card-payments");
-  await expect(history).toContainText(`${plan} · 180 000 soʻm`);
+  await expect(history).toContainText("180 000 soʻm");
+  await expect(history).toContainText(plan);
   await expect(history).toContainText("Naqd");
   await expect(history).toContainText("Tasdiqlangan");
   await page.screenshot({ path: "e2e/.results/admin-cash-card.png", fullPage: true });

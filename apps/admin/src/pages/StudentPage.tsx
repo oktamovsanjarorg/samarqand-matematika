@@ -101,9 +101,7 @@ export function StudentPage() {
       {card.isError && <ErrorState message={card.error.message} onRetry={() => card.refetch()} />}
       {card.data && (
         <BackFrom label={card.data.student.fullName ?? card.data.student.telegramName}>
-          <ul>
-            <StudentCard s={card.data.student} />
-          </ul>
+          <StudentCard s={card.data.student} />
           <Tabs
             value={tab}
             onChange={(t) => setParams(t === "overview" ? {} : { tab: t }, { replace: true, state })}

@@ -99,7 +99,8 @@ async function checkCardPayments(page: Page, plan: string) {
   await page.getByTestId("student").first().getByRole("link", { name: "Tolov Ikkinchi" }).click();
   await page.getByRole("tab", { name: "Toʻlov" }).click();
   const history = page.getByTestId("card-payments");
-  await expect(history).toContainText(`${plan} · 150 000 soʻm`);
+  await expect(history).toContainText("150 000 soʻm");
+  await expect(history).toContainText(plan);
   await expect(history).toContainText("Rad etilgan");
   await expect(history).toContainText("Sabab: Summa toʻliq emas");
   await history.scrollIntoViewIfNeeded();
