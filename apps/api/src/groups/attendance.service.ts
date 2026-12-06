@@ -198,7 +198,10 @@ export class AttendanceService implements BeforeApplicationShutdown {
   private approvedParents(userIds: string[]) {
     return this.prisma.parentLink.findMany({
       where: { status: "APPROVED", student: { userId: { in: userIds } } },
-      select: { parentId: true, student: { select: { userId: true, user: { select: PERSON_SELECT } } } },
+      select: {
+        parentId: true,
+        student: { select: { id: true, userId: true, user: { select: PERSON_SELECT } } },
+      },
     });
   }
 
@@ -235,6 +238,8 @@ export class AttendanceService implements BeforeApplicationShutdown {
           this.notify.toUser(
             l.parentId,
             attendanceParentText({ ...notice, child: personName(l.student.user) }),
+            // T-303: Mini App'da shu farzandning davomat bo'limi
+            this.notify.appButton("Batafsil", `?child=${l.student.id}&tab=davomat`),
           ),
         ),
       ]);

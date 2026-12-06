@@ -1,22 +1,15 @@
 import type { ChildOpenTest, ChildSummary, ChildView } from "@samarqand/shared";
 import { useQuery } from "@tanstack/react-query";
-import {
-  CalendarCheck,
-  CheckCircle2,
-  ClipboardList,
-  Clock,
-  GraduationCap,
-  Lock,
-  Target,
-  Users,
-} from "lucide-react";
-import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { CheckCircle2, Clock, Lock, Target } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../../lib/api";
-import { formatDay } from "../../lib/me";
 import { useChildren } from "../../lib/parent";
 import { formatStamp } from "../../lib/time";
 import { EmptyState } from "../states";
+import { ChildAttendance } from "./ChildAttendance";
+import { ChildResults } from "./ChildResults";
+import { ChildTiles, type ChildTab } from "./ChildTiles";
 
 function Block({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
@@ -26,26 +19,6 @@ function Block({ icon, title, children }: { icon: ReactNode; title: string; chil
       </p>
       {children}
     </div>
-  );
-}
-
-const pct = (c: number, of: number) => (of ? Math.round((c / of) * 100) : 0);
-
-function Attendance({ s }: { s: ChildSummary }) {
-  const n = (st: string) => s.attendance.filter((a) => a.status === st).length;
-  return (
-    <Block
-      icon={<Users size={16} className="text-brand" />}
-      title={s.group ? s.group.name : "Guruhga biriktirilmagan"}
-    >
-      {s.attendance.length > 0 ? (
-        <p className="text-sm">
-          Oxirgi 30 kun: keldi {n("PRESENT")}, kechikdi {n("LATE")}, kelmadi {n("ABSENT")}
-        </p>
-      ) : (
-        <p className="text-sm text-hint">Davomat hali belgilanmagan</p>
-      )}
-    </Block>
   );
 }
 
@@ -73,56 +46,6 @@ function OpenTests({ s }: { s: ChildSummary }) {
               </span>
               <span className="text-hint"> · {formatStamp(t.closesAt)} gacha</span>
             </p>
-          </li>
-        ))}
-      </ul>
-    </Block>
-  );
-}
-
-function Results({ s }: { s: ChildSummary }) {
-  return (
-    <Block icon={<ClipboardList size={16} className="text-brand" />} title="Natijalar">
-      <p className="text-sm">
-        Mavzu testlari: {s.tests} ta{s.averagePercent === null ? "" : `, oʻrtacha ${s.averagePercent}%`}
-      </p>
-      <ul className="divide-y divide-hint/10 text-sm">
-        {s.weekly.map((w) => (
-          <li key={w.id} className="flex items-center gap-2 py-1.5">
-            <CalendarCheck size={14} className="shrink-0 text-hint" />
-            <span className="min-w-0 flex-1 truncate">{w.title}</span>
-            <span className="font-bold tabular-nums">
-              {w.submitted ? `${w.score}/${w.total}` : "Topshirmagan"}
-            </span>
-          </li>
-        ))}
-        {s.mocks.map((m) => (
-          <li key={m.id} className="flex items-center gap-2 py-1.5" data-testid="child-mock">
-            <GraduationCap size={14} className="shrink-0 text-hint" />
-            <span className="min-w-0 flex-1 truncate">{m.title}</span>
-            <span className="font-bold tabular-nums">
-              {m.scaled}/{m.scaleMax}
-              {m.grade ? ` · ${m.grade}` : ""}
-            </span>
-            {m.approx && <span className="text-xs text-hint">taxminiy</span>}
-          </li>
-        ))}
-        {s.recent.map((a) => (
-          <li key={a.id} className="flex items-center gap-2 py-1.5">
-            <span className="min-w-0 flex-1 truncate">{a.topicTitle}</span>
-            <span className="text-xs text-hint">{formatDay(a.submittedAt)}</span>
-            <span className="font-bold tabular-nums">{pct(a.correct, a.checkable)}%</span>
-          </li>
-        ))}
-        {s.offline.map((o) => (
-          <li key={o.id}>
-            <Link to={`/offline/${o.id}`} className="tap flex items-center gap-2 py-1.5">
-              <span className="min-w-0 flex-1 truncate">{o.title}</span>
-              <span className="font-bold tabular-nums">
-                {o.score}/{o.scaleMax}
-                {o.grade ? ` · ${o.grade}` : ""} · {o.place}/{o.participants}-oʻrin
-              </span>
-            </Link>
           </li>
         ))}
       </ul>
@@ -183,38 +106,105 @@ function PendingCard({ c }: { c: ChildView }) {
   );
 }
 
+const TABS: { id: ChildTab; label: string }[] = [
+  { id: "umumiy", label: "Umumiy" },
+  { id: "natijalar", label: "Natijalar" },
+  { id: "davomat", label: "Davomat" },
+];
+
+function Tabs({ value, onChange }: { value: ChildTab; onChange: (t: ChildTab) => void }) {
+  return (
+    <div className="flex gap-1 rounded-xl bg-hint/10 p-1" role="tablist" aria-label="Farzand boʻlimlari">
+      {TABS.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          role="tab"
+          aria-selected={value === t.id}
+          onClick={() => onChange(t.id)}
+          className={`min-h-10 flex-1 rounded-lg text-sm font-bold ${value === t.id ? "bg-section text-text shadow-sm" : "text-hint"}`}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Header({ c, s }: { c: ChildView; s?: ChildSummary }) {
+  const initials = c.name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join("");
+  return (
+    <div className="flex items-center gap-3">
+      <span
+        aria-hidden="true"
+        className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand text-base font-extrabold text-white"
+      >
+        {initials}
+      </span>
+      <div className="min-w-0">
+        <h2 className="truncate text-lg font-extrabold">{c.name}</h2>
+        {s && (
+          <p className="truncate text-sm text-hint">{s.group ? s.group.name : "Guruhga biriktirilmagan"}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Overview({ s, studentId }: { s: ChildSummary; studentId: string }) {
+  return (
+    <div className="space-y-4">
+      <Access a={s.access} studentId={studentId} />
+      <OpenTests s={s} />
+      {s.open.length === 0 && (
+        <p className="flex items-center gap-2 text-sm text-hint">
+          <Target size={16} className="shrink-0" /> Hozir ochiq test yoʻq
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Farzand kartasi (T-069, T-303): sarlavha, holat kataklari va bo'limlar. Bot xabaridagi "Batafsil"
+ * ?child=<id>&tab=<bo'lim> bilan shu farzandning kerakli bo'limini ochadi
+ */
 function ChildCard({ c }: { c: ChildView }) {
+  const [params] = useSearchParams();
+  const mine = params.get("child") === c.studentId;
+  const asked = TABS.find((t) => t.id === params.get("tab"))?.id;
+  const [tab, setTab] = useState<ChildTab>(mine && asked ? asked : "umumiy");
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (mine) ref.current?.scrollIntoView({ block: "start" });
+  }, [mine]);
   const q = useQuery({
     queryKey: ["child", c.studentId],
     queryFn: () => api<ChildSummary>(`/me/children/${c.studentId}`),
   });
   return (
-    <section className="card space-y-4" data-testid="child">
-      <h2 className="text-lg font-extrabold">{c.name}</h2>
+    <section ref={ref} className="card space-y-4" data-testid="child">
+      <Header c={c} s={q.data} />
       {q.isPending && <div className="skeleton h-24" aria-busy="true" />}
       {q.isError && <p className="text-sm text-danger">{q.error.message}</p>}
       {q.data && (
         <>
-          <Access a={q.data.access} studentId={c.studentId} />
-          <Attendance s={q.data} />
-          <OpenTests s={q.data} />
-          <Results s={q.data} />
-          {q.data.weak.length > 0 && (
-            <Block icon={<Target size={16} className="text-danger" />} title="Takrorlash kerak">
-              {q.data.weak.map((w) => (
-                <p key={w.topicTitle} className="text-sm">
-                  {w.topicTitle}: {w.total} ta savoldan {w.percent}% toʻgʻri
-                </p>
-              ))}
-            </Block>
-          )}
+          <ChildTiles s={q.data} studentId={c.studentId} open={setTab} />
+          <Tabs value={tab} onChange={setTab} />
+          {tab === "umumiy" && <Overview s={q.data} studentId={c.studentId} />}
+          {tab === "natijalar" && <ChildResults s={q.data} />}
+          {tab === "davomat" && <ChildAttendance s={q.data} />}
         </>
       )}
     </section>
   );
 }
 
-/** Ota-ona kabineti (T-069): tasdiqlangan farzandlar va ularning faktli holati */
+/** Ota-ona kabineti (T-069, T-303): tasdiqlangan farzandlar holati va kutilayotganlar */
 export function ParentHome() {
   const children = useChildren();
   if (children.isPending) return <div className="skeleton h-40" aria-busy="true" />;
