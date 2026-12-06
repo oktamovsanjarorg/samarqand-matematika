@@ -43,3 +43,21 @@ export interface BroadcastLogRow {
   sent: number;
   text: string;
 }
+
+/** T-289: e'lonni oldindan rejalashtirish (ko'pi bilan shuncha kun keyinga) */
+export const SCHEDULE_MAX_DAYS = 30;
+
+export const broadcastSchedule = broadcastInput.omit({ dryRun: true }).extend({
+  sendAt: z.string().datetime({ offset: true, message: "Vaqt notoʻgʻri" }),
+});
+export type BroadcastSchedule = z.infer<typeof broadcastSchedule>;
+
+/** Yuborilishini kutayotgan e'lon */
+export interface ScheduledBroadcastRow {
+  id: string;
+  text: string;
+  audience: BroadcastAudience;
+  groupName: string | null;
+  appButton: boolean;
+  sendAt: string;
+}
