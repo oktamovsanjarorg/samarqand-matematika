@@ -17,3 +17,10 @@ export function formatDate(iso: string): string {
 /** Obuna holati (T-094, T-110): "Obuna 21.12.2026 gacha" yoki "Toʻlov qilinmagan" */
 export const paidLabel = (paidUntil: string | null) =>
   paidUntil ? `Obuna ${formatDate(paidUntil).slice(0, 10)} gacha` : "Toʻlov qilinmagan";
+
+/** T-295: bazadagi nomdagi noto'g'ri tutuq belgisini (to‘lov, to'lov) ʻ ga almashtiradi (o', g' dan keyin) */
+export const uzText = (s: string) => s.replace(/([oOgG])[‘’'`]/g, "$1ʻ");
+
+/** T-295: obuna tugashiga necha kun qoldi (bugun tugasa 0) */
+export const daysLeft = (until: string, now = Date.now()) =>
+  Math.max(0, Math.ceil((new Date(until).getTime() - now) / 86_400_000));

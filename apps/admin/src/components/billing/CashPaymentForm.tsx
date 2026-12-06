@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Banknote } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../lib/api";
-import { formatDate } from "../../lib/labels";
+import { formatDate, uzText } from "../../lib/labels";
 import { Button } from "../ui";
 
 const field = "min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
@@ -50,7 +50,7 @@ function Fields(p: {
         >
           {plans.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.name} · {formatSum(p.priceUzs)} soʻm · {p.durationDays} kun
+              {uzText(p.name)} · {formatSum(p.priceUzs)} soʻm · {p.durationDays} kun
             </option>
           ))}
         </select>
@@ -139,9 +139,16 @@ export function CashPaymentForm(props: {
   return (
     <div className="space-y-3">
       <Fields plans={active} form={f} set={(x) => setForm({ ...f, ...x })} price={props.price} />
-      <p className="text-sm" data-testid="cash-extends-to">
-        Obuna <b>{formatDate(extendsTo(paidUntil, plan.durationDays)).slice(0, 10)}</b> gacha boʻladi
-      </p>
+      <div className="rounded-xl bg-success/10 p-3 text-sm" data-testid="cash-extends-to">
+        <p>
+          Obuna <b>{formatDate(extendsTo(paidUntil, plan.durationDays)).slice(0, 10)}</b> gacha boʻladi
+        </p>
+        <p className="text-xs text-hint">
+          {paidUntil && new Date(paidUntil).getTime() > Date.now()
+            ? `Hozirgi obuna (${formatDate(paidUntil).slice(0, 10)} gacha) ustiga +${plan.durationDays} kun`
+            : `Bugundan boshlab ${plan.durationDays} kun`}
+        </p>
+      </div>
       <Button
         onClick={() => save.mutate(body)}
         busy={save.isPending}

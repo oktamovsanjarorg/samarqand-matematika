@@ -41,7 +41,7 @@ export function GroupSelect({ s }: { s: AdminStudentRow }) {
   return (
     <span className="flex flex-col gap-1">
       <label className="flex items-center gap-2 text-sm">
-        <span className="text-hint">Guruh:</span>
+        <span className="sr-only">Guruh:</span>
         <select
           aria-label="Guruh"
           value={s.groupId ?? NONE}
