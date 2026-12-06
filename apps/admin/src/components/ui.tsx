@@ -102,3 +102,26 @@ export function Chip({ on, onClick, children }: { on: boolean; onClick: () => vo
     </button>
   );
 }
+
+/** T-287: ism bosh harflari ("Karimov Aziz" → "KA"); ism bo'lmasa "?" */
+export function initials(name: string | null | undefined): string {
+  const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  return (
+    parts
+      .slice(0, 2)
+      .map((p) => p.charAt(0).toUpperCase())
+      .join("") || "?"
+  );
+}
+
+/** T-287: o'quvchi avatari: bosh harflar, brend ko'kining yumshoq fonida (rasm saqlanmaydi) */
+export function Avatar({ name }: { name: string | null | undefined }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-sm font-bold text-brand"
+    >
+      {initials(name)}
+    </span>
+  );
+}

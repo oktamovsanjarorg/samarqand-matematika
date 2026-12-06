@@ -4,7 +4,7 @@ import { Link2, UsersRound } from "lucide-react";
 import { api } from "../../lib/api";
 import { formatDate } from "../../lib/labels";
 import { loadSession } from "../../lib/session";
-import { Button } from "../ui";
+import { Avatar, Button } from "../ui";
 import { StudentLink } from "../BackNav";
 
 /** T-276: birlashtirilgandan keyin ro'yxat tepasida turadigan qisqa xabar */
@@ -135,16 +135,19 @@ export function Newcomer(p: {
   const list = similar.data ?? [];
   return (
     <li className="card space-y-3" data-testid="newcomer">
-      <div>
-        <StudentLink id={s.id} className="font-bold text-link hover:underline">
-          {name}
-        </StudentLink>
-        <p className="text-xs text-hint">
-          {[s.fullName ? null : "ismini hali yozmagan", s.phone, s.username && `@${s.username}`]
-            .filter(Boolean)
-            .join(" · ")}
-          {` · kirgan ${formatDate(s.createdAt)}`}
-        </p>
+      <div className="flex items-center gap-3">
+        <Avatar name={name} />
+        <div className="min-w-0">
+          <StudentLink id={s.id} className="font-bold text-link hover:underline">
+            {name}
+          </StudentLink>
+          <p className="text-xs text-hint">
+            {[s.fullName ? null : "ismini hali yozmagan", s.phone, s.username && `@${s.username}`]
+              .filter(Boolean)
+              .join(" · ")}
+            {` · kirgan ${formatDate(s.createdAt)}`}
+          </p>
+        </div>
       </div>
       {list.length > 0 && <Candidates list={list} busy={a.busy} onPick={(id) => a.merge.mutate(id)} />}
       <GroupChoices
