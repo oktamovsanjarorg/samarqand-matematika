@@ -323,6 +323,9 @@ importers:
       '@samarqand/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@samarqand/ui-tokens':
+        specifier: workspace:*
+        version: link:../../packages/ui-tokens
       fastify:
         specifier: 5.12.8
         version: 5.12.8

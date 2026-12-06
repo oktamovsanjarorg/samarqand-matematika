@@ -9,6 +9,7 @@ import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { snapshotOf } from "./admin-mocks.service";
 import { scoreMock, type ScoredAttempt } from "./mock-scoring";
+import { mockParentCard } from "../notify/parent-cards";
 import { MocksService } from "./mocks.service";
 
 const HOUR = 3_600_000;
@@ -186,14 +187,23 @@ export class MockScheduler implements OnModuleInit, OnModuleDestroy {
   private async reportParents(title: string, results: Map<string, Parameters<typeof mockParentReport>[2]>) {
     const links = await this.prisma.parentLink.findMany({
       where: { status: "APPROVED", student: { userId: { in: [...results.keys()] } } },
-      select: { parentId: true, student: { select: { userId: true, user: { select: PERSON_SELECT } } } },
+      select: {
+        parentId: true,
+        student: { select: { id: true, userId: true, user: { select: PERSON_SELECT } } },
+      },
     });
     await Promise.all(
       links.map((l) => {
         const r = results.get(l.student.userId);
-        return r
-          ? this.notify.toUser(l.parentId, mockParentReport(personName(l.student.user), title, r))
-          : null;
+        if (!r) return null;
+        const child = personName(l.student.user);
+        // T-304: kartochka; "Batafsil" farzandning natijalar bo'limi (T-303)
+        return this.notify.cardToUser(
+          l.parentId,
+          mockParentCard(child, title, r),
+          mockParentReport(child, title, r),
+          this.notify.appButton("Batafsil", `?child=${l.student.id}&tab=natijalar`),
+        );
       }),
     );
   }

@@ -20,8 +20,18 @@ function markup(b?: LinkButton, choices: ChoiceButton[][] = []) {
   return rows.length ? { reply_markup: { inline_keyboard: rows } } : {};
 }
 
+/** T-304: HTML vidjetli xabar (Bot API 10.4): kartochka, izoh (caption) va tugma */
+export interface WidgetMessage {
+  html: string;
+  /** Vidjet ostidagi matn (HTML): bildirishnoma va ko'rinmasa ham ma'no shu yerda */
+  caption: string;
+  button?: LinkButton;
+}
+
 /** Telegram'ga xabar yuborish. Testlarda soxta transport bilan almashtiriladi */
 export interface TelegramTransport {
+  /** T-304: vidjet; Telegram rad etsa false (chaqiruvchi oddiy matnga qaytadi) */
+  sendWidget(chatId: bigint, w: WidgetMessage): Promise<boolean>;
   send(chatId: bigint, html: string, button?: LinkButton, choices?: ChoiceButton[][]): Promise<boolean>;
   /** T-194: rasm (JPEG) va izoh; foydalanuvchi uni chatdan istalgan joyga ulashadi */
   sendPhoto(chatId: bigint, jpeg: Buffer, caption: string): Promise<boolean>;
@@ -33,6 +43,7 @@ export const TELEGRAM_TRANSPORT = Symbol("TELEGRAM_TRANSPORT");
 /** Hech narsa yubormaydi (NOTIFY_TRANSPORT=off, T-092). Xabar mazmuni logga yozilmaydi */
 export const silentTransport: TelegramTransport = {
   send: () => Promise.resolve(false),
+  sendWidget: () => Promise.resolve(false),
   sendPhoto: () => Promise.resolve(false),
   botUsername: () => Promise.resolve(null),
 };
@@ -91,6 +102,31 @@ function photoSender(botToken: string, fetchFn: typeof fetch, log: Logger): Tele
   };
 }
 
+/** T-304: sendWidget (Bot API 10.4). Xato bo'lsa false: chaqiruvchi oddiy xabar yuboradi */
+function widgetSender(botToken: string, fetchFn: typeof fetch, log: Logger): TelegramTransport["sendWidget"] {
+  return async (chatId, w) => {
+    try {
+      const res = await fetchFn(`https://api.telegram.org/bot${botToken}/sendWidget`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId.toString(),
+          html: w.html,
+          caption: w.caption,
+          parse_mode: "HTML",
+          ...markup(w.button),
+        }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!res.ok && res.status !== 403) log.warn(`sendWidget ${res.status}`);
+      return res.ok;
+    } catch (e) {
+      log.warn(`sendWidget: ${e instanceof Error ? e.name : "xato"}`);
+      return false;
+    }
+  };
+}
+
 /**
  * Bot API orqali yuboradi. Token URL ichida: xato logiga URL yozilmaydi, faqat holat kodi.
  * 429 (juda ko'p so'rov) bo'lsa Telegram aytgan vaqtni kutib qayta urinadi (T-115).
@@ -117,6 +153,7 @@ export function botApiTransport(
   return {
     botUsername: cachedUsername(botToken, fetchFn),
     sendPhoto: photoSender(botToken, fetchFn, log),
+    sendWidget: widgetSender(botToken, fetchFn, log),
     async send(chatId, html, button, choices) {
       try {
         for (let attempt = 0; ; attempt++) {
@@ -162,6 +199,10 @@ export function rateLimited(
     async sendPhoto(chatId, jpeg, caption) {
       await slot();
       return inner.sendPhoto(chatId, jpeg, caption);
+    },
+    async sendWidget(chatId, w) {
+      await slot();
+      return inner.sendWidget(chatId, w);
     },
     botUsername: () => inner.botUsername(),
   };

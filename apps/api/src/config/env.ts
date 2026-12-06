@@ -52,6 +52,8 @@ const base = z.object({
   // Bot xabarlari (T-092): off — Telegram'ga hech narsa yuborilmaydi (brauzer testlari: ularning
   // tasodifiy Telegram ID'lari haqiqiy foydalanuvchiga to'g'ri kelib qolmasin)
   NOTIFY_TRANSPORT: z.enum(["telegram", "off"]).default("telegram"),
+  // T-304: ota-onaga natija va davomat Telegram vidjeti (kartochka) bo'lib boradi; off: oddiy matn
+  TELEGRAM_WIDGETS: z.enum(["on", "off"]).default("on"),
   // Yechim tekshiruvi (ADR-0004): off — AI'siz, hamma savol ustoz navbatiga
   AI_PROVIDER: z.enum(["off", "claude", "deepseek"]).default("off"),
   ANTHROPIC_API_KEY: optionalKey,

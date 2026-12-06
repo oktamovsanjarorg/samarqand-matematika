@@ -6,6 +6,7 @@ import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { personName, PERSON_SELECT } from "../common/person";
 import { scoreOf } from "./weekly-views";
+import { weeklyParentCard } from "../notify/parent-cards";
 import { RANKED } from "../common/ranked";
 
 /**
@@ -54,9 +55,12 @@ export class ParentReportService {
         const result = r?.submitted
           ? { score: r.score, total: test.total, place: r.place, participants: ranked.length }
           : null;
-        return this.notify.toUser(
+        const child = personName(l.student.user);
+        // T-304: kartochka (vidjet), ostida shu matn; vidjet ketmasa oddiy xabar
+        return this.notify.cardToUser(
           l.parentId,
-          weeklyParentReport(personName(l.student.user), test.title, result),
+          weeklyParentCard(child, test.title, result),
+          weeklyParentReport(child, test.title, result),
           this.notify.appButton("Batafsil", `?child=${l.student.id}&tab=natijalar`),
         );
       }),

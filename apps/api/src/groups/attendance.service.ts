@@ -25,6 +25,7 @@ import {
   attendanceStudentText,
 } from "../notify/attendance-messages";
 import { NotifyService } from "../notify/notify.service";
+import { attendanceParentCard } from "../notify/parent-cards";
 import { PrismaService } from "../prisma/prisma.service";
 
 const human = (date: string) => date.split("-").reverse().join(".");
@@ -235,10 +236,11 @@ export class AttendanceService implements BeforeApplicationShutdown {
       await Promise.all([
         this.notify.toUser(r.userId, attendanceStudentText(notice)),
         ...parents.map((l) =>
-          this.notify.toUser(
+          // T-304: kartochka (vidjet); T-303: "Batafsil" shu farzandning davomat bo'limini ochadi
+          this.notify.cardToUser(
             l.parentId,
+            attendanceParentCard({ ...notice, child: personName(l.student.user) }),
             attendanceParentText({ ...notice, child: personName(l.student.user) }),
-            // T-303: Mini App'da shu farzandning davomat bo'limi
             this.notify.appButton("Batafsil", `?child=${l.student.id}&tab=davomat`),
           ),
         ),
