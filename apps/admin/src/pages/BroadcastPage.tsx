@@ -10,6 +10,7 @@ import { Send } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { BroadcastHistory, HISTORY_KEY } from "../components/broadcast/BroadcastHistory";
+import { ScheduleControls, ScheduledList } from "../components/broadcast/Schedule";
 import { Button, PageTitle } from "../components/ui";
 import { api } from "../lib/api";
 import { useGroups } from "../lib/groups";
@@ -124,6 +125,20 @@ function useInitial(): { text: string; target: Target } {
   };
 }
 
+function AppButtonToggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex min-h-11 items-center gap-2 text-sm">
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={(e) => onChange(e.target.checked)}
+        className="h-5 w-5 accent-brand"
+      />
+      Xabar ostida “Ilovani ochish” tugmasi
+    </label>
+  );
+}
+
 export function BroadcastPage() {
   const initial = useInitial();
   const [text, setText] = useState(initial.text);
@@ -151,26 +166,25 @@ export function BroadcastPage() {
           </span>
         </label>
         <TargetPicker value={target} onChange={setTarget} />
-        <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={appButton}
-            onChange={(e) => setAppButton(e.target.checked)}
-            className="h-5 w-5 accent-brand"
-          />
-          Xabar ostida “Ilovani ochish” tugmasi
-        </label>
+        <AppButtonToggle on={appButton} onChange={setAppButton} />
         <p className="text-sm text-hint" data-testid="broadcast-count">
           {count.isPending ? "Hisoblanmoqda…" : `${n} kishiga boradi`}: faqat qabul qilingan oʻquvchilar va
           tasdiqlangan ota-onalar
         </p>
-        <SendControls
-          key={send.data ? send.submittedAt : 0}
-          n={n}
-          ready={!!text.trim()}
-          busy={send.isPending}
-          onSend={() => send.mutate()}
-        />
+        <div className="flex flex-wrap items-start gap-2">
+          <SendControls
+            key={send.data ? send.submittedAt : 0}
+            n={n}
+            ready={!!text.trim()}
+            busy={send.isPending}
+            onSend={() => send.mutate()}
+          />
+          <ScheduleControls
+            body={{ text, audience: target.audience, groupId: target.groupId || null, appButton }}
+            ready={!!text.trim() && n > 0}
+            onDone={() => setText("")}
+          />
+        </div>
         {send.error && <p className="text-sm text-danger">{send.error.message}</p>}
         {send.data && (
           <p className="text-sm text-success" data-testid="broadcast-done">
@@ -178,6 +192,7 @@ export function BroadcastPage() {
           </p>
         )}
       </section>
+      <ScheduledList />
       <BroadcastHistory />
     </div>
   );

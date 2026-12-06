@@ -67,3 +67,28 @@ test("T-137: bosh sahifadan ota-onasi ulanmaganlarga eslatma: auditoriya va matn
   await expect(page.getByRole("button", { name: "Yuborish" })).toBeEnabled();
   await page.screenshot({ path: "e2e/.results/admin-broadcast-unlinked.png" });
 });
+
+test("T-289: e'lon keyinroq yuborishga rejalashtiriladi, ro'yxatda ko'rinadi va bekor qilinadi", async ({
+  page,
+  request,
+}) => {
+  const stamp = [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
+  const admin = await adminHeaders(request);
+  await createStudent(request, { fullName: `Reja Oquvchi${stamp}` });
+  const found = await request.get(`${API}/admin/students?filter=all&q=${stamp}`, { headers: admin });
+  const [s] = (await found.json()) as { id: string }[];
+  await apiPost(request, `/admin/students/${s?.id}/accept`, admin, {});
+  await loginAdmin(page, request, "broadcast");
+  const text = `Ertaga test bor ${stamp}`;
+  await page.getByLabel("Eʼlon matni").fill(text);
+  await page.getByRole("button", { name: "Vaqtini belgilash" }).click();
+  await expect(page.getByLabel("Qachon yuborilsin")).toHaveValue(/T08:00$/);
+  await page.getByRole("button", { name: "Rejalashtirish" }).click();
+  const row = page.getByTestId("scheduled-row").filter({ hasText: text });
+  await expect(row).toContainText("08:00");
+  await expect(page.getByLabel("Eʼlon matni")).toHaveValue("");
+  await row.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "e2e/.results/admin-broadcast-scheduled.png" });
+  await row.getByRole("button", { name: "Rejalashtirilgan eʼlonni bekor qilish" }).click();
+  await expect(row).toHaveCount(0);
+});
