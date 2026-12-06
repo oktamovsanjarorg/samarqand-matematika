@@ -1,4 +1,4 @@
-import { groupInput, type AdminGroupRow } from "@samarqand/shared";
+import { groupInput, matchesSearch, type AdminGroupRow } from "@samarqand/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, UsersRound } from "lucide-react";
 import { useState } from "react";
@@ -7,6 +7,7 @@ import { Badge, Button, EmptyState, ErrorState, PageTitle, SkeletonList } from "
 import { api } from "../lib/api";
 import { activeGroups, useGroups } from "../lib/groups";
 import { ScheduleHint } from "../components/groups/ScheduleHint";
+import { SearchBox } from "../components/SearchBox";
 
 const field = "min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
 
@@ -75,25 +76,20 @@ function GroupItem({ g }: { g: AdminGroupRow }) {
   );
 }
 
-/** Offline guruhlar (T-054). T-296: tugatilganlari pastda, yig'ilgan bo'limda */
-export function GroupsPage() {
-  const list = useGroups();
-  const active = activeGroups(list.data);
-  const done = (list.data ?? []).filter((g) => !g.isActive);
+/** Topilgan guruhlar: faollari yuqorida, tugatilganlari yig'ilgan bo'limda (qidirilganda ochiq) */
+function GroupLists({ found, q }: { found: AdminGroupRow[]; q: string }) {
+  const active = activeGroups(found);
+  const done = found.filter((g) => !g.isActive);
+  if (!found.length) return <p className="text-sm text-hint">Qidiruv boʻyicha topilmadi</p>;
   return (
-    <div className="space-y-4">
-      <PageTitle title="Guruhlar" />
-      <NewGroup />
-      {list.isPending && <SkeletonList rows={3} />}
-      {list.isError && <ErrorState message={list.error.message} onRetry={() => list.refetch()} />}
-      {list.data?.length === 0 && <EmptyState title="Guruh yoʻq" hint="Offline darslar guruhini qoʻshing" />}
+    <>
       <ul className="space-y-2">
         {active.map((g) => (
           <GroupItem key={g.id} g={g} />
         ))}
       </ul>
       {done.length > 0 && (
-        <details className="space-y-2" data-testid="finished-groups">
+        <details className="space-y-2" data-testid="finished-groups" open={q.trim() ? true : undefined}>
           <summary className="tap cursor-pointer py-2 text-sm font-semibold text-hint">
             Tugatilgan guruhlar ({done.length})
           </summary>
@@ -103,6 +99,28 @@ export function GroupsPage() {
             ))}
           </ul>
         </details>
+      )}
+    </>
+  );
+}
+
+/** Offline guruhlar (T-054). T-296: tugatilganlari pastda. T-301: nomi yoki jadvali bo'yicha qidiruv */
+export function GroupsPage() {
+  const list = useGroups();
+  const [q, setQ] = useState("");
+  const found = (list.data ?? []).filter((g) => matchesSearch([g.name, g.schedule], q));
+  return (
+    <div className="space-y-4">
+      <PageTitle title="Guruhlar" />
+      <NewGroup />
+      {list.isPending && <SkeletonList rows={3} />}
+      {list.isError && <ErrorState message={list.error.message} onRetry={() => list.refetch()} />}
+      {list.data?.length === 0 && <EmptyState title="Guruh yoʻq" hint="Offline darslar guruhini qoʻshing" />}
+      {!!list.data?.length && (
+        <>
+          <SearchBox value={q} onChange={setQ} placeholder="Guruh nomi yoki jadvali" />
+          <GroupLists found={found} q={q} />
+        </>
       )}
     </div>
   );

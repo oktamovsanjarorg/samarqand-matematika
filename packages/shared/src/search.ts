@@ -24,3 +24,19 @@ export function parseSearch(q: string): SearchQuery | null {
     .map((w) => (HAS_APOS.test(w) ? APOSTROPHES.map((a) => w.replace(ALL_APOS, a)) : [w]));
   return { kind: "words", words };
 }
+
+const fold = (s: string) => s.toLowerCase();
+
+/**
+ * T-301: ro'yxatni brauzerda qidirish (ota-onalar, guruhlar, axlat qutisi va h.k.): o'quvchi qidiruvi bilan
+ * bir xil qoida. Raqam bo'lsa maydonlardagi raqamlar ichida; aks holda har so'z biror maydonda bo'lishi kerak
+ */
+export function matchesSearch(fields: (string | null | undefined)[], q: string): boolean {
+  const query = parseSearch(q);
+  if (!query) return true;
+  const present = fields.filter((f): f is string => !!f);
+  if (query.kind === "phone")
+    return !!query.digits && present.some((f) => f.replace(/\D/g, "").includes(query.digits));
+  const text = fold(present.join(" "));
+  return query.words.every((variants) => variants.some((v) => text.includes(fold(v))));
+}
