@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { formatDate, paidLabel } from "../../lib/labels";
 import { loadSession } from "../../lib/session";
 import { ConfirmDelete } from "../ConfirmDelete";
-import { Badge } from "../ui";
+import { Avatar, Badge } from "../ui";
 import { StudentLink } from "../BackNav";
 
 const DAY_MS = 86_400_000;
@@ -96,6 +96,7 @@ export function StudentRow({ s, showGroup }: { s: AdminStudentRow; showGroup: bo
   return (
     <li data-testid="student" className="space-y-1.5 py-3">
       <StudentLink id={s.id} className="tap flex items-center gap-3">
+        <Avatar name={s.fullName ?? s.telegramName} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{s.fullName ?? s.telegramName}</p>
           <p className="truncate text-xs text-hint">{info.join(" · ") || "maʼlumot yoʻq"}</p>
