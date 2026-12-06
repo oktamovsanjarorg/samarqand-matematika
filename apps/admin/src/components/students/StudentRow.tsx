@@ -1,4 +1,4 @@
-import { EXPIRING_DAYS, type AdminStudentRow } from "@samarqand/shared";
+import { EXPIRING_DAYS, TRASH_DAYS, type AdminStudentRow } from "@samarqand/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronRight, Clock, X } from "lucide-react";
 import type { ReactNode } from "react";
@@ -77,10 +77,11 @@ function RowDelete({ s }: { s: AdminStudentRow }) {
       testId="delete-student"
       path={`/admin/students/${s.id}`}
       confirmLabel="Ha, oʻchiraman"
+      final={false}
       warning={
         <>
-          «{s.fullName ?? s.telegramName}» oʻchirilsinmi? Test natijalari, toʻlovlari, davomati va ota-ona
-          ulanishlari ham oʻchadi.
+          «{s.fullName ?? s.telegramName}» oʻchirilsinmi? Natijalari, toʻlovlari va davomati bilan axlat
+          qutisiga tushadi, {TRASH_DAYS} kun ichida tiklash mumkin.
         </>
       }
       onDone={() => qc.invalidateQueries({ queryKey: ["students"] })}

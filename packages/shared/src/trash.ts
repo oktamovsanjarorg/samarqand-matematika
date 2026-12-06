@@ -11,6 +11,7 @@ export const TRASH_ENTITIES = [
   "OfflineTest",
   "ParentLink",
   "Group",
+  "Student",
 ] as const;
 export type TrashEntity = (typeof TRASH_ENTITIES)[number];
 
@@ -22,6 +23,7 @@ export const TRASH_LABELS: Record<TrashEntity, string> = {
   OfflineTest: "Offline test",
   ParentLink: "Ota-ona ulanishi",
   Group: "Guruh",
+  Student: "Oʻquvchi",
 };
 
 /** T-260: yozuvni o'chira oladigan yordamchi uni ko'radi va tiklaydi (ustozda hammasi) */
@@ -33,10 +35,11 @@ export const TRASH_PERMS: Record<TrashEntity, StaffPermission> = {
   OfflineTest: "GROUPS",
   ParentLink: "STUDENTS",
   Group: "GROUPS",
+  Student: "STUDENTS",
 };
 
 /** T-261: guruhni faqat ustoz o'chiradi, shuning uchun faqat ustoz tiklaydi */
-export const TRASH_TEACHER_ONLY: readonly TrashEntity[] = ["Group"];
+export const TRASH_TEACHER_ONLY: readonly TrashEntity[] = ["Group", "Student"];
 
 /** Axlat qutisini ochishga yetadigan huquqlar (bittasi bo'lsa ham) */
 export const TRASH_ANY_PERMS: readonly StaffPermission[] = [...new Set(Object.values(TRASH_PERMS))];

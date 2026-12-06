@@ -12,6 +12,8 @@ import { AuditService } from "../audit/audit.service";
 import { acceptedText, accessModeText } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { trashRecord } from "../trash/trash-people";
+import { studentSnapshot } from "../trash/trash-student";
 
 const SELECT = {
   id: true,
@@ -246,11 +248,18 @@ export class AdminStudentsService {
 
   /**
    * O'quvchini o'chirish (BR-S08, faqat ustoz): begona, qo'lda kiritilgan yoki qabul qilingan.
-   * Urinishlar, to'lovlar, obuna, davomat va ota-ona ulanishlari ham o'chadi; offline natija ismsiz qoladi.
+   * T-262: urinishlar, to'lovlar, obuna, davomat va ota-ona ulanishlari bilan birga axlat qutisiga tushadi,
+   * TRASH_DAYS kun ichida tiklanadi; offline natija shu vaqtda ismsiz turadi.
    */
   async remove(actorId: string, id: string) {
     await this.mustStudent(id);
-    await this.prisma.user.delete({ where: { id } });
+    await this.prisma.$transaction(async (tx) => {
+      const snap = await studentSnapshot(tx, id);
+      if (!snap) return;
+      const title = snap.student?.fullName ?? [snap.firstName, snap.lastName].filter(Boolean).join(" ");
+      await trashRecord(tx, { actorId, entity: "Student", entityId: id, title, data: snap });
+      await tx.user.delete({ where: { id } });
+    });
     await this.audit.log({ actorId, action: "student.delete", entity: "User", entityId: id });
   }
 
