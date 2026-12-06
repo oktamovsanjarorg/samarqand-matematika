@@ -55,8 +55,15 @@ test("T-063, BR-R02: bosh sahifada e'tibor kerak o'quvchi sababi bilan", async (
   await expect(page.getByTestId("card-status")).toContainText("Toʻliq kirish yopiq");
   // T-094: obuna holati
   await expect(page.getByTestId("card-status")).toContainText("Toʻlov qilinmagan");
-  await expect(page.getByTestId("card-school")).toContainText("Guruhsiz");
   await expect(page.getByTestId("card-study")).toContainText("0 ta test");
+  // T-299: bosiladigan kataklar; davomat o'z tabida
+  await expect(page.getByTestId("overview-tiles")).toContainText("Obuna");
+  await page
+    .getByTestId("overview-tiles")
+    .getByRole("button", { name: /Davomat/ })
+    .click();
+  await expect(page.getByTestId("card-school")).toContainText("Guruhsiz");
+  await page.getByRole("tab", { name: "Umumiy" }).click();
   await page.screenshot({ path: "e2e/.results/admin-student-card.png", fullPage: true });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.screenshot({ path: "e2e/.results/admin-student-card-desktop.png", fullPage: true });

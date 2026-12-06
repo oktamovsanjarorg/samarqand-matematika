@@ -152,6 +152,7 @@ test("T-204: o'quvchi kartasida guruhni almashtirish va olib tashlash", async ({
   await page.getByPlaceholder("Ism, username yoki telefon").fill(name);
   await page.getByTestId("student").filter({ hasText: name }).getByRole("link").click();
 
+  await page.getByRole("tab", { name: "Sozlamalar" }).click();
   const select = page.getByLabel("Guruh", { exact: true });
   await expect(select).toHaveValue("");
   await select.selectOption({ label: gName });
@@ -195,7 +196,7 @@ test("T-205: guruhdan o'quvchiga o'tib orqaga qaytish, kartadan guruhga o'tish",
 
   await page.goto(`http://127.0.0.1:5191/admin/students/${row?.id}`);
   await expect(page.getByTestId("back-link")).toHaveText("Oʻquvchilar");
-  await page.getByTestId("card-school").getByRole("link", { name: gName }).click();
+  await page.getByTestId("student").getByRole("link", { name: gName }).click();
   await expect(page).toHaveURL(new RegExp(`/groups/${g.id}$`));
   await expect(page.getByTestId("back-link")).toHaveText(name);
   await page.getByTestId("back-link").click();

@@ -44,7 +44,7 @@ test("T-244, BR-G01: yangi o'quvchi qabul qilinib qo'shiladi, boshqa guruhdan ko
   await expect(members).toContainText(moved);
 
   // Kartada ham: guruh almashtirish tasdiqsiz bajarilmaydi
-  await page.goto(`http://127.0.0.1:5191/admin/students/${movedId}`);
+  await page.goto(`http://127.0.0.1:5191/admin/students/${movedId}?tab=settings`);
   const select = page.getByLabel("Guruh", { exact: true });
   await select.selectOption({ label: from });
   const confirm = page.getByTestId("move-confirm");

@@ -23,7 +23,7 @@ test("T-231: o'quvchi kartasida ota-ona havolasi: nusxa olish va Telegram'da ula
       json: { ...body, url: `https://t.me/samarqand_e2e_bot?start=p_${body.code}` },
     });
   });
-  await loginAdmin(page, request, `students/${id}`);
+  await loginAdmin(page, request, `students/${id}?tab=parents`);
   const card = page.getByTestId("parent-invite");
   await expect(card).toContainText(`${name}ning ota-onasimisiz?`);
   await expect(card.getByTestId("parent-invite-link")).toContainText(/start=p_[0-9A-F]{8}/);
