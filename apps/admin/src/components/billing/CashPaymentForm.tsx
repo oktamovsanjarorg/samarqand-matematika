@@ -24,15 +24,27 @@ function Labeled({ label, children }: { label: string; children: React.ReactNode
   );
 }
 
-function Fields({ plans, form, set }: { plans: AdminPlan[]; form: Form; set: (f: Partial<Form>) => void }) {
+function Fields(p: {
+  plans: AdminPlan[];
+  form: Form;
+  set: (f: Partial<Form>) => void;
+  price?: number | null;
+}) {
+  const { plans, form, set } = p;
   return (
     <div className="grid gap-2 sm:grid-cols-[1fr_10rem]">
       <Labeled label="Tarif">
         <select
           value={form.planId}
           onChange={(e) => {
-            const p = plans.find((x) => x.id === e.target.value);
-            set({ planId: e.target.value, amount: p ? String(p.priceUzs) : "" });
+            // T-291: guruh narxi bo'lsa tarif almashganda ham summa shu qoladi
+            set({
+              ...blank(
+                plans.find((x) => x.id === e.target.value),
+                p.price,
+              ),
+              note: form.note,
+            });
           }}
           className={field}
         >
@@ -72,9 +84,10 @@ interface Form {
   note: string;
 }
 
-const blank = (p?: AdminPlan): Form => ({
+/** T-291: guruh narxi bo'lsa standart summa shu, aks holda tarif narxi */
+const blank = (p?: AdminPlan, price?: number | null): Form => ({
   planId: p?.id ?? "",
-  amount: p ? String(p.priceUzs) : "",
+  amount: price ? String(price) : p ? String(p.priceUzs) : "",
   note: "",
 });
 const toBody = (f: Form) => ({
@@ -97,12 +110,17 @@ function useSave(studentId: string, onDone: () => void) {
 }
 
 /** Naqd to'lov (BR-B09): xodim pulni olgach qayd etadi, obuna darhol ochiladi, o'quvchiga xabar boradi */
-export function CashPaymentForm({ studentId, paidUntil }: { studentId: string; paidUntil: string | null }) {
+export function CashPaymentForm(props: {
+  studentId: string;
+  paidUntil: string | null;
+  price?: number | null;
+}) {
+  const { studentId, paidUntil } = props;
   const plans = useQuery({ queryKey: ["plans"], queryFn: () => api.get<AdminPlan[]>("/admin/plans") });
   const active = (plans.data ?? []).filter((p) => p.isActive);
   const [form, setForm] = useState<Form | null>(null);
   const save = useSave(studentId, () => setForm(null));
-  const f = form ?? blank(active[0]);
+  const f = form ?? blank(active[0], props.price);
   const plan = active.find((p) => p.id === f.planId);
   const body = toBody(f);
   if (plans.isPending) return <div className="skeleton h-24" />;
@@ -120,7 +138,7 @@ export function CashPaymentForm({ studentId, paidUntil }: { studentId: string; p
     );
   return (
     <div className="space-y-3">
-      <Fields plans={active} form={f} set={(x) => setForm({ ...f, ...x })} />
+      <Fields plans={active} form={f} set={(x) => setForm({ ...f, ...x })} price={props.price} />
       <p className="text-sm" data-testid="cash-extends-to">
         Obuna <b>{formatDate(extendsTo(paidUntil, plan.durationDays)).slice(0, 10)}</b> gacha boʻladi
       </p>

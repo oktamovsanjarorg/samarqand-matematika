@@ -18,7 +18,8 @@ export function useGroupPaid(groupId: string, enabled: boolean) {
 }
 
 /** A'zo qatorida obuna holati va naqd to'lovni shu yerning o'zida qayd etish (BR-B09) */
-export function MemberPay({ id, name, paidUntil }: { id: string; name: string; paidUntil: string | null }) {
+export function MemberPay(p: { id: string; name: string; paidUntil: string | null; price?: number | null }) {
+  const { id, name, paidUntil } = p;
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -36,7 +37,7 @@ export function MemberPay({ id, name, paidUntil }: { id: string; name: string; p
       </button>
       {open && (
         <div className="order-last basis-full rounded-xl border border-hint/15 p-3" data-testid="member-cash">
-          <CashPaymentForm studentId={id} paidUntil={paidUntil} />
+          <CashPaymentForm studentId={id} paidUntil={paidUntil} price={p.price} />
         </div>
       )}
     </>

@@ -42,3 +42,38 @@ test("BR-B09, T-216: guruh sahifasida kim toʻlamagani koʻrinadi, naqd shu yerd
   await members.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "e2e/.results/admin-group-cash.png", fullPage: true });
 });
+
+test("T-291, BR-B05: ustoz guruhga oylik narx qo'yadi; naqd to'lov summasi shu narx, tarif almashsa ham", async ({
+  page,
+  request,
+}) => {
+  const admin = await adminHeaders(request);
+  const stamp = [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
+  const { id: planId } = await apiPost<{ id: string }>(request, "/admin/plans", admin, {
+    name: `${E2E_PREFIX}Narx ${stamp}`,
+    priceUzs: 150_000,
+    durationDays: 30,
+  });
+  const name = `Narxli Oquvchi${stamp}`;
+  await createStudent(request, { fullName: name });
+  const found = await request.get(`${API}/admin/students?filter=all&q=${stamp}`, { headers: admin });
+  const ids = ((await found.json()) as { id: string }[]).map((s) => s.id);
+  const g = await apiPost<{ id: string }>(request, "/admin/groups", admin, {
+    name: `${E2E_PREFIX}Narx ${stamp}`,
+  });
+  await apiPost(request, `/admin/groups/${g.id}/students`, admin, { userIds: ids });
+
+  await loginAdmin(page, request, `groups/${g.id}`);
+  const box = page.getByTestId("group-price");
+  await box.getByLabel("Guruh oylik narxi").fill("320000");
+  await box.getByRole("button", { name: "Saqlash" }).click();
+  await expect(box).toContainText("Saqlandi: 320 000 soʻm");
+  await box.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "e2e/.results/admin-group-price.png" });
+
+  const row = page.getByTestId("members").getByRole("listitem").filter({ hasText: name });
+  await row.getByRole("button", { name: `${name}: naqd toʻlov` }).click();
+  const form = row.getByTestId("member-cash");
+  await form.getByLabel("Tarif").selectOption(planId);
+  await expect(form.getByRole("button", { name: "320 000 soʻm naqd olindi" })).toBeVisible();
+});

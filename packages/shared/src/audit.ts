@@ -48,6 +48,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "trash.expire": "Axlat qutisida 30 kun turganlar oʻchdi",
   "group.create": "Guruh yaratdi",
   "group.update": "Guruhni tahrirladi",
+  "group.price": "Guruh narxini oʻzgartirdi",
   "group.add": "Guruhga oʻquvchi qoʻshdi",
   "group.remove": "Guruhdan oʻquvchi chiqardi",
   "group.delete": "Guruhni oʻchirdi",

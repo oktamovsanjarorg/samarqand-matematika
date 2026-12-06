@@ -664,6 +664,8 @@ model Group {
   id           String           @id @default(cuid())
   name         String
   schedule     String?
+  /// T-291: guruhning oylik narxi (ixtiyoriy): naqd to'lov formasida standart summa. Bo'sh: tarif narxi
+  priceUzs     Int?
   isActive     Boolean          @default(true)
   createdAt    DateTime         @default(now()) @db.Timestamptz
   students     StudentProfile[]

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AddStudents } from "../components/groups/AddStudents";
 import { DeleteGroup } from "../components/groups/DeleteGroup";
+import { GroupPrice } from "../components/groups/GroupPrice";
 import { MemberPay, useGroupPaid } from "../components/groups/MemberPay";
 import { Attendance } from "../components/groups/Attendance";
 import { AttendanceMonthReport } from "../components/groups/AttendanceMonth";
@@ -89,11 +90,16 @@ function Members({ g }: { g: AdminGroupDetail }) {
         {g.students.map((s, i) => (
           <li key={s.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
             <span className="w-6 text-hint">{i + 1}</span>
-            <StudentLink id={s.id} className="min-w-0 flex-1 font-semibold text-link hover:underline">
+            <StudentLink
+              id={s.id}
+              className="min-w-0 flex-1 break-words font-semibold text-link hover:underline"
+            >
               {s.name}
             </StudentLink>
             <span className="text-xs text-hint">{s.phone ?? ""}</span>
-            {paid && <MemberPay id={s.id} name={s.name} paidUntil={paid.get(s.id) ?? null} />}
+            {paid && (
+              <MemberPay id={s.id} name={s.name} paidUntil={paid.get(s.id) ?? null} price={g.priceUzs} />
+            )}
             <button
               type="button"
               onClick={() => remove.mutate(s.id)}
@@ -135,6 +141,7 @@ export function GroupPage() {
           <Attendance groupId={g.data.id} />
           <AttendanceMonthReport groupId={g.data.id} groupName={g.data.name} />
           <Members g={g.data} />
+          {loadSession()?.user.role === "TEACHER" && <GroupPrice g={g.data} />}
           <AddStudents groupId={g.data.id} />
         </BackFrom>
       )}

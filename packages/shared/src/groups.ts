@@ -14,12 +14,19 @@ export const groupPatch = groupInput
   .refine((v) => Object.keys(v).length > 0, "Oʻzgartirish yoʻq");
 export type GroupPatch = z.infer<typeof groupPatch>;
 
+/** T-291: guruh oylik narxi, faqat ustoz (BR-B05); null: tarif narxi ishlatiladi */
+export const groupPriceBody = z.object({
+  priceUzs: z.int().min(1000, "Narx kamida 1 000 soʻm").max(100_000_000).nullable(),
+});
+
 export const groupMembersBody = z.object({ userIds: z.array(z.string().min(1)).min(1).max(100) });
 
 export interface AdminGroupRow {
   id: string;
   name: string;
   schedule: string | null;
+  /** T-291: guruh oylik narxi; null bo'lsa tarif narxi */
+  priceUzs: number | null;
   isActive: boolean;
   studentCount: number;
   /** Bugun (Toshkent) davomat to'liq belgilangan: hamma a'zoga belgi qo'yilgan (T-217, T-253) */
