@@ -2,6 +2,8 @@ import { Bot, type CommandContext, type Context } from "grammy";
 import { loadBotEnv } from "./env";
 import {
   parseNewStudentMerge,
+  parseParentApprove,
+  type ParentApproveResult,
   parseNewStudentPick,
   type PendingStudentsResult,
   type StudentMergeResult,
@@ -23,6 +25,7 @@ import {
   startMessage,
 } from "./messages";
 import { describeBotError } from "./log";
+import { approveOutcome } from "./parent-approve";
 import { parentInvite } from "./parent-invite";
 import { createPendingStore } from "./pending";
 import {
@@ -171,6 +174,18 @@ bot.callbackQuery(/^nm:/, async (ctx) => {
       return null;
     });
   await finishCard(ctx, mergeOutcome(result));
+});
+
+// T-305: ustoz ota-ona so'rovi xabarida "Tasdiqlash"ni bosdi: paneldagi bilan bir xil, xabar natija bilan yangilanadi
+bot.callbackQuery(/^pa:/, async (ctx) => {
+  const linkId = parseParentApprove(ctx.callbackQuery.data);
+  let result: ParentApproveResult | null = null;
+  if (linkId)
+    result = await api.parentApprove({ from: profileOf(ctx.from), linkId }).catch((e: unknown) => {
+      logError("ota-onani tasdiqlash", e);
+      return null;
+    });
+  await finishCard(ctx, approveOutcome(result));
 });
 
 // T-129: buyruq bo'lmagan matn (savol, salom). Guruhda jim turadi

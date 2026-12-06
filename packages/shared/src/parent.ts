@@ -41,6 +41,22 @@ export type ParentLinkResult =
   | { status: "created" | "exists" | "approved"; studentName: string }
   | { status: "invalid_code" | "not_own_contact" | "self" | "limit" | "rejected_before" | "is_student" };
 
+/** T-305: ustoz xabaridagi "Tasdiqlash" tugmasi. callback_data ≤64 bayt (cuid 25 belgi) */
+export const parentApproveData = (linkId: string) => `pa:${linkId}`;
+
+export function parseParentApprove(data: string): string | null {
+  const m = /^pa:([a-z0-9]{1,30})$/.exec(data);
+  return m?.[1] ?? null;
+}
+
+/** Bot: xodim ota-ona so'rovidagi "Tasdiqlash" tugmasini bosdi */
+export const parentApproveBody = z.object({ from: telegramProfileSchema, linkId: z.string().min(1).max(40) });
+export type ParentApproveBody = z.infer<typeof parentApproveBody>;
+export type ParentApproveResult =
+  | { status: "done"; parent: string; student: string }
+  | { status: "already"; parent: string; student: string; current: "APPROVED" | "REJECTED" }
+  | { status: "forbidden" | "missing" };
+
 export const PARENT_LINK_STATUSES = ["PENDING", "APPROVED", "REJECTED"] as const;
 export type ParentLinkStatus = (typeof PARENT_LINK_STATUSES)[number];
 
