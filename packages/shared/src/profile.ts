@@ -60,6 +60,10 @@ export interface MyProfile {
 
 export interface AdminStudentRow {
   id: string;
+  /** T-298: "Hammasi"da ota-onalar ham chiqadi; ularning kartasi yo'q */
+  role: "STUDENT" | "PARENT";
+  /** T-298: ota-ona bo'lsa farzandlari ismi (rad etilmagan bog'lanishlar) */
+  children: string[];
   telegramName: string;
   username: string | null;
   fullName: string | null;
@@ -149,6 +153,9 @@ export type StudentPickResult =
 
 /** T-197: xodimning /yangi buyrug'i: qabul kutayotganlar unga tugmalar bilan qayta yuboriladi */
 export const pendingStudentsBody = z.object({ from: telegramProfileSchema });
+
+/** T-298: bot /start: foydalanuvchi bazaga yoziladi, Mini App'ni ochmagan bo'lsa ham ro'yxatda ko'rinadi */
+export const userSeenBody = z.object({ from: telegramProfileSchema });
 export type PendingStudentsResult = { status: "ok"; sent: number; total: number } | { status: "forbidden" };
 
 /** T-221: "yangi o'quvchi" xabaridagi "Birlashtirish" tugmasi: Telegram'li o'quvchi + qo'lda kiritilgan yozuv */

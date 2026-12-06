@@ -2,6 +2,7 @@ import { EXPIRING_DAYS, TRASH_DAYS, type AdminStudentRow } from "@samarqand/shar
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronRight, Clock, X } from "lucide-react";
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { formatDate, paidLabel } from "../../lib/labels";
 import { loadSession } from "../../lib/session";
 import { ConfirmDelete } from "../ConfirmDelete";
@@ -48,12 +49,23 @@ const parentStep = (s: AdminStudentRow): Step => {
   return s.parentsPending > 0 || s.notedParentPhones.length > 0 ? "wait" : "no";
 };
 
-/** T-279 (ustoz so'rovi 5, 10): o'quvchining umumiy holati bir qarashda */
+/** T-298: bloklangan, bepul yoki kirish yopiq (yangilar alohida «Yangi» bo'limida) */
+function StatusBadges({ s }: { s: AdminStudentRow }) {
+  return (
+    <>
+      {s.blocked && <Badge tone="danger">bloklangan</Badge>}
+      {s.acceptedAt && s.accessMode === "FREE" && <Badge tone="success">bepul</Badge>}
+      {s.acceptedAt && s.accessMode === "CLOSED" && <Badge tone="danger">kirish yopiq</Badge>}
+    </>
+  );
+}
+
+/** T-279 (ustoz so'rovi 5, 10): o'quvchining umumiy holati bir qarashda. T-298: yangi va bepul ham */
 function Tags({ s }: { s: AdminStudentRow }) {
   const a = s.attendance30;
   return (
     <div className="flex flex-wrap items-center gap-1" data-testid="student-tags">
-      {s.blocked && <Badge tone="danger">bloklangan</Badge>}
+      <StatusBadges s={s} />
       <Tag step={s.phone ? "ok" : "no"}>telefon</Tag>
       <Tag step={parentStep(s)}>
         {s.parentsPending > 0 && !s.parentPhones.length ? "ota-ona kutmoqda" : "ota-ona"}
@@ -89,8 +101,32 @@ function RowDelete({ s }: { s: AdminStudentRow }) {
   );
 }
 
+/** T-298: "Hammasi"dagi ota-ona qatori: farzandlari; batafsili "Ota-onalar" bo'limida */
+function ParentRow({ s }: { s: AdminStudentRow }) {
+  const name = [s.telegramName, s.username && `@${s.username}`].filter(Boolean).join(" ");
+  return (
+    <li data-testid="student" data-role="parent" className="py-3">
+      <Link to="/parents" className="tap flex items-center gap-3">
+        <Avatar name={s.telegramName} />
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-2">
+            <span className="truncate font-semibold">{name}</span>
+            <Badge tone="accent">ota-ona</Badge>
+          </p>
+          <p className="truncate text-xs text-hint">
+            {s.children.length ? `Farzandi: ${s.children.join(", ")}` : "Farzandi hali ulanmagan"}
+          </p>
+          <p className="truncate text-[11px] text-hint">{s.phone ?? "telefon yoʻq"}</p>
+        </div>
+        <ChevronRight size={18} className="shrink-0 text-hint" />
+      </Link>
+    </li>
+  );
+}
+
 /** Ro'yxat qatori: ism, telefon, guruh, oxirgi kirgan, holat teglari va o'chirish (T-185, T-279) */
 export function StudentRow({ s, showGroup }: { s: AdminStudentRow; showGroup: boolean }) {
+  if (s.role === "PARENT") return <ParentRow s={s} />;
   const info = [s.phone, s.username && `@${s.username}`, showGroup && (s.groupName ?? "guruhsiz")].filter(
     Boolean,
   );

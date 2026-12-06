@@ -3,6 +3,7 @@ import { csvPhone, csvTime, downloadExcel } from "./download";
 
 const FILE: Record<StudentFilter, string> = {
   new: "Yangi oʻquvchilar",
+  paid: "Toʻlagan oʻquvchilar",
   unpaid: "Toʻlamagan oʻquvchilar",
   expiring: "Obunasi tugayotgan oʻquvchilar",
   all: "Oʻquvchilar",
