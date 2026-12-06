@@ -21,8 +21,17 @@ describe("o'quvchini qo'lda kiritish qatori (T-186, BR-S01)", () => {
     expect(parseStudentLine("Lola Ergasheva\t901234567")).toMatchObject({ fullName: "Lola Ergasheva" });
   });
 
+  it("T-297: telefon ixtiyoriy, boshidagi tartib raqami tashlanadi", () => {
+    expect(parseStudentLine("Aziz Karimov")).toEqual({ fullName: "Aziz Karimov", phone: null });
+    expect(parseStudentLine("1. Aziz Karimov")).toEqual({ fullName: "Aziz Karimov", phone: null });
+    expect(parseStudentLine("12) Lola Ergasheva, 90 123 45 67")).toEqual({
+      fullName: "Lola Ergasheva",
+      phone: "+998901234567",
+    });
+    expect(parseStudentLine("Aziz")).toHaveProperty("error");
+  });
+
   it("BR-S01: xatolar sabab bilan", () => {
-    expect(parseStudentLine("Aziz Karimov")).toEqual({ error: "Telefon yoʻq" });
     expect(parseStudentLine("Aziz, 901234567")).toHaveProperty("error");
     expect(parseStudentLine("Aziz Karimov, 12345")).toHaveProperty("error");
   });

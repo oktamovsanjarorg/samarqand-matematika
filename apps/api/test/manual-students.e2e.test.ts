@@ -92,6 +92,22 @@ describe("o'quvchini qo'lda kiritish (T-186, BR-S07, BR-S01, BR-S02)", () => {
     expect(me.needsOnboarding).toBe(false);
   });
 
+  it("T-297: telefonsiz ro'yxat va tartib raqami; shu ismli o'quvchi takror qo'shilmaydi", async () => {
+    const tag = phone9()
+      .slice(-4)
+      .replace(/\d/g, (d) => "abcdefghij"[Number(d)] ?? "a");
+    const [a, b] = [`Telsiz ${tag}ov`, `Telsiz ${tag}ova`];
+    const { out } = await bulk(`1. ${a}\n2) ${b}\n3. ${a}`);
+    expect(out.created.map((c) => [c.fullName, c.phone])).toEqual([
+      [a, null],
+      [b, null],
+    ]);
+    expect(out.skipped).toEqual([{ line: 3, text: `3. ${a}`, reason: "Roʻyxatda ikki marta" }]);
+    const again = await bulk(a.toLowerCase());
+    expect(again.out.skipped[0]?.reason).toMatch(/^Shu ismli oʻquvchi bor/);
+    for (const c of out.created) await f.call("DELETE", `/admin/students/${c.id}`, f.teacher);
+  });
+
   it("ulanmagan yozuvni ustoz o'chira oladi; ruxsat yo'q: o'quvchi kirita olmaydi", async () => {
     const { out } = await bulk(`Xato Kiritilgan, ${phone9()}`);
     const id = out.created[0]!.id;
