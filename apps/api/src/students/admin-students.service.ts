@@ -17,6 +17,13 @@ import { studentSnapshot } from "../trash/trash-student";
 
 const SELECT = {
   id: true,
+  role: true,
+  // T-298: ota-ona qatorida farzandlari
+  children: {
+    where: { status: { not: "REJECTED" } },
+    orderBy: { createdAt: "asc" },
+    select: { student: { select: { fullName: true } } },
+  },
   firstName: true,
   lastName: true,
   username: true,
@@ -64,6 +71,9 @@ export function filterWhere(filter: StudentFilter, now = new Date()): Prisma.Use
       subscriptions: { some: { endsAt: { gt: now, lte: until } }, none: { endsAt: { gt: until } } },
     };
   }
+  // T-298: hozir faol obunasi bor (qabul qilingan)
+  if (filter === "paid")
+    return { student: { acceptedAt: { not: null } }, subscriptions: { some: { endsAt: { gt: now } } } };
   if (filter === "unpaid")
     return {
       student: { acceptedAt: { not: null }, accessMode: "AUTO" },
@@ -80,6 +90,8 @@ const parentsBy = (u: Row, status: "APPROVED" | "PENDING") =>
 
 /** T-185: guruh, bloklash, kutilayotgan ota-ona va davomat */
 const extras = (u: Row, att: Attendance30) => ({
+  role: u.role === "PARENT" ? ("PARENT" as const) : ("STUDENT" as const),
+  children: u.children.flatMap((c) => (c.student.fullName ? [c.student.fullName] : [])),
   groupId: u.student?.groupId ?? null,
   linked: u.telegramId !== null,
   blocked: u.isBlocked,
@@ -147,8 +159,10 @@ export class AdminStudentsService {
 
   /** filter "new": ustoz hali qabul qilmaganlar, "unpaid": to'lamaganlar. q: ism, username yoki telefon */
   async list(filter: StudentFilter, q?: string, groupId?: string): Promise<AdminStudentRow[]> {
+    // T-298: "Hammasi" (guruh tanlanmagan) — o'quvchilar bilan ota-onalar ham
+    const parentsToo = filter === "all" && !groupId;
     const where: Prisma.UserWhereInput = {
-      role: "STUDENT",
+      role: parentsToo ? { in: ["STUDENT", "PARENT"] } : "STUDENT",
       AND: [filterWhere(filter), groupWhere(groupId), searchWhere(q)],
     };
     const rows = await this.prisma.user.findMany({

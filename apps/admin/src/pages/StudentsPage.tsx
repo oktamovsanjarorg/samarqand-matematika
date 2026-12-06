@@ -13,9 +13,15 @@ import { activeGroups, bumpGroupUsage, byUsage, readGroupUsage, useGroups } from
 import { exportStudents } from "../lib/students-export";
 
 type ListFilter = Exclude<StudentFilter, "new">;
-const TABS: Record<ListFilter, string> = { all: "Hammasi", unpaid: "Toʻlamagan", expiring: "Tugayotgan" };
+const TABS: Record<ListFilter, string> = {
+  all: "Hammasi",
+  paid: "Toʻlagan",
+  unpaid: "Toʻlamagan",
+  expiring: "Tugayotgan",
+};
 const EMPTY: Record<ListFilter, string> = {
-  all: "Oʻquvchi topilmadi",
+  all: "Hech kim topilmadi",
+  paid: "Hozir obunasi faol oʻquvchi yoʻq",
   unpaid: "Hamma toʻlagan",
   expiring: "Yaqin kunlarda obunasi tugaydigan oʻquvchi yoʻq",
 };
@@ -51,19 +57,29 @@ function GroupChips({ value, onChange }: { value: string; onChange: (g: string) 
 function FilterTabs({ value, onChange }: { value: ListFilter; onChange: (f: ListFilter) => void }) {
   return (
     <div className="flex max-w-full overflow-x-auto rounded-xl bg-section p-1" role="tablist">
-      {(["all", "unpaid", "expiring"] as const).map((f) => (
+      {(["all", "paid", "unpaid", "expiring"] as const).map((f) => (
         <button
           key={f}
           type="button"
           role="tab"
           aria-selected={value === f}
           onClick={() => onChange(f)}
-          className={`min-h-10 rounded-lg px-3 text-sm font-semibold ${value === f ? "bg-brand text-white" : "text-hint"}`}
+          className={`min-h-10 shrink-0 rounded-lg px-3 text-sm font-semibold ${value === f ? "bg-brand text-white" : "text-hint"}`}
         >
           {TABS[f]}
         </button>
       ))}
     </div>
+  );
+}
+
+/** T-298: "Hammasi"da ota-onalar ham bo'lsa alohida sanaladi */
+function Count({ rows }: { rows: AdminStudentRow[] }) {
+  const parents = rows.filter((r) => r.role === "PARENT").length;
+  return (
+    <p className="text-xs text-hint">
+      {rows.length - parents} ta oʻquvchi{parents ? `, ${parents} ta ota-ona` : ""}
+    </p>
   );
 }
 
@@ -80,7 +96,7 @@ function StudentList(p: { list: UseQueryResult<AdminStudentRow[]>; filter: ListF
     );
   return (
     <>
-      <p className="text-xs text-hint">{list.data.length} ta oʻquvchi</p>
+      <Count rows={list.data} />
       <ul className="card divide-y divide-hint/10 py-0">
         {list.data.map((s) => (
           <StudentRow key={s.id} s={s} showGroup={p.showGroup} />
@@ -96,7 +112,7 @@ export function StudentsPage() {
   const [params, setParams] = useSearchParams();
   const asked = params.get("filter");
   const [filter, setFilter] = useState<ListFilter>(
-    asked === "unpaid" || asked === "expiring" ? asked : "all",
+    asked === "unpaid" || asked === "expiring" || asked === "paid" ? asked : "all",
   );
   const group = params.get("group") ?? "";
   const groups = useGroups();
