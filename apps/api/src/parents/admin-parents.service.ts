@@ -7,6 +7,7 @@ import { parentApprovedToParent, parentApprovedToStudent, parentRejectedToParent
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { trashRecord } from "../trash/trash-people";
+import { demoteOrphanParent } from "./parent-role";
 
 const INCLUDE = {
   parent: { select: { id: true, firstName: true, lastName: true, username: true } },
@@ -80,6 +81,7 @@ export class AdminParentsService {
     await this.prisma.$transaction(async (tx) => {
       await trashRecord(tx, { actorId, entity: "ParentLink", entityId: id, title, data: row });
       await tx.parentLink.delete({ where: { id } });
+      await demoteOrphanParent(tx, link.parentId);
     });
     await this.audit.log({
       actorId,
@@ -98,10 +100,14 @@ export class AdminParentsService {
     const link = await this.prisma.parentLink.findUnique({ where: { id }, select: { status: true } });
     if (!link) throw new NotFoundException("Soʻrov topilmadi");
     if (link.status !== "PENDING") throw new ConflictException("Bu soʻrov allaqachon koʻrib chiqilgan");
-    const row = await this.prisma.parentLink.update({
-      where: { id },
-      data: { ...data, reviewedById: actorId, reviewedAt: new Date() },
-      include: INCLUDE,
+    const row = await this.prisma.$transaction(async (tx) => {
+      const r = await tx.parentLink.update({
+        where: { id },
+        data: { ...data, reviewedById: actorId, reviewedAt: new Date() },
+        include: INCLUDE,
+      });
+      if (data.status === "REJECTED") await demoteOrphanParent(tx, r.parent.id);
+      return r;
     });
     await this.audit.log({
       actorId,
