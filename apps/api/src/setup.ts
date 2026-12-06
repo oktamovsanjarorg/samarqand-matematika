@@ -1,6 +1,6 @@
 import rateLimit from "@fastify/rate-limit";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
-import { MAX_RECEIPT_BYTES, RECEIPT_TYPES } from "@samarqand/shared";
+import { DOCX_TYPE, MAX_RECEIPT_BYTES, RECEIPT_TYPES, WORD_MAX_BYTES } from "@samarqand/shared";
 import type { FastifyRequest } from "fastify";
 import { AlertService } from "./notify/alert.service";
 import { PrismaConflictFilter } from "./common/prisma-conflict.filter";
@@ -18,15 +18,12 @@ export async function configureApp(
     new SafeErrorsFilter(app.getHttpAdapter(), (d) => alerts.serverError(d)),
     new PrismaConflictFilter(app.getHttpAdapter()),
   );
-  // Chek rasmi tanasi xom bayt bo'lib keladi (multipart'siz): turi baytlardan ham tekshiriladi
-  app
-    .getHttpAdapter()
-    .getInstance()
-    .addContentTypeParser(
-      [...RECEIPT_TYPES],
-      { parseAs: "buffer", bodyLimit: MAX_RECEIPT_BYTES },
-      (_req, body, done) => done(null, body),
-    );
+  // Chek rasmi tanasi xom bayt bo'lib keladi (multipart'siz): turi baytlardan ham tekshiriladi.
+  // T-026: Word fayli ham xom bayt
+  const http = app.getHttpAdapter().getInstance();
+  const raw = (_req: unknown, body: Buffer, done: (e: null, b: Buffer) => void) => done(null, body);
+  http.addContentTypeParser([...RECEIPT_TYPES], { parseAs: "buffer", bodyLimit: MAX_RECEIPT_BYTES }, raw);
+  http.addContentTypeParser(DOCX_TYPE, { parseAs: "buffer", bodyLimit: WORD_MAX_BYTES }, raw);
   if ("rateLimit" in opts) return;
   // Bitta IP'dan daqiqasiga RATE_LIMIT_PER_MIN so'rov, kirish (auth) uchun RATE_LIMIT_AUTH_PER_MIN (maktab Wi-Fi'da butun sinf bitta IP'da).
   // Haqiqiy IP proxy'dan X-Real-IP orqali keladi.

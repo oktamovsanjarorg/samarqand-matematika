@@ -73,6 +73,9 @@ jobs:
           npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url "$DATABASE_URL" --exit-code
       - name: Typecheck
         run: pnpm typecheck
+      # T-026: Word'dan savol importi testlari haqiqiy pandoc bilan
+      - name: Pandoc
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends pandoc
       - name: Test
         run: pnpm test
 
@@ -103,6 +106,7 @@ jobs:
       - run: pnpm build
       - run: pnpm --filter @samarqand/db run deploy
       - run: pnpm exec playwright install --with-deps chromium
+      - run: sudo apt-get install -y -q --no-install-recommends pandoc
       - run: pnpm e2e
       - uses: actions/upload-artifact@v4
         if: failure()

@@ -21,7 +21,8 @@ RUN pnpm build
 
 # --- api va bot uchun umumiy runtime ---
 FROM node:22-bookworm-slim AS app
-RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+# pandoc: Word'dan savol importi (T-026, .docx → LaTeX formulalar bilan)
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates pandoc && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /app /app

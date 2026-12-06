@@ -43,7 +43,7 @@
 | T-025  | Qo'lda to'lov va obuna (API): tariflar, karta, chek yuklash, tasdiq/rad, obuna uzayishi (BR-B01–B05)                                                                 | ✅    |
 | T-025b | Admin: "To'lovlar" (cheklar navbati, rasm, tasdiq/rad), "Sozlamalar" (tariflar, karta; faqat ustoz). Cheklar kunlik zaxirada (S3 media/)                             | ✅    |
 | T-025c | Mini App "Obuna": tarif tanlash, karta (nusxalash), chek rasmi (1600px JPEG'ga siqiladi), holat, bekor qilish; Asosiy va Profildan havola                            | ✅    |
-| T-026  | Word'dan savol import (pandoc, OMML → LaTeX). Excel (CSV) qismi T-100 da. ⏸ Kontent bo'limi T-213 bo'yicha menyuda yo'q, savollar hozir ishlatilmayapti              | ⏸     |
+| T-026  | Word'dan savol import (pandoc, OMML → LaTeX), Excel importi (T-100) orqali tekshiriladi                                                                              | ✅    |
 | T-027  | Bot xabarnomalari: ustozga yangi o'quvchi va ota-ona so'rovi, ota-onaga va o'quvchiga natija (NotifyService)                                                         | ✅    |
 
 ## 2-bosqich: haftalik test va AI tekshiruvi
