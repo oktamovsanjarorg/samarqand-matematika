@@ -110,6 +110,35 @@ describe("To'lov statistikasi (T-211, BR-B05)", () => {
     expect(after.months).toHaveLength(6);
   });
 
+  it("T-290: guruhlar bo'yicha a'zolar, to'laganlar, to'lamaganlar va shu oy tushumi; qarzdori ko'p birinchi", async () => {
+    const now = Date.now();
+    const name = `Toʻlov guruhi ${now}`;
+    const g = await f.prisma.group.create({ data: { name } });
+    try {
+      const [a, b, c] = [await accepted(), await accepted(), await accepted()];
+      await f.prisma.studentProfile.updateMany({
+        where: { userId: { in: [a.id, b.id, c.id] } },
+        data: { groupId: g.id },
+      });
+      await sub(a.id, new Date(now - DAY), new Date(now + 30 * DAY));
+      const iso = (ms: number) => new Date(ms).toISOString();
+      await pay(a.id, 200_000, "APPROVED", [iso(now - 60_000), iso(now)]);
+      const s = await stats();
+      expect(s.groups.find((x) => x.id === g.id)).toEqual({
+        id: g.id,
+        name,
+        members: 3,
+        paying: 1,
+        unpaid: 2,
+        incomeUzs: 200_000,
+      });
+      const order = s.groups.map((x) => x.unpaid);
+      expect(order).toEqual([...order].sort((x, y) => y - x));
+    } finally {
+      await f.prisma.group.delete({ where: { id: g.id } });
+    }
+  });
+
   it("ruxsat: faqat ustoz; yordamchiga va o'quvchiga 403, tokensiz 401, noto'g'ri oy 400", async () => {
     const helper = await f.student(false);
     await f.prisma.user.update({ where: { id: helper.id }, data: FULL_ASSISTANT });

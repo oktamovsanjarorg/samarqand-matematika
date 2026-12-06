@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { ErrorState, SkeletonList } from "../ui";
 import { IncomeChart } from "./IncomeChart";
+import { PaymentGroups } from "./PaymentGroups";
 import { StatCard } from "./StatCard";
 
 /** To'lov statistikasi (T-211): faqat ustozga, API ham faqat ustozga beradi (BR-B05) */
@@ -62,6 +63,7 @@ function Body({ s }: { s: PaymentStats }) {
         <StatCard value={s.lapsed} label="Obunasi tugab, uzaytirmagan" />
         <NowTiles now={s.now} />
       </div>
+      <PaymentGroups rows={s.groups} />
       <IncomeChart months={s.months} />
       <p className="text-sm text-hint" data-testid="receipts">
         {sent === 0
