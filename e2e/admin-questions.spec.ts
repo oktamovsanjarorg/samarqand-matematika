@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { downloadText } from "./download";
 import { adminHeaders, apiPost, loginAdmin } from "./api";
@@ -128,7 +129,7 @@ test("T-100, T-103, BR-Q04: Excel (CSV) dan savollar import: namuna, xatolar qat
     title: "Kasrlar",
   });
   await loginAdmin(page, request, `content/topics/${topic.id}/questions`);
-  await page.getByText("Excel'dan import").click();
+  await page.getByText("Excel yoki Word'dan import").click();
   const sample = await downloadText(page, page.getByRole("button", { name: "Namuna fayl" }));
   expect(sample.name).toBe("Savollar namunasi.xlsx");
   expect(sample.text).toContain("Tur;Savol;A;B;C;D;Javob;Yechim;Qiyinlik;Teglar");
@@ -173,7 +174,7 @@ test("T-154: haqiqiy Excel (.xlsx) fayldan import: 3/4 matn, manfiy va oʻnli so
     title: "Kasrlar",
   });
   await loginAdmin(page, request, `content/topics/${topic.id}/questions`);
-  await page.getByText("Excel'dan import").click();
+  await page.getByText("Excel yoki Word'dan import").click();
   // openpyxl bilan yasalgan fayl (Excel kabi sharedStrings, uslublar): o'z yozuvchimizdan mustaqil
   await page.getByLabel("Excel yoki CSV fayl").setInputFiles("e2e/fixtures/questions-openpyxl.xlsx");
   await page.getByRole("button", { name: "Tekshirish" }).click();
@@ -199,4 +200,35 @@ test("T-154: haqiqiy Excel (.xlsx) fayldan import: 3/4 matn, manfiy va oʻnli so
     .getByLabel("Excel yoki CSV fayl")
     .setInputFiles({ name: "buzuq.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from("emas") });
   await expect(page.getByRole("alert")).toContainText("Fayl Excel (.xlsx) emas yoki buzilgan");
+});
+
+test("T-026: Word (.docx) fayldan import: raqamlangan savollar, variantlar, javob; formulalar KaTeX bilan", async ({
+  page,
+  request,
+}) => {
+  const md =
+    "1. $\\frac{1}{2}+\\frac{1}{4}$ ni hisoblang.\n\nA) $\\frac{3}{4}$ B) 1\n\nJavob: A\n\n2. $2x=6$ bo'lsa, $x$ = ?\n\nJavob: 3\n";
+  const docx = spawnSync("pandoc", ["-f", "markdown", "-t", "docx"], { input: md }).stdout;
+  test.skip(!docx?.length, "pandoc o'rnatilmagan");
+  const admin = await adminHeaders(request);
+  const course = await apiPost<{ id: string }>(request, "/admin/courses", admin, {
+    title: `${E2E_PREFIX}Word ${Date.now()}`,
+  });
+  const topic = await apiPost<{ id: string }>(request, `/admin/courses/${course.id}/topics`, admin, {
+    title: "Kasrlar",
+  });
+  await loginAdmin(page, request, `content/topics/${topic.id}/questions`);
+  await page.getByText("Excel yoki Word'dan import").click();
+  await page.getByLabel("Word fayl").setInputFiles({
+    name: "savollar.docx",
+    mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    buffer: docx,
+  });
+  await page.getByRole("button", { name: "Tekshirish" }).click();
+  const preview = page.getByTestId("import-preview");
+  await expect(preview).toContainText("2 ta savol tayyor");
+  await expect(preview.locator(".katex").first()).toBeVisible();
+  await page.screenshot({ path: "e2e/.results/admin-question-word.png", fullPage: true });
+  await page.getByRole("button", { name: "2 ta savolni qoʻshish" }).click();
+  await expect(page.getByTestId("question")).toHaveCount(2);
 });
