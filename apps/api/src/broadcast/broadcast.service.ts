@@ -34,7 +34,8 @@ export class BroadcastService {
     private readonly audit: AuditService,
   ) {}
 
-  async send(actorId: string, input: BroadcastInput): Promise<BroadcastResult> {
+  /** actorId null emas: rejalashtirilgan e'lonni yozgan xodim o'chgan bo'lsa (T-289) */
+  async send(actorId: string | null, input: BroadcastInput): Promise<BroadcastResult> {
     if (input.groupId && !(await this.prisma.group.count({ where: { id: input.groupId } })))
       throw new NotFoundException("Guruh topilmadi");
     const ids = await this.recipients(input);

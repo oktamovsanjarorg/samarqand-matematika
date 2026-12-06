@@ -63,6 +63,7 @@ model User {
   offlineResults    OfflineResult[]   @relation("OfflineResults")
   offlineAbsences   OfflineAbsence[]
   trashItems        TrashItem[]       @relation("TrashDeleter")
+  broadcastPlans    BroadcastPlan[]
 
   @@index([role])
 }
@@ -710,29 +711,29 @@ model Attendance {
 
 /// Offline (qog'ozdagi) test (T-181): skaner eksporti yoki Q1..Qn matritsadan har savol javobi
 model OfflineTest {
-  id            String          @id @default(cuid())
+  id            String           @id @default(cuid())
   title         String
-  date          DateTime        @db.Date
+  date          DateTime         @db.Date
   /// Asosiy (birinchi tanlangan) guruh; hammasi groupIds da (T-284)
   groupId       String?
-  group         Group?          @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  group         Group?           @relation(fields: [groupId], references: [id], onDelete: SetNull)
   /// T-284: test yozilgan barcha guruhlar (bir nechta guruh birga yozishi mumkin)
-  groupIds      String[]        @default([])
+  groupIds      String[]         @default([])
   /// omr (skaner) yoki matrix
   format        String
   questionCount Int
   /// Fan bo'limlari: [{title, questions: number[]}]
-  sections      Json            @default("[]")
+  sections      Json             @default("[]")
   /// Rasch: {calibrated, n, items: [{q, b, w, correctPct}]}
   rasch         Json
   /// Import paytidagi shkala (faol imtihon shablonidan)
   scaleMax      Float
-  notifiedAt    DateTime?       @db.Timestamptz
+  notifiedAt    DateTime?        @db.Timestamptz
   /// T-264: e'lon qilinmaguncha natija faqat xodimlarga ko'rinadi (BR-G04)
-  publishedAt   DateTime?       @db.Timestamptz
+  publishedAt   DateTime?        @db.Timestamptz
   createdById   String?
-  createdBy     User?           @relation("OfflineTestCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt     DateTime        @default(now()) @db.Timestamptz
+  createdBy     User?            @relation("OfflineTestCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime         @default(now()) @db.Timestamptz
   results       OfflineResult[]
   absences      OfflineAbsence[]
 
@@ -778,4 +779,20 @@ model OfflineResult {
 
   @@index([offlineTestId])
   @@index([userId])
+}
+
+/// Rejalashtirilgan e'lon (T-289): sendAt kelganda bir marta yuboriladi va o'chadi (natija jurnalda)
+model BroadcastPlan {
+  id          String   @id @default(cuid())
+  text        String
+  /// BROADCAST_AUDIENCES dan biri
+  audience    String
+  groupId     String?
+  appButton   Boolean  @default(true)
+  sendAt      DateTime @db.Timestamptz
+  createdById String?
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now()) @db.Timestamptz
+
+  @@index([sendAt])
 }
