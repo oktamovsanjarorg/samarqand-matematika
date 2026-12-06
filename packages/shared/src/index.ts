@@ -44,3 +44,4 @@ export * from "./share";
 export * from "./name-match";
 export * from "./schedule";
 export * from "./search";
+export * from "./question-word";
