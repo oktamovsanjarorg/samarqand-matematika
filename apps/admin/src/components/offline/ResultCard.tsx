@@ -1,3 +1,6 @@
+import { Image as ImageIcon } from "lucide-react";
+import { downloadPng } from "../../lib/canvas";
+import { resultCardImage } from "../../lib/offline-image";
 import {
   questionPoints,
   sectionScores,
@@ -15,6 +18,20 @@ const CELL = {
 const cell = (a: string) => CELL[a === "c" || a === "w" ? a : "b"];
 
 /** Natija kartasi: ball, daraja, fan bo'limlari (bo'lim bali), eng zaif bo'lim, har savol */
+/** T-266: botga kirmagan o'quvchiga yuborish yoki chop etish uchun natija kartasi rasmi */
+function CardImage({ t, r }: { t: AdminOfflineTestDetail; r: AdminOfflineResultRow }) {
+  const save = async () => downloadPng(await resultCardImage(t, r), `${r.userName ?? r.name} ${t.title}`);
+  return (
+    <button
+      type="button"
+      onClick={() => void save()}
+      className="tap inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-link"
+    >
+      <ImageIcon size={16} /> Natija kartasini rasm qilib olish
+    </button>
+  );
+}
+
 export function ResultCard({ t, r }: { t: AdminOfflineTestDetail; r: AdminOfflineResultRow }) {
   const w = t.rasch.items.map((i) => i.w);
   const secs = sectionScores(t.sections, r.answers, r.score, w);
@@ -65,6 +82,7 @@ export function ResultCard({ t, r }: { t: AdminOfflineTestDetail; r: AdminOfflin
       <p className="text-xs text-hint">
         Xato yoki boʻsh ({wrong.length} ta): {wrong.join(", ") || "yoʻq"}
       </p>
+      <CardImage t={t} r={r} />
     </div>
   );
 }
