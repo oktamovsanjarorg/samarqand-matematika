@@ -15,10 +15,11 @@ import { AdviceList } from "../components/dashboard/AdviceList";
 import { AttentionList } from "../components/dashboard/AttentionList";
 import { BackupAlert } from "../components/dashboard/BackupAlert";
 import { InviteCard } from "../components/dashboard/InviteCard";
+import { TodayHeader } from "../components/dashboard/TodayHeader";
 import { TodayLessons } from "../components/dashboard/TodayLessons";
 import { PaymentTiles } from "../components/dashboard/PaymentTiles";
 import { StatCard } from "../components/stats/StatCard";
-import { ErrorState, PageTitle, SkeletonList } from "../components/ui";
+import { ErrorState, SkeletonList } from "../components/ui";
 import { useDashboard } from "../lib/dashboard";
 import { usePermissions } from "../lib/permissions";
 import { canOpen } from "../components/layout/nav";
@@ -157,7 +158,7 @@ export function DashboardPage() {
   const list = d.data ? todos(d.data).filter((t) => canOpen(t.to, perms)) : [];
   return (
     <div className="space-y-6">
-      <PageTitle title="Bosh sahifa" />
+      <TodayHeader perms={perms} teacher={loadSession()?.user.role === "TEACHER"} />
       {d.isPending && <SkeletonList rows={3} />}
       {d.isError && <ErrorState message={d.error.message} onRetry={() => d.refetch()} />}
       {d.data && (

@@ -107,7 +107,11 @@ export function StudentsPage() {
       <PageTitle title="Oʻquvchilar">
         <FilterTabs value={filter} onChange={setFilter} />
       </PageTitle>
-      <ManualAdd groups={groups.data ?? []} defaultGroup={group === "none" ? "" : group} />
+      <ManualAdd
+        groups={groups.data ?? []}
+        defaultGroup={group === "none" ? "" : group}
+        startOpen={params.get("add") === "1"}
+      />
       <Inbox groups={groups.data ?? []} open={asked === "new"} />
       <GroupChips value={group} onChange={(g) => setParams(g ? { group: g } : {}, { replace: true })} />
       <div className="flex items-center gap-2">
