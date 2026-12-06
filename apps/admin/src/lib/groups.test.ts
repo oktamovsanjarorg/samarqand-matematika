@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeGroups, tashkentToday } from "./groups";
+import { activeGroups, tashkentToday, byUsage } from "./groups";
 
 describe("tashkentToday", () => {
   it("UTC kechqurun Toshkentda ertangi kun", () => {
@@ -18,5 +18,13 @@ describe("T-296: activeGroups", () => {
         : never;
     expect(activeGroups([g("a", true), g("b", false)]).map((x) => x.id)).toEqual(["a"]);
     expect(activeGroups(undefined)).toEqual([]);
+  });
+});
+
+describe("T-297: byUsage", () => {
+  it("koʻp tanlangan guruh oldinga chiqadi, tenglar oʻz tartibida", () => {
+    const gs = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }];
+    expect(byUsage(gs, { c: 5, b: 2 }).map((g) => g.id)).toEqual(["c", "b", "a", "d"]);
+    expect(byUsage(gs, {}).map((g) => g.id)).toEqual(["a", "b", "c", "d"]);
   });
 });

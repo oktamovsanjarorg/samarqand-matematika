@@ -9,7 +9,7 @@ import { Inbox } from "../components/students/Inbox";
 import { StudentRow } from "../components/students/StudentRow";
 import { Chip, EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
-import { useGroups } from "../lib/groups";
+import { activeGroups, bumpGroupUsage, byUsage, readGroupUsage, useGroups } from "../lib/groups";
 import { exportStudents } from "../lib/students-export";
 
 type ListFilter = Exclude<StudentFilter, "new">;
@@ -20,20 +20,27 @@ const EMPTY: Record<ListFilter, string> = {
   expiring: "Yaqin kunlarda obunasi tugaydigan oʻquvchi yoʻq",
 };
 
+/**
+ * Guruh chiplari. T-297: ko'p bosilgan guruh oldinda. Tartib sahifa ochilganda olinadi, bosganda
+ * chiplar sakramasin
+ */
 function GroupChips({ value, onChange }: { value: string; onChange: (g: string) => void }) {
   const groups = useGroups();
+  const [usage] = useState(readGroupUsage);
+  const pick = (id: string) => {
+    bumpGroupUsage(id);
+    onChange(id);
+  };
   return (
     <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Guruhlar">
       <Chip on={!value} onClick={() => onChange("")}>
         Hammasi
       </Chip>
-      {groups.data
-        ?.filter((g) => g.isActive)
-        .map((g) => (
-          <Chip key={g.id} on={value === g.id} onClick={() => onChange(g.id)}>
-            {g.name} <span className="opacity-60">{g.studentCount}</span>
-          </Chip>
-        ))}
+      {byUsage(activeGroups(groups.data), usage).map((g) => (
+        <Chip key={g.id} on={value === g.id} onClick={() => pick(g.id)}>
+          {g.name} <span className="opacity-60">{g.studentCount}</span>
+        </Chip>
+      ))}
       <Chip on={value === "none"} onClick={() => onChange("none")}>
         Guruhsiz
       </Chip>

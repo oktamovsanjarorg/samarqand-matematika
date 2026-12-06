@@ -64,7 +64,10 @@ export class ManualStudentsService {
       throw new NotFoundException("Guruh topilmadi");
   }
 
-  /** Har qator "Ism Familiya, telefon"; shu telefonli o'quvchi bor bo'lsa qator o'tkazib yuboriladi */
+  /**
+   * Har qator "Ism Familiya, telefon" yoki faqat ism (T-297). Telefon band bo'lsa yoki telefonsiz qatordagi
+   * ism bilan o'quvchi allaqachon bo'lsa (takror kiritmaslik uchun) qator sabab bilan o'tkaziladi
+   */
   async bulk(actorId: string, input: StudentBulkInput): Promise<StudentBulkResult> {
     await this.mustGroup(input.groupId);
     const lines: Line[] = input.text
@@ -72,16 +75,17 @@ export class ManualStudentsService {
       .map((text, i) => ({ line: i + 1, text: text.trim() }))
       .filter((l) => l.text)
       .slice(0, MANUAL_MAX_LINES);
+    const parsed = lines.map((l) => ({ l, p: parseStudentLine(l.text) }));
+    const ok = parsed.flatMap(({ p }) => ("error" in p ? [] : [p]));
+    const known = await this.knownNames(ok.filter((p) => !p.phone).map((p) => p.fullName));
     const out: StudentBulkResult = { created: [], skipped: [] };
     const seen = new Set<string>();
-    for (const l of lines) {
-      const p = parseStudentLine(l.text);
+    for (const { l, p } of parsed) {
       if ("error" in p) {
         out.skipped.push({ ...l, reason: p.error });
         continue;
       }
-      const reason = seen.has(p.phone) ? "Roʻyxatda ikki marta" : (await this.taken(p.phone))?.reason;
-      seen.add(p.phone);
+      const reason = await this.skipReason(p, seen, known);
       if (reason) {
         out.skipped.push({ ...l, reason });
         continue;
@@ -96,6 +100,30 @@ export class ManualStudentsService {
       data: { created: out.created.length, skipped: out.skipped.length, groupId: input.groupId ?? null },
     });
     return out;
+  }
+
+  private async skipReason(
+    p: { fullName: string; phone: string | null },
+    seen: Set<string>,
+    known: Set<string>,
+  ): Promise<string | undefined> {
+    const key = p.phone ?? `name:${p.fullName.toLowerCase()}`;
+    if (seen.has(key)) return "Roʻyxatda ikki marta";
+    seen.add(key);
+    if (p.phone) return (await this.taken(p.phone))?.reason;
+    if (known.has(p.fullName.toLowerCase()))
+      return "Shu ismli oʻquvchi bor: ajratish uchun telefonini yozing";
+    return undefined;
+  }
+
+  /** Telefonsiz qatorlar uchun: shu ismli o'quvchilar (kichik harfda), bitta so'rov bilan */
+  private async knownNames(names: string[]): Promise<Set<string>> {
+    if (!names.length) return new Set();
+    const rows = await this.prisma.studentProfile.findMany({
+      where: { OR: names.map((n) => ({ fullName: { equals: n, mode: "insensitive" as const } })) },
+      select: { fullName: true },
+    });
+    return new Set(rows.flatMap((r) => (r.fullName ? [r.fullName.toLowerCase()] : [])));
   }
 
   private async taken(phone: string): Promise<{ reason: string; student: boolean } | null> {

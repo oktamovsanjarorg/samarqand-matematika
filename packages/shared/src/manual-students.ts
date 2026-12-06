@@ -15,16 +15,28 @@ export function normUzPhone(raw: string): string | null {
   return null;
 }
 
-export type ParsedStudentLine = { fullName: string; phone: string } | { error: string };
+export type ParsedStudentLine = { fullName: string; phone: string | null } | { error: string };
 
-/** "Ism Familiya, +998 90 123 45 67" (ajratuvchi: vergul, nuqtali vergul yoki tab) */
+/** Qator boshidagi tartib raqami: "1.", "12)", "3 -" (Excel yoki Word ro'yxatidan) */
+const NUMBERING = /^\s*\d{1,3}\s*[.)\-–]\s*/;
+
+/**
+ * "Ism Familiya, +998 90 123 45 67" (ajratuvchi: vergul, nuqtali vergul yoki tab).
+ * T-297: telefon ixtiyoriy ("Ism Familiya" yetarli), boshidagi tartib raqami tashlanadi
+ */
 export function parseStudentLine(line: string): ParsedStudentLine {
   const parts = line
+    .replace(NUMBERING, "")
     .split(/[,;\t]/)
     .map((p) => p.trim())
     .filter(Boolean);
   const phoneAt = parts.map((p) => /\d/.test(p)).lastIndexOf(true);
-  if (phoneAt < 0) return { error: "Telefon yoʻq" };
+  if (phoneAt < 0) {
+    const name = fullName.safeParse(parts.join(" "));
+    return name.success
+      ? { fullName: name.data, phone: null }
+      : { error: name.error.issues[0]?.message ?? "Ism notoʻgʻri" };
+  }
   const phone = normUzPhone(parts[phoneAt] ?? "");
   if (!phone) return { error: "Telefon notoʻgʻri: 9 yoki 998 bilan 12 raqam boʻlsin" };
   const name = fullName.safeParse(parts.filter((_, i) => i !== phoneAt).join(" "));
@@ -60,7 +72,7 @@ export interface StudentAddResult {
 }
 
 export interface StudentBulkResult {
-  created: { id: string; fullName: string; phone: string }[];
+  created: { id: string; fullName: string; phone: string | null }[];
   /** line: 1 dan boshlanadi */
   skipped: { line: number; text: string; reason: string }[];
 }

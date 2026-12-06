@@ -15,3 +15,28 @@ export const useGroup = (id: string) =>
 /** Toshkent bo'yicha bugungi sana "YYYY-MM-DD" */
 export const tashkentToday = (now = new Date()) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tashkent" }).format(now);
+
+const USAGE_KEY = "groups.usage";
+
+/** T-297: qaysi guruh necha marta tanlangan (shu brauzerda) */
+export function readGroupUsage(): Record<string, number> {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(USAGE_KEY) ?? "{}");
+    return v && typeof v === "object" ? (v as Record<string, number>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function bumpGroupUsage(id: string): void {
+  const u = readGroupUsage();
+  u[id] = (u[id] ?? 0) + 1;
+  localStorage.setItem(USAGE_KEY, JSON.stringify(u));
+}
+
+/** T-297: ko'p tanlangan guruh oldinda; teng bo'lsa asl tartib (nom bo'yicha) saqlanadi */
+export const byUsage = <T extends { id: string }>(groups: T[], usage: Record<string, number>): T[] =>
+  groups
+    .map((g, i) => ({ g, i, n: usage[g.id] ?? 0 }))
+    .sort((a, b) => b.n - a.n || a.i - b.i)
+    .map((x) => x.g);
