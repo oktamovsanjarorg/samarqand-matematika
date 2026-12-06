@@ -6,6 +6,7 @@ import { MySchoolService } from "../students/my-school.service";
 import { StatsService } from "../topic-tests/stats.service";
 import { AdminParentsService } from "./admin-parents.service";
 import { ChildSummaryService } from "./child-summary.service";
+import { ParentApproveService } from "./parent-approve.service";
 import { ParentInviteService } from "./parent-invite.service";
 import { ParentLinkService } from "./parent-link.service";
 import { ParentsController } from "./parents.controller";
@@ -16,6 +17,7 @@ import { ParentsController } from "./parents.controller";
   providers: [
     ParentLinkService,
     ParentInviteService,
+    ParentApproveService,
     AdminParentsService,
     ChildSummaryService,
     // Holatsiz, faqat Prisma'ga bog'liq: ota-ona kabinetida qayta ishlatiladi

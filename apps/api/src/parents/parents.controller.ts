@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query, UseGuards } from "@nestjs/common";
 import {
   PARENT_LINK_STATUSES,
+  parentApproveBody,
   parentCodeBody,
   parentLinkBody,
   parentPreviewBody,
@@ -12,6 +13,7 @@ import { parseBody } from "../common/zod";
 import { InternalGuard } from "../staff/internal.guard";
 import { AdminParentsService } from "./admin-parents.service";
 import { ChildSummaryService } from "./child-summary.service";
+import { ParentApproveService } from "./parent-approve.service";
 import { ParentInviteService } from "./parent-invite.service";
 import { ParentLinkService } from "./parent-link.service";
 
@@ -24,6 +26,7 @@ export class ParentsController {
     private readonly summary: ChildSummaryService,
     private readonly admin: AdminParentsService,
     private readonly invite: ParentInviteService,
+    private readonly approver: ParentApproveService,
   ) {}
 
   /** Bot: o'quvchi /ota buyrug'i */
@@ -52,6 +55,15 @@ export class ParentsController {
   @HttpCode(200)
   link(@Body() body: unknown) {
     return this.links.link(parseBody(parentLinkBody, body));
+  }
+
+  /** Bot: xodim ota-ona so'rovi xabaridagi "Tasdiqlash" tugmasini bosdi (T-305) */
+  @Public()
+  @UseGuards(InternalGuard)
+  @Post("internal/parent-approve")
+  @HttpCode(200)
+  approveFromBot(@Body() body: unknown) {
+    return this.approver.approve(parseBody(parentApproveBody, body));
   }
 
   @Roles("PARENT")

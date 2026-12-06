@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { Prisma } from "@samarqand/db";
 import {
   MAX_PARENTS,
+  parentApproveData,
   type ChildView,
   type ParentFlag,
   type ParentLinkBody,
@@ -74,7 +75,7 @@ export class ParentLinkService {
     const known = student.parentPhones.includes(phone);
     const flags = known ? [] : await this.flags(parent.id, phone, student.user.phone);
     const approved = known ? ({ status: "APPROVED", reviewedAt: new Date() } as const) : {};
-    await this.prisma.$transaction([
+    const [created] = await this.prisma.$transaction([
       this.prisma.parentLink.create({
         data: { parentId: parent.id, studentId: student.id, phone, flags, ...approved },
       }),
@@ -100,7 +101,8 @@ export class ParentLinkService {
     await this.notify.toStaff(
       parentRequestText({ parent: parentName, student: studentName, phone, flags }),
       this.notify.adminButton("Koʻrib chiqish", "parents"),
-      { perm: "STUDENTS" },
+      // T-305: tasdiqlash botning o'zida; rad etish sabab so'raydi, shuning uchun panelda
+      { perm: "STUDENTS", choices: [[{ text: "✅ Tasdiqlash", data: parentApproveData(created.id) }]] },
     );
     await this.notify.toUser(student.userId, parentRequestToStudent(parentName));
     return { status: "created", studentName };
