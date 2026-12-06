@@ -1,8 +1,9 @@
-import { TUTOR_MODES, type TutorMode } from "@samarqand/shared";
+import { matchesSearch, TUTOR_MODES, type TutorMode } from "@samarqand/shared";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { MathText } from "../components/MathText";
 import { Badge, EmptyState, ErrorState, SkeletonList } from "../components/ui";
+import { SearchBox } from "../components/SearchBox";
 import { MODE_LABELS, useTutorChats } from "../lib/tutor";
 
 const stamp = (iso: string) =>
@@ -16,6 +17,8 @@ const stamp = (iso: string) =>
 export function TutorChatsPage() {
   const [mode, setMode] = useState<TutorMode | null>(null);
   const q = useTutorChats(mode);
+  const [text, setText] = useState("");
+  const rows = (q.data ?? []).filter((c) => matchesSearch([c.student.name, c.question], text));
   const tabs: (TutorMode | null)[] = [null, ...TUTOR_MODES];
   return (
     <div className="space-y-4">
@@ -36,13 +39,14 @@ export function TutorChatsPage() {
           </button>
         ))}
       </div>
+      <SearchBox value={text} onChange={setText} placeholder="Oʻquvchi ismi yoki savol" />
       {q.isPending && <SkeletonList />}
       {q.isError && <ErrorState message={q.error.message} onRetry={() => q.refetch()} />}
       {q.data?.length === 0 && (
         <EmptyState title="Suhbatlar yoʻq" hint="Oʻquvchi yordamchiga yozganda shu yerda chiqadi" />
       )}
       <ul className="space-y-2">
-        {q.data?.map((c) => (
+        {rows.map((c) => (
           <li key={c.id}>
             <Link to={`/ai/chats/${c.id}`} className="card block space-y-1" data-testid="tutor-chat-row">
               <div className="flex flex-wrap items-center gap-2">

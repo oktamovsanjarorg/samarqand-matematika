@@ -1,4 +1,5 @@
-import { TRASH_DAYS, TRASH_LABELS, type TrashRow } from "@samarqand/shared";
+import { matchesSearch, TRASH_DAYS, TRASH_LABELS, type TrashRow } from "@samarqand/shared";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RotateCcw } from "lucide-react";
 import { ConfirmDelete } from "../components/ConfirmDelete";
@@ -7,6 +8,7 @@ import { Badge, Button, EmptyState, ErrorState, PageTitle, SkeletonList } from "
 import { api } from "../lib/api";
 import { loadSession } from "../lib/session";
 import { TREE_KEY } from "../lib/content";
+import { SearchBox } from "../components/SearchBox";
 import { formatDate } from "../lib/labels";
 
 const KEY = ["trash"];
@@ -78,6 +80,8 @@ function Row({ r }: { r: TrashRow }) {
 /** Axlat qutisi (T-099, T-260, FR-U05): o'chirilgan kontent, offline test va ota-ona ulanishini tiklash */
 export function TrashPage() {
   const list = useQuery({ queryKey: KEY, queryFn: () => api.get<TrashRow[]>("/admin/trash") });
+  const [q, setQ] = useState("");
+  const rows = (list.data ?? []).filter((r) => matchesSearch([r.title, r.place, TRASH_LABELS[r.entity]], q));
   return (
     <div className="space-y-4">
       <PageTitle title="Axlat qutisi" />
@@ -92,9 +96,13 @@ export function TrashPage() {
       {list.data?.length === 0 && (
         <EmptyState title="Axlat qutisi boʻsh" hint="Biror narsa oʻchirilsa, shu yerda paydo boʻladi" />
       )}
-      {!!list.data?.length && (
+      {!!list.data?.length && <SearchBox value={q} onChange={setQ} placeholder="Nomi boʻyicha qidirish" />}
+      {!!list.data?.length && rows.length === 0 && (
+        <p className="text-sm text-hint">Qidiruv boʻyicha topilmadi</p>
+      )}
+      {rows.length > 0 && (
         <ul className="card divide-y divide-hint/10 p-0">
-          {list.data.map((r) => (
+          {rows.map((r) => (
             <Row key={r.id} r={r} />
           ))}
         </ul>

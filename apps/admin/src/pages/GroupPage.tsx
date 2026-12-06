@@ -1,4 +1,4 @@
-import type { AdminGroupDetail } from "@samarqand/shared";
+import { matchesSearch, type AdminGroupDetail } from "@samarqand/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Megaphone, X } from "lucide-react";
 import { useState } from "react";
@@ -16,6 +16,7 @@ import { usePermissions } from "../lib/permissions";
 import { loadSession } from "../lib/session";
 import { BackFrom, BackLink, StudentLink } from "../components/BackNav";
 import { ScheduleHint } from "../components/groups/ScheduleHint";
+import { SearchBox } from "../components/SearchBox";
 
 const field = "min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
 
@@ -84,6 +85,11 @@ function Members({ g }: { g: AdminGroupDetail }) {
   // T-216: obuna holati va naqd to'lov faqat to'lov huquqi borga (BR-B05, BR-B09)
   const paid = useGroupPaid(g.id, usePermissions().includes("PAYMENTS"));
   const unpaid = paid ? g.students.filter((s) => !paid.get(s.id)).length : 0;
+  // T-301: katta guruhda ism yoki telefon bo'yicha; tartib raqami asl ro'yxatdagicha qoladi
+  const [q, setQ] = useState("");
+  const shown = g.students
+    .map((s, i) => ({ s, n: i + 1 }))
+    .filter(({ s }) => matchesSearch([s.name, s.phone], q));
   return (
     <section className="card space-y-2" data-testid="members">
       <h2 className="font-bold">
@@ -91,10 +97,11 @@ function Members({ g }: { g: AdminGroupDetail }) {
         {unpaid > 0 && <span className="ml-2 text-sm font-semibold text-danger">toʻlamagan: {unpaid}</span>}
       </h2>
       {g.students.length === 0 && <p className="text-sm text-hint">Hali oʻquvchi yoʻq</p>}
+      {g.students.length > 5 && <SearchBox value={q} onChange={setQ} placeholder="Ism yoki telefon" />}
       <ol className="divide-y divide-hint/10">
-        {g.students.map((s, i) => (
+        {shown.map(({ s, n }) => (
           <li key={s.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
-            <span className="w-6 text-hint">{i + 1}</span>
+            <span className="w-6 text-hint">{n}</span>
             <StudentLink
               id={s.id}
               className="min-w-0 flex-1 break-words font-semibold text-link hover:underline"

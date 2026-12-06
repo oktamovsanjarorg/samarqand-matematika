@@ -1,4 +1,4 @@
-import { PARENT_FLAGS, type AdminParentLink, type ParentLinkStatus } from "@samarqand/shared";
+import { matchesSearch, PARENT_FLAGS, type AdminParentLink, type ParentLinkStatus } from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Phone } from "lucide-react";
 import { useState } from "react";
@@ -7,6 +7,7 @@ import { Badge, Button, EmptyState, ErrorState, PageTitle, SkeletonList } from "
 import { api } from "../lib/api";
 import { formatDate } from "../lib/labels";
 import { StudentLink } from "../components/BackNav";
+import { SearchBox } from "../components/SearchBox";
 import { ConfirmDelete } from "../components/ConfirmDelete";
 
 /** Tasdiqlangan ota-onani ajratish (T-207, BR-S09) */
@@ -109,8 +110,22 @@ function LinkCard({ link }: { link: AdminParentLink }) {
   );
 }
 
+/** T-301: ota-ona ismi, username, farzand ismi yoki telefon bo'yicha topilganlar */
+function Links({ all, q }: { all: AdminParentLink[]; q: string }) {
+  const rows = all.filter((l) => matchesSearch([l.parentName, l.parentUsername, l.studentName, l.phone], q));
+  if (!rows.length) return <p className="text-sm text-hint">Qidiruv boʻyicha topilmadi</p>;
+  return (
+    <ul className="space-y-2">
+      {rows.map((l) => (
+        <LinkCard key={l.id} link={l} />
+      ))}
+    </ul>
+  );
+}
+
 export function ParentsPage() {
   const [status, setStatus] = useState<ParentLinkStatus>("PENDING");
+  const [q, setQ] = useState("");
   const list = useQuery({
     queryKey: ["parent-links", status],
     queryFn: () => api.get<AdminParentLink[]>(`/admin/parent-links?status=${status}`),
@@ -120,6 +135,7 @@ export function ParentsPage() {
     <div className="space-y-4">
       <PageTitle title="Ota-onalar" />
       <StatusTabs value={status} onChange={setStatus} />
+      <SearchBox value={q} onChange={setQ} placeholder="Ota-ona, farzand ismi yoki telefon" />
       {list.isPending && <SkeletonList />}
       {list.isError && <ErrorState message={list.error.message} onRetry={() => list.refetch()} />}
       {list.data?.length === 0 && (
@@ -128,13 +144,7 @@ export function ParentsPage() {
           hint="Oʻquvchi botda /ota yozib, havolani ota-onasiga yuboradi. Soʻrovlar shu yerga tushadi"
         />
       )}
-      {list.data && list.data.length > 0 && (
-        <ul className="space-y-2">
-          {list.data.map((l) => (
-            <LinkCard key={l.id} link={l} />
-          ))}
-        </ul>
-      )}
+      {!!list.data?.length && <Links all={list.data} q={q} />}
       {status === "PENDING" && list.data?.some((l) => l.flags.length > 0) && (
         <Badge tone="danger">Shubha belgisi borlar roʻyxat boshida</Badge>
       )}
