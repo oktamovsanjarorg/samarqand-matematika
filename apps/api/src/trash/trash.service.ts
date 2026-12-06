@@ -15,6 +15,7 @@ import { AuditService } from "../audit/audit.service";
 import { PERSON_SELECT, personName } from "../common/person";
 import { PrismaService } from "../prisma/prisma.service";
 import { restoreGroup, type GroupTrash } from "./trash-group";
+import { restoreStudent, type StudentTrash } from "./trash-student";
 import { restoreOfflineTest, restoreParentLink, trashRecord, type OfflineTrash } from "./trash-people";
 
 const DAY = 86_400_000;
@@ -114,11 +115,12 @@ export class TrashService {
   async restore(actorId: string, viewer: TrashViewer, id: string) {
     const item = await this.item(id, viewer);
     const { entity } = item;
-    if (entity === "OfflineTest" || entity === "ParentLink" || entity === "Group") {
+    if (entity === "OfflineTest" || entity === "ParentLink" || entity === "Group" || entity === "Student") {
       await this.prisma.$transaction(async (tx) => {
         const data = item.data as unknown;
         if (entity === "OfflineTest") await restoreOfflineTest(tx, data as OfflineTrash);
         else if (entity === "Group") await restoreGroup(tx, data as GroupTrash);
+        else if (entity === "Student") await restoreStudent(tx, data as StudentTrash);
         else await restoreParentLink(tx, data as Prisma.JsonObject);
         await tx.trashItem.delete({ where: { id } });
       });

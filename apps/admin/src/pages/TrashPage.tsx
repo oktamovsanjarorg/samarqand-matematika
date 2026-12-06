@@ -82,8 +82,9 @@ export function TrashPage() {
     <div className="space-y-4">
       <PageTitle title="Axlat qutisi" />
       <p className="text-sm text-hint">
-        Oʻchirilgan guruh, offline test, ota-ona ulanishi, kurs, mavzu, dars va savollar {TRASH_DAYS} kun shu
-        yerda turadi. Guruh oʻquvchilari va davomati bilan tiklanadi; shu orada boshqa guruhga oʻtgan oʻquvchi
+        Oʻchirilgan oʻquvchi, guruh, offline test, ota-ona ulanishi, kurs, mavzu, dars va savollar{" "}
+        {TRASH_DAYS} kun shu yerda turadi. Oʻquvchi natijalari, toʻlovlari, davomati va ota-onalari bilan
+        tiklanadi. Guruh oʻquvchilari va davomati bilan tiklanadi; shu orada boshqa guruhga oʻtgan oʻquvchi
         oʻsha yerda qoladi.
       </p>
       {list.isPending && <SkeletonList rows={3} />}

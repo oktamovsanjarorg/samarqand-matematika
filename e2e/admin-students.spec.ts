@@ -101,8 +101,9 @@ test.describe("Admin: o'quvchini o'chirish", () => {
 
     await page.getByRole("button", { name: "Oʻquvchini oʻchirish" }).click();
     const confirm = page.getByTestId("delete-student");
-    await expect(confirm).toContainText(`«${name}» butunlay oʻchiriladi`);
-    await expect(confirm).toContainText("Buni qaytarib boʻlmaydi");
+    await expect(confirm).toContainText(`«${name}» test natijalari`);
+    await expect(confirm).toContainText("30 kun ichida tiklash mumkin");
+    await expect(confirm).not.toContainText("qaytarib boʻlmaydi");
     await page.screenshot({ path: "e2e/.results/admin-student-delete.png", fullPage: true });
     await confirm.getByRole("button", { name: "Bekor qilish" }).click();
     await expect(confirm).toHaveCount(0);
@@ -113,6 +114,17 @@ test.describe("Admin: o'quvchini o'chirish", () => {
     await page.getByRole("tab", { name: "Hammasi" }).click();
     await page.getByPlaceholder("Ism, username yoki telefon").fill(name);
     await expect(page.getByTestId("student").filter({ hasText: name })).toHaveCount(0);
+
+    // T-262: axlat qutisidan tiklanadi va ro'yxatga qaytadi
+    await page.goto("http://127.0.0.1:5191/admin/trash");
+    const row = page.getByTestId("trash-row").filter({ hasText: name });
+    await expect(row).toContainText("Oʻquvchi");
+    await page.screenshot({ path: "e2e/.results/admin-student-trash.png" });
+    await row.getByRole("button", { name: "Tiklash" }).click();
+    await expect(row).toHaveCount(0);
+    await page.goto("http://127.0.0.1:5191/admin/students");
+    await page.getByPlaceholder("Ism, username yoki telefon").fill(name);
+    await expect(page.getByTestId("student").filter({ hasText: name })).toHaveCount(1);
   });
 });
 
