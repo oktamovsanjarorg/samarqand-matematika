@@ -19,9 +19,10 @@ function Header({ s }: { s: AdminStudentRow }) {
       </span>
       <div className="min-w-0 flex-1">
         <h1 className="break-words text-xl font-extrabold">{s.fullName ?? s.telegramName}</h1>
-        <p className="text-sm text-hint">
-          {s.fullName ? `Telegram: ${s.telegramName}` : "Ismini hali yozmagan"}
-          {s.username ? ` · @${s.username}` : ""} · Roʻyxatdan: {formatDate(s.createdAt).slice(0, 10)}
+        <p className="flex flex-wrap gap-x-4 text-sm text-hint">
+          <span>{s.fullName ? `Telegram: ${s.telegramName}` : "Ismini hali yozmagan"}</span>
+          {s.username && <span>@{s.username}</span>}
+          <span>Roʻyxatdan: {formatDate(s.createdAt).slice(0, 10)}</span>
         </p>
       </div>
       <div className="flex basis-full flex-wrap gap-1 sm:basis-auto">
@@ -41,7 +42,7 @@ function Header({ s }: { s: AdminStudentRow }) {
 function Tile(p: { icon: ReactNode; label: string; children: ReactNode; wide?: boolean }) {
   return (
     <div
-      className={`min-w-0 space-y-1.5 rounded-xl border border-hint/15 bg-bg p-3 ${p.wide ? "sm:col-span-2" : ""}`}
+      className={`min-w-0 space-y-1.5 xl:border-l xl:border-hint/15 xl:pl-4 xl:first:border-0 xl:first:pl-0 ${p.wide ? "sm:col-span-2" : ""}`}
     >
       <p className="flex items-center gap-1.5 text-xs font-semibold text-hint">
         {p.icon} {p.label}
@@ -79,7 +80,7 @@ export function StudentCard({ s }: { s: AdminStudentRow }) {
   return (
     <section className="card space-y-4" data-testid="student">
       <Header s={s} />
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 border-t border-hint/10 pt-4 sm:grid-cols-2 xl:grid-cols-4">
         <Tile icon={<Phone size={13} />} label="Telefon" wide>
           <PhonesEdit s={s} />
         </Tile>

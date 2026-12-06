@@ -38,13 +38,16 @@ function Row({ p, onDone }: { p: MyPayment; onDone: () => unknown }) {
             <span className="font-extrabold tabular-nums">{formatSum(p.amountUzs)} soʻm</span>
             <Badge tone={st.tone}>{st.label}</Badge>
           </p>
-          <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-hint">
-            {p.method === "CASH" ? (
-              <Banknote size={13} aria-hidden="true" />
-            ) : (
-              <Receipt size={13} aria-hidden="true" />
-            )}
-            <span>{p.method === "CASH" ? "Naqd" : "Chek"}</span>·<span>{uzText(p.planName)}</span>·
+          <p className="flex flex-wrap items-center gap-x-3 text-xs text-hint">
+            <span className="inline-flex items-center gap-1">
+              {p.method === "CASH" ? (
+                <Banknote size={13} aria-hidden="true" />
+              ) : (
+                <Receipt size={13} aria-hidden="true" />
+              )}
+              {p.method === "CASH" ? "Naqd" : "Chek"}
+            </span>
+            <span>{uzText(p.planName)}</span>
             <span>{formatDate(p.createdAt).slice(0, 10)}</span>
           </p>
           {p.reviewNote && (
