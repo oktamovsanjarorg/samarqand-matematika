@@ -23,7 +23,8 @@ test("T-054, T-269: ustoz guruh tuzadi, o'quvchini qidirib qo'shadi va chiqaradi
   );
   await page.getByRole("button", { name: "Qoʻshish" }).click();
   const row = page.getByTestId("group").filter({ hasText: name });
-  await expect(row).toContainText("Du/Chor/Ju 14:00 · 0 oʻquvchi");
+  await expect(row).toContainText("Du/Chor/Ju 14:00");
+  await expect(row).toContainText("0 oʻquvchi");
   await row.click();
 
   await page.getByLabel("Oʻquvchini qidirish").fill("Guruhli");

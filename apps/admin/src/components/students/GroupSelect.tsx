@@ -52,7 +52,7 @@ export function GroupSelect({ s }: { s: AdminStudentRow }) {
           <option value={NONE}>Guruhsiz</option>
           {options.map((g) => (
             <option key={g.id} value={g.id}>
-              {g.name}
+              {g.isActive ? g.name : `${g.name} (tugatilgan)`}
             </option>
           ))}
         </select>

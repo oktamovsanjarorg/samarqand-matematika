@@ -13,7 +13,7 @@ import { BroadcastHistory, HISTORY_KEY } from "../components/broadcast/Broadcast
 import { ScheduleControls, ScheduledList } from "../components/broadcast/Schedule";
 import { Button, PageTitle } from "../components/ui";
 import { api } from "../lib/api";
-import { useGroups } from "../lib/groups";
+import { activeGroups, useGroups } from "../lib/groups";
 
 const field = "min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
 const MAX = 2000;
@@ -60,7 +60,7 @@ function TargetPicker({ value, onChange }: { value: Target; onChange: (t: Target
         className={field}
       >
         <option value="">Barcha guruhlar</option>
-        {(groups.data ?? []).map((g) => (
+        {activeGroups(groups.data).map((g) => (
           <option key={g.id} value={g.id}>
             {g.name}
           </option>
