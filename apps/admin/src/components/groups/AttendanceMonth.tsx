@@ -88,10 +88,15 @@ function Grid({ m }: { m: AttendanceMonth }) {
   );
 }
 
-/** Oylik davomat jadvali va Excel'ga yuklab olish (T-108) */
-export function AttendanceMonthReport({ groupId, groupName }: { groupId: string; groupName: string }) {
+/**
+ * Oylik davomat jadvali va Excel'ga yuklab olish (T-108). T-300: `month` berilsa (statistikada) oy
+ * tashqaridan boshqariladi va o'z tanlovi ko'rinmaydi
+ */
+export function AttendanceMonthReport(p: { groupId: string; groupName: string; month?: string }) {
+  const { groupId, groupName } = p;
   const current = tashkentToday().slice(0, 7);
-  const [month, setMonth] = useState(current);
+  const [own, setMonth] = useState(current);
+  const month = p.month ?? own;
   const q = useQuery({
     queryKey: ["attendance-month", groupId, month],
     queryFn: () => api.get<AttendanceMonth>(`/admin/groups/${groupId}/attendance/month?month=${month}`),
@@ -104,14 +109,16 @@ export function AttendanceMonthReport({ groupId, groupName }: { groupId: string;
         <h2 className="font-bold">Oylik davomat</h2>
         <div className="flex items-center gap-1">
           {m && m.dates.length > 0 && <ExportButton onClick={() => exportCsv(groupName, m)} />}
-          <input
-            type="month"
-            value={month}
-            max={current}
-            onChange={(e) => setMonth(e.target.value)}
-            aria-label="Oy"
-            className="min-h-11 rounded-xl border border-hint/25 bg-section px-3 text-sm"
-          />
+          {!p.month && (
+            <input
+              type="month"
+              value={month}
+              max={current}
+              onChange={(e) => setMonth(e.target.value)}
+              aria-label="Oy"
+              className="min-h-11 rounded-xl border border-hint/25 bg-section px-3 text-sm"
+            />
+          )}
         </div>
       </div>
       {q.isPending && <div className="skeleton h-20" />}

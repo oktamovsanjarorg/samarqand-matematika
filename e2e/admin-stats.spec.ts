@@ -3,7 +3,7 @@ import { PrismaClient } from "@samarqand/db";
 import { adminNav, createStudent, loginAdmin } from "./api";
 import { E2E_PREFIX } from "./telegram";
 
-test("T-162: statistika sahifasi menyudan ochiladi; oy almashadi; 8 haftalik faollik", async ({
+test("T-162, T-300: statistika boʻlimlarga ajratilgan; oy almashadi; 8 haftalik faollik", async ({
   page,
   request,
 }) => {
@@ -11,8 +11,14 @@ test("T-162: statistika sahifasi menyudan ochiladi; oy almashadi; 8 haftalik fao
   await adminNav(page, "Statistika");
   await expect(page).toHaveURL(/\/admin\/stats$/);
   await expect(page.getByRole("heading", { name: "Statistika" })).toBeVisible();
+  // Ustozda birinchi bo'lim: To'lovlar
+  await expect(page.getByRole("tab", { name: "Toʻlovlar" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("income-hero")).toContainText("Tushum");
+  await page.getByRole("tab", { name: "Oʻquv natijalari" }).click();
+  await expect(page).toHaveURL(/bolim=oqish/);
   await expect(page.getByText("Mavzu testlarida toʻgʻri")).toBeVisible();
   await expect(page.getByTestId("week-bar")).toHaveCount(8);
+  await page.getByRole("tab", { name: "Davomat" }).click();
   await expect(page.getByLabel("Davomat guruhlar boʻyicha")).toBeVisible();
   await page.screenshot({ path: "e2e/.results/admin-stats.png", fullPage: true });
 

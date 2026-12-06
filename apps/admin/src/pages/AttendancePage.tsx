@@ -1,10 +1,9 @@
 import type { AdminGroupRow } from "@samarqand/shared";
-import { Check } from "lucide-react";
+import { BarChart3, Check } from "lucide-react";
 import { useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { GroupLink } from "../components/BackNav";
 import { Attendance } from "../components/groups/Attendance";
-import { AttendanceMonthReport } from "../components/groups/AttendanceMonth";
 import { Chip, EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
 import { useGroups } from "../lib/groups";
 
@@ -76,7 +75,13 @@ export function AttendancePage() {
             groupId={current.id}
             title={<GroupLink id={current.id}>{current.name}</GroupLink>}
           />
-          <AttendanceMonthReport groupId={current.id} groupName={current.name} />
+          {/* T-300: oylik jadval statistikaning "Davomat" bo'limida */}
+          <Link
+            to={`/stats?bolim=davomat&group=${current.id}`}
+            className="tap card flex items-center gap-3 font-semibold text-link"
+          >
+            <BarChart3 size={18} aria-hidden="true" /> Davomat statistikasi
+          </Link>
         </>
       )}
     </div>
