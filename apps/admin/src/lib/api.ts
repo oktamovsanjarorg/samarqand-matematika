@@ -55,6 +55,9 @@ export const api = {
   patch: <T>(path: string, body: object) => send("PATCH")(path, body) as Promise<T>,
   put: <T>(path: string, body: object) => send("PUT")(path, body) as Promise<T>,
   del: <T = void>(path: string) => send("DELETE")(path) as Promise<T>,
+  /** Fayl xom bayt bo'lib (multipart'siz): masalan Word (T-026) */
+  upload: <T>(path: string, file: Blob, type: string) =>
+    request<T>(path, { method: "POST", body: file, headers: { "Content-Type": type } }),
   /** Token bilan rasm (masalan, to'lov cheki): <img> sarlavha yubora olmaydi */
   blob: async (path: string) => (await raw(path)).blob(),
 };

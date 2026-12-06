@@ -1,6 +1,6 @@
-import type { QuestionImportResult } from "@samarqand/shared";
+import { DOCX_TYPE, WORD_MAX_BYTES, type QuestionImportResult } from "@samarqand/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Download, FileUp } from "lucide-react";
+import { Download, FileText, FileUp } from "lucide-react";
 import { useState } from "react";
 import { api } from "../lib/api";
 import { downloadExcel } from "../lib/download";
@@ -59,23 +59,49 @@ function Saved({ count, toTest }: { count: number; toTest: boolean }) {
   );
 }
 
-/**
- * Excel (.xlsx yoki CSV) dan savollarni qoralama sifatida qo'shish (T-100).
- * onSaved: saqlangan savollar bilan (T-157: haftalik testga darhol qo'shiladi); open: yopilmagan holda
- */
-export function QuestionImport({
-  topicId,
-  onSaved,
-  open = false,
-}: {
-  topicId: string;
-  onSaved?: (r: QuestionImportResult) => void;
-  open?: boolean;
-}) {
+/** T-026: Word (.docx) fayl: raqamlangan savollar, A) B) variantlar, «Javob:» qatori; formulalar saqlanadi */
+function WordPick({ onFile }: { onFile: (f: File | null, error: string) => void }) {
+  const [name, setName] = useState("");
+  return (
+    <div className="space-y-1 text-sm">
+      <label className="tap inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-hint/40 px-4 font-semibold focus-within:ring-2 focus-within:ring-brand">
+        <FileText size={16} /> {name || "Word (.docx) faylni tanlang"}
+        <input
+          type="file"
+          accept=".docx"
+          aria-label="Word fayl"
+          className="sr-only"
+          onChange={(e) => {
+            const f = e.target.files?.[0] ?? null;
+            setName(f?.name ?? "");
+            onFile(f, f && f.size > WORD_MAX_BYTES ? "Fayl 5 MB dan katta" : "");
+          }}
+        />
+      </label>
+      <p className="text-xs text-hint">
+        Word'da har savol «1.», «2.» bilan, variantlar «A)», «B)», javob «Javob: B» qatorida. Formulalar
+        saqlanadi.
+      </p>
+    </div>
+  );
+}
+
+type Source = { csv: string } | { docx: File } | null;
+
+/** Manba (Excel matni yoki Word fayli), tekshirish va saqlash */
+function useImport(topicId: string, onSaved?: (r: QuestionImportResult) => void) {
   const qc = useQueryClient();
-  const [csv, setCsv] = useState("");
+  const [src, setSrc] = useState<Source>(null);
+  const [tooBig, setTooBig] = useState("");
+  const base = `/admin/topics/${topicId}/questions`;
   const send = (dryRun: boolean) =>
-    api.post<QuestionImportResult>(`/admin/topics/${topicId}/questions/import`, { csv, dryRun });
+    src && "docx" in src
+      ? api.upload<QuestionImportResult>(
+          `${base}/import-word${dryRun ? "?dryRun=1" : ""}`,
+          src.docx,
+          DOCX_TYPE,
+        )
+      : api.post<QuestionImportResult>(`${base}/import`, { csv: src?.csv ?? "", dryRun });
   const check = useMutation({ mutationFn: () => send(true) });
   const save = useMutation({
     mutationFn: () => send(false),
@@ -84,36 +110,50 @@ export function QuestionImport({
       onSaved?.(r);
     },
   });
-  const onText = (text: string) => {
-    setCsv(text);
+  const pick = (next: Source, err = "") => {
+    setSrc(next);
+    setTooBig(err);
     check.reset();
     save.reset();
   };
   const ok = !!check.data && check.data.errors.length === 0 && check.data.ready.length > 0;
-  const error = check.error ?? save.error;
+  return { src, pick, check, save, ok, error: check.error?.message ?? save.error?.message ?? tooBig };
+}
+
+/**
+ * Excel (.xlsx yoki CSV) yoki Word (.docx, T-026) dan savollarni qoralama sifatida qo'shish (T-100).
+ * onSaved: saqlangan savollar bilan (T-157: haftalik testga darhol qo'shiladi); open: yopilmagan holda
+ */
+export function QuestionImport(p: {
+  topicId: string;
+  onSaved?: (r: QuestionImportResult) => void;
+  open?: boolean;
+}) {
+  const { src, pick, check, save, ok, error } = useImport(p.topicId, p.onSaved);
   return (
-    <details className="card space-y-3" open={open || undefined}>
+    <details className="card space-y-3" open={p.open || undefined}>
       <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
-        <FileUp size={16} /> Excel'dan import
+        <FileUp size={16} /> Excel yoki Word'dan import
       </summary>
       <p className="text-sm text-hint">
         Excel (.xlsx, .xls) yoki CSV fayl. Ustunlar: Tur, Savol, A–H variantlar, Javob, Yechim, Qiyinlik,
-        Teglar. Faqat «Savol» majburiy. {importNote(!!onSaved)}
+        Teglar. Faqat «Savol» majburiy. {importNote(!!p.onSaved)}
       </p>
       <Button variant="secondary" onClick={() => downloadExcel("Savollar namunasi", TEMPLATE)}>
         <Download size={16} /> Namuna fayl
       </Button>
-      <TablePicker onText={onText} />
+      <TablePicker onText={(csv) => pick({ csv })} />
+      <WordPick onFile={(f, err) => pick(f && !err ? { docx: f } : null, err)} />
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" onClick={() => check.mutate()} busy={check.isPending} disabled={!csv}>
+        <Button variant="secondary" onClick={() => check.mutate()} busy={check.isPending} disabled={!src}>
           Tekshirish
         </Button>
         <Button onClick={() => save.mutate()} busy={save.isPending} disabled={!ok || !!save.data}>
-          {ok ? `${check.data.ready.length} ta savolni qoʻshish` : "Qoʻshish"}
+          {ok ? `${check.data?.ready.length ?? 0} ta savolni qoʻshish` : "Qoʻshish"}
         </Button>
       </div>
-      {error && <p className="text-sm text-danger">{error.message}</p>}
-      {save.data && <Saved count={save.data.created} toTest={!!onSaved} />}
+      {error && <p className="text-sm text-danger">{error}</p>}
+      {save.data && <Saved count={save.data.created} toTest={!!p.onSaved} />}
       {check.data && !save.data && <Preview r={check.data} />}
     </details>
   );
