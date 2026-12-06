@@ -48,13 +48,25 @@ export function NowTiles({ now }: { now: PaymentStats["now"] }) {
   );
 }
 
+/** T-300: bo'limning boshi: shu oy tushumi katta va alohida */
+function Hero({ s }: { s: PaymentStats }) {
+  const income = incomeOf(s);
+  return (
+    <div className="card space-y-1 bg-brand text-white" data-testid="income-hero">
+      <p className="text-sm font-semibold opacity-80">Tushum</p>
+      <p className="text-3xl font-extrabold tabular-nums sm:text-4xl">{income.value}</p>
+      <p className="text-sm opacity-80">{income.hint}</p>
+    </div>
+  );
+}
+
 function Body({ s }: { s: PaymentStats }) {
   const r = s.receipts;
   const sent = r.approved + r.rejected + r.pending;
   return (
     <>
+      <Hero s={s} />
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
-        <StatCard wide label="Tushum" {...incomeOf(s)} />
         <StatCard
           value={s.payers.first}
           label="Birinchi marta toʻlagan"
@@ -78,8 +90,7 @@ function Body({ s }: { s: PaymentStats }) {
 export function PaymentSection({ month }: { month: string }) {
   const q = usePaymentStats(month);
   return (
-    <section className="space-y-2" aria-label="Toʻlovlar statistikasi">
-      <h2 className="text-lg font-bold">Toʻlovlar</h2>
+    <section className="space-y-3" aria-label="Toʻlovlar statistikasi">
       {q.isPending && <SkeletonList rows={2} />}
       {q.isError && <ErrorState message={q.error.message} onRetry={() => q.refetch()} />}
       {q.data && <Body s={q.data} />}
