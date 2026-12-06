@@ -6,6 +6,7 @@ import {
   groupInput,
   groupMembersBody,
   groupPatch,
+  groupPriceBody,
   isoDate,
 } from "@samarqand/shared";
 import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
@@ -43,6 +44,13 @@ export class GroupsController {
   @Patch(":id")
   update(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
     return this.groups.update(u.sub, id, parseBody(groupPatch, body));
+  }
+
+  /** T-291: guruh narxi tarif kabi faqat ustozda (BR-B05) */
+  @Roles("TEACHER")
+  @Put(":id/price")
+  setPrice(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
+    return this.groups.setPrice(u.sub, id, parseBody(groupPriceBody, body).priceUzs);
   }
 
   /** Guruhni o'chirish faqat ustozga (T-188) */

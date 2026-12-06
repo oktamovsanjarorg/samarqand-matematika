@@ -13,12 +13,20 @@ const ROW_SELECT = {
   id: true,
   name: true,
   schedule: true,
+  priceUzs: true,
   isActive: true,
   _count: { select: { students: true } },
 } as const;
 
 const toRow = (
-  g: { id: string; name: string; schedule: string | null; isActive: boolean; _count: { students: number } },
+  g: {
+    id: string;
+    name: string;
+    schedule: string | null;
+    priceUzs: number | null;
+    isActive: boolean;
+    _count: { students: number };
+  },
   marked: ReadonlyMap<string, number>,
 ): AdminGroupRow => {
   const count = marked.get(g.id) ?? 0;
@@ -26,6 +34,7 @@ const toRow = (
     id: g.id,
     name: g.name,
     schedule: g.schedule,
+    priceUzs: g.priceUzs,
     isActive: g.isActive,
     studentCount: g._count.students,
     markedTodayCount: count,
@@ -103,6 +112,20 @@ export class GroupsService {
     const { count } = await this.prisma.group.updateMany({ where: { id }, data: patch });
     if (!count) throw new NotFoundException("Guruh topilmadi");
     await this.audit.log({ actorId, action: "group.update", entity: "Group", entityId: id, data: patch });
+    return this.get(id);
+  }
+
+  /** T-291: guruh oylik narxi (faqat ustoz, BR-B05); null: tarif narxi */
+  async setPrice(actorId: string, id: string, priceUzs: number | null) {
+    const { count } = await this.prisma.group.updateMany({ where: { id }, data: { priceUzs } });
+    if (!count) throw new NotFoundException("Guruh topilmadi");
+    await this.audit.log({
+      actorId,
+      action: "group.price",
+      entity: "Group",
+      entityId: id,
+      data: { priceUzs },
+    });
     return this.get(id);
   }
 
