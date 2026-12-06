@@ -1,10 +1,27 @@
 import { PrismaClient } from "@samarqand/db";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createStudent, grantFree, requestParentLink } from "./api";
 import { E2E_PREFIX, openAsTelegram } from "./telegram";
 import { seedWeekly } from "./weekly-seed";
 
 const day = (ago: number) => new Date(new Date(Date.now() - ago * 24 * 3600_000).toISOString().slice(0, 10));
+
+/** T-303: holat kataklari; davomat va natijalar o'z bo'limida; oxirida Umumiy'ga qaytadi */
+async function checkTabs(page: Page, child: Locator) {
+  // T-303: holat kataklari; davomat va natijalar o'z bo'limida
+  const tiles = child.getByTestId("child-tiles");
+  await expect(tiles).toContainText("50%");
+  await expect(tiles).toContainText("1 marta kelmadi");
+  await tiles.getByRole("button", { name: /Davomat/ }).click();
+  await expect(child.getByTestId("child-attendance")).toContainText(
+    "Oxirgi 30 kun: keldi 1, kechikdi 0, kelmadi 1",
+  );
+  await expect(child.getByTestId("child-attendance")).toContainText("Kelmadi");
+  await page.screenshot({ path: "e2e/.results/miniapp-parent-attendance.png", fullPage: true });
+  await child.getByRole("tab", { name: "Natijalar" }).click();
+  await expect(child.getByTestId("child-results")).toContainText("Mavzu testlari: 0 ta");
+  await child.getByRole("tab", { name: "Umumiy" }).click();
+}
 
 test("T-069, T-070, T-073, BR-PA01: ota-ona Asosiy sahifada farzandining davomati va natijalarini ko'radi", async ({
   page,
@@ -45,8 +62,7 @@ test("T-069, T-070, T-073, BR-PA01: ota-ona Asosiy sahifada farzandining davomat
   await openAsTelegram(page, { id: parent.id, first_name: "Ota" }, "/");
   const child = page.getByTestId("child").filter({ hasText: "Farzand Sinov" });
   await expect(child).toContainText("Ota guruhi");
-  await expect(child).toContainText("Oxirgi 30 kun: keldi 1, kechikdi 0, kelmadi 1");
-  await expect(child).toContainText("Mavzu testlari: 0 ta");
+  await checkTabs(page, child);
   // T-070: kirish holati aniq sabab bilan, kutilayotgan farzand, Darslar tabi yo'q
   await expect(child.getByTestId("child-access")).toContainText(
     "Pullik darslar yopiq: ustoz qabul qilmagan, toʻlov qilinmagan",

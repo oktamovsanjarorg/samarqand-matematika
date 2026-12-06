@@ -64,8 +64,11 @@ test("BR-M05, BR-M06, T-114: o'quvchi mockni vaqt bilan yechadi, natija yopilgac
     await prisma.$disconnect();
   }
   await openAsTelegram(page, { id: parent.id, first_name: "Ota" }, "/");
+  await page.getByTestId("child").getByRole("tab", { name: "Natijalar" }).click();
   const mock = page.getByTestId("child").getByTestId("child-mock");
-  await expect(mock).toContainText(`${m.body.title}25/75 · Ctaxminiy`);
+  await expect(mock).toContainText(m.body.title);
+  await expect(mock).toContainText("25/75 · C");
+  await expect(mock).toContainText("taxminiy");
   await mock.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "e2e/.results/miniapp-parent-mock.png" });
 });

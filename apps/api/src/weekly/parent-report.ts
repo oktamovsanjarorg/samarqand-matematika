@@ -43,7 +43,10 @@ export class ParentReportService {
     const userIds = [...new Set([...byUser.keys(), ...(await this.access.fullAccessStudentIds())])];
     const links = await this.prisma.parentLink.findMany({
       where: { status: "APPROVED", student: { userId: { in: userIds } } },
-      select: { parentId: true, student: { select: { userId: true, user: { select: PERSON_SELECT } } } },
+      select: {
+        parentId: true,
+        student: { select: { id: true, userId: true, user: { select: PERSON_SELECT } } },
+      },
     });
     await Promise.all(
       links.map((l) => {
@@ -54,7 +57,7 @@ export class ParentReportService {
         return this.notify.toUser(
           l.parentId,
           weeklyParentReport(personName(l.student.user), test.title, result),
-          this.notify.appButton("Batafsil", ""),
+          this.notify.appButton("Batafsil", `?child=${l.student.id}&tab=natijalar`),
         );
       }),
     );
