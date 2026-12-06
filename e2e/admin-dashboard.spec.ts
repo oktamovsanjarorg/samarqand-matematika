@@ -7,7 +7,7 @@ test("T-061, T-105: bosh sahifada kutayotgan ishlar, bosilsa bo'limga o'tadi", a
   // Yangi (qabul qilinmagan) o'quvchi: "Yangi o'quvchilar" kartasi chiqadi
   await createStudent(request, { fullName: "Yangi Kelgan" });
   await loginAdmin(page, request);
-  await expect(page.getByRole("heading", { name: "Bosh sahifa" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bugun", exact: true })).toBeVisible();
   const card = page.getByTestId("todo").filter({ hasText: "Yangi oʻquvchilar" });
   await expect(card).toBeVisible();
   await expect(page.getByLabel("Holat")).toContainText("Oʻquvchilar");
@@ -140,4 +140,23 @@ test("T-161: bosh sahifada maslahat: darsi bor, testi yo'q mavzu; havola savolla
   await page.screenshot({ path: "e2e/.results/admin-advice.png", fullPage: true });
   await advice.getByRole("link", { name: "Savol qoʻshish" }).click();
   await expect(page).toHaveURL(/\/admin\/content\/topics\/[^/]+\/questions$/);
+});
+
+test("T-274: bosh sahifada bugungi sana va tezkor amallar; \"O'quvchi qo'shish\" forma ochiq holda keladi", async ({
+  page,
+  request,
+}) => {
+  await loginAdmin(page, request);
+  await expect(page.getByTestId("today-date")).toHaveText(/^\d{1,2}-[a-z]+, [a-z]+$/);
+  const quick = page.getByRole("navigation", { name: "Tezkor amallar" });
+  await expect(quick.getByRole("link")).toHaveText([
+    "Oʻquvchi qoʻshish",
+    "Offline natija",
+    "Eʼlon yuborish",
+    "Davomat olish",
+    "Toʻlovlar",
+  ]);
+  await page.screenshot({ path: "e2e/.results/admin-today-home.png" });
+  await quick.getByRole("link", { name: "Oʻquvchi qoʻshish" }).click();
+  await expect(page.getByTestId("manual-add")).toBeVisible();
 });

@@ -95,8 +95,10 @@ function OneForm({ groupId, onDone }: { groupId: string; onDone: () => Promise<u
  * O'quvchi qo'shish (T-186, T-240): odatda bittalab oddiy forma; ko'pini ro'yxat bilan ham bo'ladi.
  * O'quvchi botga kirib shu raqamni ulashganda hisobi shu yozuvga bog'lanadi.
  */
-export function ManualAdd({ groups, defaultGroup = "" }: { groups: AdminGroupRow[]; defaultGroup?: string }) {
-  const [open, setOpen] = useState(false);
+export function ManualAdd(p: { groups: AdminGroupRow[]; defaultGroup?: string; startOpen?: boolean }) {
+  const { groups, defaultGroup = "" } = p;
+  // T-274: bosh sahifadagi "O'quvchi qo'shish" (?add=1) forma ochiq holda keladi
+  const [open, setOpen] = useState(p.startOpen ?? false);
   const [bulk, setBulk] = useState(false);
   const [groupId, setGroupId] = useState(defaultGroup);
   const qc = useQueryClient();
