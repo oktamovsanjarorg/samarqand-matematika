@@ -8,6 +8,7 @@ import {
   type LinkButton,
   type TelegramTransport,
 } from "./telegram-transport";
+import { widgetCardHtml, type WidgetCard } from "./widget-card";
 
 /** Telegram HTML uchun: foydalanuvchi kiritgan matn teg bo'lib ketmasin */
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -64,6 +65,24 @@ export class NotifyService {
         s.telegramId === null ? [] : [this.transport.send(s.telegramId, html, button, choices)],
       ),
     );
+  }
+
+  /**
+   * T-304: kartochkali xabar (Telegram vidjeti), ostida `html` matni izoh bo'lib turadi. Vidjet o'chiq yoki
+   * Telegram rad etsa (eski ilova, cheklov) aynan shu matn oddiy xabar bo'lib ketadi: ma'lumot yo'qolmaydi
+   */
+  async cardToUser(userId: string, card: WidgetCard, html: string, button?: LinkButton): Promise<boolean> {
+    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { telegramId: true } });
+    if (!u?.telegramId) return false;
+    if (this.env.TELEGRAM_WIDGETS === "on") {
+      const ok = await this.transport.sendWidget(u.telegramId, {
+        html: widgetCardHtml(card),
+        caption: html,
+        button,
+      });
+      if (ok) return true;
+    }
+    return this.transport.send(u.telegramId, html, button);
   }
 
   /** T-194: foydalanuvchining o'z chatiga rasm. true: Telegram qabul qildi */

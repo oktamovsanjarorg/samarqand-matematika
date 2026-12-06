@@ -32,12 +32,22 @@ export const sentMessages: {
   button?: LinkButton;
   /** T-196: tanlov tugmalari (callback_data) */
   choices?: ChoiceButton[][];
+  /** T-304: vidjet bilan ketgan (html: vidjet ostidagi izoh) */
+  widget?: true;
 }[] = [];
+/** T-304: bot yuborgan vidjetlar (kartochka HTML'i va izohi) */
+export const sentWidgets: { chatId: bigint; html: string; caption: string; button?: LinkButton }[] = [];
 /** T-194: bot yuborgan rasmlar */
 export const sentPhotos: { chatId: bigint; bytes: number; caption: string }[] = [];
 const fakeTransport: TelegramTransport = {
   send: async (chatId, html, button, choices) => {
     sentMessages.push({ chatId, html, ...(button ? { button } : {}), ...(choices ? { choices } : {}) });
+    return true;
+  },
+  sendWidget: async (chatId, w) => {
+    sentWidgets.push({ chatId, ...w });
+    // Foydalanuvchi ko'radigan matn: izoh; eski testlar xabarni shu ro'yxatdan qidiradi
+    sentMessages.push({ chatId, html: w.caption, ...(w.button ? { button: w.button } : {}), widget: true });
     return true;
   },
   sendPhoto: async (chatId, jpeg, caption) => {

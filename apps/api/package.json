@@ -21,6 +21,7 @@
     "@samarqand/db": "workspace:*",
     "@samarqand/math": "workspace:*",
     "@samarqand/shared": "workspace:*",
+    "@samarqand/ui-tokens": "workspace:*",
     "fastify": "5.12.8",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",

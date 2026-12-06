@@ -5,10 +5,16 @@
   "type": "module",
   "exports": {
     "./preset": "./preset.js",
-    "./tokens.css": "./tokens.css"
+    "./tokens.css": "./tokens.css",
+    "./widget": {
+      "types": "./widget.d.ts",
+      "default": "./widget.cjs"
+    }
   },
   "files": [
     "preset.js",
-    "tokens.css"
+    "tokens.css",
+    "widget.cjs",
+    "widget.d.ts"
   ]
 }
