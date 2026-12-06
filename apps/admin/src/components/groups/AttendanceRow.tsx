@@ -8,6 +8,7 @@ import {
 } from "@samarqand/shared";
 import type { MarkDraft } from "../../lib/attendance-draft";
 import { ATTENDANCE_LABELS } from "../../lib/groups";
+import { Avatar } from "../ui";
 
 const TONE: Record<AttendanceStatus, string> = {
   PRESENT: "bg-success text-white",
@@ -70,9 +71,12 @@ export function AttendanceRow(p: {
   return (
     <li className="space-y-2 py-3" data-testid="attendance-row">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-semibold">
-          {name}
-          {p.tag && <span className="ml-2 text-xs font-normal text-hint">{p.tag}</span>}
+        <span className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+          <Avatar name={name} small />
+          <span>
+            {name}
+            {p.tag && <span className="ml-2 text-xs font-normal text-hint">{p.tag}</span>}
+          </span>
         </span>
         <Choice
           label={name}

@@ -115,11 +115,11 @@ export function initials(name: string | null | undefined): string {
 }
 
 /** T-287: o'quvchi avatari: bosh harflar, brend ko'kining yumshoq fonida (rasm saqlanmaydi) */
-export function Avatar({ name }: { name: string | null | undefined }) {
+export function Avatar({ name, small = false }: { name: string | null | undefined; small?: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-sm font-bold text-brand"
+      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-brand/10 font-bold text-brand ${small ? "h-8 w-8 text-xs" : "h-10 w-10 text-sm"}`}
     >
       {initials(name)}
     </span>
