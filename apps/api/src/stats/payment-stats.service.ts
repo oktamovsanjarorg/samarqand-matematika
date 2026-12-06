@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@samarqand/db";
-import { PAYMENT_STATS_MONTHS, type PaymentStats } from "@samarqand/shared";
+import { PAYMENT_STATS_MONTHS, type PaymentGroupRow, type PaymentStats } from "@samarqand/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { filterWhere } from "../students/admin-students.service";
 import { incomeByMonth, payersOf, shiftMonth } from "./payment-stats-calc";
@@ -21,14 +21,15 @@ export class PaymentStatsService {
 
   async month(month: string, now = new Date()): Promise<PaymentStats> {
     const r = monthRange(month);
-    const [months, payers, receipts, lapsed, current] = await Promise.all([
+    const [months, payers, receipts, lapsed, current, groups] = await Promise.all([
       this.income(month),
       this.payers(r),
       this.receipts(r),
       this.lapsed(r, now),
       this.now(now),
+      this.groups(r, now),
     ]);
-    return { month, months, payers, receipts, lapsed, now: current };
+    return { month, months, payers, receipts, lapsed, now: current, groups };
   }
 
   /** Oylik tushum ("To'lovlar" sahifasidagi T-109 bilan bir xil: tasdiqlangan kuni bo'yicha) */
@@ -83,6 +84,46 @@ export class PaymentStatsService {
       having: { endsAt: { _max: { gte: r.from, lt: to } } },
     });
     return rows.length;
+  }
+
+  /**
+   * T-290: faol guruhlar bo'yicha kim qarzdor. "To'lamagan" o'quvchilar ro'yxati (filterWhere) bilan bir xil
+   * asos; tushum shu oyda tasdiqlangan to'lovlar, o'quvchining hozirgi guruhi bo'yicha. Qarzdori ko'p birinchi
+   */
+  private async groups(r: Range, now: Date): Promise<PaymentGroupRow[]> {
+    const groups = await this.prisma.group.findMany({
+      where: { isActive: true },
+      select: { id: true, name: true },
+    });
+    const rows = await Promise.all(
+      groups.map(async (g) => {
+        const inGroup: Prisma.UserWhereInput = {
+          role: "STUDENT",
+          student: { acceptedAt: { not: null }, accessMode: "AUTO", groupId: g.id },
+        };
+        const [members, paying, unpaid, income] = await Promise.all([
+          this.prisma.user.count({ where: inGroup }),
+          this.prisma.user.count({ where: { ...inGroup, subscriptions: { some: { endsAt: { gt: now } } } } }),
+          this.prisma.user.count({
+            where: {
+              AND: [{ role: "STUDENT", ...filterWhere("unpaid", now) }, { student: { groupId: g.id } }],
+            },
+          }),
+          this.prisma.payment.aggregate({
+            where: {
+              status: "APPROVED",
+              reviewedAt: { gte: r.from, lt: r.to },
+              user: { student: { groupId: g.id } },
+            },
+            _sum: { amountUzs: true },
+          }),
+        ]);
+        return { ...g, members, paying, unpaid, incomeUzs: income._sum.amountUzs ?? 0 };
+      }),
+    );
+    return rows
+      .filter((g) => g.members > 0)
+      .sort((a, b) => b.unpaid - a.unpaid || a.name.localeCompare(b.name));
   }
 
   private async now(now: Date) {

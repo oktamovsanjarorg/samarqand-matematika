@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { PrismaClient } from "@samarqand/db";
 import { adminNav, createStudent, loginAdmin } from "./api";
+import { E2E_PREFIX } from "./telegram";
 
 test("T-162: statistika sahifasi menyudan ochiladi; oy almashadi; 8 haftalik faollik", async ({
   page,
@@ -84,4 +85,30 @@ test("T-211, BR-B05: ustozga to'lov statistikasi; bosh sahifada shu oy tushumi",
 
   await section.getByRole("link", { name: "Roʻyxat" }).first().click();
   await expect(page).toHaveURL(/\/admin\/students\?filter=unpaid$/);
+});
+
+test("T-290: to'lov statistikasida guruhlar bo'yicha qarzdorlar; son bosilsa shu guruhning to'lamaganlari", async ({
+  page,
+  request,
+}) => {
+  const stamp = [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
+  const s = await createStudent(request, { fullName: `Qarzdor ${stamp}ov` });
+  const prisma = new PrismaClient();
+  const g = await prisma.group.create({ data: { name: `${E2E_PREFIX}Qarz ${stamp}` } });
+  try {
+    await prisma.user.update({
+      where: { telegramId: BigInt(s.tg) },
+      data: { student: { update: { acceptedAt: new Date(), accessMode: "AUTO", groupId: g.id } } },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+  await loginAdmin(page, request, "stats");
+  const row = page.getByTestId("payment-group").filter({ hasText: g.name });
+  await expect(row).toContainText("0/1");
+  await row.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "e2e/.results/admin-stats-groups.png" });
+  await row.getByRole("link").click();
+  await expect(page).toHaveURL(new RegExp(`/students\\?filter=unpaid&group=${g.id}`));
+  await expect(page.getByTestId("student").filter({ hasText: `Qarzdor ${stamp}ov` })).toHaveCount(1);
 });

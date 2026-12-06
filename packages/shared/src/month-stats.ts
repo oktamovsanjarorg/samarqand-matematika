@@ -48,6 +48,17 @@ export interface PaymentStats {
   lapsed: number;
   /** Hozirgi holat (oyga bog'liq emas): qabul qilinganlar, faol obunalilar, to'lamaganlar, tugayotganlar */
   now: { accepted: number; paying: number; unpaid: number; expiring: number };
+  /** T-290: faol guruhlar bo'yicha: qabul qilingan a'zolar, hozir to'laganlar, to'lamaganlar, oy tushumi */
+  groups: PaymentGroupRow[];
+}
+
+export interface PaymentGroupRow {
+  id: string;
+  name: string;
+  members: number;
+  paying: number;
+  unpaid: number;
+  incomeUzs: number;
 }
 
 export const PAYMENT_STATS_MONTHS = 6;
