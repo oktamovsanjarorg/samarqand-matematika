@@ -26,6 +26,9 @@ test("T-301: Ota-onalar va Guruhlarda qidiruv: ism tartibi va apostrof farq qilm
   await expect(page.getByText("Qidiruv boʻyicha topilmadi")).toBeVisible();
 
   await adminNav(page, "Ota-onalar");
+  // Guruhlar sahifasining qidiruv maydoni hali turgan bo'lishi mumkin: avval yangi sahifa ochilsin
+  await expect(page.getByRole("heading", { name: "Ota-onalar", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("parent-link").first()).toBeVisible();
   await page.getByLabel("Qidirish").fill(`bola${tag} qidiruv`);
   const links = page.getByTestId("parent-link");
   await expect(links).toHaveCount(1);
