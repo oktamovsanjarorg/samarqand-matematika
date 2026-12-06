@@ -6,7 +6,7 @@ import { api } from "../../lib/api";
 import { formatDate } from "../../lib/labels";
 import { StudentLink } from "../BackNav";
 import { MemberPay } from "../groups/MemberPay";
-import { EmptyState, ErrorState, SkeletonList } from "../ui";
+import { Avatar, EmptyState, ErrorState, SkeletonList } from "../ui";
 
 const FILTERS: Record<PaymentStudentFilter, string> = {
   all: "Hammasi",
@@ -45,6 +45,7 @@ function Row({ s }: { s: PaymentStudentRow }) {
   const last = s.lastPayment;
   return (
     <li className="flex flex-wrap items-center gap-2 py-2 text-sm" data-testid="pay-student">
+      <Avatar name={s.name} small />
       <div className="min-w-0 flex-1">
         <StudentLink id={s.id} className="font-semibold text-link hover:underline">
           {s.name}
