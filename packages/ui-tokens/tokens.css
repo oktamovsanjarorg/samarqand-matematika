@@ -6,10 +6,10 @@
  */
 :root {
   --c-bg: 255 255 255;
-  --c-surface: 243 245 248;
+  --c-surface: 245 243 238; /* #F5F3EE: iliq neytral fon (T-272) */
   --c-section: 255 255 255;
   --c-text: 17 24 39;
-  --c-hint: 95 101 112; /* #5F6570: oq fonda 5.9, surface fonda 5.4 */
+  --c-hint: 98 96 92; /* #62605C: oq fonda 6.2, surface fonda 5.7 (T-272: iliq) */
   --c-link: 20 63 99;
   --c-danger: 185 28 28; /* #B91C1C: danger/10 fonda ham 4.5+ */
   --c-success: 19 115 51; /* #137333: success/10 fonda 5.2 */
