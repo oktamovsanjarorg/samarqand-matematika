@@ -11,9 +11,10 @@ test("T-280: ustoz kartada o'quvchi va ota-ona telefonini qo'shadi va tahrirlayd
   const admin = await adminHeaders(request);
   const name = `Telefonsiz ${Math.random().toString(36).slice(2, 7).replace(/\d/g, "x")}ov`;
   const { id } = await apiPost<{ id: string }>(request, "/admin/students", admin, { fullName: name });
-  await loginAdmin(page, request, `students/${id}`);
+  // T-299: telefonlar "Sozlamalar" tabida
+  await loginAdmin(page, request, `students/${id}?tab=settings`);
 
-  const card = page.getByTestId("student");
+  const card = page.getByTestId("student-settings");
   await expect(card).toContainText("Telefon yoʻq");
   await card.getByRole("button", { name: "Telefonlarni tahrirlash" }).click();
   const form = card.getByTestId("phones-edit");

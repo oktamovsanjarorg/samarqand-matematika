@@ -65,7 +65,7 @@ test.describe("Admin: begona o'quvchi", () => {
 
     // T-187: kartada Sozlamalar tabidan sabab bilan qayta bloklash va chiqarish
     await page.getByTestId("student").filter({ hasText: name }).getByRole("link").click();
-    await expect(page.getByTestId("student")).toContainText("Bloklangan");
+    await expect(page.getByTestId("student")).toContainText("bloklangan");
     await page.getByRole("tab", { name: "Sozlamalar" }).click();
     const control = page.getByTestId("block-control");
     await expect(control).toContainText("Bloklangan: Begona");
@@ -162,8 +162,14 @@ test.describe("Admin: ota-onalar", () => {
     await page.goto("http://127.0.0.1:5191/admin/students");
     await page.getByRole("tab", { name: "Hammasi" }).click();
     await page.getByPlaceholder("Ism, username yoki telefon").fill(bName);
-    await page.getByTestId("student").filter({ hasText: bName }).getByRole("link").click();
-    const card = page.getByTestId("student");
+    await page
+      .locator('[data-testid="student"]:not([data-role="parent"])')
+      .filter({ hasText: bName })
+      .getByRole("link")
+      .click();
+    // T-299: ota-ona telefonlari "Ota-ona" tabida
+    await page.getByRole("tab", { name: "Ota-ona" }).click();
+    const card = page.getByTestId("parent-phones");
     await expect(card.getByRole("link", { name: "+998977770002 ota-ona" })).toHaveAttribute(
       "href",
       "tel:+998977770002",

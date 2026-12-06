@@ -4,7 +4,7 @@ import { E2E_PREFIX } from "./telegram";
 
 const API = "http://127.0.0.1:4300/api";
 
-test("T-295: oʻquvchi kartasi sarlavhasi va toʻlov tabi: holat, izoh, ixcham qaytarish", async ({
+test("T-295, T-299: oʻquvchi kartasi sarlavhasi va toʻlov tabi: holat, izoh, ixcham qaytarish", async ({
   page,
   request,
 }) => {
@@ -29,7 +29,7 @@ test("T-295: oʻquvchi kartasi sarlavhasi va toʻlov tabi: holat, izoh, ixcham q
     await loginAdmin(page, request, `students/${row?.id}`);
     const card = page.getByTestId("student");
     await expect(card.getByRole("heading", { name })).toBeVisible();
-    await expect(card).toContainText(/\d{2}\.\d{2}\.\d{4} gacha/);
+    await expect(page.getByTestId("overview-tiles")).toContainText(/\d{2}\.\d{2}\.\d{4} gacha/);
     await page.screenshot({ path: `e2e/.results/t295-card-${w}.png`, fullPage: true });
     await loginAdmin(page, request, `students/${row?.id}?tab=billing`);
     const history = page.getByTestId("card-payments");
