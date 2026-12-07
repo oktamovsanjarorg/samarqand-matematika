@@ -10,9 +10,9 @@ import {
   type TelegramProfile,
 } from "@samarqand/shared";
 import {
-  knownParentText,
+  knownParentNote,
   parentApprovedToStudent,
-  parentRequestText,
+  parentRequestNote,
   parentRequestToStudent,
 } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
@@ -91,7 +91,7 @@ export class ParentLinkService {
     const parentName = nameOf(parent);
     if (known) {
       await this.notify.toStaff(
-        knownParentText({ parent: parentName, phone, approved: [studentName], pending: [] }),
+        knownParentNote({ parent: parentName, phone, approved: [studentName], pending: [] }),
         undefined,
         { perm: "STUDENTS" },
       );
@@ -99,7 +99,7 @@ export class ParentLinkService {
       return { status: "approved", studentName };
     }
     await this.notify.toStaff(
-      parentRequestText({ parent: parentName, student: studentName, phone, flags }),
+      parentRequestNote({ parent: parentName, student: studentName, phone, flags }),
       this.notify.adminButton("Koʻrib chiqish", "parents"),
       // T-305: tasdiqlash botning o'zida; rad etish sabab so'raydi, shuning uchun panelda
       { perm: "STUDENTS", choices: [[{ text: "✅ Tasdiqlash", data: parentApproveData(created.id) }]] },

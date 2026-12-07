@@ -8,6 +8,7 @@ import {
   type LinkButton,
   type TelegramTransport,
 } from "./telegram-transport";
+import { noteHtml, noteRich, type Note } from "./note";
 import { richCard } from "./rich-card";
 import { widgetCardHtml, type WidgetCard } from "./widget-card";
 
@@ -45,10 +46,10 @@ export class NotifyService {
 
   /**
    * Faol ustoz va yordamchilarga. perm berilsa, yordamchilardan faqat shu bo'limi borlarga (T-198).
-   * choices: bot ishlaydigan tanlov tugmalari (T-196)
+   * choices: bot ishlaydigan tanlov tugmalari (T-196). Note (T-307): boy xabar, rad etilsa oddiy matn
    */
   async toStaff(
-    html: string,
+    content: string | Note,
     button?: LinkButton,
     opts: { choices?: ChoiceButton[][]; perm?: StaffPermission } = {},
   ): Promise<void> {
@@ -63,7 +64,7 @@ export class NotifyService {
     });
     await Promise.all(
       staff.flatMap((s) =>
-        s.telegramId === null ? [] : [this.transport.send(s.telegramId, html, button, choices)],
+        s.telegramId === null ? [] : [this.deliver(s.telegramId, content, button, choices)],
       ),
     );
   }
@@ -89,6 +90,27 @@ export class NotifyService {
     )
       return true;
     return this.transport.send(u.telegramId, html, button);
+  }
+
+  /** T-307: xodimning o'ziga (masalan /yangi kartalari) boy xabar, rad etilsa oddiy matn */
+  async noteToUser(userId: string, note: Note, button?: LinkButton, choices?: ChoiceButton[][]) {
+    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { telegramId: true } });
+    return u?.telegramId ? this.deliver(u.telegramId, note, button, choices) : false;
+  }
+
+  private async deliver(
+    chatId: bigint,
+    content: string | Note,
+    button?: LinkButton,
+    choices?: ChoiceButton[][],
+  ): Promise<boolean> {
+    if (typeof content === "string") return this.transport.send(chatId, content, button, choices);
+    if (
+      this.env.TELEGRAM_RICH === "on" &&
+      (await this.transport.sendRich(chatId, noteRich(content), button, choices))
+    )
+      return true;
+    return this.transport.send(chatId, noteHtml(content), button, choices);
   }
 
   /** T-194: foydalanuvchining o'z chatiga rasm. true: Telegram qabul qildi */

@@ -3,7 +3,7 @@ import type { Prisma } from "@samarqand/db";
 import type { MatchStudent, PhoneMatch } from "@samarqand/shared";
 import { AuditService } from "../audit/audit.service";
 import {
-  knownParentText,
+  knownParentNote,
   parentApprovedToParent,
   parentApprovedToStudent,
   parentRequestToStudent,
@@ -142,7 +142,7 @@ export class PhoneMatchService {
   }) {
     const parent = [p.me.firstName, p.me.lastName].filter(Boolean).join(" ");
     await this.notify.toStaff(
-      knownParentText({
+      knownParentNote({
         parent,
         phone: p.phone,
         approved: p.approved.map(nameOf),

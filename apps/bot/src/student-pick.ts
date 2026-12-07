@@ -1,5 +1,12 @@
 import type { PendingStudentsResult, StudentMergeResult, StudentPickResult } from "@samarqand/shared";
-import type { InlineKeyboardButton, InlineKeyboardMarkup, MessageEntity } from "grammy/types";
+import type {
+  InlineKeyboardButton,
+  InlineKeyboardMarkup,
+  InputRichBlock,
+  InputRichMessage,
+  MessageEntity,
+  RichMessage,
+} from "grammy/types";
 
 /** T-196: guruh tugmasi bosilgandan keyin: qisqa javob (toast) va xabar oxiriga qo'shiladigan qator */
 export interface PickOutcome {
@@ -57,6 +64,17 @@ export function withNote(
   note: string,
 ): { text: string; entities: MessageEntity[] } {
   return { text: `${msg.text ?? ""}\n\n${note}`, entities: msg.entities ?? [] };
+}
+
+/**
+ * T-307: boy xabar (ustoz kartasi) oxiriga natija qatori. Telegram qaytargan bloklar yuboriladigan bloklar
+ * bilan bir xil, faqat ro'yxat bandidagi `label` (Telegram o'zi qo'yadigan raqam yoki nuqta) olib tashlanadi
+ */
+export function withRichNote(rich: RichMessage, note: string): InputRichMessage {
+  const blocks = JSON.parse(
+    JSON.stringify(rich.blocks, (k: string, v: unknown) => (k === "label" ? undefined : v)),
+  ) as InputRichBlock[];
+  return { blocks: [...blocks, { type: "paragraph", text: { type: "bold", text: note } }] };
 }
 
 /** T-197: /yangi buyrug'iga javob (kartalar bundan oldin yuborilgan bo'ladi) */

@@ -79,7 +79,7 @@ describe("raqam ro'yxatdagi yozuvga mos (T-224, BR-S11)", () => {
     expect(u.role).toBe("PARENT");
     const link = await f.prisma.parentLink.findFirstOrThrow({ where: { parentId: parent.id } });
     expect(link).toMatchObject({ status: "APPROVED", phone: `+998${mom}`, flags: [] });
-    const staff = sentMessages.slice(before).find((m) => m.html.includes("roʻyxatdagi raqam"));
+    const staff = sentMessages.slice(before).find((m) => m.html.includes("Ota-ona ulandi"));
     expect(staff?.html).toContain("<b>Bola Royxatdagi</b>");
     // Qayta kirganda ota-ona sifatida: onboarding yo'q
     const again = await f.call(

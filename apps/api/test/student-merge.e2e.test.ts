@@ -82,8 +82,8 @@ describe("T-221 yangi o'quvchini qo'lda kiritilgan yozuvga birlashtirish", () =>
     const s = await newStudent(`Sardor Usmanov ${tag}`);
     const msg = to(teacher.telegramId).slice(before)[0];
     if (!msg?.choices) throw new Error("xabar yoki tugmalar yo'q");
-    expect(msg.html).toContain(`<b>Usmonov Sardorbek ${tag}</b>`);
-    expect(msg.html).toContain("«🔗» tugmasini bosing");
+    expect(msg.html).toContain(`• Usmonov Sardorbek ${tag} (`);
+    expect(msg.html).toContain("«🔗» ni bosing");
     expect(msg.html).not.toContain("avtomatik");
     const flat = msg.choices.flat();
     expect(flat[0]).toEqual({

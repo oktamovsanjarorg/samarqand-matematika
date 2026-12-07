@@ -39,7 +39,12 @@ export const sentMessages: {
 /** T-304: bot yuborgan vidjetlar (kartochka HTML'i va izohi) */
 export const sentWidgets: { chatId: bigint; html: string; caption: string; button?: LinkButton }[] = [];
 /** T-306: bot yuborgan boy xabarlar (Telegram qabul qilgan-qilmagani farqsiz yoziladi) */
-export const sentRich: { chatId: bigint; rich: RichMessage; button?: LinkButton }[] = [];
+export const sentRich: {
+  chatId: bigint;
+  rich: RichMessage;
+  button?: LinkButton;
+  choices?: ChoiceButton[][];
+}[] = [];
 /**
  * T-306: soxta Telegram boy xabarni qabul qiladimi. Standart false: eski testlar oddiy matnni tekshiradi
  * (Telegram rad etgandagi yo'l); boy xabar testi buni true qiladi
@@ -52,8 +57,8 @@ const fakeTransport: TelegramTransport = {
     sentMessages.push({ chatId, html, ...(button ? { button } : {}), ...(choices ? { choices } : {}) });
     return true;
   },
-  sendRich: async (chatId, rich, button) => {
-    sentRich.push({ chatId, rich, ...(button ? { button } : {}) });
+  sendRich: async (chatId, rich, button, choices) => {
+    sentRich.push({ chatId, rich, ...(button ? { button } : {}), ...(choices ? { choices } : {}) });
     return fakeRich.accept;
   },
   sendWidget: async (chatId, w) => {

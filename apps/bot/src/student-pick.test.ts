@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { linkRowsOnly, mergeOutcome, pendingReply, pickOutcome, withNote } from "./student-pick";
+import type { RichMessage } from "grammy/types";
+import {
+  linkRowsOnly,
+  mergeOutcome,
+  pendingReply,
+  pickOutcome,
+  withNote,
+  withRichNote,
+} from "./student-pick";
 
 describe("T-196 guruh tugmasi natijasi", () => {
   it("qabul qilinsa guruh nomi, guruhsiz bo'lsa 'guruhsiz' yoziladi", () => {
@@ -72,5 +80,23 @@ describe("T-221 Birlashtirish tugmasi natijasi", () => {
       expect(o.note).toBeNull();
       expect(o.toast.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("T-307: boy xabar oxiriga natija", () => {
+  it("bloklar saqlanadi, ro'yxat bandidagi label olib tashlanadi, natija qalin paragraf bo'lib qo'shiladi", () => {
+    const rich = {
+      blocks: [
+        { type: "heading", size: 3, text: "🆕 Yangi oʻquvchi" },
+        { type: "list", items: [{ label: "•", blocks: [{ type: "paragraph", text: "Ali" }] }] },
+      ],
+    } as unknown as RichMessage;
+    expect(withRichNote(rich, "✅ Qabul qilindi")).toEqual({
+      blocks: [
+        { type: "heading", size: 3, text: "🆕 Yangi oʻquvchi" },
+        { type: "list", items: [{ blocks: [{ type: "paragraph", text: "Ali" }] }] },
+        { type: "paragraph", text: { type: "bold", text: "✅ Qabul qilindi" } },
+      ],
+    });
   });
 });

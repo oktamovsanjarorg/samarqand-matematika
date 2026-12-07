@@ -6,7 +6,7 @@ import type { CardTone, WidgetCard } from "./widget-card";
  * Faqat bizga kerakli bloklar turi yozilgan.
  */
 export type RichText = string | { type: "bold" | "italic"; text: RichText } | RichText[];
-interface RichCell {
+export interface RichCell {
   text: RichText;
   is_header?: true;
   align: "left" | "center" | "right";
@@ -16,6 +16,7 @@ export type RichBlock =
   | { type: "heading"; text: RichText; size: number }
   | { type: "paragraph"; text: RichText }
   | { type: "table"; cells: RichCell[][]; is_bordered?: true; is_striped?: true }
+  | { type: "list"; items: { blocks: RichBlock[] }[] }
   | { type: "footer"; text: RichText }
   | { type: "divider" };
 export interface RichMessage {
@@ -25,7 +26,7 @@ export interface RichMessage {
 /** Holat belgisi: rang bera olmaymiz, shuning uchun bitta belgi; matnning o'zi ma'noni aytadi */
 const MARK: Record<CardTone, string> = { good: "✅", warn: "⚠️", bad: "❌", none: "" };
 
-const cell = (text: RichText, align: RichCell["align"] = "left"): RichCell => ({
+export const cell = (text: RichText, align: RichCell["align"] = "left"): RichCell => ({
   text,
   align,
   valign: "middle",
