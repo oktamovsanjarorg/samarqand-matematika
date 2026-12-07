@@ -32,7 +32,12 @@ export interface WidgetMessage {
 /** Telegram'ga xabar yuborish. Testlarda soxta transport bilan almashtiriladi */
 export interface TelegramTransport {
   /** T-306: boy xabar (Bot API 10.1); Telegram rad etsa false (chaqiruvchi oddiy matnga qaytadi) */
-  sendRich(chatId: bigint, rich: RichMessage, button?: LinkButton): Promise<boolean>;
+  sendRich(
+    chatId: bigint,
+    rich: RichMessage,
+    button?: LinkButton,
+    choices?: ChoiceButton[][],
+  ): Promise<boolean>;
   /** T-304: vidjet; Telegram rad etsa false (chaqiruvchi oddiy matnga qaytadi) */
   sendWidget(chatId: bigint, w: WidgetMessage): Promise<boolean>;
   send(chatId: bigint, html: string, button?: LinkButton, choices?: ChoiceButton[][]): Promise<boolean>;
@@ -133,12 +138,12 @@ function widgetSender(botToken: string, fetchFn: typeof fetch, log: Logger): Tel
 
 /** T-306: sendRichMessage (Bot API 10.1). Xato bo'lsa false: chaqiruvchi oddiy xabar yuboradi */
 function richSender(botToken: string, fetchFn: typeof fetch, log: Logger): TelegramTransport["sendRich"] {
-  return async (chatId, rich, button) => {
+  return async (chatId, rich, button, choices) => {
     try {
       const res = await fetchFn(`https://api.telegram.org/bot${botToken}/sendRichMessage`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ chat_id: chatId.toString(), rich_message: rich, ...markup(button) }),
+        body: JSON.stringify({ chat_id: chatId.toString(), rich_message: rich, ...markup(button, choices) }),
         signal: AbortSignal.timeout(10_000),
       });
       if (!res.ok && res.status !== 403) log.warn(`sendRichMessage ${res.status}`);
@@ -224,9 +229,9 @@ export function rateLimited(
       await slot();
       return inner.sendPhoto(chatId, jpeg, caption);
     },
-    async sendRich(chatId, rich, button) {
+    async sendRich(chatId, rich, button, choices) {
       await slot();
-      return inner.sendRich(chatId, rich, button);
+      return inner.sendRich(chatId, rich, button, choices);
     },
     async sendWidget(chatId, w) {
       await slot();

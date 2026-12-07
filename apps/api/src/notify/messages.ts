@@ -1,35 +1,42 @@
 import { PARENT_FLAGS, type AdminDashboard, type ParentFlag, type StudentAccess } from "@samarqand/shared";
 import { isFullAccess, type AccessFacts } from "../access/access-rules";
+import type { Note } from "./note";
 import { esc } from "./notify.service";
 
-/** Ustozga: yangi ota-ona so'rovi */
-export function parentRequestText(p: {
+/** Ustozga: yangi ota-ona so'rovi (T-307: qisqa, jadval bilan) */
+export const parentRequestNote = (p: {
   parent: string;
   student: string;
   phone: string;
   flags: ParentFlag[];
-}) {
-  return [
-    `👨‍👩‍👦 Ota-ona soʻrovi: <b>${esc(p.parent)}</b> → <b>${esc(p.student)}</b>`,
-    `Telefon: ${esc(p.phone)}`,
-    ...p.flags.map((f) => `⚠️ ${PARENT_FLAGS[f]}`),
-    "",
-    "Raqamga qoʻngʻiroq qilib tekshiring.",
-  ].join("\n");
-}
+}): Note => ({
+  title: "👨‍👩‍👦 Ota-ona soʻrovi",
+  rows: [
+    ["Ota-ona", p.parent],
+    ["Farzand", p.student],
+    ["Telefon", p.phone],
+  ],
+  warnings: p.flags.map((f) => PARENT_FLAGS[f]),
+  hint: "Raqamga qoʻngʻiroq qilib tekshiring, keyin tasdiqlang.",
+});
 
-/** Ustozga: ota-ona ro'yxatdagi raqam bilan o'zi ulandi (T-224) */
-export function knownParentText(p: { parent: string; phone: string; approved: string[]; pending: string[] }) {
-  const names = (xs: string[]) => xs.map((n) => `<b>${esc(n)}</b>`).join(", ");
-  return [
-    `👨‍👩‍👦 Ota-ona roʻyxatdagi raqam bilan ulandi: <b>${esc(p.parent)}</b>`,
-    `Telefon: ${esc(p.phone)}`,
-    ...(p.approved.length ? [`✅ Tasdiqlandi: ${names(p.approved)}`] : []),
-    ...(p.pending.length
-      ? [`⚠️ Tasdiq kutmoqda (raqam oʻquvchi raqami deb yozilgan): ${names(p.pending)}`]
-      : []),
-  ].join("\n");
-}
+/** Ustozga: ota-ona ustoz yozgan raqam bilan ulandi (T-224) */
+export const knownParentNote = (p: {
+  parent: string;
+  phone: string;
+  approved: string[];
+  pending: string[];
+}): Note => ({
+  title: "👨‍👩‍👦 Ota-ona ulandi",
+  subject: p.parent,
+  rows: [
+    ["Telefon", p.phone],
+    ...(p.approved.length ? [["Tasdiqlandi", p.approved.join(", ")] as [string, string]] : []),
+    ...(p.pending.length ? [["Tasdiq kutmoqda", p.pending.join(", ")] as [string, string]] : []),
+  ],
+  warnings: p.pending.length ? ["Bu raqam oʻquvchining oʻz raqami deb yozilgan: tekshirib, tasdiqlang."] : [],
+  hint: p.pending.length ? undefined : "Raqam roʻyxatingizda bor edi, shuning uchun oʻzi tasdiqlandi.",
+});
 
 /** O'quvchiga: kimdir ota-onangiz sifatida so'rov yubordi (begona odam bo'lsa, o'quvchi bilib qoladi) */
 export const parentRequestToStudent = (parent: string) =>
@@ -50,26 +57,29 @@ export interface SimilarManual {
   phone: string | null;
 }
 
-const similarLines = (list: SimilarManual[]) =>
-  list.length
-    ? `\n\n🔗 Roʻyxatingizda oʻxshash oʻquvchi bor:\n${list
-        .map(
-          (s) =>
-            `• <b>${esc(s.fullName)}</b> (${esc([s.group ?? "guruhsiz", s.phone].filter(Boolean).join(", "))})`,
-        )
-        .join(
-          "\n",
-        )}\nShu oʻquvchi boʻlsa, «🔗» tugmasini bosing: ism, guruh, davomat, natijalar va ota-onalar unga oʻtadi. Boshqa odam boʻlsa, guruhini tanlang.`
-    : "";
+const similarItem = (m: SimilarManual) =>
+  `${m.fullName} (${[m.group ?? "guruhsiz", m.phone].filter(Boolean).join(", ")})`;
 
-/** Ustozga: o'quvchi ism va telefonni kiritdi, qabul qilishni kutmoqda. similar: T-221 */
-export const newStudentText = (
+/** Ustozga: o'quvchi ism va telefonni kiritdi, qabul qilishni kutmoqda. similar: T-221, claimed: T-276 */
+export function newStudentNote(
   name: string,
   phone: string,
   similar: SimilarManual[] = [],
   claimed?: string,
-) =>
-  `🆕 Yangi oʻquvchi: <b>${esc(name)}</b>\nTelefon: ${esc(phone)}${claimed ? `\n🙋 Oʻzi roʻyxatdagi <b>${esc(claimed)}</b> ekanini aytdi. Toʻgʻri boʻlsa «🔗 Shu» ni bosing.` : ""}${similarLines(similar)}${similar.length ? "" : "\n\nGuruhini tanlang: tugma bosilsa oʻquvchi qabul qilinadi."}`;
+): Note {
+  return {
+    title: "🆕 Yangi oʻquvchi",
+    subject: name,
+    rows: phone ? [["Telefon", phone]] : [],
+    warnings: claimed ? [`Oʻzini roʻyxatdagi «${claimed}» deb aytdi.`] : [],
+    list: similar.length
+      ? { title: "Roʻyxatda oʻxshash oʻquvchi", items: similar.map(similarItem) }
+      : undefined,
+    hint: similar.length
+      ? "Shu odam boʻlsa «🔗» ni bosing: ismi, guruhi va natijalari unga oʻtadi. Boshqa odam boʻlsa, guruhini tanlang."
+      : "Guruhini tanlang: oʻquvchi darhol qabul qilinadi.",
+  };
+}
 
 /** Ustozga: yangi to'lov cheki */
 export const paymentSubmittedText = (p: {

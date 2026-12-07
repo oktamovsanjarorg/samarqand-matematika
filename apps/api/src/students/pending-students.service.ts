@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@samarqand/db";
 import type { PendingStudentsResult } from "@samarqand/shared";
-import { newStudentText } from "../notify/messages";
+import { newStudentNote } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { StudentMergeService } from "./student-merge.service";
@@ -48,9 +48,9 @@ export class PendingStudentsService {
     for (const r of rows) {
       const name = r.student?.fullName ?? "";
       const similar = await this.merger.similarFor(r.id);
-      await this.notify.toUser(
+      await this.notify.noteToUser(
         actorId,
-        newStudentText(name, r.phone ?? "", similar),
+        newStudentNote(name, r.phone ?? "", similar),
         panel,
         await this.picker.choices(r.id, groups, similar),
       );

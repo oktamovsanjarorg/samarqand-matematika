@@ -34,6 +34,7 @@ import {
   pendingReply,
   pickOutcome,
   withNote,
+  withRichNote,
   type PickOutcome,
 } from "./student-pick";
 import { createWatch, rootDiskPercent } from "./watch";
@@ -145,11 +146,19 @@ bot.command("yangi", async (ctx) => {
 async function finishCard(ctx: Context, { toast, note }: PickOutcome) {
   await ctx.answerCallbackQuery({ text: toast }).catch((e: unknown) => logError("tugma javobi", e));
   const msg = ctx.callbackQuery?.message;
-  if (!note || !msg || !("text" in msg)) return;
-  const { text, entities } = withNote(msg, note);
-  await ctx
-    .editMessageText(text, { entities, reply_markup: { inline_keyboard: linkRowsOnly(msg.reply_markup) } })
-    .catch((e: unknown) => logError("xabarni yangilash", e));
+  if (!note || !msg) return;
+  const reply_markup = { inline_keyboard: linkRowsOnly(msg.reply_markup) };
+  // T-307: ustoz kartalari boy xabar bo'lib keladi; Telegram rad etgan bo'lsa oddiy matn
+  const edit =
+    "rich_message" in msg && msg.rich_message
+      ? ctx.editMessageText(withRichNote(msg.rich_message, note), { reply_markup })
+      : "text" in msg
+        ? ctx.editMessageText(withNote(msg, note).text, {
+            entities: withNote(msg, note).entities,
+            reply_markup,
+          })
+        : null;
+  await edit?.catch((e: unknown) => logError("xabarni yangilash", e));
 }
 
 // T-196: ustoz "yangi o'quvchi" xabarida guruhni tanladi: qabul + guruh, xabar natija bilan yangilanadi

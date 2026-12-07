@@ -10,7 +10,7 @@ import {
 } from "@samarqand/shared";
 import { AccessService } from "../access/access.service";
 import { isFullAccess } from "../access/access-rules";
-import { newStudentText } from "../notify/messages";
+import { newStudentNote } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { StudentMergeService } from "./student-merge.service";
@@ -155,7 +155,7 @@ export class ProfileService {
     const similar = await this.merger.similarFor(userId);
     const claimed = similar.find((s) => s.claimed);
     await this.notify.toStaff(
-      newStudentText(name, u.phone, similar, claimed?.fullName),
+      newStudentNote(name, u.phone, similar, claimed?.fullName),
       this.notify.adminButton("Panelni ochish", "students"),
       {
         choices: await this.picker.choices(userId, undefined, similar),
