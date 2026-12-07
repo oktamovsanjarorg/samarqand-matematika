@@ -10,6 +10,7 @@ import { SideNav } from "./layout/SideNav";
 import { PageBoundary } from "./PageBoundary";
 import { SkeletonList } from "./ui";
 import { BackFrom } from "./BackNav";
+import { Notice } from "./Notice";
 
 function Brand({ session }: { session: Session }) {
   return (
@@ -152,6 +153,7 @@ export function AdminLayout({ session, onLogout }: { session: Session; onLogout:
         </PageBoundary>
       </main>
       <BottomNav groups={groups} />
+      <Notice />
     </div>
   );
 }

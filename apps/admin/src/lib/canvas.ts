@@ -1,3 +1,4 @@
+import { saveAndSend } from "./send-file";
 /**
  * T-266: kanvasga chizish yordamchilari (natija rasmlari uchun). Ranglar faqat `ui-tokens` CSS
  * o'zgaruvchilaridan olinadi: kodda hex rang yozilmaydi.
@@ -116,10 +117,8 @@ export async function render(draw: (ctx: Ctx) => number): Promise<HTMLCanvasElem
   return out;
 }
 
-/** PNG qilib yuklab beradi */
+/** PNG qilib yuklab beradi va Telegram'ga yuboradi (T-309) */
 export function downloadPng(canvas: HTMLCanvasElement, name: string): void {
-  const a = document.createElement("a");
-  a.href = canvas.toDataURL("image/png");
-  a.download = `${name.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "natija"}.png`;
-  a.click();
+  const file = `${name.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "natija"}.png`;
+  canvas.toBlob((b) => b && saveAndSend(b, file), "image/png");
 }

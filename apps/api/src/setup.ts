@@ -1,6 +1,13 @@
 import rateLimit from "@fastify/rate-limit";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
-import { DOCX_TYPE, MAX_RECEIPT_BYTES, RECEIPT_TYPES, WORD_MAX_BYTES } from "@samarqand/shared";
+import {
+  DOCX_TYPE,
+  MAX_RECEIPT_BYTES,
+  RECEIPT_TYPES,
+  SEND_FILE_MAX_BYTES,
+  SEND_FILE_TYPE,
+  WORD_MAX_BYTES,
+} from "@samarqand/shared";
 import type { FastifyRequest } from "fastify";
 import { AlertService } from "./notify/alert.service";
 import { PrismaConflictFilter } from "./common/prisma-conflict.filter";
@@ -24,6 +31,8 @@ export async function configureApp(
   const raw = (_req: unknown, body: Buffer, done: (e: null, b: Buffer) => void) => done(null, body);
   http.addContentTypeParser([...RECEIPT_TYPES], { parseAs: "buffer", bodyLimit: MAX_RECEIPT_BYTES }, raw);
   http.addContentTypeParser(DOCX_TYPE, { parseAs: "buffer", bodyLimit: WORD_MAX_BYTES }, raw);
+  // T-309: admin yuklab olgan fayl (Excel yoki rasm) Telegram'ga
+  http.addContentTypeParser(SEND_FILE_TYPE, { parseAs: "buffer", bodyLimit: SEND_FILE_MAX_BYTES }, raw);
   if ("rateLimit" in opts) return;
   // Bitta IP'dan daqiqasiga RATE_LIMIT_PER_MIN so'rov, kirish (auth) uchun RATE_LIMIT_AUTH_PER_MIN (maktab Wi-Fi'da butun sinf bitta IP'da).
   // Haqiqiy IP proxy'dan X-Real-IP orqali keladi.

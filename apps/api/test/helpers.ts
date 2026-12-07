@@ -50,6 +50,8 @@ export const sentRich: {
  * (Telegram rad etgandagi yo'l); boy xabar testi buni true qiladi
  */
 export const fakeRich = { accept: false };
+/** T-309: bot yuborgan fayllar */
+export const sentDocuments: { chatId: bigint; name: string; bytes: number; caption: string }[] = [];
 /** T-194: bot yuborgan rasmlar */
 export const sentPhotos: { chatId: bigint; bytes: number; caption: string }[] = [];
 const fakeTransport: TelegramTransport = {
@@ -65,6 +67,10 @@ const fakeTransport: TelegramTransport = {
     sentWidgets.push({ chatId, ...w });
     // Foydalanuvchi ko'radigan matn: izoh; eski testlar xabarni shu ro'yxatdan qidiradi
     sentMessages.push({ chatId, html: w.caption, ...(w.button ? { button: w.button } : {}), widget: true });
+    return true;
+  },
+  sendDocument: async (chatId, file, caption) => {
+    sentDocuments.push({ chatId, name: file.name, bytes: file.bytes.length, caption });
     return true;
   },
   sendPhoto: async (chatId, jpeg, caption) => {
