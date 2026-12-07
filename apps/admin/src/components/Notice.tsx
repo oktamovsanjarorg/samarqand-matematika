@@ -3,7 +3,7 @@ import { onNotice, type NoticeMessage } from "../lib/notice";
 
 const SHOW_MS = 4000;
 
-/** T-309: pastki panel ustida qisqa xabar; ekran o'quvchi uchun role="status" */
+/** T-309: pastki panel ustida qisqa xabar; ekran o'quvchi o'qiydi (aria-live) */
 export function Notice() {
   const [msg, setMsg] = useState<NoticeMessage | null>(null);
   useEffect(() => {
@@ -21,7 +21,7 @@ export function Notice() {
   return (
     <div
       className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4 lg:bottom-6"
-      role="status"
+      aria-live="polite"
     >
       {msg && (
         <p
