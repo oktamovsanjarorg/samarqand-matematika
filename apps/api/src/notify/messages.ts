@@ -81,14 +81,22 @@ export function newStudentNote(
   };
 }
 
-/** Ustozga: yangi to'lov cheki */
-export const paymentSubmittedText = (p: {
+/** Ustozga: yangi to'lov cheki (T-308) */
+export const paymentSubmittedNote = (p: {
   student: string;
   plan: string;
   amount: string;
   byParent: boolean;
-}) =>
-  `💳 Yangi toʻlov cheki: <b>${esc(p.student)}</b>${p.byParent ? " (ota-onasi yubordi)" : ""}\n${esc(p.plan)} · ${p.amount} soʻm`;
+}): Note => ({
+  title: "💳 Yangi toʻlov cheki",
+  subject: p.student,
+  rows: [
+    ["Tarif", p.plan],
+    ["Summa", `${p.amount} soʻm`],
+    ["Yubordi", p.byParent ? "Ota-onasi" : "Oʻzi"],
+  ],
+  hint: "Chekni tekshirib, tasdiqlang yoki rad eting.",
+});
 
 /** Chekni yuborgan ota-onaga (T-120) */
 export const paymentApprovedParentText = (child: string, until: string) =>
@@ -152,17 +160,21 @@ export const mockReminderText = (title: string, closesAt: Date) =>
   `⏰ Mock imtihon <b>${esc(title)}</b> <b>${uzDateTime(closesAt)}</b> da yopiladi.\nHali topshirmadingiz: vaqtingizni oldindan rejalang.`;
 
 /** Ustoz va yordamchilarga: haftalik test yopildi (T-084). Shubha soni faqat xodimga (BR-W05) */
-export const weeklyStaffSummary = (
+export const weeklyStaffNote = (
   title: string,
   s: { submitted: number; eligible: number; toReview: number; suspected: number },
-) =>
-  [
-    `📋 Haftalik test <b>${esc(title)}</b> yopildi.`,
-    `Topshirdi: <b>${s.submitted}</b> / ${s.eligible}`,
-    s.toReview
-      ? `Ustoz qarorini kutmoqda: <b>${s.toReview}</b> ta javob${s.suspected ? ` (shubhali: ${s.suspected})` : ""}`
-      : "Tekshirilishi kerak javob yoʻq.",
-  ].join("\n");
+): Note => ({
+  title: "📋 Haftalik test yopildi",
+  subject: title,
+  rows: [
+    ["Topshirdi", `${s.submitted} / ${s.eligible}`],
+    ...(s.toReview ? [["Tekshirish kerak", `${s.toReview} ta javob`] as [string, string]] : []),
+    ...(s.suspected ? [["Shubhali", `${s.suspected} ta javob`] as [string, string]] : []),
+  ],
+  hint: s.toReview
+    ? "Javoblarni tekshiring: yakuniy ballni siz tasdiqlaysiz."
+    : "Hamma javob tekshirilgan, natijalar tayyor.",
+});
 
 /** O'quvchiga: haftalik test yopilishiga oz qoldi (BR-W07) */
 export const weeklyReminderText = (title: string, hours: number) =>
@@ -216,8 +228,20 @@ export const offlineParentReport = (child: string, title: string, r: OfflineMsg)
   `📝 <b>${esc(child)}</b>, offline test <b>${esc(title)}</b>: ${offlineLine(r)}.`;
 
 /** Ustoz va yordamchiga: bugungi dars o'tdi, davomat olinmagan (T-270) */
-export const attendanceReminderText = (group: string, time: string, marked: number, members: number) =>
-  `⏰ <b>${esc(group)}</b> guruhining bugungi darsi (${time}) davomati olinmagan: ${marked}/${members} belgilangan.`;
+export const attendanceReminderNote = (
+  group: string,
+  time: string,
+  marked: number,
+  members: number,
+): Note => ({
+  title: "⏰ Davomat olinmagan",
+  subject: group,
+  rows: [
+    ["Dars", time],
+    ["Belgilangan", `${marked} / ${members}`],
+  ],
+  hint: "Davomatni belgilang: ota-onalarga xabar shundan keyin boradi.",
+});
 
 /** Ota-onaga: farzand offline testga kelmadi (T-283), ustoz izohi bilan */
 export const offlineAbsentParentText = (child: string, title: string, date: string, note?: string) =>
@@ -276,20 +300,27 @@ export const lessonNewText = (l: { title: string; course: string; topic: string;
   `📚 Yangi dars: <b>${esc(l.title)}</b>\n${esc(l.course)} · ${esc(l.topic)}${l.isFree ? "\nBepul: hamma uchun ochiq." : ""}\nIlovada: Darslar boʻlimi.`;
 
 /** Ertalabki xulosa (T-139): faqat sonlar, shaxsiy ma'lumotsiz. Ish bo'lmasa null (xabar yuborilmaydi) */
-export function dailyDigestText(t: AdminDashboard["todo"]): string | null {
+export function dailyDigestNote(t: AdminDashboard["todo"]): Note | null {
   const review = t.review.reduce((n, r) => n + r.count, 0);
-  const rows: [number, string][] = [
-    [t.newStudents, "yangi oʻquvchi qabulni kutmoqda"],
-    [t.pendingPayments, "toʻlov cheki tekshirilmagan"],
-    [t.pendingParents, "ota-ona soʻrovi kutmoqda"],
-    [review, "yechim rasmi tekshirilmagan"],
-    [t.unmatchedOffline, "offline natija oʻquvchiga moslanmagan"],
+  const rows: [string, number][] = [
+    ["Yangi oʻquvchi", t.newStudents],
+    ["Toʻlov cheki", t.pendingPayments],
+    ["Ota-ona soʻrovi", t.pendingParents],
+    ["Tekshirilmagan yechim", review],
+    ["Moslanmagan offline natija", t.unmatchedOffline],
   ];
-  const lines = rows.filter(([n]) => n > 0).map(([n, label]) => `• ${n} ta ${label}`);
+  const todo = rows.filter(([, n]) => n > 0).map(([k, n]): [string, string] => [k, `${n} ta`]);
   // T-145: cron ishlamay qolsa backup.sh xato xabarini ham yubora olmaydi: bu yerda ko'rinadi
-  if (t.backupStaleSince)
-    lines.unshift(
-      `⚠️ Zaxira nusxa <b>${uzDateTime(new Date(t.backupStaleSince))}</b> dan beri olinmagan: serverni tekshiring`,
-    );
-  return lines.length ? ["☀️ <b>Bugungi ishlar</b>", "", ...lines].join("\n") : null;
+  const warnings = t.backupStaleSince
+    ? [`Zaxira nusxa ${uzDateTime(new Date(t.backupStaleSince))} dan beri olinmagan: serverni tekshiring.`]
+    : [];
+  if (!todo.length && !warnings.length) return null;
+  return { title: "☀️ Bugungi ishlar", rows: todo, warnings };
 }
+
+/** Ustozga: taklif havolasi orqali yangi yordamchi (T-155) */
+export const staffJoinedNote = (name: string): Note => ({
+  title: "🧑‍🏫 Yangi yordamchi",
+  subject: name,
+  hint: "Taklif havolasi orqali qoʻshildi. Huquqlarini Sozlamalar → Yordamchilar boʻlimida oʻzgartirasiz.",
+});

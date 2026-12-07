@@ -48,7 +48,9 @@ describe("T-270 jadval bo'yicha bugungi darslar va davomat eslatmasi", () => {
     const msgs = f.messagesTo(f.teacherTg).slice(before);
     expect(
       msgs.some((m) =>
-        m.includes(`<b>${g.name}</b> guruhining bugungi darsi (08:00) davomati olinmagan: 0/1`),
+        m.includes(
+          `<b>⏰ Davomat olinmagan</b>\n<b>${g.name}</b>\nDars: <b>08:00</b>\nBelgilangan: <b>0 / 1</b>`,
+        ),
       ),
     ).toBe(true);
     expect(await reminder.tick(today(10, 0))).toBe(0);

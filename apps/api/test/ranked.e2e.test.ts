@@ -35,6 +35,6 @@ describe("Xodim sinovi natijalarga ta'sir qilmaydi (T-087)", () => {
     expect(r.participants).toBe(1);
     expect(r.me).toMatchObject({ place: 1 });
     const report = f.messagesTo(f.teacherTg).find((m) => m.includes("yopildi"));
-    expect(report).toContain("Topshirdi: <b>1</b>");
+    expect(report).toContain("Topshirdi: <b>1 / ");
   });
 });

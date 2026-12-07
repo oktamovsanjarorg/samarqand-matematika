@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } f
 import { Ticker } from "../common/ticker";
 import { AccessService } from "../access/access.service";
 import { ENV, type Env } from "../config/env";
-import { weeklyOpenText, weeklyReminderText, weeklyResultText, weeklyStaffSummary } from "../notify/messages";
+import { weeklyOpenText, weeklyReminderText, weeklyResultText, weeklyStaffNote } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { AiReviewService } from "./ai-reviews";
@@ -140,7 +140,7 @@ export class WeeklyScheduler implements OnModuleInit, OnModuleDestroy {
       this.prisma.weeklyAnswer.count({ where: { ...done, aiReview: { suspected: true } } }),
     ]);
     await this.notify.toStaff(
-      weeklyStaffSummary(title, { submitted, eligible: Math.max(eligible, submitted), toReview, suspected }),
+      weeklyStaffNote(title, { submitted, eligible: Math.max(eligible, submitted), toReview, suspected }),
       this.notify.adminButton("Tekshirish navbati", `weekly/${id}/review`),
       { perm: "TESTS" },
     );

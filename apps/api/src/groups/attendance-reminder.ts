@@ -3,7 +3,7 @@ import { Prisma } from "@samarqand/db";
 import { Ticker } from "../common/ticker";
 import { tashkentDate } from "../common/time";
 import { ENV, type Env } from "../config/env";
-import { attendanceReminderText } from "../notify/messages";
+import { attendanceReminderNote } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { lessonsToday, minutesNow } from "./lessons-today";
@@ -49,7 +49,7 @@ export class AttendanceReminder implements OnModuleInit, OnModuleDestroy {
     for (const l of late) {
       if (!(await this.claim(`attrem:${day}:${l.groupId}`))) continue;
       await this.notify.toStaff(
-        attendanceReminderText(l.name, l.time ?? "", l.marked, l.members),
+        attendanceReminderNote(l.name, l.time ?? "", l.marked, l.members),
         this.notify.adminButton("Davomatni ochish", `attendance?group=${l.groupId}`),
         { perm: "GROUPS" },
       );
