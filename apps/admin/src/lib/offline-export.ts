@@ -57,7 +57,7 @@ export function offlineIntro(t: AdminOfflineTestDetail): string[] {
       .filter(Boolean)
       .join(" · "),
     n
-      ? `Oʻrtacha: ${fmt(t.avgScore ?? 0)} ball (${t.scaleMax} dan, Rasch) · ${fmt(correct)} ta toʻgʻri · ${fmt(t.avgPercent ?? 0)}%`
+      ? `Oʻrtacha: ${fmt(t.avgScore ?? 0)} ball (${t.scaleMax} dan, ${t.scoring === "PLAIN" ? "oddiy" : "Rasch"}) · ${fmt(correct)} ta toʻgʻri · ${fmt(t.avgPercent ?? 0)}%`
       : "Natija yoʻq",
   ];
 }

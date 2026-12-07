@@ -99,9 +99,12 @@ function Analysis({ t }: { t: AdminOfflineTestDetail }) {
     <>
       <Tiles t={t} />
       <div className="grid gap-3 lg:grid-cols-2">
-        <Card title="Darajalar" hint={`Ball ${t.scaleMax} dan, faol imtihon shabloni chegaralari`}>
-          <Bars items={t.stats.grades.map((g) => ({ label: g.label, value: g.count }))} />
-        </Card>
+        {/* T-310: oddiy hisobda daraja yo'q */}
+        {t.scoring === "RASCH" && (
+          <Card title="Darajalar" hint={`Ball ${t.scaleMax} dan, faol imtihon shabloni chegaralari`}>
+            <Bars items={t.stats.grades.map((g) => ({ label: g.label, value: g.count }))} />
+          </Card>
+        )}
         <Sections t={t} />
         <Card title="Foiz taqsimoti">
           <Bars items={t.stats.buckets.map((b) => ({ label: b.label, value: b.count }))} />
@@ -113,9 +116,11 @@ function Analysis({ t }: { t: AdminOfflineTestDetail }) {
       <Card title="Har savol: toʻgʻri javob ulushi" hint="Qizil: yarmidan kami toʻgʻri yechgan">
         <QuestionGrid t={t} />
       </Card>
-      <Card title="Rasch tahlili">
-        <RaschTable t={t} />
-      </Card>
+      {t.scoring === "RASCH" && (
+        <Card title="Rasch tahlili">
+          <RaschTable t={t} />
+        </Card>
+      )}
       <Card title="Natijalar" hint="Qatorni bosing: natija kartasi, fan boʻlimlari va har savol">
         <ResultsList t={t} />
       </Card>

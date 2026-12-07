@@ -16,3 +16,9 @@ export const fmtScore = (n: number) => (Number.isInteger(n) ? String(n) : n.toFi
 
 /** Vaqtsiz sana "YYYY-MM-DD" → "DD.MM.YYYY" */
 export const fmtDay = (d: string) => d.split("-").reverse().join(".");
+
+/** T-310: ball qanday hisoblangani, bir qatorda: rasm, post matni va Excel uchun */
+export const scoringNote = (t: { scoring: "PLAIN" | "RASCH"; scaleMax: number; questionCount: number }) =>
+  t.scoring === "PLAIN"
+    ? `Ball: toʻgʻri javoblar soni (${t.questionCount} dan)`
+    : `Ball ${t.scaleMax} dan (Rasch)`;

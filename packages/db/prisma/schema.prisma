@@ -728,8 +728,10 @@ model OfflineTest {
   sections      Json             @default("[]")
   /// Rasch: {calibrated, n, items: [{q, b, w, correctPct}]}
   rasch         Json
-  /// Import paytidagi shkala (faol imtihon shablonidan)
+  /// Import paytidagi shkala (Rasch: faol imtihon shablonidan; oddiy: savollar soni)
   scaleMax      Float
+  /// T-310: tahlil turi, ustoz yuklashdan oldin tanlaydi: RASCH yoki PLAIN (har to'g'ri javob 1 ball)
+  scoring       String           @default("RASCH")
   notifiedAt    DateTime?        @db.Timestamptz
   /// T-264: e'lon qilinmaguncha natija faqat xodimlarga ko'rinadi (BR-G04)
   publishedAt   DateTime?        @db.Timestamptz

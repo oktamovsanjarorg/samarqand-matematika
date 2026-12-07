@@ -1,6 +1,6 @@
 import type { AdminOfflineResultRow, AdminOfflineTestDetail } from "@samarqand/shared";
 import { box, colors, footer, header, PAD, render, SANS, text, fit, W, wrap, type Ctx } from "./canvas";
-import { fmtDay, fmtScore } from "./offline";
+import { fmtDay, fmtScore, scoringNote } from "./offline";
 
 type Row = AdminOfflineResultRow;
 
@@ -36,7 +36,7 @@ export function postText(t: AdminOfflineTestDetail, top: Top): string {
     top ? `Eng yaxshi ${rows.length} ta natija:` : "Natijalar:",
     ...lines,
     "",
-    `Ball ${t.scaleMax} dan (Rasch). Har kim oʻz natijasini botda koʻradi.`,
+    `${scoringNote(t)}. Har kim oʻz natijasini botda koʻradi.`,
   ].join("\n");
 }
 

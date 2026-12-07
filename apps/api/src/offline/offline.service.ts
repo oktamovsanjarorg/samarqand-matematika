@@ -8,6 +8,7 @@ import {
   type OfflineFile,
   type OfflineImportInput,
   type OfflinePreview,
+  type OfflineScoring,
   type OfflineSection,
 } from "@samarqand/shared";
 import { AuditService } from "../audit/audit.service";
@@ -16,7 +17,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { trashRecord } from "../trash/trash-people";
 import { findOffline } from "./offline-find";
 import { matchRows, type Candidate } from "./offline-match";
-import { scoreOffline } from "./offline-scoring";
+import { scoreBy } from "./offline-scoring";
 import { OfflineTemplate } from "./offline-template";
 import {
   asRasch,
@@ -49,29 +50,30 @@ export class OfflineService {
     }
   }
 
-  private async graded(csv: string, groupIds: string[]) {
+  private async graded(csv: string, groupIds: string[], scoring: OfflineScoring) {
     const file = this.parse(csv);
-    const t = await this.template.get();
-    const { rasch, rows } = scoreOffline(
+    const { rasch, rows, scaleMax } = scoreBy(
+      scoring,
       file.rows.map((r) => r.answers),
-      t,
+      await this.template.get(),
     );
     const scored = file.rows.flatMap((r, i) => {
       const sc = rows[i];
       return sc ? [{ ...r, ...sc }] : [];
     });
-    return { file, t, rasch, rows: matchRows(scored, await this.candidates(groupIds)) };
+    return { file, scaleMax, rasch, rows: matchRows(scored, await this.candidates(groupIds)) };
   }
 
-  async preview(csv: string, groupIds: string[]): Promise<OfflinePreview> {
-    const { file, t, rasch, rows } = await this.graded(csv, groupIds);
+  async preview(csv: string, groupIds: string[], scoring: OfflineScoring): Promise<OfflinePreview> {
+    const { file, scaleMax, rasch, rows } = await this.graded(csv, groupIds, scoring);
     return {
       format: file.format,
       exam: file.exam,
       questionCount: file.questionCount,
       fileSections: file.sections,
       savedSections: await this.savedSections(file.questionCount),
-      scaleMax: t.scaleMax,
+      scoring,
+      scaleMax,
       calibrated: rasch.calibrated,
       rows: rows.map((r) => ({
         line: r.line,
@@ -90,7 +92,7 @@ export class OfflineService {
     const groupIds = [...new Set(input.groupIds)];
     if ((await this.prisma.group.count({ where: { id: { in: groupIds } } })) !== groupIds.length)
       throw new NotFoundException("Guruh topilmadi");
-    const { file, t, rasch, rows } = await this.graded(input.csv, groupIds);
+    const { file, scaleMax, rasch, rows } = await this.graded(input.csv, groupIds, input.scoring);
     const sections = this.checkSections(
       input.sections.length ? input.sections : file.sections,
       file.questionCount,
@@ -105,7 +107,8 @@ export class OfflineService {
         questionCount: file.questionCount,
         sections,
         rasch: rasch as unknown as Prisma.InputJsonValue,
-        scaleMax: t.scaleMax,
+        scaleMax,
+        scoring: input.scoring,
         createdById: actorId,
         results: {
           create: rows.map(({ match, ...r }) => ({ ...r, userId: match?.userId ?? null })),

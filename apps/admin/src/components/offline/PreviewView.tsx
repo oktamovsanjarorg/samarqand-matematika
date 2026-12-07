@@ -13,9 +13,10 @@ export function PreviewView({ p }: { p: OfflinePreview }) {
         {p.rows.length} qator, {matched} tasi oʻquvchiga moslandi. Qolganini saqlagandan keyin biriktirasiz.
       </p>
       <p className="text-xs text-hint">
-        {p.format === "omr" ? "Skaner eksporti" : "Q1..Qn jadval"} · {p.questionCount} savol · ball{" "}
-        {p.scaleMax} dan (Rasch
-        {p.calibrated ? ", savol qiyinligi hisobga olindi" : ": qatnashchi 30 dan kam, savollar teng"})
+        {p.format === "omr" ? "Skaner eksporti" : "Q1..Qn jadval"} · {p.questionCount} savol ·{" "}
+        {p.scoring === "PLAIN"
+          ? "oddiy hisob: har toʻgʻri javob 1 ball"
+          : `ball ${p.scaleMax} dan (Rasch${p.calibrated ? ", savol qiyinligi hisobga olindi" : ": qatnashchi 30 dan kam, savollar teng"})`}
       </p>
       <ScoresTable
         rows={p.rows.map((r) => ({ ...r, key: String(r.line) }))}

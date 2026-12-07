@@ -33,6 +33,7 @@ export const TEST_SELECT = {
   date: true,
   questionCount: true,
   scaleMax: true,
+  scoring: true,
   notifiedAt: true,
   publishedAt: true,
   groupIds: true,
@@ -47,6 +48,7 @@ type TestHead = {
   date: Date;
   questionCount: number;
   scaleMax: number;
+  scoring: string;
   notifiedAt: Date | null;
   publishedAt: Date | null;
   groupIds: string[];
@@ -71,6 +73,7 @@ export function toRow(t: TestHead, rs: Score[], names: Map<string, string>): Adm
     avgPercent: avg(rs.map((r) => r.percent)),
     avgScore: avg(rs.map((r) => r.score)),
     scaleMax: t.scaleMax,
+    scoring: t.scoring === "PLAIN" ? "PLAIN" : "RASCH",
     notifiedAt: t.notifiedAt?.toISOString() ?? null,
     publishedAt: t.publishedAt?.toISOString() ?? null,
   };
