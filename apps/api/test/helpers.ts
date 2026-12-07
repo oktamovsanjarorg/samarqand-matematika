@@ -13,6 +13,7 @@ import {
   type LinkButton,
   type TelegramTransport,
 } from "../src/notify/telegram-transport";
+import type { RichMessage } from "../src/notify/rich-card";
 import { loadEnv } from "../src/config/env";
 import { configureApp } from "../src/setup";
 import { STAFF_PERMISSIONS, type SolutionVerdict } from "@samarqand/shared";
@@ -37,12 +38,23 @@ export const sentMessages: {
 }[] = [];
 /** T-304: bot yuborgan vidjetlar (kartochka HTML'i va izohi) */
 export const sentWidgets: { chatId: bigint; html: string; caption: string; button?: LinkButton }[] = [];
+/** T-306: bot yuborgan boy xabarlar (Telegram qabul qilgan-qilmagani farqsiz yoziladi) */
+export const sentRich: { chatId: bigint; rich: RichMessage; button?: LinkButton }[] = [];
+/**
+ * T-306: soxta Telegram boy xabarni qabul qiladimi. Standart false: eski testlar oddiy matnni tekshiradi
+ * (Telegram rad etgandagi yo'l); boy xabar testi buni true qiladi
+ */
+export const fakeRich = { accept: false };
 /** T-194: bot yuborgan rasmlar */
 export const sentPhotos: { chatId: bigint; bytes: number; caption: string }[] = [];
 const fakeTransport: TelegramTransport = {
   send: async (chatId, html, button, choices) => {
     sentMessages.push({ chatId, html, ...(button ? { button } : {}), ...(choices ? { choices } : {}) });
     return true;
+  },
+  sendRich: async (chatId, rich, button) => {
+    sentRich.push({ chatId, rich, ...(button ? { button } : {}) });
+    return fakeRich.accept;
   },
   sendWidget: async (chatId, w) => {
     sentWidgets.push({ chatId, ...w });
