@@ -47,9 +47,7 @@ describe("Yordamchini havola bilan taklif qilish (T-155, BR-A05)", () => {
     expect(res.json()).toEqual({ status: "ok" });
     const staff = (await f.call("GET", "/admin/staff", f.teacher)).json() as StaffRow[];
     expect(staff.find((s) => s.name === "Yangi Yordamchi")).toMatchObject({ role: "ASSISTANT" });
-    expect(f.messagesTo(f.teacherTg).at(-1)).toContain(
-      "<b>Yangi Yordamchi</b> taklif havolasi orqali yordamchi boʻldi",
-    );
+    expect(f.messagesTo(f.teacherTg).at(-1)).toContain("<b>🧑‍🏫 Yangi yordamchi</b>\n<b>Yangi Yordamchi</b>");
 
     const again = tgId();
     fresh.push(again);

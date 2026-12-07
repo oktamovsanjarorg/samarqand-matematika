@@ -108,9 +108,10 @@ describe("test ochilganda xabar (T-080)", () => {
     });
     await f.tick(new Date(Date.now() + 49 * HOUR));
     const report = f.messagesTo(f.teacherTg).find((m) => m.includes(title));
-    expect(report).toContain("yopildi");
-    expect(report).toMatch(/Topshirdi: <b>1<\/b> \/ \d+/);
-    expect(report).toContain("Ustoz qarorini kutmoqda: <b>2</b> ta javob (shubhali: 1)");
+    expect(report).toContain("Haftalik test yopildi");
+    expect(report).toMatch(/Topshirdi: <b>1 \/ \d+<\/b>/);
+    expect(report).toContain("Tekshirish kerak: <b>2 ta javob</b>");
+    expect(report).toContain("Shubhali: <b>1 ta javob</b>");
     // BR-W05: o'quvchiga shubha haqida hech narsa bormaydi
     for (const m of f.messagesTo(s.telegramId)) expect(m).not.toMatch(/shubha/i);
   });

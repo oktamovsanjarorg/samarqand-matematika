@@ -10,7 +10,8 @@ import {
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { AuditService } from "../audit/audit.service";
 import { personName, PERSON_SELECT } from "../common/person";
-import { esc, NotifyService } from "../notify/notify.service";
+import { staffJoinedNote } from "../notify/messages";
+import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { UsersService } from "../users/users.service";
 
@@ -81,7 +82,7 @@ export class StaffInviteService {
     if (!count) return "invalid";
     // Xodimlarga xabar rol o'zgarishidan oldin: yangi yordamchining o'ziga bormaydi
     const p = await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: PERSON_SELECT });
-    await this.notify.toStaff(`🧑‍🏫 <b>${esc(personName(p))}</b> taklif havolasi orqali yordamchi boʻldi`);
+    await this.notify.toStaff(staffJoinedNote(personName(p)));
     await this.prisma.user.updateMany({
       where: { id: user.id, role: "STUDENT" },
       data: { role: "ASSISTANT", permissions: stored.permissions ?? [...STAFF_PERMISSIONS] },

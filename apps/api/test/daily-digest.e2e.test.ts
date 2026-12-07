@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DailyDigest } from "../src/dashboard/daily-digest";
-import { dailyDigestText } from "../src/notify/messages";
+import { dailyDigestNote } from "../src/notify/messages";
+import { noteHtml } from "../src/notify/note";
 import { weeklyFixture } from "./weekly-fixture";
 
 let f: Awaited<ReturnType<typeof weeklyFixture>>;
@@ -23,9 +24,9 @@ const empty = {
 
 describe("ertalabki xulosa (T-139)", () => {
   it("faqat noldan katta ishlar; hammasi 0 bo'lsa xabar yo'q", () => {
-    expect(dailyDigestText(empty)).toBeNull();
+    expect(dailyDigestNote(empty)).toBeNull();
     expect(
-      dailyDigestText({
+      dailyDigestNote({
         ...empty,
         newStudents: 2,
         review: [
@@ -33,14 +34,20 @@ describe("ertalabki xulosa (T-139)", () => {
           { testId: "b", title: "2-hafta", count: 1 },
         ],
       }),
-    ).toBe(
-      "☀️ <b>Bugungi ishlar</b>\n\n• 2 ta yangi oʻquvchi qabulni kutmoqda\n• 4 ta yechim rasmi tekshirilmagan",
-    );
+    ).toEqual({
+      title: "☀️ Bugungi ishlar",
+      rows: [
+        ["Yangi oʻquvchi", "2 ta"],
+        ["Tekshirilmagan yechim", "4 ta"],
+      ],
+      warnings: [],
+    });
   });
 
   it("T-145: zaxira eskirgan bo'lsa birinchi qatorda, boshqa ish bo'lmasa ham", () => {
-    expect(dailyDigestText({ ...empty, backupStaleSince: "2031-03-03T22:00:00Z" })).toBe(
-      "☀️ <b>Bugungi ishlar</b>\n\n⚠️ Zaxira nusxa <b>04-mart, 03:00</b> dan beri olinmagan: serverni tekshiring",
+    const note = dailyDigestNote({ ...empty, backupStaleSince: "2031-03-03T22:00:00Z" });
+    expect(note && noteHtml(note)).toBe(
+      "<b>☀️ Bugungi ishlar</b>\n⚠️ Zaxira nusxa 04-mart, 03:00 dan beri olinmagan: serverni tekshiring.",
     );
   });
 
@@ -55,7 +62,7 @@ describe("ertalabki xulosa (T-139)", () => {
     expect(await digest.tick(new Date("2031-03-05T03:00:00Z"))).toBe(true);
     const sent = f.messagesTo(f.teacherTg);
     expect(sent).toHaveLength(before + 1);
-    expect(sent.at(-1)).toMatch(/^☀️ <b>Bugungi ishlar<\/b>\n\n• \d+ ta yangi oʻquvchi qabulni kutmoqda/);
+    expect(sent.at(-1)).toMatch(/^<b>☀️ Bugungi ishlar<\/b>\nYangi oʻquvchi: <b>\d+ ta<\/b>/);
     expect(f.buttonsTo(f.teacherTg).at(-1)).toMatchObject({ text: "Admin panelni ochish" });
     // Shu kuni qayta (yoki ikkinchi nusxa): yuborilmaydi
     expect(await digest.tick(new Date("2031-03-05T10:00:00Z"))).toBe(false);

@@ -49,7 +49,7 @@ export class NotifyService {
    * choices: bot ishlaydigan tanlov tugmalari (T-196). Note (T-307): boy xabar, rad etilsa oddiy matn
    */
   async toStaff(
-    content: string | Note,
+    content: Note,
     button?: LinkButton,
     opts: { choices?: ChoiceButton[][]; perm?: StaffPermission } = {},
   ): Promise<void> {

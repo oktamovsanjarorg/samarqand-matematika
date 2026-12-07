@@ -57,7 +57,8 @@ describe("ota-ona farzandi uchun toʻlaydi (T-120, BR-B07)", () => {
     expect((res.json() as MyPayment).byParent).toBe(true);
     // Bitta kutilayotgan chek farzand bo'yicha: o'quvchi ham, ota-ona ham ikkinchisini yubora olmaydi (BR-B02)
     expect((await upload(child.headers, "/billing")).statusCode).toBe(409);
-    expect(f.messagesTo(f.teacherTg).at(-1)).toContain("Farzand Ota</b> (ota-onasi yubordi)");
+    expect(f.messagesTo(f.teacherTg).at(-1)).toContain("Farzand Ota</b>\nTarif:");
+    expect(f.messagesTo(f.teacherTg).at(-1)).toContain("Yubordi: <b>Ota-onasi</b>");
 
     const mine = (await f.call("GET", "/billing", child.headers)).json() as BillingView;
     expect(mine.payments[0]).toMatchObject({ byParent: true, status: "PENDING" });

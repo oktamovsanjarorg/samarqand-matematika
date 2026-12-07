@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { formatSum, type BillingView, type MyPayment } from "@samarqand/shared";
-import { paymentSubmittedText } from "../notify/messages";
+import { paymentSubmittedNote } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { PlansService } from "./plans.service";
@@ -116,7 +116,7 @@ export class PaymentsService {
     }
     const student = p.user.student?.fullName ?? [p.user.firstName, p.user.lastName].filter(Boolean).join(" ");
     await this.notify.toStaff(
-      paymentSubmittedText({ student, plan: plan.name, amount: formatSum(plan.priceUzs), byParent: !!by }),
+      paymentSubmittedNote({ student, plan: plan.name, amount: formatSum(plan.priceUzs), byParent: !!by }),
       this.notify.adminButton("Cheklarni koʻrish", "payments?view=cheklar"),
       { perm: "PAYMENTS" },
     );
