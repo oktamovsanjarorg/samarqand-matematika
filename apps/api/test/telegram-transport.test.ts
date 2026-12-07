@@ -148,6 +148,7 @@ describe("rateLimited (T-115)", () => {
     const inner = {
       send: async (id: bigint) => (sent.push(id), true),
       sendPhoto: async (id: bigint) => (sent.push(id), true),
+      sendDocument: async (id: bigint) => (sent.push(id), true),
       sendWidget: async (id: bigint) => (sent.push(id), true),
       sendRich: async (id: bigint) => (sent.push(id), true),
       botUsername: async () => null,

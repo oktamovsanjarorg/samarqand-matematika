@@ -113,6 +113,16 @@ export class NotifyService {
     return this.transport.send(chatId, noteHtml(content), button, choices);
   }
 
+  /** T-309: foydalanuvchining o'z chatiga fayl. true: Telegram qabul qildi */
+  async documentToUser(
+    userId: string,
+    file: { bytes: Buffer; name: string },
+    caption: string,
+  ): Promise<boolean> {
+    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { telegramId: true } });
+    return u?.telegramId ? this.transport.sendDocument(u.telegramId, file, caption) : false;
+  }
+
   /** T-194: foydalanuvchining o'z chatiga rasm. true: Telegram qabul qildi */
   async photoToUser(userId: string, jpeg: Buffer, caption: string): Promise<boolean> {
     const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { telegramId: true } });

@@ -41,6 +41,8 @@ export interface TelegramTransport {
   /** T-304: vidjet; Telegram rad etsa false (chaqiruvchi oddiy matnga qaytadi) */
   sendWidget(chatId: bigint, w: WidgetMessage): Promise<boolean>;
   send(chatId: bigint, html: string, button?: LinkButton, choices?: ChoiceButton[][]): Promise<boolean>;
+  /** T-309: fayl (hujjat): admin yuklab olgan Excel yoki rasm xodimning o'z chatiga */
+  sendDocument(chatId: bigint, file: { bytes: Buffer; name: string }, caption: string): Promise<boolean>;
   /** T-194: rasm (JPEG) va izoh; foydalanuvchi uni chatdan istalgan joyga ulashadi */
   sendPhoto(chatId: bigint, jpeg: Buffer, caption: string): Promise<boolean>;
   /** Botning @username'i (taklif havolasi uchun, T-143); aniqlanmasa null */
@@ -54,6 +56,7 @@ export const silentTransport: TelegramTransport = {
   sendRich: () => Promise.resolve(false),
   sendWidget: () => Promise.resolve(false),
   sendPhoto: () => Promise.resolve(false),
+  sendDocument: () => Promise.resolve(false),
   botUsername: () => Promise.resolve(null),
 };
 
@@ -106,6 +109,32 @@ function photoSender(botToken: string, fetchFn: typeof fetch, log: Logger): Tele
       return res.ok;
     } catch (e) {
       log.warn(`sendPhoto: ${e instanceof Error ? e.name : "xato"}`);
+      return false;
+    }
+  };
+}
+
+/** T-309: sendDocument (multipart). Fayl nomi Telegram'da shu nom bilan ko'rinadi */
+function documentSender(
+  botToken: string,
+  fetchFn: typeof fetch,
+  log: Logger,
+): TelegramTransport["sendDocument"] {
+  return async (chatId, file, caption) => {
+    try {
+      const form = new FormData();
+      form.set("chat_id", chatId.toString());
+      form.set("caption", caption);
+      form.set("document", new Blob([new Uint8Array(file.bytes)]), file.name);
+      const res = await fetchFn(`https://api.telegram.org/bot${botToken}/sendDocument`, {
+        method: "POST",
+        body: form,
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (!res.ok && res.status !== 403) log.warn(`sendDocument ${res.status}`);
+      return res.ok;
+    } catch (e) {
+      log.warn(`sendDocument: ${e instanceof Error ? e.name : "xato"}`);
       return false;
     }
   };
@@ -181,6 +210,7 @@ export function botApiTransport(
   return {
     botUsername: cachedUsername(botToken, fetchFn),
     sendPhoto: photoSender(botToken, fetchFn, log),
+    sendDocument: documentSender(botToken, fetchFn, log),
     sendWidget: widgetSender(botToken, fetchFn, log),
     sendRich: richSender(botToken, fetchFn, log),
     async send(chatId, html, button, choices) {
@@ -228,6 +258,10 @@ export function rateLimited(
     async sendPhoto(chatId, jpeg, caption) {
       await slot();
       return inner.sendPhoto(chatId, jpeg, caption);
+    },
+    async sendDocument(chatId, file, caption) {
+      await slot();
+      return inner.sendDocument(chatId, file, caption);
     },
     async sendRich(chatId, rich, button, choices) {
       await slot();
