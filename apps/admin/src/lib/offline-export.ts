@@ -1,6 +1,5 @@
 import { sectionScores, type AdminOfflineTestDetail, type CsvCell } from "@samarqand/shared";
 import { csvPhone, downloadExcel } from "./download";
-import { scoringNote } from "./offline";
 
 const MARK: Record<string, string> = { c: "+", w: "−" };
 const round = (x: number) => Math.round(x * 10) / 10;
@@ -58,7 +57,7 @@ export function offlineIntro(t: AdminOfflineTestDetail): string[] {
       .filter(Boolean)
       .join(" · "),
     n
-      ? `Oʻrtacha: ${fmt(t.avgScore ?? 0)} ball · ${scoringNote(t)} · ${fmt(correct)} ta toʻgʻri · ${fmt(t.avgPercent ?? 0)}%`
+      ? `Oʻrtacha: ${fmt(t.avgScore ?? 0)} ball (${t.scaleMax} dan, ${t.scoring === "PLAIN" ? "oddiy" : "Rasch"}) · ${fmt(correct)} ta toʻgʻri · ${fmt(t.avgPercent ?? 0)}%`
       : "Natija yoʻq",
   ];
 }
