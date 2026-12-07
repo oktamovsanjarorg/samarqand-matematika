@@ -3,6 +3,7 @@ import {
   sectionsToText,
   type AdminOfflineTestDetail,
   type OfflinePreview,
+  type OfflineScoring,
   type OfflineSection,
 } from "@samarqand/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -18,6 +19,41 @@ import { SectionsField } from "./SectionsField";
 const field = "min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
 
 type Head = { title: string; date: string; groupIds: string[] };
+
+const SCORINGS: { key: OfflineScoring; title: string; hint: string }[] = [
+  { key: "PLAIN", title: "Oddiy", hint: "Har toʻgʻri javob 1 ball. Ball = toʻgʻri javoblar soni." },
+  {
+    key: "RASCH",
+    title: "Rasch boʻyicha",
+    hint: "Milliy sertifikat kabi: qiyin savol koʻproq ball, 75 ballik shkala va daraja.",
+  },
+];
+
+/** T-310: tahlildan oldin ustoz tanlaydi; tanlanmaguncha fayl tekshirilmaydi */
+function ScoringPick({ v, set }: { v: OfflineScoring | null; set: (s: OfflineScoring) => void }) {
+  return (
+    <fieldset className="space-y-1.5" data-testid="offline-scoring">
+      <legend className="text-sm font-semibold">Qanday tahlil qilay?</legend>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {SCORINGS.map((s) => {
+          const on = v === s.key;
+          return (
+            <button
+              key={s.key}
+              type="button"
+              aria-pressed={on}
+              onClick={() => set(s.key)}
+              className={`tap rounded-xl border p-3 text-left ${on ? "border-brand bg-brand-soft" : "border-hint/25 bg-section"}`}
+            >
+              <span className="block font-bold">{s.title}</span>
+              <span className="block text-xs text-hint">{s.hint}</span>
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
 
 /** T-284 (ustoz so'rovi 1): bir nechta guruh tanlanadi; birinchisi asosiy. Hech biri: guruhsiz */
 function GroupPicks({ v, set }: { v: Head; set: (h: Head) => void }) {
@@ -91,7 +127,8 @@ function useImport() {
   const [head, setHead] = useState<Head>({ title: "", date: tashkentToday(), groupIds: [] });
   const [csv, setCsv] = useState("");
   const [text, setText] = useState("");
-  const body = { csv, groupIds: head.groupIds };
+  const [scoring, setScoring] = useState<OfflineScoring | null>(null);
+  const body = { csv, groupIds: head.groupIds, scoring };
   const preview = useMutation({
     mutationFn: () => api.post<OfflinePreview>("/admin/offline-tests/preview", body),
     onSuccess: (p) => {
@@ -116,12 +153,17 @@ function useImport() {
     },
   });
   const ok = !!p?.rows.length && !!sections && "list" in sections && head.title.trim().length >= 2;
-  return { head, setHead, csv, setCsv, text, setText, preview, p, sections, save, ok };
+  const pickScoring = (s: OfflineScoring) => {
+    setScoring(s);
+    preview.reset();
+  };
+  return { head, setHead, csv, setCsv, text, setText, preview, p, sections, save, ok, scoring, pickScoring };
 }
 
-/** Skaner eksporti yoki Q1..Qn jadval → oldindan ko'rish (ball, daraja, moslash) → fan bo'limlari → saqlash */
+/** Skaner eksporti yoki Q1..Qn jadval → tahlil turi (T-310) → oldindan ko'rish (ball, daraja, moslash) → fan bo'limlari → saqlash */
 export function ImportForm() {
-  const { head, setHead, csv, setCsv, text, setText, preview, p, sections, save, ok } = useImport();
+  const { head, setHead, csv, setCsv, text, setText, preview, p, sections, save, ok, scoring, pickScoring } =
+    useImport();
   return (
     <section className="card space-y-3">
       <h2 className="font-bold">Natijalarni yuklash</h2>
@@ -137,9 +179,16 @@ export function ImportForm() {
           preview.reset();
         }}
       />
-      <Button variant="secondary" onClick={() => preview.mutate()} busy={preview.isPending} disabled={!csv}>
-        Tekshirish
+      <ScoringPick v={scoring} set={pickScoring} />
+      <Button
+        variant="secondary"
+        onClick={() => preview.mutate()}
+        busy={preview.isPending}
+        disabled={!csv || !scoring}
+      >
+        Tahlil qilish
       </Button>
+      {csv && !scoring && <p className="text-xs text-hint">Avval tahlil turini tanlang.</p>}
       {preview.error && <p className="text-sm text-danger">{preview.error.message}</p>}
       {p && (
         <>

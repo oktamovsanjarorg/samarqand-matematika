@@ -5,7 +5,7 @@ import {
   RASCH_MIN_SAMPLE,
   type Response01,
 } from "@samarqand/math";
-import { gradeOf, type ExamGrade, type OfflineRasch } from "@samarqand/shared";
+import { gradeOf, type ExamGrade, type OfflineRasch, type OfflineScoring } from "@samarqand/shared";
 
 export interface OfflineScore {
   correct: number;
@@ -25,6 +25,35 @@ function counts(answers: string) {
   const correct = marks.filter((x) => x === "c").length;
   const blank = marks.filter((x) => x === "b" || x === "-").length;
   return { correct, wrong: marks.length - correct - blank, blank };
+}
+
+/**
+ * T-310: oddiy hisob: har to'g'ri javob 1 ball, eng ko'pi savollar soni, daraja yo'q. Savol og'irligi 1
+ * (Rasch jadvali "teng" bo'lib saqlanadi: natija kartasi va bo'limlar shu og'irlik bilan hisoblanadi)
+ */
+function scorePlain(answers: string[]): { rasch: OfflineRasch; rows: OfflineScore[]; scaleMax: number } {
+  const L = answers[0]?.length ?? 0;
+  const n = answers.length || 1;
+  const rows = answers.map((a) => {
+    const c = counts(a);
+    return { ...c, percent: L ? r1((c.correct / L) * 100) : 0, score: c.correct, grade: null };
+  });
+  const items = Array.from({ length: L }, (_, j) => ({
+    q: j + 1,
+    b: 0,
+    w: 1,
+    correctPct: r1((answers.filter((a) => a[j] === "c").length / n) * 100),
+  }));
+  return { rasch: { calibrated: false, n: answers.length, items }, rows, scaleMax: L };
+}
+
+/** Tanlangan tahlil turi bo'yicha (T-310); shkala ham qaytadi */
+export function scoreBy(
+  scoring: OfflineScoring,
+  answers: string[],
+  t: { scaleMax: number; grades: ExamGrade[] },
+): { rasch: OfflineRasch; rows: OfflineScore[]; scaleMax: number } {
+  return scoring === "PLAIN" ? scorePlain(answers) : { ...scoreOffline(answers, t), scaleMax: t.scaleMax };
 }
 
 /**

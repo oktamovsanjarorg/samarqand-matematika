@@ -26,25 +26,38 @@ function Tile({ label, value, hint }: { label: string; value: string; hint?: str
   );
 }
 
+/** T-310: o'rtacha ball tanlangan hisob turida: Rasch (shkala, daraja) yoki oddiy (to'g'ri javoblar soni) */
+function ScoreTile({ t }: { t: T }) {
+  const value = t.avgScore === null ? "—" : fmtScore(t.avgScore);
+  return t.scoring === "PLAIN" ? (
+    <Tile
+      label="Oʻrtacha ball (oddiy)"
+      value={`${value} / ${t.questionCount}`}
+      hint="Har toʻgʻri javob 1 ball"
+    />
+  ) : (
+    <Tile
+      label="Oʻrtacha ball (Rasch)"
+      value={value}
+      hint={`${t.scaleMax} dan · darajali: ${t.rows.filter((r) => r.grade).length} ta`}
+    />
+  );
+}
+
 /** Asosiy raqamlar: qatnashchi, o'rtacha ball, o'rtacha foiz, xabar holati */
 export function Tiles({ t }: { t: T }) {
   const waiting = t.rows.filter((r) => r.userId && !r.notifiedAt).length;
-  // T-285: oddiy hisob: o'rtacha to'g'ri javoblar soni
   const avgCorrect = t.rows.length ? t.rows.reduce((a, r) => a + r.correct, 0) / t.rows.length : null;
   return (
     <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" data-testid="offline-tiles">
       <Tile label="Qatnashchi" value={String(t.count)} hint={`${t.matched} tasi oʻquvchiga moslangan`} />
+      <ScoreTile t={t} />
       <Tile
-        label="Oʻrtacha ball (Rasch)"
-        value={t.avgScore === null ? "—" : fmtScore(t.avgScore)}
-        hint={`${t.scaleMax} dan · darajali: ${t.rows.filter((r) => r.grade).length} ta`}
-      />
-      <Tile
-        label="Oddiy: oʻrtacha toʻgʻri"
-        value={avgCorrect === null ? "—" : `${fmtScore(avgCorrect)} / ${t.questionCount}`}
+        label="Oʻrtacha foiz"
+        value={t.avgPercent === null ? "—" : `${fmtScore(t.avgPercent)}%`}
         hint={[
-          t.avgPercent === null ? null : `${fmtScore(t.avgPercent)}%`,
           t.stats.median === null ? null : `mediana ${fmtScore(t.stats.median)}%`,
+          avgCorrect === null ? null : `${fmtScore(avgCorrect)} / ${t.questionCount} toʻgʻri`,
         ]
           .filter(Boolean)
           .join(" · ")}

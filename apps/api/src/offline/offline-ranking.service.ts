@@ -18,7 +18,10 @@ export class OfflineRankingService {
     private readonly audit: AuditService,
   ) {}
 
-  /** Moslangan o'quvchilar: o'rtacha ball bo'yicha; days = 0 bo'lsa hammasi */
+  /**
+   * Moslangan o'quvchilar: o'rtacha natija foizi (ball / eng ko'p ball) bo'yicha; days = 0 bo'lsa hammasi.
+   * T-310: testlar oddiy yoki Rasch bilan hisoblangan bo'lishi mumkin, foiz ikkalasini solishtiradi
+   */
   async ranking(days: number, now = new Date()): Promise<OfflineRankingRow[]> {
     const since = days > 0 ? new Date(now.getTime() - days * DAY) : undefined;
     const rows = await this.prisma.offlineResult.findMany({
@@ -26,9 +29,8 @@ export class OfflineRankingService {
       orderBy: [{ offlineTest: { date: "asc" } }, { offlineTest: { createdAt: "asc" } }],
       select: {
         userId: true,
-        percent: true,
         score: true,
-        correct: true,
+        offlineTest: { select: { scaleMax: true } },
         user: {
           select: {
             ...PERSON_SELECT,
@@ -37,7 +39,7 @@ export class OfflineRankingService {
         },
       },
     });
-    const by = new Map<string, OfflineRankingRow & { sumP: number; sumS: number; sumC: number }>();
+    const by = new Map<string, OfflineRankingRow & { sum: number }>();
     for (const r of rows) {
       if (!r.userId || !r.user) continue;
       const cur = by.get(r.userId) ?? {
@@ -45,33 +47,21 @@ export class OfflineRankingService {
         name: personName(r.user),
         groupName: r.user.student?.group?.name ?? null,
         tests: 0,
-        avgPercent: 0,
-        avgScore: 0,
-        best: 0,
-        last: 0,
-        avgCorrect: 0,
-        bestCorrect: 0,
-        sumP: 0,
-        sumS: 0,
-        sumC: 0,
+        avgResult: 0,
+        bestResult: 0,
+        lastResult: 0,
+        sum: 0,
       };
+      const pct = r.offlineTest.scaleMax > 0 ? (r.score / r.offlineTest.scaleMax) * 100 : 0;
       cur.tests++;
-      cur.sumP += r.percent;
-      cur.sumS += r.score;
-      cur.sumC += r.correct;
-      cur.bestCorrect = Math.max(cur.bestCorrect, r.correct);
-      cur.best = Math.max(cur.best, r.score);
-      cur.last = r.score;
+      cur.sum += pct;
+      cur.bestResult = Math.max(cur.bestResult, r1(pct));
+      cur.lastResult = r1(pct);
       by.set(r.userId, cur);
     }
     return [...by.values()]
-      .map(({ sumP, sumS, sumC, ...x }) => ({
-        ...x,
-        avgPercent: r1(sumP / x.tests),
-        avgScore: r1(sumS / x.tests),
-        avgCorrect: r1(sumC / x.tests),
-      }))
-      .sort((a, b) => b.avgScore - a.avgScore || b.tests - a.tests);
+      .map(({ sum, ...x }) => ({ ...x, avgResult: r1(sum / x.tests) }))
+      .sort((a, b) => b.avgResult - a.avgResult || b.tests - a.tests);
   }
 
   /** Hali xabar olmagan moslangan o'quvchilarga va ularning tasdiqlangan ota-onalariga */

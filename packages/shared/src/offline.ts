@@ -21,10 +21,18 @@ export const phoneKey = (p: string | null | undefined) => {
 
 const csv = z.string().min(1, "Fayl boʻsh").max(900_000, "Fayl juda katta");
 
+/**
+ * T-310: tahlil turi, ustoz yuklashdan oldin tanlaydi. PLAIN: har to'g'ri javob 1 ball (eng ko'pi savollar
+ * soni), daraja yo'q. RASCH: qiyin savol og'irroq, shkala va darajalar imtihon shablonidan (BR-M05)
+ */
+export const OFFLINE_SCORINGS = ["PLAIN", "RASCH"] as const;
+export type OfflineScoring = (typeof OFFLINE_SCORINGS)[number];
+
 /** T-284: test bir nechta guruhga yozilishi mumkin; birinchisi asosiy */
 export const offlinePreviewInput = z.object({
   csv,
   groupIds: z.array(z.string().min(1).max(40)).max(20).default([]),
+  scoring: z.enum(OFFLINE_SCORINGS).default("RASCH"),
 });
 
 export const offlineImportInput = offlinePreviewInput.extend({
@@ -60,6 +68,7 @@ export interface OfflinePreview {
   fileSections: OfflineSection[];
   /** Ustozning oxirgi marta yozgan fan bo'limlari, savol soni mos bo'lsa */
   savedSections: OfflineSection[] | null;
+  scoring: OfflineScoring;
   scaleMax: number;
   /** Savol qiyinligi hisobga olindimi (30+ qatnashchi) */
   calibrated: boolean;
@@ -77,6 +86,7 @@ export interface AdminOfflineTestRow {
   avgPercent: number | null;
   avgScore: number | null;
   scaleMax: number;
+  scoring: OfflineScoring;
   notifiedAt: string | null;
   /** T-264: null bo'lsa natijani o'quvchi va ota-ona hali ko'rmaydi */
   publishedAt: string | null;
@@ -122,13 +132,13 @@ export interface OfflineRankingRow {
   name: string;
   groupName: string | null;
   tests: number;
-  avgPercent: number;
-  avgScore: number;
-  best: number;
-  last: number;
-  /** T-285: oddiy hisob: o'rtacha to'g'ri javoblar soni va eng ko'pi */
-  avgCorrect: number;
-  bestCorrect: number;
+  /**
+   * T-310: natija foizi (ball / eng ko'p ball): testlar har xil hisoblangan bo'lishi mumkin (oddiy yoki
+   * Rasch), shuning uchun reyting foiz bo'yicha
+   */
+  avgResult: number;
+  bestResult: number;
+  lastResult: number;
 }
 
 /** O'quvchi (va ota-ona) ko'radigan natija: ro'yxatda */
