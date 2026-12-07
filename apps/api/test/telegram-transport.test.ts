@@ -21,6 +21,28 @@ describe("botApiTransport", () => {
     });
   });
 
+  it("T-306: sendRichMessage'ga bloklar va Mini App tugmasi; Telegram rad etsa false", async () => {
+    let seen: { url: string; body: Record<string, unknown> } | undefined;
+    let status = 200;
+    const fetchFn = (async (url: string, init: RequestInit) => {
+      seen = { url, body: JSON.parse(String(init.body)) };
+      return new Response("{}", { status });
+    }) as unknown as typeof fetch;
+    const t = botApiTransport("1:T", fetchFn);
+    const rich = { blocks: [{ type: "paragraph" as const, text: "x" }] };
+    expect(await t.sendRich(7n, rich, { text: "Batafsil", url: "https://app/?child=1", webApp: true })).toBe(
+      true,
+    );
+    expect(seen?.url).toBe("https://api.telegram.org/bot1:T/sendRichMessage");
+    expect(seen?.body).toEqual({
+      chat_id: "7",
+      rich_message: rich,
+      reply_markup: { inline_keyboard: [[{ text: "Batafsil", web_app: { url: "https://app/?child=1" } }]] },
+    });
+    status = 400;
+    expect(await t.sendRich(7n, rich)).toBe(false);
+  });
+
   it("T-093: webApp tugmasi Mini App'ni Telegram ichida ochadi (web_app)", async () => {
     let body: Record<string, unknown> | undefined;
     const fetchFn = (async (_: string, init: RequestInit) => {
@@ -127,6 +149,7 @@ describe("rateLimited (T-115)", () => {
       send: async (id: bigint) => (sent.push(id), true),
       sendPhoto: async (id: bigint) => (sent.push(id), true),
       sendWidget: async (id: bigint) => (sent.push(id), true),
+      sendRich: async (id: bigint) => (sent.push(id), true),
       botUsername: async () => null,
     };
     const waits: number[] = [];

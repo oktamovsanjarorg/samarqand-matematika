@@ -8,6 +8,7 @@ import {
   type LinkButton,
   type TelegramTransport,
 } from "./telegram-transport";
+import { richCard } from "./rich-card";
 import { widgetCardHtml, type WidgetCard } from "./widget-card";
 
 /** Telegram HTML uchun: foydalanuvchi kiritgan matn teg bo'lib ketmasin */
@@ -68,8 +69,8 @@ export class NotifyService {
   }
 
   /**
-   * T-304: kartochkali xabar (Telegram vidjeti), ostida `html` matni izoh bo'lib turadi. Vidjet o'chiq yoki
-   * Telegram rad etsa (eski ilova, cheklov) aynan shu matn oddiy xabar bo'lib ketadi: ma'lumot yo'qolmaydi
+   * Kartochkali xabar. Navbat bilan: vidjet (T-304, `html` izoh bo'lib), boy xabar (T-306, sarlavha va jadval),
+   * oxiri oddiy `html` matn. Biri o'chiq yoki Telegram rad etsa keyingisi ketadi: ma'lumot yo'qolmaydi
    */
   async cardToUser(userId: string, card: WidgetCard, html: string, button?: LinkButton): Promise<boolean> {
     const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { telegramId: true } });
@@ -82,6 +83,11 @@ export class NotifyService {
       });
       if (ok) return true;
     }
+    if (
+      this.env.TELEGRAM_RICH === "on" &&
+      (await this.transport.sendRich(u.telegramId, richCard(card), button))
+    )
+      return true;
     return this.transport.send(u.telegramId, html, button);
   }
 

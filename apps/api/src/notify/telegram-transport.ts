@@ -1,4 +1,5 @@
 import { Logger } from "@nestjs/common";
+import type { RichMessage } from "./rich-card";
 
 export interface LinkButton {
   text: string;
@@ -30,6 +31,8 @@ export interface WidgetMessage {
 
 /** Telegram'ga xabar yuborish. Testlarda soxta transport bilan almashtiriladi */
 export interface TelegramTransport {
+  /** T-306: boy xabar (Bot API 10.1); Telegram rad etsa false (chaqiruvchi oddiy matnga qaytadi) */
+  sendRich(chatId: bigint, rich: RichMessage, button?: LinkButton): Promise<boolean>;
   /** T-304: vidjet; Telegram rad etsa false (chaqiruvchi oddiy matnga qaytadi) */
   sendWidget(chatId: bigint, w: WidgetMessage): Promise<boolean>;
   send(chatId: bigint, html: string, button?: LinkButton, choices?: ChoiceButton[][]): Promise<boolean>;
@@ -43,6 +46,7 @@ export const TELEGRAM_TRANSPORT = Symbol("TELEGRAM_TRANSPORT");
 /** Hech narsa yubormaydi (NOTIFY_TRANSPORT=off, T-092). Xabar mazmuni logga yozilmaydi */
 export const silentTransport: TelegramTransport = {
   send: () => Promise.resolve(false),
+  sendRich: () => Promise.resolve(false),
   sendWidget: () => Promise.resolve(false),
   sendPhoto: () => Promise.resolve(false),
   botUsername: () => Promise.resolve(null),
@@ -127,6 +131,25 @@ function widgetSender(botToken: string, fetchFn: typeof fetch, log: Logger): Tel
   };
 }
 
+/** T-306: sendRichMessage (Bot API 10.1). Xato bo'lsa false: chaqiruvchi oddiy xabar yuboradi */
+function richSender(botToken: string, fetchFn: typeof fetch, log: Logger): TelegramTransport["sendRich"] {
+  return async (chatId, rich, button) => {
+    try {
+      const res = await fetchFn(`https://api.telegram.org/bot${botToken}/sendRichMessage`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ chat_id: chatId.toString(), rich_message: rich, ...markup(button) }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!res.ok && res.status !== 403) log.warn(`sendRichMessage ${res.status}`);
+      return res.ok;
+    } catch (e) {
+      log.warn(`sendRichMessage: ${e instanceof Error ? e.name : "xato"}`);
+      return false;
+    }
+  };
+}
+
 /**
  * Bot API orqali yuboradi. Token URL ichida: xato logiga URL yozilmaydi, faqat holat kodi.
  * 429 (juda ko'p so'rov) bo'lsa Telegram aytgan vaqtni kutib qayta urinadi (T-115).
@@ -154,6 +177,7 @@ export function botApiTransport(
     botUsername: cachedUsername(botToken, fetchFn),
     sendPhoto: photoSender(botToken, fetchFn, log),
     sendWidget: widgetSender(botToken, fetchFn, log),
+    sendRich: richSender(botToken, fetchFn, log),
     async send(chatId, html, button, choices) {
       try {
         for (let attempt = 0; ; attempt++) {
@@ -199,6 +223,10 @@ export function rateLimited(
     async sendPhoto(chatId, jpeg, caption) {
       await slot();
       return inner.sendPhoto(chatId, jpeg, caption);
+    },
+    async sendRich(chatId, rich, button) {
+      await slot();
+      return inner.sendRich(chatId, rich, button);
     },
     async sendWidget(chatId, w) {
       await slot();
