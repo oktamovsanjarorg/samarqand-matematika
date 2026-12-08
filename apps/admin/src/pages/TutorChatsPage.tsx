@@ -4,6 +4,9 @@ import { Link } from "react-router-dom";
 import { MathText } from "../components/MathText";
 import { Badge, EmptyState, ErrorState, SkeletonList } from "../components/ui";
 import { SearchBox } from "../components/SearchBox";
+import { ListBar } from "../components/SortMenu";
+import { useSort } from "../lib/sort";
+import { CHAT_SORTS } from "../lib/sorts";
 import { MODE_LABELS, useTutorChats } from "../lib/tutor";
 
 const stamp = (iso: string) =>
@@ -18,7 +21,8 @@ export function TutorChatsPage() {
   const [mode, setMode] = useState<TutorMode | null>(null);
   const q = useTutorChats(mode);
   const [text, setText] = useState("");
-  const rows = (q.data ?? []).filter((c) => matchesSearch([c.student.name, c.question], text));
+  const sort = useSort("ai-chats", CHAT_SORTS);
+  const rows = sort.apply(q.data ?? []).filter((c) => matchesSearch([c.student.name, c.question], text));
   const tabs: (TutorMode | null)[] = [null, ...TUTOR_MODES];
   return (
     <div className="space-y-4">
@@ -39,7 +43,9 @@ export function TutorChatsPage() {
           </button>
         ))}
       </div>
-      <SearchBox value={text} onChange={setText} placeholder="Oʻquvchi ismi yoki savol" />
+      <ListBar sort={sort}>
+        <SearchBox value={text} onChange={setText} placeholder="Oʻquvchi ismi yoki savol" />
+      </ListBar>
       {q.isPending && <SkeletonList />}
       {q.isError && <ErrorState message={q.error.message} onRetry={() => q.refetch()} />}
       {q.data?.length === 0 && (

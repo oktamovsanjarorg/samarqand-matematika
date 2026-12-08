@@ -7,6 +7,9 @@ import { formatDate } from "../../lib/labels";
 import { StudentLink } from "../BackNav";
 import { MemberPay } from "../groups/MemberPay";
 import { Avatar, EmptyState, ErrorState, SkeletonList } from "../ui";
+import { ListBar } from "../SortMenu";
+import { useSort } from "../../lib/sort";
+import { PAY_STUDENT_SORTS } from "../../lib/sorts";
 
 const FILTERS: Record<PaymentStudentFilter, string> = {
   all: "Hammasi",
@@ -79,6 +82,7 @@ export function PaymentStudents({
   onFilter: (f: PaymentStudentFilter) => void;
 }) {
   const [q, setQ] = useState("");
+  const sort = useSort("payment-students", PAY_STUDENT_SORTS);
   const query = useDeferredValue(q.trim());
   const list = useQuery({
     queryKey: ["payments", "students", filter, query],
@@ -90,17 +94,19 @@ export function PaymentStudents({
   return (
     <div className="space-y-3">
       <FilterTabs value={filter} onChange={onFilter} />
-      <label className="flex min-h-11 items-center gap-2 rounded-xl border border-hint/25 bg-section px-3">
-        <Search size={16} className="text-hint" />
-        <input
-          ref={searchRef}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Oʻquvchini qidiring: ism yoki telefon"
-          aria-label="Oʻquvchini qidirish"
-          className="w-full bg-transparent text-sm outline-none"
-        />
-      </label>
+      <ListBar sort={sort}>
+        <label className="flex min-h-11 items-center gap-2 rounded-xl border border-hint/25 bg-section px-3">
+          <Search size={16} className="text-hint" />
+          <input
+            ref={searchRef}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Oʻquvchini qidiring: ism yoki telefon"
+            aria-label="Oʻquvchini qidirish"
+            className="w-full bg-transparent text-sm outline-none"
+          />
+        </label>
+      </ListBar>
       {list.isPending && <SkeletonList />}
       {list.isError && <ErrorState message={list.error.message} onRetry={() => list.refetch()} />}
       {list.data?.length === 0 && <EmptyState title={query ? "Hech kim topilmadi" : EMPTY[filter]} />}
@@ -108,7 +114,7 @@ export function PaymentStudents({
         <>
           <p className="text-xs text-hint">{list.data.length} ta oʻquvchi</p>
           <ul className="card divide-y divide-hint/10 py-0">
-            {list.data.map((s) => (
+            {sort.apply(list.data).map((s) => (
               <Row key={s.id} s={s} />
             ))}
           </ul>

@@ -6,11 +6,15 @@ import { Badge, EmptyState, ErrorState, PageTitle, SkeletonList } from "../compo
 import { api } from "../lib/api";
 import { formatDate } from "../lib/labels";
 import { STATUS_LABELS } from "../lib/weekly";
+import { ListBar } from "../components/SortMenu";
+import { useSort } from "../lib/sort";
+import { TEST_SORTS } from "../lib/sorts";
 
 const TONE = { UPCOMING: "hint", OPEN: "success", CLOSED: "brand" } as const;
 
 export function MockListPage() {
   const list = useQuery({ queryKey: ["mocks"], queryFn: () => api.get<AdminMockRow[]>("/admin/mocks") });
+  const sort = useSort<AdminMockRow>("mocks", TEST_SORTS);
   return (
     <div className="space-y-4">
       <PageTitle title="Mocklar">
@@ -26,8 +30,9 @@ export function MockListPage() {
       {list.data?.length === 0 && (
         <EmptyState title="Mock yoʻq" hint="Mock imtihon shabloni asosida tuziladi (Sozlamalar)" />
       )}
+      {(list.data?.length ?? 0) > 1 && <ListBar sort={sort} />}
       <ul className="space-y-2">
-        {list.data?.map((t) => (
+        {sort.apply(list.data ?? []).map((t) => (
           <li key={t.id}>
             <Link to={`/mocks/${t.id}`} className="card block space-y-1" data-testid="mock">
               <div className="flex flex-wrap items-center gap-2">
