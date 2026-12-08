@@ -1,4 +1,10 @@
-import { matchesSearch, type AdminGroupDetail } from "@samarqand/shared";
+import {
+  matchesSearch,
+  time,
+  type AdminGroupDetail,
+  type GroupStudent,
+  type SortOption,
+} from "@samarqand/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Megaphone, X } from "lucide-react";
 import { useState } from "react";
@@ -17,6 +23,24 @@ import { loadSession } from "../lib/session";
 import { BackFrom, BackLink, StudentLink } from "../components/BackNav";
 import { ScheduleHint } from "../components/groups/ScheduleHint";
 import { SearchBox } from "../components/SearchBox";
+import { SortMenu } from "../components/SortMenu";
+import { useSort } from "../lib/sort";
+
+type Member = { s: GroupStudent; n: number };
+/** Server a'zolarni ism bo'yicha beradi: tartib raqami shu ro'yxatdagi o'rni */
+const NAME_SORTS: SortOption<Member>[] = [
+  { id: "name", label: "Ism-familiya", value: (m) => m.s.name, dir: "asc" },
+];
+
+/** T-320: a'zolarni saralash; obuna variantlari faqat to'lov huquqi borga (obuna holati shunda keladi) */
+function memberSorts(paid: Map<string, string | null> | null): SortOption<Member>[] {
+  if (!paid) return NAME_SORTS;
+  return [
+    ...NAME_SORTS,
+    { id: "debt", label: "Toʻlamaganlar birinchi", value: (m) => Boolean(paid.get(m.s.id)), dir: "asc" },
+    { id: "paid", label: "Obuna tugashi", value: (m) => time(paid.get(m.s.id)), dir: "asc" },
+  ];
+}
 
 const field = "min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
 
@@ -87,8 +111,9 @@ function Members({ g }: { g: AdminGroupDetail }) {
   const unpaid = paid ? g.students.filter((s) => !paid.get(s.id)).length : 0;
   // T-301: katta guruhda ism yoki telefon bo'yicha; tartib raqami asl ro'yxatdagicha qoladi
   const [q, setQ] = useState("");
-  const shown = g.students
-    .map((s, i) => ({ s, n: i + 1 }))
+  const sort = useSort("group-members", memberSorts(paid), "msort");
+  const shown = sort
+    .apply(g.students.map((s, i) => ({ s, n: i + 1 })))
     .filter(({ s }) => matchesSearch([s.name, s.phone], q));
   return (
     <section className="card space-y-2" data-testid="members">
@@ -97,7 +122,16 @@ function Members({ g }: { g: AdminGroupDetail }) {
         {unpaid > 0 && <span className="ml-2 text-sm font-semibold text-danger">toʻlamagan: {unpaid}</span>}
       </h2>
       {g.students.length === 0 && <p className="text-sm text-hint">Hali oʻquvchi yoʻq</p>}
-      {g.students.length > 5 && <SearchBox value={q} onChange={setQ} placeholder="Ism yoki telefon" />}
+      {g.students.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {g.students.length > 5 && (
+            <div className="min-w-[12rem] flex-1">
+              <SearchBox value={q} onChange={setQ} placeholder="Ism yoki telefon" />
+            </div>
+          )}
+          <SortMenu sort={sort} />
+        </div>
+      )}
       <ol className="divide-y divide-hint/10">
         {shown.map(({ s, n }) => (
           <li key={s.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">

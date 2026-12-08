@@ -1,4 +1,4 @@
-import { groupInput, matchesSearch, type AdminGroupRow } from "@samarqand/shared";
+import { groupInput, matchesSearch, type AdminGroupRow, type SortOption } from "@samarqand/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, UsersRound } from "lucide-react";
 import { useState } from "react";
@@ -8,6 +8,16 @@ import { api } from "../lib/api";
 import { activeGroups, useGroups } from "../lib/groups";
 import { ScheduleHint } from "../components/groups/ScheduleHint";
 import { SearchBox } from "../components/SearchBox";
+import { SortMenu } from "../components/SortMenu";
+import { useSort } from "../lib/sort";
+
+/** T-320: guruhlarni saralash (faol va tugatilganlar alohida saralanadi) */
+const GROUP_SORTS: SortOption<AdminGroupRow>[] = [
+  { id: "name", label: "Nomi", value: (g) => g.name, dir: "asc" },
+  { id: "size", label: "Oʻquvchilar soni", value: (g) => g.studentCount, dir: "desc" },
+  { id: "today", label: "Bugun belgilanmaganlar", value: (g) => g.markedToday, dir: "asc" },
+  { id: "price", label: "Oylik narx", value: (g) => g.priceUzs, dir: "desc" },
+];
 
 const field = "min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
 
@@ -108,7 +118,8 @@ function GroupLists({ found, q }: { found: AdminGroupRow[]; q: string }) {
 export function GroupsPage() {
   const list = useGroups();
   const [q, setQ] = useState("");
-  const found = (list.data ?? []).filter((g) => matchesSearch([g.name, g.schedule], q));
+  const sort = useSort("groups", GROUP_SORTS);
+  const found = sort.apply((list.data ?? []).filter((g) => matchesSearch([g.name, g.schedule], q)));
   return (
     <div className="space-y-4">
       <PageTitle title="Guruhlar" />
@@ -118,7 +129,12 @@ export function GroupsPage() {
       {list.data?.length === 0 && <EmptyState title="Guruh yoʻq" hint="Offline darslar guruhini qoʻshing" />}
       {!!list.data?.length && (
         <>
-          <SearchBox value={q} onChange={setQ} placeholder="Guruh nomi yoki jadvali" />
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-[12rem] flex-1">
+              <SearchBox value={q} onChange={setQ} placeholder="Guruh nomi yoki jadvali" />
+            </div>
+            <SortMenu sort={sort} />
+          </div>
           <GroupLists found={found} q={q} />
         </>
       )}

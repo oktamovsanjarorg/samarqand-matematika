@@ -1,4 +1,12 @@
-import { matchesSearch, PARENT_FLAGS, type AdminParentLink, type ParentLinkStatus } from "@samarqand/shared";
+import {
+  keepOrder,
+  matchesSearch,
+  PARENT_FLAGS,
+  time,
+  type AdminParentLink,
+  type ParentLinkStatus,
+  type SortOption,
+} from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Phone } from "lucide-react";
 import { useState } from "react";
@@ -9,6 +17,17 @@ import { formatDate } from "../lib/labels";
 import { StudentLink } from "../components/BackNav";
 import { SearchBox } from "../components/SearchBox";
 import { ConfirmDelete } from "../components/ConfirmDelete";
+import { SortMenu } from "../components/SortMenu";
+import { useSort } from "../lib/sort";
+
+/** T-320: ota-ona so'rovlarini saralash; standart: serverdagi tartib (shubhalilar birinchi) */
+const PARENT_SORTS: SortOption<AdminParentLink>[] = [
+  keepOrder("Shubhalilar birinchi"),
+  { id: "parent", label: "Ota-ona ismi", value: (l) => l.parentName, dir: "asc" },
+  { id: "child", label: "Farzand ismi", value: (l) => l.studentName, dir: "asc" },
+  { id: "created", label: "Soʻrov sanasi", value: (l) => time(l.createdAt), dir: "desc" },
+  { id: "reviewed", label: "Koʻrib chiqilgan sana", value: (l) => time(l.reviewedAt), dir: "desc" },
+];
 
 /** Tasdiqlangan ota-onani ajratish (T-207, BR-S09) */
 function Unlink({ link, onDone }: { link: AdminParentLink; onDone: () => Promise<unknown> }) {
@@ -111,8 +130,18 @@ function LinkCard({ link }: { link: AdminParentLink }) {
 }
 
 /** T-301: ota-ona ismi, username, farzand ismi yoki telefon bo'yicha topilganlar */
-function Links({ all, q }: { all: AdminParentLink[]; q: string }) {
-  const rows = all.filter((l) => matchesSearch([l.parentName, l.parentUsername, l.studentName, l.phone], q));
+function Links({
+  all,
+  q,
+  sort,
+}: {
+  all: AdminParentLink[];
+  q: string;
+  sort: (r: AdminParentLink[]) => AdminParentLink[];
+}) {
+  const rows = sort(all).filter((l) =>
+    matchesSearch([l.parentName, l.parentUsername, l.studentName, l.phone], q),
+  );
   if (!rows.length) return <p className="text-sm text-hint">Qidiruv boʻyicha topilmadi</p>;
   return (
     <ul className="space-y-2">
@@ -126,6 +155,7 @@ function Links({ all, q }: { all: AdminParentLink[]; q: string }) {
 export function ParentsPage() {
   const [status, setStatus] = useState<ParentLinkStatus>("PENDING");
   const [q, setQ] = useState("");
+  const sort = useSort("parents", PARENT_SORTS);
   const list = useQuery({
     queryKey: ["parent-links", status],
     queryFn: () => api.get<AdminParentLink[]>(`/admin/parent-links?status=${status}`),
@@ -135,7 +165,12 @@ export function ParentsPage() {
     <div className="space-y-4">
       <PageTitle title="Ota-onalar" />
       <StatusTabs value={status} onChange={setStatus} />
-      <SearchBox value={q} onChange={setQ} placeholder="Ota-ona, farzand ismi yoki telefon" />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-[12rem] flex-1">
+          <SearchBox value={q} onChange={setQ} placeholder="Ota-ona, farzand ismi yoki telefon" />
+        </div>
+        <SortMenu sort={sort} />
+      </div>
       {list.isPending && <SkeletonList />}
       {list.isError && <ErrorState message={list.error.message} onRetry={() => list.refetch()} />}
       {list.data?.length === 0 && (
@@ -144,8 +179,8 @@ export function ParentsPage() {
           hint="Oʻquvchi botda /ota yozib, havolani ota-onasiga yuboradi. Soʻrovlar shu yerga tushadi"
         />
       )}
-      {!!list.data?.length && <Links all={list.data} q={q} />}
-      {status === "PENDING" && list.data?.some((l) => l.flags.length > 0) && (
+      {!!list.data?.length && <Links all={list.data} q={q} sort={sort.apply} />}
+      {status === "PENDING" && sort.option.keep && list.data?.some((l) => l.flags.length > 0) && (
         <Badge tone="danger">Shubha belgisi borlar roʻyxat boshida</Badge>
       )}
     </div>

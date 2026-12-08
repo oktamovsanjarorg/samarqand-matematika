@@ -9,6 +9,9 @@ import { api } from "../lib/api";
 import { loadSession } from "../lib/session";
 import { TREE_KEY } from "../lib/content";
 import { SearchBox } from "../components/SearchBox";
+import { ListBar } from "../components/SortMenu";
+import { useSort } from "../lib/sort";
+import { TRASH_SORTS } from "../lib/sorts";
 import { formatDate } from "../lib/labels";
 
 const KEY = ["trash"];
@@ -81,7 +84,10 @@ function Row({ r }: { r: TrashRow }) {
 export function TrashPage() {
   const list = useQuery({ queryKey: KEY, queryFn: () => api.get<TrashRow[]>("/admin/trash") });
   const [q, setQ] = useState("");
-  const rows = (list.data ?? []).filter((r) => matchesSearch([r.title, r.place, TRASH_LABELS[r.entity]], q));
+  const sort = useSort("trash", TRASH_SORTS);
+  const rows = sort
+    .apply(list.data ?? [])
+    .filter((r) => matchesSearch([r.title, r.place, TRASH_LABELS[r.entity]], q));
   return (
     <div className="space-y-4">
       <PageTitle title="Axlat qutisi" />
@@ -96,7 +102,11 @@ export function TrashPage() {
       {list.data?.length === 0 && (
         <EmptyState title="Axlat qutisi boʻsh" hint="Biror narsa oʻchirilsa, shu yerda paydo boʻladi" />
       )}
-      {!!list.data?.length && <SearchBox value={q} onChange={setQ} placeholder="Nomi boʻyicha qidirish" />}
+      {!!list.data?.length && (
+        <ListBar sort={sort}>
+          <SearchBox value={q} onChange={setQ} placeholder="Nomi boʻyicha qidirish" />
+        </ListBar>
+      )}
       {!!list.data?.length && rows.length === 0 && (
         <p className="text-sm text-hint">Qidiruv boʻyicha topilmadi</p>
       )}

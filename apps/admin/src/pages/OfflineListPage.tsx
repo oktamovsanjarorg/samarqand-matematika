@@ -6,6 +6,9 @@ import { OfflineFind } from "../components/offline/OfflineFind";
 import { OfflineRanking } from "../components/offline/OfflineRanking";
 import { Badge, EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
 import { fmtDay, fmtScore, useOfflineTests } from "../lib/offline";
+import { ListBar } from "../components/SortMenu";
+import { useSort } from "../lib/sort";
+import { OFFLINE_SORTS } from "../lib/sorts";
 
 const TABS = [
   { id: "tests", label: "Testlar" },
@@ -38,15 +41,17 @@ function TestList() {
 }
 
 function Tests({ list }: { list: ReturnType<typeof useOfflineTests> }) {
+  const sort = useSort("offline", OFFLINE_SORTS);
   return (
     <>
+      {(list.data?.length ?? 0) > 1 && <ListBar sort={sort} />}
       {list.isPending && <SkeletonList rows={3} />}
       {list.isError && <ErrorState message={list.error.message} onRetry={() => list.refetch()} />}
       {list.data?.length === 0 && (
         <EmptyState title="Hali yuklanmagan" hint="Skaner yoki Excel natijasini yuklang" />
       )}
       <ul className="space-y-2">
-        {list.data?.map((t) => (
+        {sort.apply(list.data ?? []).map((t) => (
           <li key={t.id}>
             <Link
               to={`/offline/${t.id}`}
