@@ -1,6 +1,7 @@
 import { ROLE_LABELS, type MyStats } from "@samarqand/shared";
 import { Link } from "react-router-dom";
 import { ParentProfile } from "../components/parent/ParentProfile";
+import { ProgressSection } from "../components/home/progress/ProgressSection";
 import { HistoryLinks } from "../components/profile/HistoryLinks";
 import { SchoolCard } from "../components/profile/SchoolCard";
 import { useProfile, useSchool, useStats } from "../lib/me";
@@ -54,13 +55,13 @@ export function ProfilePage() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-extrabold">Profil</h1>
-      <div className="card flex items-center gap-3">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand text-lg font-extrabold text-white">
+      <div className="card flex items-center gap-3 border-0 bg-brand text-white">
+        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-white text-xl font-extrabold text-brand">
           {name.charAt(0).toUpperCase()}
         </span>
         <div className="min-w-0">
-          <p className="truncate font-bold">{name}</p>
-          <p className="text-sm text-hint">{ROLE_LABELS[user.role]}</p>
+          <p className="truncate text-lg font-extrabold">{name}</p>
+          <p className="text-sm text-white/90">{ROLE_LABELS[user.role]}</p>
         </div>
       </div>
       {school && <SchoolCard s={school} />}
@@ -73,6 +74,7 @@ export function ProfilePage() {
           />
         </div>
       )}
+      {user.role === "STUDENT" && <ProgressSection />}
       {stats && stats.topics.length > 0 && <Topics topics={stats.topics} />}
       {user.role === "STUDENT" && <HistoryLinks />}
       {user.role === "PARENT" && <ParentProfile />}

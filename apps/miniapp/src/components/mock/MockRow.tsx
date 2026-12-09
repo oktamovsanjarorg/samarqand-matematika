@@ -2,6 +2,7 @@ import type { StudentMockRow } from "@samarqand/shared";
 import { ChevronRight, ClipboardList } from "lucide-react";
 import { Link } from "react-router-dom";
 import { formatStamp, timeLeft } from "../../lib/time";
+import { RowIcon } from "../RowIcon";
 
 function stateText(t: StudentMockRow, now: Date): string {
   if (t.status === "UPCOMING") return `Ochiladi: ${formatStamp(t.opensAt)} · ${t.durationMin} daqiqa`;
@@ -18,7 +19,7 @@ export function MockRow({ t, now }: { t: StudentMockRow; now: Date }) {
   const action = t.status === "OPEN" && !t.my.submitted;
   const body = (
     <>
-      <ClipboardList size={26} className={`shrink-0 ${action ? "text-brand" : "text-hint"}`} />
+      <RowIcon Icon={ClipboardList} tone={action ? "brand" : "muted"} />
       <div className="min-w-0 flex-1">
         <p className="font-bold">{t.title}</p>
         <p className="text-sm text-hint">{stateText(t, now)}</p>

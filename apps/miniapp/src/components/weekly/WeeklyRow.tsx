@@ -2,6 +2,7 @@ import type { StudentWeeklyRow } from "@samarqand/shared";
 import { CalendarCheck, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { formatStamp, timeLeft } from "../../lib/time";
+import { RowIcon } from "../RowIcon";
 
 /** Qatordagi holat matni: o'quvchi nima qilishi kerakligini aytadi */
 function stateText(t: StudentWeeklyRow, now: Date): string {
@@ -18,7 +19,7 @@ export function WeeklyRow({ t, now, highlight }: { t: StudentWeeklyRow; now: Dat
   const action = t.status === "OPEN" && !t.my.submitted;
   const body = (
     <>
-      <CalendarCheck size={26} className={`shrink-0 ${action ? "text-brand" : "text-hint"}`} />
+      <RowIcon Icon={CalendarCheck} tone={action ? "brand" : "muted"} />
       <div className="min-w-0 flex-1">
         <p className="font-bold">{t.title}</p>
         <p className="text-sm text-hint">{stateText(t, now)}</p>

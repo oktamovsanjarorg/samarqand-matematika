@@ -6,7 +6,6 @@ import { formatDay } from "../../lib/me";
 export function RecentResults({ items }: { items: AttemptSummary[] }) {
   return (
     <section className="card space-y-1 p-3" data-testid="recent">
-      <h2 className="px-1 font-bold">Oxirgi natijalar</h2>
       <ul>
         {items.map((r) => (
           <li key={r.id}>
