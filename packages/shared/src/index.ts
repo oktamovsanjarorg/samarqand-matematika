@@ -47,3 +47,5 @@ export * from "./search";
 export * from "./question-word";
 export * from "./send-file";
 export * from "./sort";
+export * from "./quick";
+export * from "./quick-key";
