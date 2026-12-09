@@ -7,7 +7,10 @@ SRC="${1:?Fayl yoki s3:// manzil kerak}"
 ROOT="${BACKUP_ROOT:-/home/ubuntu/samarqand-backups}"
 
 if [[ "$SRC" == s3://* ]]; then
-  docker run --rm -v "$ROOT:/backups" amazon/aws-cli:2.27.50 s3 cp "$SRC" "/backups/restore.dump"
+  AWS_ENV="${AWS_ENV:-$HOME/.aws/samarqand.env}"
+  AWS_OPTS=()
+  [[ -f "$AWS_ENV" ]] && AWS_OPTS=(--env-file "$AWS_ENV")
+  docker run --rm "${AWS_OPTS[@]}" -v "$ROOT:/backups" amazon/aws-cli:2.27.50 s3 cp "$SRC" "/backups/restore.dump"
   SRC="$ROOT/restore.dump"
 fi
 [[ -s "$SRC" ]] || { echo "Fayl topilmadi: $SRC"; exit 1; }

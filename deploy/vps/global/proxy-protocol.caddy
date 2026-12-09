@@ -1,0 +1,15 @@
+# Contabo `apps1`: 443 umumiy edge (repo apps1-edge) orqali PROXY protocol bilan keladi.
+# Shu tufayli Caddy mijozning haqiqiy IP'sini ko'radi (rate limit to'g'ri ishlaydi). HTTP/3 yo'q.
+servers :443 {
+	listener_wrappers {
+		proxy_protocol {
+			timeout 5s
+			allow 172.16.0.0/12
+		}
+		tls
+	}
+	protocols h1 h2
+}
+metrics {
+	per_host
+}

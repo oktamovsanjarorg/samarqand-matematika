@@ -1,19 +1,21 @@
 # 06: Infratuzilma
 
-## Production server (2026-11-19)
+## Production server (2026-12-09 dan)
 
-| Parametr         | Qiymat                                                                                                  |
-| ---------------- | ------------------------------------------------------------------------------------------------------- |
-| Provayder, hudud | AWS, `eu-north-1` (Stockholm). Frankfurtda vCPU kvotasi to'lgan edi (8/8). 16 ga oshirish so'rovi ochiq |
-| Instance         | `samarqand-prod` · t4g.medium (2 vCPU ARM Graviton, 4 GB RAM) · CPU kredit rejimi: unlimited            |
-| OS               | Ubuntu 24.04 LTS arm64, `Asia/Tashkent`, 2 GB swap                                                      |
-| Disk             | 40 GB gp3, shifrlangan                                                                                  |
-| IP               | Elastic IP `13.62.27.178`                                                                               |
-| Kirish           | SSH faqat kalit bilan (`sanjar-ed25519`), noutbukda `ssh samarqand-prod`                                |
-| Security group   | `samarqand-prod-web-ssh`: 22/tcp, 80/tcp, 443/tcp+udp                                                   |
-| IMDS             | v2 majburiy, hop limit 2 (konteynerlar uchun)                                                           |
-| Dastur           | Docker 29, Compose v5, log rotatsiya (20 MB × 5)                                                        |
-| Teglar           | `Project=samarqand-matematika` (xarajatni ajratish uchun)                                               |
+| Parametr    | Qiymat                                                                                                                      |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Provayder   | Contabo Cloud VPS 6 `apps1`, Germaniya. 6 vCPU (x86_64), 12 GB RAM, 193 GB. Bir nechta loyihaga umumiy                      |
+| IP          | `77.216.231.250`                                                                                                            |
+| Kirish      | `ssh apps1` (operator), keyin `sudo -iu ubuntu`. CI: `ubuntu` foydalanuvchisi, kalit faqat `scripts/deploy.sh` ni chaqiradi |
+| Papka       | `/home/ubuntu/samarqand`, zaxiralar `/home/ubuntu/samarqand-backups` (AWS'dagi bilan bir xil)                               |
+| 80/443      | Umumiy edge (repo `apps1-edge`, nginx): domen bo'yicha shu loyihaning Caddy'siga (`samarqand-caddy`) uzatadi. HTTP/3 yo'q   |
+| Compose     | `.env` da `COMPOSE_FILE=docker-compose.yml:docker-compose.vps.yml`                                                          |
+| Vaqt zonasi | `Asia/Tashkent`                                                                                                             |
+| Monitoring  | `monitoring.uzbek-talim.uz` (repo `apps1-monitor`)                                                                          |
+| S3 zaxira   | IAM user `samarqand-contabo-backup` (o'chirish huquqi yo'q), kalit `~/.aws/samarqand.env`                                   |
+
+Yangi domen qo'shilsa, `apps1-edge` dagi `nginx.conf` ning ikkala `map` iga ham yoziladi.
+Avvalgi server: AWS `samarqand-prod` (`13.62.27.178`, eu-north-1).
 
 ## Telegram
 
@@ -22,7 +24,7 @@
 
 ## Deploy (T-011)
 
-- Manzil: `https://app.samarqandmatematika.uz` (Mini App, `/api`, `/admin`). DNS Eskiz'da (ns1/ns2.eskiz.uz); `app`, `admin` va asosiy domen A yozuvi 13.62.27.178 ga, `www` CNAME. Pochta (`mail`, MX) Eskiz hostingida qoladi.
+- Manzil: `https://app.samarqandmatematika.uz` (Mini App, `/api`, `/admin`). DNS Eskiz'da (ns1/ns2.eskiz.uz); `app`, `admin` va asosiy domen A yozuvi 77.216.231.250 ga, `www` CNAME. Pochta (`mail`, MX) Eskiz hostingida qoladi.
 - Serverdagi `.env`: `DOMAIN=app.samarqandmatematika.uz`, `ADMIN_HOST=admin.samarqandmatematika.uz` (→ `/admin/`), `REDIRECT_HOSTS` (eski `13-62-27-178.sslip.io` → `DOMAIN`), `LANDING_HOST=samarqandmatematika.uz` (T-173: sayt, `www` unga 301). Caddy har biriga Let's Encrypt sertifikatini o'zi oladi.
 - Sayt (T-173): `apps/landing` build paytida React'dan statik HTML yasaydi (`index.html`, `sitemap.html`, `sitemap.xml`, `robots.txt`). Manzillar Caddy `templates` bilan qo'yiladi (`{{.Host}}`, `{{env `DOMAIN`}}`), bot havolasi `/api/public/landing` dan kichik skript bilan. Saytda yo'q yo'l (masalan `/admin`) ilovaga yo'naltiriladi. Sayt o'quvchi va ota-ona uchun: xodim paneliga havola va sayt xaritasi tugmasi yo'q (T-174). Ilova hostida `robots.txt` hammasini yopadi: Google faqat saytni indekslaydi. Search Console'ga `https://samarqandmatematika.uz/sitemap.xml` beriladi.
 - Qidiruv (T-178): Google'da faqat sayt (`LANDING_HOST`) chiqadi. `DOMAIN` (Mini App, admin, API) javoblarida `X-Robots-Tag: noindex, nofollow`. Uning `robots.txt` fayli sahifalarni yopmaydi: yopilgan sahifaning noindex buyrug'ini Google o'qiy olmaydi.
@@ -58,7 +60,7 @@
 - S3 bucket: `samarqand-matematika-backups-902020936162` (eu-north-1, versioning, shifrlangan, public yopiq). Nomi server `.env` dagi `BACKUP_BUCKET` dan o'qiladi (T-179). Yozilmagan bo'lsa zaxira boshlanmaydi va ustozga xabar boradi. Server 2026-11-24 da 902020936162 akkauntiga ko'chgan. Eski akkauntdagi bucket nomi kodda qolib ketgani uchun 25-noyabr zaxirasi S3 ga yuklanmagan edi.
   - `db/daily/`: 90 kun saqlanadi.
   - `db/monthly/`: 2 yil saqlanadi, 30 kundan keyin Glacier IR'ga o'tkaziladi.
-- IAM: `samarqand-backup-role` (instance profile `samarqand-backup-profile`) `db/*` va `media/*` (cheklar) ga yozadi va o'qiydi. O'chirish huquqi yo'q, shuning uchun server buzilsa ham zaxirani o'chirib bo'lmaydi.
+- IAM: `samarqand-contabo-backup` foydalanuvchisi `db/*` va `media/*` (cheklar) ga yozadi va o'qiydi. O'chirish huquqi yo'q, shuning uchun server buzilsa ham zaxirani o'chirib bo'lmaydi.
 - Xato bo'lsa, ustozlarga bot orqali xabar boradi.
 - Disk (T-148): `backup.sh` har kuni `/` diskini tekshiradi. 85% dan ko'p band bo'lsa (`DISK_WARN_PCT`), ustozga "Server diski N% to'ldi" xabari boradi. Joy tugasa Postgres yoza olmaydi va zaxira ham olinmaydi. Deploy eski image va build keshini o'zi tozalaydi.
 - Eskirgan zaxira (T-145): muvaffaqiyatli zaxiradan keyin `backup.sh` AppSetting `backup:last` ning `updatedAt` qiymatini yangilaydi. 36 soatdan eskirsa (cron ishlamay qolgan bo'lsa, `backup.sh` xato xabarini ham yubora olmaydi), admin bosh sahifasida ogohlantirish chiqadi va ertalabki xulosaning birinchi qatoriga yoziladi. Yozuv umuman bo'lmasa (dev yoki birinchi zaxiragacha) ogohlantirish yo'q.

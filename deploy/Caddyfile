@@ -4,6 +4,8 @@
 #   REDIRECT_HOSTS — boshqa manzillar (eski sslip.io), DOMAIN ga yo'naltiriladi
 #   LANDING_HOST   — sayt (T-173): statik landing, sitemap va robots; www shu yerga yo'naltiriladi
 {
+	# Serverga xos sozlamalar (docker-compose.vps.yml ulaydi); papka bo'lmasa hech narsa qo'shilmaydi
+	import /etc/caddy/global.d/*.caddy
 	# T-106: xato loglarida (stderr, docker logs) ham so'rov filtrlanadi: ?q= (ism, telefon) va IP oxiri yashirin
 	log default {
 		format filter {
@@ -176,3 +178,6 @@ www.{$LANDING_HOST} {
 		import spa
 	}
 }
+
+# Serverga xos qo'shimcha saytlar (metrikalar)
+import /etc/caddy/sites.d/*.caddy
