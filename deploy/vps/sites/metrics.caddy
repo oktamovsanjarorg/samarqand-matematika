@@ -1,0 +1,4 @@
+# apps1-monitor Prometheus'i edge tarmog'i ichidan o'qiydi; tashqariga chiqmaydi.
+:9180 {
+	metrics
+}

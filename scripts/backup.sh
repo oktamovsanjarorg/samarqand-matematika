@@ -50,8 +50,13 @@ fi
 trap 'fail "kutilmagan xato (qator $LINENO)"' ERR
 [[ -n "$BUCKET" ]] || fail "BACKUP_BUCKET .env da yozilmagan"
 
+# AWS'dan tashqaridagi serverda kalit shu faylda (0600); AWS'da instance roli ishlaydi va fayl bo'lmaydi
+AWS_ENV="${AWS_ENV:-$HOME/.aws/samarqand.env}"
+AWS_OPTS=()
+[[ -f "$AWS_ENV" ]] && AWS_OPTS=(--env-file "$AWS_ENV")
+
 s3() {
-  docker run --rm -v "$ROOT:/backups:ro" amazon/aws-cli:2.27.50 s3 "$@"
+  docker run --rm "${AWS_OPTS[@]}" -v "$ROOT:/backups:ro" amazon/aws-cli:2.27.50 s3 "$@"
 }
 
 echo "=== $(date -Is) zaxira boshlandi"
@@ -69,7 +74,7 @@ if [[ "$(date +%d)" == "01" ]]; then
 fi
 
 # Cheklar moliyaviy dalil: server yo'qolsa ham saqlanib qolishi kerak. --delete yo'q (rol o'chira olmaydi ham)
-docker run --rm -v samarqand_media:/media:ro amazon/aws-cli:2.27.50 \
+docker run --rm "${AWS_OPTS[@]}" -v samarqand_media:/media:ro amazon/aws-cli:2.27.50 \
   s3 sync --only-show-errors /media "s3://$BUCKET/media/" || fail "cheklarni S3 ga yuklab bo'lmadi"
 
 find "$ROOT" -name 'db-*.dump' -mtime +14 -delete

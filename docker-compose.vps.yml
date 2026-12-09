@@ -1,0 +1,25 @@
+# Contabo `apps1` qatlami. Serverdagi .env: COMPOSE_FILE=docker-compose.yml:docker-compose.vps.yml
+# (shuning uchun scripts/deploy.sh va oddiy `docker compose` buyruqlari o'zgarmaydi).
+# 80/443 bir nechta loyihaga umumiy edge'da; server umumiy bo'lgani uchun xotira chegaralari bor.
+services:
+  postgres:
+    deploy: { resources: { limits: { memory: 768M, cpus: "1.5" } } }
+  redis:
+    deploy: { resources: { limits: { memory: 256M } } }
+  api:
+    deploy: { resources: { limits: { memory: 1G, cpus: "2" } } }
+  bot:
+    deploy: { resources: { limits: { memory: 384M } } }
+  web:
+    ports: !reset []
+    volumes:
+      - ./deploy/vps/global:/etc/caddy/global.d:ro
+      - ./deploy/vps/sites:/etc/caddy/sites.d:ro
+    networks:
+      default: {}
+      edge: { aliases: [samarqand-caddy] }
+    deploy: { resources: { limits: { memory: 256M } } }
+
+networks:
+  edge:
+    external: true
