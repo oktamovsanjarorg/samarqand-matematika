@@ -48,7 +48,10 @@ async function seed(request: APIRequestContext) {
   return { admin, quickId: id };
 }
 
-test("T-344: o'quvchi ilovasi ko'rinishi (Asosiy, Darslar, Profil) telefonda", async ({ page, request }) => {
+test("T-344, T-345: o'quvchi ilovasi: Testlar, Darslar, Natijalar, AI yordamchi, Profil", async ({
+  page,
+  request,
+}) => {
   const { admin, quickId } = await seed(request);
   const s = await createStudent(request, { fullName: "Dizayn Oquvchi", phone: "998901113344" });
   await grantFree(request, admin, "Dizayn Oquvchi");
@@ -61,13 +64,23 @@ test("T-344: o'quvchi ilovasi ko'rinishi (Asosiy, Darslar, Profil) telefonda", a
   await expect(page.getByTestId("hero")).toContainText("Assalomu alaykum, Dizayn!");
   // Tepada bitta asosiy harakat: ochiq tez test
   await expect(page.getByTestId("next-test")).toContainText("Boshlash");
-  await expect(page.getByRole("region", { name: "Boʻlimlar" })).toContainText("AI yordamchi");
+  const nav = page.getByRole("navigation", { name: "Pastki menyu" });
+  await expect(nav.getByRole("link")).toHaveText([
+    "Testlar",
+    "Darslar",
+    "Natijalar",
+    "AI yordamchi",
+    "Profil",
+  ]);
   await page.waitForLoadState("networkidle");
   await page.screenshot({ path: "e2e/.results/look-home.png" });
-  await page.getByRole("link", { name: "Darslar" }).last().click();
+  await nav.getByRole("link", { name: "Darslar" }).click();
   await expect(page.getByTestId("topic").first()).toBeVisible();
   await page.screenshot({ path: "e2e/.results/look-lessons.png" });
-  await page.getByRole("link", { name: "Profil" }).last().click();
+  await nav.getByRole("link", { name: "Natijalar" }).click();
+  await expect(page.getByRole("heading", { name: "Natijalar" })).toBeVisible();
+  await page.screenshot({ path: "e2e/.results/look-results.png" });
+  await nav.getByRole("link", { name: "Profil" }).click();
   // T-344: yutuqlar Asosiydan Profilga ko'chdi
   await expect(page.getByTestId("progress")).toContainText("Yutuqlarim");
   await page.screenshot({ path: "e2e/.results/look-profile.png" });

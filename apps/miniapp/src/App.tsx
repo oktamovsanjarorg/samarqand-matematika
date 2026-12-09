@@ -22,6 +22,7 @@ const LessonsPage = lazy(() => import("./pages/LessonsPage").then((m) => ({ defa
 const TopicTestPage = lazy(() => import("./pages/TopicTestPage").then((m) => ({ default: m.TopicTestPage })));
 const MistakesPage = lazy(() => import("./pages/MistakesPage").then((m) => ({ default: m.MistakesPage })));
 const ProfilePage = lazy(() => import("./pages/ProfilePage").then((m) => ({ default: m.ProfilePage })));
+const ResultsPage = lazy(() => import("./pages/ResultsPage").then((m) => ({ default: m.ResultsPage })));
 const TutorPage = lazy(() => import("./pages/TutorPage").then((m) => ({ default: m.TutorPage })));
 const MockListPage = lazy(() => import("./pages/MockListPage").then((m) => ({ default: m.MockListPage })));
 const QuickListPage = lazy(() => import("./pages/QuickListPage").then((m) => ({ default: m.QuickListPage })));
@@ -89,6 +90,7 @@ function AppRoutes() {
         <Route path="offline/:id" element={<OfflineResultPage />} />
         <Route path="tutor" element={<TutorPage />} />
         <Route path="profile" element={<ProfilePage />} />
+        <Route path="results" element={<ResultsPage />} />
         <Route path="mistakes" element={<MistakesPage />} />
       </Route>
       {import.meta.env.DEV && (

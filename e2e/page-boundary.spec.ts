@@ -16,11 +16,11 @@ test("T-135: Mini App sahifasi yuklanmasa oq ekran emas, menyu qoladi; qayta uri
   const nav = page.getByRole("navigation");
   await nav.getByRole("link", { name: "Profil" }).click();
   await expect(page.getByRole("alert")).toContainText(ALERT);
-  await expect(nav.getByRole("link", { name: "Asosiy" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Testlar" })).toBeVisible();
   await page.screenshot({ path: "e2e/.results/miniapp-page-error.png" });
 
   // Boshqa sahifaga o'tilsa xato holati tozalanadi
-  await nav.getByRole("link", { name: "Asosiy" }).click();
+  await nav.getByRole("link", { name: "Testlar" }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
 
   await page.unroute(pageModule("ProfilePage"));

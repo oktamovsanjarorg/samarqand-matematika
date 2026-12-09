@@ -62,7 +62,13 @@ test.describe("Mini App", () => {
     });
     await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" });
     const nav = page.getByRole("navigation");
-    await expect(nav.getByRole("link")).toHaveText(["Darslar", "Asosiy", "Profil"]);
+    await expect(nav.getByRole("link")).toHaveText([
+      "Testlar",
+      "Darslar",
+      "Natijalar",
+      "AI yordamchi",
+      "Profil",
+    ]);
     expect(profileCalls).toEqual([]);
     // BR-A04: qabul qilinmagan o'quvchi nima yetishmayotganini ko'radi
     const access = page.getByTestId("access");

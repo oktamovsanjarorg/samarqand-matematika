@@ -8,18 +8,23 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
-const LINKS: { to: string; icon: LucideIcon; title: string; hint: string }[] = [
+type LinkDef = { to: string; icon: LucideIcon; title: string; hint: string };
+
+/** Natijalar sahifasi pastida: batafsil tarix (T-065, T-345) */
+export const HISTORY_LINKS: LinkDef[] = [
   { to: "/mistakes", icon: RotateCcw, title: "Xatolarim", hint: "Xato ishlangan savollar: yechimi bilan" },
   { to: "/weekly", icon: CalendarCheck, title: "Haftalik testlar", hint: "Ball va oʻrin, yopilgandan keyin" },
   { to: "/mocks", icon: ClipboardList, title: "Mock va offline imtihonlar", hint: "Barcha natijalar" },
+];
+
+export const BILLING_LINKS: LinkDef[] = [
   { to: "/billing", icon: CreditCard, title: "Obuna va toʻlovlar", hint: "Tarif, chek, muddat" },
 ];
 
-/** Profil: natijalar tarixi va obunaga havolalar (T-065) */
-export function HistoryLinks() {
+export function LinkList({ links, label }: { links: LinkDef[]; label: string }) {
   return (
-    <nav className="card divide-y divide-hint/10 py-1" aria-label="Natijalar tarixi">
-      {LINKS.map((l) => (
+    <nav className="card divide-y divide-hint/10 py-1" aria-label={label}>
+      {links.map((l) => (
         <Link key={l.to} to={l.to} className="tap flex items-center gap-3 py-3">
           <l.icon size={20} className="shrink-0 text-brand" />
           <div className="min-w-0 flex-1">

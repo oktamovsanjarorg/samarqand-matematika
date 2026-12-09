@@ -4,11 +4,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { AccessCard } from "../components/home/AccessCard";
 import { Greeting } from "../components/home/Greeting";
-import { MistakesCard } from "../components/home/MistakesCard";
 import { ContinueCard, NextTest } from "../components/home/NextUp";
-import { QuickActions } from "../components/home/QuickActions";
-import { Recommendations } from "../components/home/Recommendations";
-import { RecentResults } from "../components/home/RecentResults";
 import { MockRow } from "../components/mock/MockRow";
 import { ParentHome } from "../components/parent/ParentHome";
 import { QuickRow } from "../components/quick/QuickRow";
@@ -107,8 +103,8 @@ function TopAction({ stats }: { stats?: MyStats }) {
 }
 
 /**
- * O'quvchi Asosiy sahifasi (T-344): tepada bitta asosiy harakat, keyin tezkor bo'limlar,
- * so'ng testlar va natijalar. Yutuqlar va faollik Profilda.
+ * O'quvchi "Testlar" sahifasi (T-344, T-345): faqat ishlash kerak bo'lgan testlar.
+ * Natijalar, darslar va AI yordamchi o'z tablarida.
  */
 function StudentHome() {
   const user = useAuth((s) => s.user);
@@ -120,17 +116,9 @@ function StudentHome() {
       <Greeting name={name} />
       {profile.data && <AccessCard access={profile.data.access} />}
       <TopAction stats={stats} />
-      <QuickActions />
-      <MistakesCard />
       <QuickBlock />
       <WeeklyBlock />
       <MockBlock />
-      {stats && stats.recent.length > 0 && (
-        <Section title="Oxirgi natijalar" to="/profile">
-          <RecentResults items={stats.recent} />
-        </Section>
-      )}
-      <Recommendations />
     </div>
   );
 }

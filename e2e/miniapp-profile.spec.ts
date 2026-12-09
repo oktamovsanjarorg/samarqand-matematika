@@ -34,8 +34,14 @@ test("T-065: profilda guruh, davomat, ota-ona holati va natijalar tarixi", async
   await expect(school).toContainText("Du, Chor, Ju 15:00");
   await expect(school).toContainText("Oxirgi 30 kun:keldi 1kechikdi 1kelmadi 1");
   await expect(school).toContainText("Ota-ona ulanmagan");
-  await expect(page.getByRole("link", { name: /Mock va offline imtihonlar/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Obuna va toʻlovlar/ })).toBeVisible();
   await page.screenshot({ path: "e2e/.results/miniapp-profile-school.png", fullPage: true });
+  // T-345: natijalar tarixi "Natijalar" tabida
+  await page
+    .getByRole("navigation", { name: "Pastki menyu" })
+    .getByRole("link", { name: "Natijalar" })
+    .click();
+  await expect(page.getByRole("link", { name: /Mock va offline imtihonlar/ })).toBeVisible();
   await page.getByRole("link", { name: /Haftalik testlar/ }).click();
   await expect(page).toHaveURL(/\/weekly$/);
 });

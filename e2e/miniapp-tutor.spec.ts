@@ -80,7 +80,11 @@ test("BR-T02: mavzu testi savolida yordamchi; AI javob bermasa matn saqlanadi; j
 
   await page.unroute("**/api/tutor/chats/*/messages");
   await openAsTelegram(page, { id: s.tg, first_name: "Sinov" }, "/");
-  await page.getByTestId("tutor-home").click();
+  // T-345: AI yordamchi pastki menyuda alohida tab
+  await page
+    .getByRole("navigation", { name: "Pastki menyu" })
+    .getByRole("link", { name: "AI yordamchi" })
+    .click();
   await expect(page.getByRole("heading", { name: "AI yordamchi" })).toBeVisible();
   await expect(page.getByTestId("tutor")).toContainText("Matematikadan savol yoz");
 });
