@@ -3,6 +3,8 @@
 # 80/443 bir nechta loyihaga umumiy edge'da; server umumiy bo'lgani uchun xotira chegaralari bor.
 services:
   postgres:
+    # Sekin so'rovlar statistikasi (apps1-monitor o'qiydi)
+    command: [postgres, -c, shared_preload_libraries=pg_stat_statements]
     deploy: { resources: { limits: { memory: 768M, cpus: "1.5" } } }
   redis:
     deploy: { resources: { limits: { memory: 256M } } }
