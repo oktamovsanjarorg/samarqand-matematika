@@ -36,6 +36,7 @@ function LeftRow(p: {
         value={p.item.text}
         onChange={(e) => p.onText(e.target.value)}
         aria-label={`Chap ${label}`}
+        data-math="text"
         className={input}
       />
       <select
@@ -90,6 +91,7 @@ export function MatchingEditor({ value, onChange }: { value: Value; onChange: (v
               value={r.text}
               onChange={(e) => setText("right", i, e.target.value)}
               aria-label={`Oʻng ${r.id}`}
+              data-math="text"
               className={input}
             />
           </div>

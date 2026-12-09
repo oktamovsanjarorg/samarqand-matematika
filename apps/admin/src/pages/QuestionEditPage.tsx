@@ -7,6 +7,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { MathKeyboard } from "../components/MathKeyboard";
 import { MathText } from "../components/MathText";
 import { AnswerEditor } from "../components/question/AnswerEditor";
 import { DraftRestored } from "../components/DraftRestored";
@@ -33,6 +34,7 @@ function TextWithPreview(p: { label: string; value: string; rows: number; onChan
         value={p.value}
         onChange={(e) => p.onChange(e.target.value)}
         aria-label={p.label}
+        data-math="text"
         rows={p.rows}
         className={`${field} py-2 font-mono`}
       />
@@ -153,6 +155,7 @@ function Form({ initial, topicId, id }: { initial: QuestionInput; topicId: strin
           {save.error}
         </p>
       )}
+      <MathKeyboard />
     </div>
   );
 }
