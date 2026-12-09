@@ -32,7 +32,7 @@ async function seedWeakTopic(request: APIRequestContext) {
   return { admin, topicId: topic.id };
 }
 
-test("T-062, BR-R01: mavzu testida xato qilgan o'quvchi Asosiy sahifada faktli tavsiya ko'radi", async ({
+test("T-062, BR-R01: mavzu testida xato qilgan o'quvchi Natijalar sahifasida faktli tavsiya ko'radi", async ({
   page,
   request,
 }) => {
@@ -57,7 +57,8 @@ test("T-062, BR-R01: mavzu testida xato qilgan o'quvchi Asosiy sahifada faktli t
     ).toBe(true);
   await apiPost(request, `/attempts/${attempt.id}/submit`, s.headers, {});
 
-  await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/");
+  // T-345: tavsiyalar "Natijalar" tabida
+  await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/results");
   const card = page.getByTestId("recommendation").filter({ hasText: "Oddiy kasrlar" });
   await expect(card).toContainText("3 ta savoldan 0 tasi toʻgʻri (mavzu testi 3)");
   await expect(card).toContainText("Koʻp xato: kasrlarni qoshish");
