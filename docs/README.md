@@ -14,5 +14,6 @@
 | [10-open-questions.md](10-open-questions.md)       | Ochiq savollar va standart takliflar                                              |
 | [11-ux.md](11-ux.md)                               | UX qoidalari: matn, ranglar, holatlar, a11y                                       |
 | [12-ai-playbook.md](12-ai-playbook.md)             | AI agentlar uchun ish tartibi                                                     |
+| [13-quick-test-plan.md](13-quick-test-plan.md)     | Tez test rejasi (utest tajribasi): fayl + kalit, javob varaqasi, qayta baholash   |
 | [adr/](adr/)                                       | Arxitektura qarorlari                                                             |
 | `brand-logo.jpg`                                   | Logo (brend rangi `#143F63` shundan olingan)                                      |
