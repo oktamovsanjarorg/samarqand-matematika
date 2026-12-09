@@ -16,7 +16,7 @@ import { quickHistory } from "../quick/quick-history";
 import { monthRange, weekStarts } from "../stats/stats-calc";
 import { StatsService } from "../topic-tests/stats.service";
 import { weeklyHistory } from "../weekly/weekly-history";
-import { approvedChild } from "./approved-child";
+import { approvedChild, type ParentViewer } from "./approved-child";
 import { monthsBetween, monthStarts, periodsOf, totalOf } from "./child-progress-calc";
 
 /** Bir turdagi natijalar chegarasi: butun davrda (T-355) bundan ko'p bo'lmaydi */
@@ -34,8 +34,8 @@ export class ChildProgressService {
     private readonly offline: MyOfflineService,
   ) {}
 
-  async get(parentId: string, studentId: string, now = new Date()): Promise<ChildProgress> {
-    return this.forChild(await approvedChild(this.prisma, parentId, studentId), now);
+  async get(viewer: ParentViewer, studentId: string, now = new Date()): Promise<ChildProgress> {
+    return this.forChild(await approvedChild(this.prisma, viewer, studentId), now);
   }
 
   /** Ruxsat tekshirilgan farzand: kabinet va haftalik hisobot (T-355) bitta hisobdan foydalanadi */

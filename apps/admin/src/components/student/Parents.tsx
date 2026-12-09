@@ -1,5 +1,6 @@
 import type { AdminStudentCard } from "@samarqand/shared";
-import { Phone } from "lucide-react";
+import { Eye, Phone } from "lucide-react";
+import { useStaffView } from "../../lib/staff-view";
 import { ParentInvite } from "../students/ParentInvite";
 
 function Call({ phone, note }: { phone: string; note: string }) {
@@ -7,6 +8,21 @@ function Call({ phone, note }: { phone: string; note: string }) {
     <a href={`tel:${phone}`} className="flex items-center gap-1 font-semibold text-link">
       <Phone size={14} aria-hidden="true" /> {phone} <span className="font-normal text-hint">{note}</span>
     </a>
+  );
+}
+
+/** T-351: ustoz shu o'quvchining ota-onasi ilovada nimani ko'rishini ochadi */
+function ParentView({ studentId }: { studentId: string }) {
+  const open = useStaffView();
+  return (
+    <button
+      type="button"
+      disabled={open.isPending}
+      onClick={() => open.mutate({ view: "PARENT", studentId })}
+      className="tap flex min-h-11 items-center gap-2 text-sm font-semibold text-link disabled:opacity-50"
+    >
+      <Eye size={18} aria-hidden="true" /> Ota-ona koʻradigan sahifani ochish
+    </button>
   );
 }
 
@@ -33,6 +49,7 @@ export function StudentParents({ c }: { c: AdminStudentCard }) {
             <p className="text-hint">Raqam yoʻq. «Sozlamalar»da yozib qoʻyishingiz mumkin.</p>
           )}
         </div>
+        <ParentView studentId={s.id} />
       </section>
       <ParentInvite studentId={s.id} name={s.fullName ?? s.telegramName} />
     </div>

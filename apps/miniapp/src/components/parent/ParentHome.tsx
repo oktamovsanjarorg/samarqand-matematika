@@ -4,6 +4,7 @@ import { Clock } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useChildren } from "../../lib/parent";
+import { useAuth } from "../../store/auth";
 import { EmptyState, ErrorState } from "../states";
 import { ChildAttendance } from "./ChildAttendance";
 import { ChildGrowth } from "./ChildGrowth";
@@ -127,6 +128,7 @@ function Child(p: { c: ChildView; tab: ChildTab; setTab: (t: ChildTab) => void }
 export function ParentHome() {
   const children = useChildren();
   const [params, setParams] = useSearchParams();
+  const staff = useAuth((s) => !!s.user?.staffView);
   if (children.isPending) return <Loading />;
   if (children.isError && !children.data)
     return <ErrorState message={children.error.message} onRetry={() => void children.refetch()} />;
@@ -134,7 +136,11 @@ export function ParentHome() {
     return (
       <EmptyState
         title="Farzand hali ulanmagan"
-        hint="Farzandingiz botga /ota yuborib, havolani sizga joʻnatadi. Ustoz tasdiqlagach natijalar shu yerda chiqadi."
+        hint={
+          staff
+            ? "Boshqa oʻquvchi sahifasini koʻrish uchun admin panelda uning kartasini oching, «Ota-ona» boʻlimida «Ota-ona koʻradigan sahifani ochish»ni bosing. Oʻz farzandingiz boʻlsa, uning /ota havolasi orqali ulaning."
+            : "Farzandingiz botga /ota yuborib, havolani sizga joʻnatadi. Ustoz tasdiqlagach natijalar shu yerda chiqadi."
+        }
       />
     );
   const approved = children.data.filter((c) => c.status === "APPROVED");

@@ -5,6 +5,7 @@ import {
   type StudentOfflineDetail,
   type StudentOfflineResult,
 } from "@samarqand/shared";
+import type { JwtUser } from "../auth/decorators";
 import { PrismaService } from "../prisma/prisma.service";
 import { asRasch, asSections, day } from "./offline-views";
 
@@ -42,6 +43,10 @@ type Rec = {
 
 /** T-264: faqat e'lon qilingan test natijasi ko'rinadi (BR-G04) */
 const PUBLISHED = { offlineTest: { publishedAt: { not: null } } } as const;
+
+/** Ota-ona tasdiqlangan farzandinikini; T-351: ota-ona ko'rinishidagi xodim tanlagan o'quvchinikini */
+const childWhere = (v: JwtUser) =>
+  v.child ? { id: v.child } : { parents: { some: { parentId: v.sub, status: "APPROVED" as const } } };
 
 /** O'quvchi o'z offline natijalarini ko'radi (T-181); ota-ona tasdiqlangan farzandinikini */
 @Injectable()
@@ -84,11 +89,9 @@ export class MyOfflineService {
   }
 
   /** O'quvchi o'ziniki, ota-ona faqat tasdiqlangan farzandiniki; boshqa holatda 404 */
-  async detail(viewer: { id: string; role: string }, id: string): Promise<StudentOfflineDetail> {
+  async detail(viewer: JwtUser, id: string): Promise<StudentOfflineDetail> {
     const owner =
-      viewer.role === "PARENT"
-        ? { user: { student: { parents: { some: { parentId: viewer.id, status: "APPROVED" as const } } } } }
-        : { userId: viewer.id };
+      viewer.role === "PARENT" ? { user: { student: childWhere(viewer) } } : { userId: viewer.sub };
     const r = await this.prisma.offlineResult.findFirst({
       where: { id, ...owner, ...PUBLISHED },
       select: {

@@ -1,5 +1,6 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { getInitData } from "./telegram";
+import { viewToken } from "./view";
 
 /**
  * T-191: oxirgi ma'lum holat (ona tili loyihasidagidek stale-while-revalidate). Ilova ochilganda oxirgi
@@ -42,6 +43,8 @@ const build = new URL(import.meta.url).pathname;
 
 /** initData'dagi Telegram ID (imzosi server tekshiradi, bu yerda faqat kesh nomi uchun) */
 function storageKey(): string | null {
+  // T-351: xodim ko'rinishlari keshlanmaydi: rollar ma'lumoti aralashmasin
+  if (viewToken()) return null;
   try {
     const user = new URLSearchParams(getInitData() ?? "").get("user");
     const id = user ? (JSON.parse(user) as { id?: unknown }).id : undefined;

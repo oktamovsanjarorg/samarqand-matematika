@@ -49,6 +49,7 @@ O'quvchining pullik kontentga kirishi rol bilan emas, BR-A04 shartlari bilan bel
 | `tutor/chats` (AI yordamchi)                                                                   |   ✅    |    ✅     |   ✅    |   —    |
 | `me/children`, `me/children/:id` (ota-ona kabineti)                                            |    —    |     —     |    —    |   ✅   |
 | `me/children/:id/billing` (farzand uchun toʻlov, T-120)                                        |    —    |     —     |    —    |   ✅   |
+| `auth/view` (ilovani o'quvchi yoki ota-ona ko'rinishida ochish, BR-A07)                        |   ✅    |    ✅     |    —    |   —    |
 | `me`, `me/school`, `courses`, `lessons/:id`                                                    |   ✅    |    ✅     |   ✅    |   ✅   |
 
 ### Yordamchi huquqlari (T-198)

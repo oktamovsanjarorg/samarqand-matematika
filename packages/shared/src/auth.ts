@@ -6,6 +6,19 @@ import { STAFF_PERMISSIONS } from "./staff";
 export const authTelegramBody = z.object({ initData: z.string().min(1).max(4096) });
 export type AuthTelegramBody = z.infer<typeof authTelegramBody>;
 
+/** T-351: xodim ilovani shu rollar ko'zi bilan ko'ra oladi (bazadagi roli o'zgarmaydi, BR-A07) */
+export const VIEW_ROLES = ["STUDENT", "PARENT"] as const;
+export type ViewRole = (typeof VIEW_ROLES)[number];
+
+export const staffViewBody = z
+  .object({
+    view: z.enum(VIEW_ROLES),
+    /** Ota-ona ko'rinishi uchun o'quvchi (User id): uning ota-onasi ko'radigan sahifa. Bo'lmasa o'z farzandlari */
+    studentId: z.string().min(1).max(40).optional(),
+  })
+  .refine((v) => v.view === "PARENT" || !v.studentId, "Oʻquvchi faqat ota-ona koʻrinishida tanlanadi");
+export type StaffViewBody = z.infer<typeof staffViewBody>;
+
 export const meSchema = z.object({
   id: z.string(),
   firstName: z.string(),
@@ -14,6 +27,8 @@ export const meSchema = z.object({
   role: z.enum(ROLES),
   /** T-198: xodim huquqlari (ustozda hammasi, boshqa rollarda bo'sh) */
   permissions: z.array(z.enum(STAFF_PERMISSIONS)).optional(),
+  /** T-351: xodim shu rol ko'rinishida; preview: tanlangan o'quvchining ota-onasi ko'radigan sahifa */
+  staffView: z.object({ preview: z.boolean() }).optional(),
 });
 export type Me = z.infer<typeof meSchema>;
 

@@ -10,7 +10,7 @@ import { quickHistory } from "../quick/quick-history";
 import { MySchoolService } from "../students/my-school.service";
 import { StatsService } from "../topic-tests/stats.service";
 import { weeklyHistory } from "../weekly/weekly-history";
-import { approvedChild } from "./approved-child";
+import { approvedChild, type ParentViewer } from "./approved-child";
 import { openTests } from "./open-tests";
 
 /**
@@ -28,8 +28,8 @@ export class ChildSummaryService {
     private readonly insights: StudentInsightsService,
   ) {}
 
-  async get(parentId: string, studentId: string, now = new Date()): Promise<ChildSummary> {
-    const { userId, createdAt } = await approvedChild(this.prisma, parentId, studentId);
+  async get(viewer: ParentViewer, studentId: string, now = new Date()): Promise<ChildSummary> {
+    const { userId, createdAt } = await approvedChild(this.prisma, viewer, studentId);
     const [access, stats, school, offline, recs, weekly, mocks, open, quick] = await Promise.all([
       this.access(userId, now),
       this.stats.my(userId),

@@ -2,6 +2,7 @@ import type { ChildOpenTest, ChildSummary } from "@samarqand/shared";
 import { CheckCircle2, Clock, Lock } from "lucide-react";
 import { Link } from "react-router-dom";
 import { formatStamp } from "../../lib/time";
+import { useAuth } from "../../store/auth";
 
 const OPEN_STATUS: Record<ChildOpenTest["status"], { text: string; tone: string }> = {
   submitted: { text: "Topshirdi", tone: "text-success" },
@@ -11,6 +12,8 @@ const OPEN_STATUS: Record<ChildOpenTest["status"], { text: string; tone: string 
 
 /** T-121: ota-ona chekni o'zi yuboradi (BR-B07). To'lanmagan bo'lsa asosiy tugma, aks holda oddiy havola */
 function PayLink({ studentId, label, main }: { studentId: string; label: string; main?: boolean }) {
+  // T-351: ustoz ko'rib turgan sahifada to'lov yo'q: chekni faqat ota-ona yuboradi
+  if (useAuth((s) => s.user?.staffView?.preview)) return null;
   return (
     <Link
       to={`/children/${studentId}/billing`}

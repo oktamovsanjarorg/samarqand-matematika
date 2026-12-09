@@ -17,6 +17,7 @@ import {
 } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
+import type { ParentViewer } from "./approved-child";
 import { ParentInviteService } from "./parent-invite.service";
 import { normalizePhone } from "../students/profile.service";
 import { UsersService } from "../users/users.service";
@@ -140,9 +141,10 @@ export class ParentLinkService {
   }
 
   /** Ota-onaning farzandlari: tasdiqlangan va kutilayotgan (rad etilgan ko'rsatilmaydi) */
-  async children(parentId: string): Promise<ChildView[]> {
+  async children(viewer: ParentViewer): Promise<ChildView[]> {
+    if (viewer.child) return this.preview(viewer.child);
     const links = await this.prisma.parentLink.findMany({
-      where: { parentId, status: { in: ["APPROVED", "PENDING"] } },
+      where: { parentId: viewer.sub, status: { in: ["APPROVED", "PENDING"] } },
       orderBy: { createdAt: "asc" },
       select: {
         status: true,
@@ -156,5 +158,14 @@ export class ParentLinkService {
       name: nameOf(student.user, student.fullName),
       status: status === "APPROVED" ? "APPROVED" : "PENDING",
     }));
+  }
+
+  /** T-351: ustoz kartadan tanlagan o'quvchi: uning ota-onasi ko'radigan sahifa */
+  private async preview(studentId: string): Promise<ChildView[]> {
+    const s = await this.prisma.studentProfile.findUnique({
+      where: { id: studentId },
+      select: { id: true, fullName: true, user: { select: { firstName: true, lastName: true } } },
+    });
+    return s ? [{ studentId: s.id, name: nameOf(s.user, s.fullName), status: "APPROVED" }] : [];
   }
 }

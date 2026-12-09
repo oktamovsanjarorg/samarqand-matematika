@@ -33,10 +33,14 @@ export class ProfileService {
   ) {}
 
   async my(userId: string, role: RoleName): Promise<MyProfile> {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { phone: true } });
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { phone: true, role: true },
+    });
     // Xodim va ota-onada o'quvchi profili yo'q: onboarding ham kerak emas
-    if (role !== "STUDENT") {
-      const full = STAFF_ROLES.includes(role);
+    const staff = STAFF_ROLES.includes(user.role);
+    if (role !== "STUDENT" || staff) {
+      const full = staff;
       return {
         fullName: null,
         hasPhone: !!user.phone,

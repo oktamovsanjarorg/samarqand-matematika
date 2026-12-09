@@ -71,21 +71,21 @@ export class ParentsController {
   @Roles("PARENT")
   @Get("me/children")
   children(@CurrentUser() u: JwtUser) {
-    return this.links.children(u.sub);
+    return this.links.children(u);
   }
 
   /** Ota-ona kabineti: tasdiqlangan farzandning faktli holati (T-069, BR-PA01) */
   @Roles("PARENT")
   @Get("me/children/:studentId")
   child(@CurrentUser() u: JwtUser, @Param("studentId") studentId: string) {
-    return this.summary.get(u.sub, studentId);
+    return this.summary.get(u, studentId);
   }
 
   /** Farzandning haftalar va oylar bo'yicha o'sishi (T-350, BR-PA02) */
   @Roles("PARENT")
   @Get("me/children/:studentId/progress")
   childProgress(@CurrentUser() u: JwtUser, @Param("studentId") studentId: string) {
-    return this.progress.get(u.sub, studentId);
+    return this.progress.get(u, studentId);
   }
 
   /** O'quvchi kartasi: ustoz nusxalab ota-onaga yuboradigan havola (T-231) */

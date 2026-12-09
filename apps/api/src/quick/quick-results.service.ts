@@ -7,6 +7,7 @@ import type {
   QuickResultView,
   QuickState,
 } from "@samarqand/shared";
+import { RANKED } from "../common/ranked";
 import { PrismaService } from "../prisma/prisma.service";
 import { gradeQuick } from "./quick-grade";
 import { asAnswers, asKey, asSections, windowOf } from "./quick-views";
@@ -29,8 +30,10 @@ export class QuickResultsService {
 
   private async place(testId: string, score: number) {
     const [above, of] = await Promise.all([
-      this.prisma.quickAttempt.count({ where: { testId, submittedAt: { not: null }, score: { gt: score } } }),
-      this.prisma.quickAttempt.count({ where: { testId, submittedAt: { not: null } } }),
+      this.prisma.quickAttempt.count({
+        where: { testId, ...RANKED, submittedAt: { not: null }, score: { gt: score } },
+      }),
+      this.prisma.quickAttempt.count({ where: { testId, ...RANKED, submittedAt: { not: null } } }),
     ]);
     return { place: above + 1, of };
   }
@@ -72,7 +75,8 @@ export class QuickResultsService {
     const t = await this.prisma.quickTest.findUnique({ where: { id: testId } });
     if (!t) throw new NotFoundException("Test topilmadi");
     const attempts = await this.prisma.quickAttempt.findMany({
-      where: { testId },
+      // T-351: xodimning sinov urinishi natijalarga va o'rtachaga kirmaydi
+      where: { testId, ...RANKED },
       orderBy: [{ score: { sort: "desc", nulls: "last" } }, { submittedAt: "asc" }],
       include: {
         user: {
