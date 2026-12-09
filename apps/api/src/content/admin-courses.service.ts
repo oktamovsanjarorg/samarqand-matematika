@@ -37,7 +37,7 @@ export class AdminCoursesService {
             order: true,
             lessons: {
               orderBy: { order: "asc" },
-              select: { id: true, title: true, order: true, isFree: true, isPublished: true, videoUrl: true },
+              select: { id: true, title: true, order: true, isFree: true, isPublished: true },
             },
             _count: { select: { questions: true } },
           },
