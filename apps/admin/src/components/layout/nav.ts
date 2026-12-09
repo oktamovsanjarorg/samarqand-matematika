@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   CreditCard,
   FileSpreadsheet,
+  ListChecks,
   Megaphone,
   Settings,
   Sparkles,
@@ -41,6 +42,7 @@ const PATH_PERMS: [string, Need][] = [
   ["/trash", TRASH_ANY_PERMS],
   ["/weekly", "TESTS"],
   ["/mocks", "TESTS"],
+  ["/tests", "TESTS"],
   ["/groups", "GROUPS"],
   ["/offline", "GROUPS"],
   ["/attendance", "GROUPS"],
@@ -85,6 +87,8 @@ const COMMON_GROUPS: NavGroup[] = [
     title: "Oʻquv jarayoni",
     items: [
       // T-213: Kontent, Haftalik va Mock hozircha menyuda yo'q (sahifalar manzil bilan ochiladi)
+      // 8-bosqich: tez test (fayl + kalit, utest tajribasi)
+      { to: "/tests", label: "Testlar", Icon: ListChecks, perm: "TESTS" },
       { to: "/offline", label: "Offline", Icon: FileSpreadsheet, perm: "GROUPS" },
       // T-099, T-260: o'chirilgan kontent, offline test va ota-ona ulanishini tiklash
       { to: "/trash", label: "Axlat qutisi", Icon: Trash2, perm: TRASH_ANY_PERMS },

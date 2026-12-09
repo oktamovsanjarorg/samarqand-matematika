@@ -42,6 +42,9 @@ const printPage = (
 const OfflineTestPage = lazy(() =>
   import("./pages/OfflineTestPage").then((m) => ({ default: m.OfflineTestPage })),
 );
+const QuickListPage = lazy(() => import("./pages/QuickListPage").then((m) => ({ default: m.QuickListPage })));
+const QuickNewPage = lazy(() => import("./pages/QuickNewPage").then((m) => ({ default: m.QuickNewPage })));
+const QuickTestPage = lazy(() => import("./pages/QuickTestPage").then((m) => ({ default: m.QuickTestPage })));
 const MockListPage = lazy(() => import("./pages/MockListPage").then((m) => ({ default: m.MockListPage })));
 const WeeklyEditPage = lazy(() =>
   import("./pages/WeeklyEditPage").then((m) => ({ default: m.WeeklyEditPage })),
@@ -134,6 +137,9 @@ export function App() {
               <Route path="weekly/:id" element={<WeeklyEditPage />} />
               <Route path="weekly/:id/review" element={<WeeklyReviewPage />} />
               <Route path="mocks" element={<MockListPage />} />
+              <Route path="tests" element={<QuickListPage />} />
+              <Route path="tests/new" element={<QuickNewPage />} />
+              <Route path="tests/:id" element={<QuickTestPage />} />
               <Route path="attendance" element={<AttendancePage />} />
               <Route path="groups" element={<GroupsPage />} />
               <Route path="groups/:id" element={<GroupPage />} />
