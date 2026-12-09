@@ -1,5 +1,6 @@
 import { STAFF_PERMISSIONS, TRASH_ANY_PERMS, type RoleName, type StaffPermission } from "@samarqand/shared";
 import {
+  BookOpen,
   ChartColumn,
   ClipboardCheck,
   LayoutDashboard,
@@ -84,7 +85,8 @@ const COMMON_GROUPS: NavGroup[] = [
   {
     title: "Oʻquv jarayoni",
     items: [
-      // T-213: Kontent, Haftalik va Mock hozircha menyuda yo'q (sahifalar manzil bilan ochiladi)
+      // T-330: Kontent menyuga qaytdi (kurs → mavzu → dars, mavzu testi). Haftalik va Mock hali yo'q (T-213)
+      { to: "/content", label: "Kontent", Icon: BookOpen, perm: "CONTENT" },
       { to: "/offline", label: "Offline", Icon: FileSpreadsheet, perm: "GROUPS" },
       // T-099, T-260: o'chirilgan kontent, offline test va ota-ona ulanishini tiklash
       { to: "/trash", label: "Axlat qutisi", Icon: Trash2, perm: TRASH_ANY_PERMS },
