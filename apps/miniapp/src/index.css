@@ -1,3 +1,4 @@
+/* Hallmark · v2.0.0 · redesign: full · scope: app · shape: app screen · theme: brand · signature: farzand kundaligi (components/parent) */
 @import "@samarqand/ui-tokens/tokens.css";
 @tailwind base;
 @tailwind components;
@@ -16,15 +17,23 @@
   }
 }
 
+@layer base {
+  /* Klaviatura bilan yurganda fokus doim ko'rinadi */
+  :focus-visible {
+    outline: 2px solid rgb(var(--c-link));
+    outline-offset: 2px;
+  }
+}
+
 @layer components {
   .card {
     @apply rounded-card border border-hint/15 bg-section p-4;
   }
   .tap {
-    @apply transition active:scale-[0.98] active:opacity-80;
+    @apply transition active:scale-[0.98] active:opacity-80 motion-reduce:transition-none;
   }
   .skeleton {
-    @apply animate-pulse rounded-lg bg-hint/20;
+    @apply animate-pulse rounded-lg bg-hint/20 motion-reduce:animate-none;
   }
 }
 

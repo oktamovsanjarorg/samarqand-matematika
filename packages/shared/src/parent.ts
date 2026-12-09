@@ -1,3 +1,4 @@
+import type { ChildQuickRow } from "./child-progress";
 import type { CardMockRow } from "./insights";
 import type { StudentOfflineResult } from "./offline";
 import type { MySchool } from "./profile";
@@ -134,5 +135,7 @@ export interface ChildSummary {
   /** Oynasi yopilgan mock'lar (T-114) */
   mocks: CardMockRow[];
   offline: StudentOfflineResult[];
+  /** Tez testlar, natijasi ochilganlari (T-350) */
+  quick: ChildQuickRow[];
   weak: { topicTitle: string; percent: number; total: number }[];
 }

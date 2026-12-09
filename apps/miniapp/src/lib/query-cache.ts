@@ -25,6 +25,7 @@ const CACHED = new Set([
   "offline-results",
   "children",
   "child",
+  "child-progress",
 ]);
 const PREFIX = "skd-q:";
 const MAX_AGE_MS = 7 * 24 * 3600_000;

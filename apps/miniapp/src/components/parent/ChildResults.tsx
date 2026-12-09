@@ -7,10 +7,10 @@ const pct = (c: number, of: number) => (of ? Math.round((c / of) * 100) : 0);
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="space-y-1">
-      <h3 className="text-sm font-bold">{title}</h3>
+    <section className="card py-3">
+      <h3 className="pb-1 font-extrabold">{title}</h3>
       <ul className="divide-y divide-hint/10 text-sm">{children}</ul>
-    </div>
+    </section>
   );
 }
 
@@ -19,7 +19,7 @@ function Row(p: { title: string; note?: string; score: string; percent?: number;
   return (
     <li className="space-y-1 py-2" data-testid={p.testId}>
       <div className="flex items-baseline gap-2">
-        <span className="min-w-0 flex-1 truncate">{p.title}</span>
+        <span className="min-w-0 flex-1 break-words font-semibold">{p.title}</span>
         <span className="shrink-0 font-bold tabular-nums">{p.score}</span>
       </div>
       {p.note && <p className="text-xs text-hint">{p.note}</p>}
@@ -70,6 +70,24 @@ function Mocks({ s }: { s: ChildSummary }) {
   );
 }
 
+/** Ustoz fayl bilan bergan testlar (T-350) */
+function Quick({ s }: { s: ChildSummary }) {
+  if (!s.quick.length) return null;
+  return (
+    <Group title="Testlar">
+      {s.quick.map((q) => (
+        <Row
+          key={q.id}
+          title={q.title}
+          note={formatDay(q.submittedAt)}
+          score={`${String(q.score).replace(".", ",")}/${String(q.maxScore).replace(".", ",")}`}
+          percent={pct(q.score, q.maxScore)}
+        />
+      ))}
+    </Group>
+  );
+}
+
 function Topics({ s }: { s: ChildSummary }) {
   return (
     <Group
@@ -95,7 +113,7 @@ function Offline({ s }: { s: ChildSummary }) {
       {s.offline.map((o) => (
         <li key={o.id}>
           <Link to={`/offline/${o.id}`} className="tap flex items-baseline gap-2 py-2">
-            <span className="min-w-0 flex-1 truncate">{o.title}</span>
+            <span className="min-w-0 flex-1 break-words font-semibold">{o.title}</span>
             <span className="shrink-0 font-bold tabular-nums">
               {o.score}/{o.scaleMax}
               {o.grade ? ` · ${o.grade}` : ""}
@@ -114,6 +132,7 @@ function Offline({ s }: { s: ChildSummary }) {
 export function ChildResults({ s }: { s: ChildSummary }) {
   return (
     <div className="space-y-4" data-testid="child-results">
+      <Quick s={s} />
       <Weekly s={s} />
       <Mocks s={s} />
       <Topics s={s} />

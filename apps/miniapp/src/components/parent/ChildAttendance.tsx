@@ -1,42 +1,45 @@
-import { ATTENDANCE_LABELS, type ChildSummary } from "@samarqand/shared";
+import { ATTENDANCE_LABELS, type AttendanceStatus, type ChildSummary } from "@samarqand/shared";
+import { Check, Clock, X } from "lucide-react";
 import { formatDay } from "../../lib/me";
+import { WEEKDAYS } from "./growth";
 
-const CHIP = {
-  PRESENT: "bg-success/15 text-success",
-  LATE: "bg-accent/15 text-accent",
-  ABSENT: "bg-danger/15 text-danger",
-} as const;
+const STATUS = {
+  PRESENT: { Icon: Check, tone: "text-success" },
+  LATE: { Icon: Clock, tone: "text-accent" },
+  ABSENT: { Icon: X, tone: "text-danger" },
+} as const satisfies Record<AttendanceStatus, object>;
 
-/** T-303: davomat: guruh, 30 kunlik sanoq va har dars kuni rangli belgi bilan (eng yangisi birinchi) */
+const weekday = (date: string) => WEEKDAYS[(new Date(date).getUTCDay() + 6) % 7];
+
+/** T-303: 30 kunlik davomat: sanoq va har dars kuni o'z qatorida (eng yangisi birinchi) */
 export function ChildAttendance({ s }: { s: ChildSummary }) {
-  const n = (st: string) => s.attendance.filter((a) => a.status === st).length;
+  const n = (st: AttendanceStatus) => s.attendance.filter((a) => a.status === st).length;
   const days = [...s.attendance].sort((a, b) => b.date.localeCompare(a.date));
   return (
-    <div className="space-y-3" data-testid="child-attendance">
-      <p className="text-sm">
-        <span className="font-bold">{s.group ? s.group.name : "Guruhga biriktirilmagan"}</span>
-        {s.group?.schedule && <span className="text-hint"> — {s.group.schedule}</span>}
-      </p>
+    <section className="card py-3" data-testid="child-attendance">
       {days.length === 0 ? (
         <p className="text-sm text-hint">Davomat hali belgilanmagan</p>
       ) : (
         <>
-          <p className="text-sm">
+          <h3 className="pb-2 font-bold">
             Oxirgi 30 kun: keldi {n("PRESENT")}, kechikdi {n("LATE")}, kelmadi {n("ABSENT")}
-          </p>
-          <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
-            {days.map((a) => (
-              <li
-                key={a.date}
-                className={`rounded-xl px-2 py-1.5 text-center text-xs font-bold ${CHIP[a.status]}`}
-              >
-                <span className="block tabular-nums">{formatDay(a.date)}</span>
-                <span className="block font-semibold">{ATTENDANCE_LABELS[a.status]}</span>
-              </li>
-            ))}
+          </h3>
+          <ul className="divide-y divide-hint/10 text-sm">
+            {days.map((a, i) => {
+              const v = STATUS[a.status];
+              return (
+                <li key={`${a.date}-${i}`} className="flex min-h-11 items-center gap-3">
+                  <span className="w-10 font-bold">{weekday(a.date)}</span>
+                  <span className="flex-1 tabular-nums text-hint">{formatDay(a.date)}</span>
+                  <span className={`flex items-center gap-1.5 font-bold ${v.tone}`}>
+                    <v.Icon size={16} strokeWidth={2.5} aria-hidden /> {ATTENDANCE_LABELS[a.status]}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         </>
       )}
-    </div>
+    </section>
   );
 }

@@ -12,6 +12,7 @@ import { CurrentUser, JwtUser, Perm, Public, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { InternalGuard } from "../staff/internal.guard";
 import { AdminParentsService } from "./admin-parents.service";
+import { ChildProgressService } from "./child-progress.service";
 import { ChildSummaryService } from "./child-summary.service";
 import { ParentApproveService } from "./parent-approve.service";
 import { ParentInviteService } from "./parent-invite.service";
@@ -24,6 +25,7 @@ export class ParentsController {
   constructor(
     private readonly links: ParentLinkService,
     private readonly summary: ChildSummaryService,
+    private readonly progress: ChildProgressService,
     private readonly admin: AdminParentsService,
     private readonly invite: ParentInviteService,
     private readonly approver: ParentApproveService,
@@ -77,6 +79,13 @@ export class ParentsController {
   @Get("me/children/:studentId")
   child(@CurrentUser() u: JwtUser, @Param("studentId") studentId: string) {
     return this.summary.get(u.sub, studentId);
+  }
+
+  /** Farzandning haftalar va oylar bo'yicha o'sishi (T-350, BR-PA02) */
+  @Roles("PARENT")
+  @Get("me/children/:studentId/progress")
+  childProgress(@CurrentUser() u: JwtUser, @Param("studentId") studentId: string) {
+    return this.progress.get(u.sub, studentId);
   }
 
   /** O'quvchi kartasi: ustoz nusxalab ota-onaga yuboradigan havola (T-231) */

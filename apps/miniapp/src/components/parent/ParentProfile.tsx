@@ -1,11 +1,12 @@
 import type { ChildView } from "@samarqand/shared";
-import { Bell, CheckCircle2, Clock, UserPlus } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronRight, Clock, UserPlus } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useChildren } from "../../lib/parent";
 
 function ChildRow({ c }: { c: ChildView }) {
   const ok = c.status === "APPROVED";
-  return (
-    <li className="flex items-center gap-2 py-2" data-testid="parent-child">
+  const body = (
+    <>
       <span className="min-w-0 flex-1 truncate font-semibold">{c.name}</span>
       <span
         className={`flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-semibold ${
@@ -15,6 +16,19 @@ function ChildRow({ c }: { c: ChildView }) {
         {ok ? <CheckCircle2 size={12} /> : <Clock size={12} />}
         {ok ? "Tasdiqlangan" : "Kutilmoqda"}
       </span>
+      {ok && <ChevronRight size={18} className="shrink-0 text-hint" aria-hidden />}
+    </>
+  );
+  // T-350: tasdiqlangan farzand bosilsa uning natijalari va o'sishi ochiladi
+  return (
+    <li data-testid="parent-child">
+      {ok ? (
+        <Link to={`/?child=${c.studentId}`} className="tap flex min-h-11 items-center gap-2 py-2">
+          {body}
+        </Link>
+      ) : (
+        <div className="flex min-h-11 items-center gap-2 py-2">{body}</div>
+      )}
     </li>
   );
 }
@@ -27,44 +41,62 @@ const NOTICES = [
   "Ulanish soʻrovi tasdiqlanganda yoki rad etilganda",
 ];
 
-/** Ota-ona Profili (T-073): farzandlar, bot xabarlari va yana farzand ulash yo'li */
+const STEPS = [
+  "Farzandingiz botga /ota buyrugʻini yuboradi.",
+  "Bot bergan havolani sizga joʻnatadi.",
+  "Havolani ochib, telefon raqamingizni ulashasiz.",
+  "Ustoz tasdiqlagach, farzand shu roʻyxatda chiqadi.",
+];
+
+/** Yana farzand ulash: kamdan-kam kerak, shuning uchun yopiq turadi; farzand yo'q bo'lsa ochiq */
+function AddChild({ open }: { open: boolean }) {
+  return (
+    <details open={open} className="group border-t border-hint/15" data-testid="parent-add">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 font-semibold text-link [&::-webkit-details-marker]:hidden">
+        <UserPlus size={18} aria-hidden />
+        <span className="flex-1">Yana farzand ulash</span>
+        <ChevronDown size={18} className="text-hint group-open:rotate-180" aria-hidden />
+      </summary>
+      <ol className="list-decimal space-y-1 pb-2 pl-5 text-sm">
+        {STEPS.map((s) => (
+          <li key={s}>{s}</li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
+/** Ota-ona Profili (T-073, T-350): farzandlar, yana farzand ulash yo'li va bot xabarlari */
 export function ParentProfile() {
-  const children = useChildren().data ?? [];
+  const q = useChildren();
+  const children = q.data ?? [];
   return (
     <>
-      <section className="card space-y-1" data-testid="parent-children">
-        <h2 className="font-bold">Farzandlarim</h2>
-        {children.length > 0 ? (
-          <ul className="divide-y divide-hint/10 text-sm">
+      <section className="card pb-1" data-testid="parent-children">
+        <h2 className="text-lg font-extrabold">Farzandlarim</h2>
+        {q.isPending ? (
+          <div className="skeleton my-2 h-11" aria-busy="true" />
+        ) : children.length > 0 ? (
+          <ul className="divide-y divide-hint/10">
             {children.map((c) => (
               <ChildRow key={c.studentId} c={c} />
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-hint">Hali ulanmagan</p>
+          <p className="pb-3 text-sm text-hint">Hali ulanmagan</p>
         )}
+        {!q.isPending && <AddChild open={!children.length} />}
       </section>
       <section className="card space-y-2" data-testid="parent-notices">
-        <h2 className="flex items-center gap-2 font-bold">
-          <Bell size={18} className="text-brand" /> Botdan keladigan xabarlar
-        </h2>
-        <ul className="list-disc space-y-1 pl-5 text-sm">
+        <h2 className="text-lg font-extrabold">Botdan keladigan xabarlar</h2>
+        <ul className="divide-y divide-hint/10 text-sm">
           {NOTICES.map((n) => (
-            <li key={n}>{n}</li>
+            <li key={n} className="py-2">
+              {n}
+            </li>
           ))}
         </ul>
         <p className="text-xs text-hint">Xabarlar faqat ustoz tasdiqlagan farzand boʻyicha keladi.</p>
-      </section>
-      <section className="card space-y-2" data-testid="parent-add">
-        <h2 className="flex items-center gap-2 font-bold">
-          <UserPlus size={18} className="text-brand" /> Yana farzand ulash
-        </h2>
-        <ol className="list-decimal space-y-1 pl-5 text-sm">
-          <li>Farzandingiz botga /ota buyrugʻini yuboradi.</li>
-          <li>Bot bergan havolani sizga joʻnatadi.</li>
-          <li>Havolani ochib, telefon raqamingizni ulashasiz.</li>
-          <li>Ustoz tasdiqlagach, farzand shu roʻyxatda chiqadi.</li>
-        </ol>
       </section>
     </>
   );
