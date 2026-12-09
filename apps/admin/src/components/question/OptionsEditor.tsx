@@ -29,6 +29,7 @@ function OptionRow(p: {
           value={p.option.text}
           onChange={(e) => p.onText(e.target.value)}
           aria-label={`${label} variant`}
+          data-math="text"
           className="min-h-11 min-w-0 flex-1 rounded-lg border border-hint/25 bg-section px-2 text-sm"
         />
         <button

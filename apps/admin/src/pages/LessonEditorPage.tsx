@@ -5,6 +5,7 @@ import { MathText } from "../components/MathText";
 import { Button, ErrorState, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
 import { TREE_KEY } from "../lib/content";
+import { MathKeyboard } from "../components/MathKeyboard";
 import { LessonAnnounce } from "../components/LessonAnnounce";
 import { DraftRestored } from "../components/DraftRestored";
 import { useLocalDraft } from "../lib/draft";
@@ -49,6 +50,7 @@ function BodyEditor({ value, onChange }: { value: string; onChange: (v: string) 
           value={value}
           onChange={(e) => onChange(e.target.value)}
           aria-label="Konspekt"
+          data-math="text"
           rows={14}
           className={`${field} py-2 font-mono`}
         />
@@ -139,6 +141,7 @@ function Editor({ lesson }: { lesson: AdminLessonDetail }) {
       </div>
       {error && <p className="text-sm text-danger">{error.message}</p>}
       <LessonAnnounce lesson={lesson} />
+      <MathKeyboard />
     </div>
   );
 }

@@ -22,6 +22,7 @@ function ExpressionFields({ q, onChange }: { q: Expression; onChange: (q: Questi
           value={q.answer.value}
           onChange={(e) => onChange({ ...q, answer: { ...q.answer, value: e.target.value } })}
           aria-label="Toʻgʻri ifoda"
+          data-math="raw"
           className={field}
         />
       </label>
@@ -58,6 +59,7 @@ function NumericFields({ q, onChange }: { q: Numeric; onChange: (q: QuestionInpu
           value={q.answer.value}
           onChange={(e) => onChange({ ...q, answer: { ...q.answer, value: e.target.value } })}
           aria-label="Toʻgʻri javob"
+          data-math="raw"
           className={field}
         />
       </label>
