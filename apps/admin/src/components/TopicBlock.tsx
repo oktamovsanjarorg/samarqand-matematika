@@ -1,5 +1,5 @@
 import type { AdminLessonRow, AdminTopicRow } from "@samarqand/shared";
-import { FileText, Film, ListChecks, Plus } from "lucide-react";
+import { FileText, ListChecks } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
@@ -10,17 +10,6 @@ import { Badge } from "./ui";
 
 type Move = (ids: string[], i: number, dir: -1 | 1) => (() => void) | undefined;
 
-/** T-330: holat belgilari (ona tili loyihasidagidek): video, bepul, nashr yoki qoralama */
-function LessonBadges({ lesson }: { lesson: AdminLessonRow }) {
-  return (
-    <span className="flex w-full flex-wrap items-center gap-1 pl-6 sm:w-auto sm:pl-0">
-      {lesson.videoUrl && <Badge tone="brand">Video</Badge>}
-      {lesson.isFree && <Badge tone="success">Bepul</Badge>}
-      {lesson.isPublished ? <Badge tone="success">Nashr</Badge> : <Badge>Qoralama</Badge>}
-    </span>
-  );
-}
-
 function LessonRow(p: {
   lesson: AdminLessonRow;
   ids: string[];
@@ -29,16 +18,16 @@ function LessonRow(p: {
   onDelete: () => void;
 }) {
   const l = p.lesson;
-  const Icon = l.videoUrl ? Film : FileText;
   return (
     <li className="flex items-center gap-2 rounded-lg bg-surface px-2" data-testid="lesson-row">
       <Link
         to={`/content/lessons/${l.id}`}
-        className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 py-1.5 text-sm"
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-sm"
       >
-        <Icon size={16} className="shrink-0 text-brand" />
-        <span className="line-clamp-2 min-w-0 flex-1 break-words font-semibold">{l.title}</span>
-        <LessonBadges lesson={l} />
+        <FileText size={16} className="shrink-0 text-hint" />
+        <span className="line-clamp-2 break-words">{l.title}</span>
+        {l.isFree && <Badge tone="success">Bepul</Badge>}
+        {!l.isPublished && <Badge>Qoralama</Badge>}
       </Link>
       <RowActions
         name={l.title}
@@ -65,35 +54,16 @@ function useTopicActions(topicId: string) {
   };
 }
 
-/** T-330: mavzu testi darslar qatorida alohida qator bo'lib turadi, savol qo'shish bir bosishda */
-function TopicTestRow({ topicId, count }: { topicId: string; count: number }) {
+function QuestionsLink({ topicId, count }: { topicId: string; count: number }) {
   return (
-    <li className="flex flex-wrap items-center gap-2 rounded-lg bg-surface px-2">
-      <Link
-        to={`/content/topics/${topicId}/questions`}
-        aria-label={`Mavzu testi: ${count} ta savol`}
-        className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-sm font-semibold"
-      >
-        <ListChecks size={16} className="shrink-0 text-accent" />
-        <span className="flex-1">Mavzu testi</span>
-        <Badge tone="accent">{count} ta savol</Badge>
-      </Link>
-      <Link
-        to={`/content/topics/${topicId}/questions/new`}
-        aria-label="Mavzu testiga savol qoʻshish"
-        className="tap flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-link"
-      >
-        <Plus size={14} /> Savol
-      </Link>
-    </li>
+    <Link
+      to={`/content/topics/${topicId}/questions`}
+      className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-link"
+    >
+      <ListChecks size={16} /> Mavzu testi savollari ({count})
+    </Link>
   );
 }
-
-const TopicNumber = ({ n }: { n: number }) => (
-  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-hint/15 text-xs font-bold text-hint">
-    {n}
-  </span>
-);
 
 /** Mavzu: darslar ro'yxati, dars qo'shish, tartiblash */
 export function TopicBlock(p: { topic: AdminTopicRow; siblings: string[]; index: number }) {
@@ -122,9 +92,8 @@ export function TopicBlock(p: { topic: AdminTopicRow; siblings: string[]; index:
           onCancel={() => setRenaming(false)}
         />
       ) : (
-        <div className="flex items-center gap-x-2">
-          <TopicNumber n={p.index + 1} />
-          <h3 className="min-w-0 flex-1 break-words font-bold">{topic.title}</h3>
+        <div className="flex flex-wrap items-center gap-x-2">
+          <h3 className="min-w-40 flex-1 break-words font-bold">{topic.title}</h3>
           <RowActions
             name={topic.title}
             onUp={move("topic")(p.siblings, p.index, -1)}
@@ -145,8 +114,8 @@ export function TopicBlock(p: { topic: AdminTopicRow; siblings: string[]; index:
             onDelete={() => a.removeLesson.mutate(l.id)}
           />
         ))}
-        <TopicTestRow topicId={topic.id} count={topic.questionCount} />
       </ul>
+      <QuestionsLink topicId={topic.id} count={topic.questionCount} />
       <InlineForm
         label="Dars"
         placeholder="Yangi dars nomi"

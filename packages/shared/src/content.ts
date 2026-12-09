@@ -36,8 +36,6 @@ export interface AdminLessonRow {
   order: number;
   isFree: boolean;
   isPublished: boolean;
-  /** T-330: video havolasi (ro'yxatda "Video" belgisi uchun) */
-  videoUrl: string | null;
 }
 
 export interface AdminTopicRow {

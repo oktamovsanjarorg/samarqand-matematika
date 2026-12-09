@@ -86,12 +86,9 @@ test("BR-Q01..Q03: ustoz savol yaratadi, tahrirlaydi, tartiblaydi", async ({ pag
   await page.getByRole("button", { name: "Saqlash" }).click();
   await expect(page.getByTestId("question")).toHaveCount(3);
 
-  // T-330: kontent daraxtida mavzu testi qatori savollar soni bilan
+  // T-213: Kontent menyuda yo'q, sahifa manzil bilan ochiladi
   await page.goto("http://127.0.0.1:5191/admin/content");
-  const tree = page
-    .getByTestId("topic")
-    .filter({ has: page.getByRole("link", { name: "Mavzu testi: 3 ta savol" }) });
-  await expect(tree.first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Mavzu testi savollari (3)" })).toBeVisible();
 });
 
 test("T-097: kontent sahifasida savolni qidirib tahrirga o'tish", async ({ page, request }) => {
