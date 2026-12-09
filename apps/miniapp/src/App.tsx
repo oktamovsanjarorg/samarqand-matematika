@@ -24,6 +24,8 @@ const MistakesPage = lazy(() => import("./pages/MistakesPage").then((m) => ({ de
 const ProfilePage = lazy(() => import("./pages/ProfilePage").then((m) => ({ default: m.ProfilePage })));
 const TutorPage = lazy(() => import("./pages/TutorPage").then((m) => ({ default: m.TutorPage })));
 const MockListPage = lazy(() => import("./pages/MockListPage").then((m) => ({ default: m.MockListPage })));
+const QuickListPage = lazy(() => import("./pages/QuickListPage").then((m) => ({ default: m.QuickListPage })));
+const QuickTestPage = lazy(() => import("./pages/QuickTestPage").then((m) => ({ default: m.QuickTestPage })));
 const MockTestPage = lazy(() => import("./pages/MockTestPage").then((m) => ({ default: m.MockTestPage })));
 const WeeklyListPage = lazy(() =>
   import("./pages/WeeklyListPage").then((m) => ({ default: m.WeeklyListPage })),
@@ -66,6 +68,44 @@ function useSession() {
   });
 }
 
+/** Ilova sahifalari (onboarding'dan keyin) */
+function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route index element={<HomePage />} />
+        <Route path="lessons" element={<LessonsPage />} />
+        <Route path="lessons/:id" element={<LessonPage />} />
+        <Route path="topics/:id/test" element={<TopicTestPage />} />
+        <Route path="attempts/:id" element={<AttemptResultPage />} />
+        <Route path="billing" element={<BillingPage />} />
+        <Route path="children/:studentId/billing" element={<BillingPage />} />
+        <Route path="weekly" element={<WeeklyListPage />} />
+        <Route path="weekly/:id" element={<WeeklyTestPage />} />
+        <Route path="mocks" element={<MockListPage />} />
+        <Route path="mocks/:id" element={<MockTestPage />} />
+        <Route path="quick" element={<QuickListPage />} />
+        <Route path="quick/:id" element={<QuickTestPage />} />
+        <Route path="offline/:id" element={<OfflineResultPage />} />
+        <Route path="tutor" element={<TutorPage />} />
+        <Route path="profile" element={<ProfilePage />} />
+        <Route path="mistakes" element={<MistakesPage />} />
+      </Route>
+      {import.meta.env.DEV && (
+        <Route
+          path="_kit"
+          element={
+            <Suspense fallback={<Splash />}>
+              <KitPage />
+            </Suspense>
+          }
+        />
+      )}
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
+
 function TelegramApp() {
   const session = useSession();
   // T-158, T-168: xodim Mini App'ni ochsa har doim admin panelga o'tadi
@@ -97,36 +137,5 @@ function TelegramApp() {
       </Suspense>
     );
 
-  return (
-    <Routes>
-      <Route element={<AppLayout />}>
-        <Route index element={<HomePage />} />
-        <Route path="lessons" element={<LessonsPage />} />
-        <Route path="lessons/:id" element={<LessonPage />} />
-        <Route path="topics/:id/test" element={<TopicTestPage />} />
-        <Route path="attempts/:id" element={<AttemptResultPage />} />
-        <Route path="billing" element={<BillingPage />} />
-        <Route path="children/:studentId/billing" element={<BillingPage />} />
-        <Route path="weekly" element={<WeeklyListPage />} />
-        <Route path="weekly/:id" element={<WeeklyTestPage />} />
-        <Route path="mocks" element={<MockListPage />} />
-        <Route path="mocks/:id" element={<MockTestPage />} />
-        <Route path="offline/:id" element={<OfflineResultPage />} />
-        <Route path="tutor" element={<TutorPage />} />
-        <Route path="profile" element={<ProfilePage />} />
-        <Route path="mistakes" element={<MistakesPage />} />
-      </Route>
-      {import.meta.env.DEV && (
-        <Route
-          path="_kit"
-          element={
-            <Suspense fallback={<Splash />}>
-              <KitPage />
-            </Suspense>
-          }
-        />
-      )}
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
-  );
+  return <AppRoutes />;
 }
