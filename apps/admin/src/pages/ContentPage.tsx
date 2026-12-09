@@ -19,12 +19,36 @@ function CourseHeader(p: {
   return (
     <div className="space-y-1">
       <h2 className="break-words text-lg font-extrabold">{course.title}</h2>
+      <p className="text-xs text-hint">{courseSummary(course)}</p>
       <div className="flex items-center justify-between gap-2">
         {course.isPublished ? <Badge tone="success">Nashr qilingan</Badge> : <Badge>Qoralama</Badge>}
         <RowActions name={course.title} {...actions} />
       </div>
     </div>
   );
+}
+
+/** T-330: qoralama kurs ogohlantirishi va bo'sh kurs maslahati (ona tili loyihasidagidek) */
+function CourseNotes({ course }: { course: AdminCourseTree }) {
+  return (
+    <>
+      {!course.isPublished && (
+        <p className="rounded-xl bg-accent/10 px-3 py-2 text-sm" data-testid="course-draft-note">
+          Kurs hali nashr qilinmagan: ichidagi darslar «Nashr» boʻlsa ham oʻquvchiga koʻrinmaydi.
+        </p>
+      )}
+      {course.topics.length === 0 && (
+        <p className="text-sm text-hint">Hali mavzu yoʻq. Pastda birinchi mavzuni qoʻshing.</p>
+      )}
+    </>
+  );
+}
+
+/** T-330: kurs ichida nima bor, bir qarashda */
+function courseSummary(c: AdminCourseTree): string {
+  const lessons = c.topics.reduce((n, t) => n + t.lessons.length, 0);
+  const questions = c.topics.reduce((n, t) => n + t.questionCount, 0);
+  return `${c.topics.length} ta mavzu · ${lessons} ta dars · ${questions} ta savol`;
 }
 
 function CourseCard(p: { course: AdminCourseTree; siblings: string[]; index: number }) {
@@ -69,6 +93,7 @@ function CourseCard(p: { course: AdminCourseTree; siblings: string[]; index: num
       >
         {course.isPublished ? "Nashrdan olish" : "Nashr qilish"}
       </Button>
+      <CourseNotes course={course} />
       <div className="space-y-2">
         {course.topics.map((t, i) => (
           <TopicBlock key={t.id} topic={t} siblings={course.topics.map((x) => x.id)} index={i} />
@@ -94,7 +119,8 @@ export function ContentPage() {
     <div className="space-y-4">
       <PageTitle title="Kontent" />
       <p className="text-sm text-hint">
-        Kurs → mavzu → dars. Oʻquvchi faqat nashr qilingan kurs va darslarni koʻradi.
+        Kurs → mavzu → dars va mavzu testi. Oʻquvchi faqat nashr qilingan kursdagi nashr qilingan darslarni
+        koʻradi.
       </p>
       <QuestionSearch />
       <InlineForm

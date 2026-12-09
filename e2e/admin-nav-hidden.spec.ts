@@ -3,7 +3,7 @@ import { loginAdmin } from "./api";
 
 const ADMIN = "http://127.0.0.1:5191/admin";
 
-test("T-213: menyuda Kontent, Haftalik, Mock va Jurnal yo'q; sahifalar manzil bilan ochiladi", async ({
+test("T-213, T-330: menyuda Haftalik, Mock va Jurnal yo'q, Kontent bor; sahifalar manzil bilan ochiladi", async ({
   page,
   request,
 }) => {
@@ -11,7 +11,8 @@ test("T-213: menyuda Kontent, Haftalik, Mock va Jurnal yo'q; sahifalar manzil bi
   await loginAdmin(page, request);
   const side = page.getByRole("navigation", { name: "Boʻlimlar" });
   await expect(side.getByRole("link", { name: "Sozlamalar", exact: true })).toBeVisible();
-  for (const hidden of ["Kontent", "Haftalik", "Mock", "Jurnal"]) {
+  await expect(side.getByRole("link", { name: "Kontent", exact: true })).toBeVisible();
+  for (const hidden of ["Haftalik", "Mock", "Jurnal"]) {
     await expect(side.getByRole("link", { name: hidden, exact: true })).toHaveCount(0);
   }
   await page.screenshot({ path: "e2e/.results/admin-nav-hidden.png" });

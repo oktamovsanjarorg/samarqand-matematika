@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { loginAdmin } from "./api";
+import { adminNav, loginAdmin } from "./api";
 import { E2E_PREFIX } from "./telegram";
 
 test("BR-C01..C03, T-091: kurs, mavzu va dars yaratish, formula ko'rinishi, nashr, xabar", async ({
@@ -13,6 +13,8 @@ test("BR-C01..C03, T-091: kurs, mavzu va dars yaratish, formula ko'rinishi, nash
   await page.getByRole("button", { name: "Kurs", exact: true }).click();
   const card = page.getByTestId("course").filter({ hasText: course });
   await expect(card.getByText("Qoralama")).toBeVisible();
+  await expect(card.getByTestId("course-draft-note")).toBeVisible();
+  await expect(card).toContainText("0 ta mavzu · 0 ta dars · 0 ta savol");
 
   await card.getByPlaceholder("Yangi mavzu nomi").fill("Kasrlar");
   await card.getByRole("button", { name: "Mavzu" }).click();
@@ -29,11 +31,13 @@ test("BR-C01..C03, T-091: kurs, mavzu va dars yaratish, formula ko'rinishi, nash
   await expect(page.getByText("Saqlandi")).toBeVisible();
   await page.screenshot({ path: "e2e/.results/admin-lesson-editor.png", fullPage: true });
 
-  // T-213: Kontent menyuda yo'q, sahifa manzil bilan ochiladi
-  await page.goto("http://127.0.0.1:5191/admin/content");
+  // T-330: Kontent menyuda; dars qatorida holat belgilari
+  await adminNav(page, "Kontent");
+  await expect(page).toHaveURL(/\/admin\/content$/);
   const row = page.getByTestId("course").filter({ hasText: course }).getByTestId("lesson-row");
   await expect(row.getByText("Bepul")).toBeVisible();
   await expect(row.getByText("Qoralama")).toHaveCount(0);
+  await expect(row.getByText("Nashr", { exact: true })).toBeVisible();
 
   // BR-C03: darsi bor mavzu o'chmaydi, xabar ko'rinadi
   const t = page.getByTestId("course").filter({ hasText: course }).getByTestId("topic");
@@ -49,6 +53,9 @@ test("BR-C01..C03, T-091: kurs, mavzu va dars yaratish, formula ko'rinishi, nash
   await expect(
     page.getByTestId("course").filter({ hasText: course }).getByText("Nashr qilingan"),
   ).toBeVisible();
+  await expect(
+    page.getByTestId("course").filter({ hasText: course }).getByTestId("course-draft-note"),
+  ).toHaveCount(0);
   await page.screenshot({ path: "e2e/.results/admin-content.png", fullPage: true });
 
   // T-091: kurs nashr qilingach yangi dars haqida bir marta xabar
