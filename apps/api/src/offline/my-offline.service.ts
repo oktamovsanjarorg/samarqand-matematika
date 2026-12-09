@@ -70,9 +70,12 @@ export class MyOfflineService {
     };
   }
 
-  async list(userId: string): Promise<StudentOfflineResult[]> {
+  async list(userId: string, since?: Date): Promise<StudentOfflineResult[]> {
     const mine = await this.prisma.offlineResult.findMany({
-      where: { userId, ...PUBLISHED },
+      where: {
+        userId,
+        offlineTest: { ...PUBLISHED.offlineTest, ...(since ? { date: { gte: since } } : {}) },
+      },
       orderBy: { offlineTest: { date: "desc" } },
       take: 50,
       select: RESULT,

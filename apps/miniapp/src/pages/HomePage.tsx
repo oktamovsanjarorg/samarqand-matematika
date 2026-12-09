@@ -128,7 +128,7 @@ export function HomePage() {
   const user = useAuth((s) => s.user);
   if (user?.role !== "PARENT") return <StudentHome />;
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-2xl space-y-5">
       <Greeting name={user.firstName} />
       <ParentHome />
     </div>

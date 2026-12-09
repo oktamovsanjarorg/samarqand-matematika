@@ -23,10 +23,11 @@ export class StatsService {
     };
   }
 
-  private async submitted(userId: string): Promise<AttemptSummary[]> {
+  /** Topshirilgan mavzu testlari, yangisi birinchi; `since` berilsa shu vaqtdan keyingilari (T-350) */
+  async submitted(userId: string, since?: Date): Promise<AttemptSummary[]> {
     const rows = await this.prisma.topicAttempt.findMany({
       // T-104: xatolar ustida ishlash urinishlari o'rtacha foizni sun'iy oshirmasin
-      where: { userId, submittedAt: { not: null }, mistakesOnly: false },
+      where: { userId, submittedAt: since ? { gte: since } : { not: null }, mistakesOnly: false },
       orderBy: { submittedAt: "desc" },
       select: {
         id: true,

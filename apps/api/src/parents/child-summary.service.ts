@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import type { ChildSummary } from "@samarqand/shared";
 import { isFullAccess } from "../access/access-rules";
 import { AccessService } from "../access/access.service";
@@ -6,9 +6,11 @@ import { StudentInsightsService } from "../insights/student-insights.service";
 import { mockHistory } from "../mock/mock-history";
 import { MyOfflineService } from "../offline/my-offline.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { quickHistory } from "../quick/quick-history";
 import { MySchoolService } from "../students/my-school.service";
 import { StatsService } from "../topic-tests/stats.service";
 import { weeklyHistory } from "../weekly/weekly-history";
+import { approvedChild } from "./approved-child";
 import { openTests } from "./open-tests";
 
 /**
@@ -27,21 +29,17 @@ export class ChildSummaryService {
   ) {}
 
   async get(parentId: string, studentId: string, now = new Date()): Promise<ChildSummary> {
-    const link = await this.prisma.parentLink.findFirst({
-      where: { parentId, studentId, status: "APPROVED" },
-      select: { student: { select: { userId: true, user: { select: { createdAt: true } } } } },
-    });
-    if (!link) throw new NotFoundException("Farzand topilmadi");
-    const { userId, user } = link.student;
-    const [access, stats, school, offline, recs, weekly, mocks, open] = await Promise.all([
+    const { userId, createdAt } = await approvedChild(this.prisma, parentId, studentId);
+    const [access, stats, school, offline, recs, weekly, mocks, open, quick] = await Promise.all([
       this.access(userId, now),
       this.stats.my(userId),
       this.school.get(userId),
       this.offline.list(userId),
       this.insights.recommendations(userId, now),
-      weeklyHistory(this.prisma, userId, user.createdAt, { now, take: 5 }),
+      weeklyHistory(this.prisma, userId, createdAt, { now, take: 5 }),
       mockHistory(this.prisma, userId, { now, take: 3 }),
       openTests(this.prisma, userId, now),
+      quickHistory(this.prisma, userId, { now, take: 5 }),
     ]);
     return {
       access,
@@ -55,6 +53,7 @@ export class ChildSummaryService {
       open: access.full ? open : [],
       mocks,
       offline,
+      quick,
       weak: recs.items.map((w) => ({ topicTitle: w.topicTitle, percent: w.percent, total: w.total })),
     };
   }
