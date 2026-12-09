@@ -9,9 +9,11 @@ import { ProgressSection } from "../components/home/progress/ProgressSection";
 import { Recommendations } from "../components/home/Recommendations";
 import { RecentResults } from "../components/home/RecentResults";
 import { MockRow } from "../components/mock/MockRow";
+import { QuickRow } from "../components/quick/QuickRow";
 import { WeeklyRow } from "../components/weekly/WeeklyRow";
 import { useProfile, useStats } from "../lib/me";
 import { useMockList } from "../lib/mock";
+import { useQuickList } from "../lib/quick";
 import { useWeeklyList } from "../lib/weekly";
 import { useAuth } from "../store/auth";
 
@@ -75,6 +77,26 @@ function WeeklyBlock() {
   );
 }
 
+/** Tez testlar: ochiq va topshirilmaganlar tepada (8-bosqich) */
+function QuickBlock() {
+  const list = useQuickList();
+  const todo = (list.data ?? []).filter((t) => t.window !== "closed" && !t.attempt?.submitted).slice(0, 3);
+  if (!list.data?.length) return null;
+  return (
+    <section className="space-y-2" data-testid="quick-home">
+      <div className="flex items-center justify-between">
+        <h2 className="font-bold">Testlar</h2>
+        <Link to="/quick" className="text-sm font-semibold text-link">
+          Barchasi
+        </Link>
+      </div>
+      {todo.map((t) => (
+        <QuickRow key={t.id} t={t} />
+      ))}
+    </section>
+  );
+}
+
 /** Ochiq yoki yaqin mock (bo'lsa) va barcha mocklarga havola */
 function MockBlock() {
   const list = useMockList();
@@ -119,6 +141,7 @@ function StudentHome() {
     <div className="space-y-4">
       <Hero name={name} stats={stats.data} weekly={weekly.data} />
       {profile.data && <AccessCard access={profile.data.access} />}
+      <QuickBlock />
       <WeeklyBlock />
       <MockBlock />
       {stats.fetchStatus === "fetching" && !stats.data && <div className="skeleton h-24" aria-busy="true" />}

@@ -1,0 +1,90 @@
+import { readFileSync } from "node:fs";
+import { expect, test, type APIRequestContext } from "@playwright/test";
+import { adminHeaders, apiPost, createStudent, grantFree } from "./api";
+import { E2E_PREFIX, openAsTelegram } from "./telegram";
+
+const API = "http://127.0.0.1:4300/api";
+
+/** 1-3 variantli (kalit a, b, c), 4-son (3/4); bitta sahifa, javoblar darhol ko'rinadi */
+async function seedQuick(request: APIRequestContext, durationMin: number | null = 20) {
+  const admin = await adminHeaders(request);
+  const title = `${E2E_PREFIX}Tez test ${Date.now()}`;
+  const { id } = await apiPost<{ id: string }>(request, "/admin/quick-tests", admin, {
+    title,
+    questionCount: 4,
+    durationMin,
+    showAnswers: "NOW",
+    sections: [
+      { title: "Test", from: 1, to: 3, type: "choice", options: 4, points: 1 },
+      { title: "Hisob", from: 4, to: 4, type: "numeric", options: 4, points: 2 },
+    ],
+  });
+  const key = [
+    { t: "choice", v: ["a"] },
+    { t: "choice", v: ["b"] },
+    { t: "choice", v: ["c"] },
+    { t: "numeric", v: "3/4" },
+  ];
+  expect(
+    (await request.put(`${API}/admin/quick-tests/${id}/key`, { headers: admin, data: { key } })).ok(),
+  ).toBe(true);
+  const page = await request.post(`${API}/admin/quick-tests/${id}/pages`, {
+    headers: { ...admin, "content-type": "image/png" },
+    data: readFileSync("e2e/fixtures/quick-page1.png"),
+  });
+  expect(page.ok()).toBe(true);
+  return { admin, id, title };
+}
+
+test("T-338, T-339, BR-QT01: o'quvchi faylni ko'radi, tez kiritish va varaqada javob beradi, natijani ko'radi", async ({
+  page,
+  request,
+}) => {
+  const { admin, id, title } = await seedQuick(request);
+  const s = await createStudent(request, { fullName: "Tez Oquvchi", phone: "998901113301" });
+  await grantFree(request, admin, "Tez Oquvchi");
+  expect((await request.post(`${API}/admin/quick-tests/${id}/publish`, { headers: admin })).ok()).toBe(true);
+
+  await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/");
+  const home = page.getByTestId("quick-home");
+  await expect(home.getByTestId("quick-row").filter({ hasText: title })).toContainText(
+    "4 ta savol · 20 daqiqa",
+  );
+  await home.getByTestId("quick-row").filter({ hasText: title }).click();
+  await expect(page.getByText("Bir marta topshiriladi")).toBeVisible();
+  await page.getByRole("button", { name: "Boshlash" }).click();
+
+  // Savollar: fayl sahifasi, vaqt server bo'yicha
+  await expect(page.getByRole("img", { name: "1-sahifa" })).toBeVisible();
+  await expect(page.getByTestId("countdown")).toContainText(/Qolgan vaqt: 1\d:\d\d/);
+  await page.screenshot({ path: "e2e/.results/miniapp-quick-file.png" });
+
+  // Tez kiritish: belgilagach keyingi savolga o'tadi
+  await page.getByRole("tab", { name: "Tez kiritish" }).click();
+  await page.getByRole("radio", { name: "1-savol: A" }).click();
+  await page.getByRole("radio", { name: "2-savol: D" }).click();
+  await expect(page.getByTestId("filled")).toHaveText("2/4");
+  await page.screenshot({ path: "e2e/.results/miniapp-quick-fast.png" });
+
+  // Varaqa: son javob
+  await page.getByRole("tab", { name: "Javoblar" }).click();
+  await expect(page.getByRole("radio", { name: "2-savol: D" })).toHaveAttribute("aria-checked", "true");
+  await page.getByLabel("4-savol javobi").fill("0,75");
+  await expect(page.getByTestId("save-state")).toHaveText("● saqlandi");
+  await page.screenshot({ path: "e2e/.results/miniapp-quick-sheet.png", fullPage: true });
+
+  // Qayta ochilsa javoblar joyida (serverda saqlangan)
+  await page.reload();
+  await page.getByRole("tab", { name: "Javoblar" }).click();
+  await expect(page.getByLabel("4-savol javobi")).toHaveValue("0,75");
+
+  await page.getByRole("button", { name: "Topshirish" }).click();
+  await expect(page.getByRole("alert")).toContainText("1 ta savol boʻsh qoldi");
+  await page.getByRole("button", { name: "Topshiraman" }).click();
+
+  // Natija: 1-to'g'ri, 2-xato, 3-bo'sh, 4-to'g'ri (2 ball)
+  await expect(page.getByTestId("quick-score")).toContainText("3 / 5");
+  await expect(page.getByTestId("quick-score")).toContainText("✅ 2 toʻgʻri · ❌ 1 xato · ⬜ 1 boʻsh");
+  await expect(page.getByTestId("review-row").first()).toContainText("Toʻgʻrisi: B");
+  await page.screenshot({ path: "e2e/.results/miniapp-quick-result.png", fullPage: true });
+});

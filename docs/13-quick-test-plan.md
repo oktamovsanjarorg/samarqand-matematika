@@ -1,6 +1,6 @@
 # 13: Tez test (utest tajribasidan reja)
 
-> Holat: **reja** (2026-12-09). Kod hali yozilmagan. Vazifalar `09-tasks.md` 8-bosqichda (T-332…T-343).
+> Holat (2026-12-09): T-332…T-339 bajarildi — admin "Testlar" bo'limi va Mini App "Testlar". Qolgani: T-340 (Rasch, Excel), T-341 (xabar), T-342, T-343. Vazifalar `09-tasks.md` 8-bosqichda.
 > Manba: `~/projects/utest` (Utestappbot): `docs/01-DOMEN-VA-BAHOLASH.md`, `docs/04-UX-OQIMLAR.md` §2–3, §6.
 
 ## 1. Nima uchun
@@ -24,24 +24,24 @@ maydonida ham ishlaydi.
 
 ## 2. utest'dan olinadigan imkoniyatlar
 
-| #   | Imkoniyat (utest)                                                                    | Bizda                                                                 | Vazifa |
-| --- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------- | ------ |
-| 1   | Kalitni istalgan ko'rinishda o'qish: `abcd`, `1-a, 2-b`, `1) A`, kirill `а б в г`    | Yangi sof parser, `packages/shared`, aniq xato matnlari               | T-332  |
-| 2   | Bo'limlar: savol oralig'i + javob turi + ball (aralash: 1–30 ABCD, 31–35 son)        | Bo'lim = diapazon, tur (`choice`/`numeric`/`expression`/`text`), ball | T-333  |
-| 3   | Baholash sof funksiya: `correct/wrong/blank/void/partial`, shkala                    | Sof funksiya; shkala: foiz, 5 ballik, faol imtihon shabloni (Rasch)   | T-333  |
-| 4   | "Yangi test" ekranida ikki maydon (nom, savollar soni), qolgani yopiq bo'limda       | Admin formasi, telefonda ham                                          | T-335  |
-| 5   | Shablon = ustozning saqlangan formasi (soni, bloklar, vaqt), bir bosishda to'ladi    | `AppSetting` da ustoz shablonlari                                     | T-335  |
-| 6   | Fayl: PDF yoki rasm, sahifalar rasmga aylantiriladi, suvli belgi (o'quvchi ismi)     | Mavjud `storage`, himoyalangan rasm (`ProtectedImage`)                | T-336  |
-| 7   | Kalit ekrani: matn, katak bilan belgilash, oldindan ko'rish jadvali, tegib tuzatish  | Admin, kalit kliyentga faqat ustozda ketadi                           | T-336  |
-| 8   | Qoidalar: ochiq / vaqt oynasi, davomiylik, urinishlar, natija va javoblar siyosati   | Standartlar: oyna yo'q, 1 urinish, natija darhol, javoblar yopilgach  | T-337  |
-| 9   | Ulashish: kod, deep link, guruhga kartochka                                          | Bizda o'quvchilar ma'lum: guruh(lar)ga e'lon, `web_app` tugma (T-093) | T-337  |
-| 10  | Topshirish: fayl tepada, javob varaqasi pastda, navigator, avtosaqlash, server vaqti | Mini App sahifasi, server vaqti (oltin qoida)                         | T-338  |
-| 11  | "Tez kiritish": qog'ozda yechganlar 90 javobni 1 daqiqada ko'chiradi                 | Katta `A B C D` tugmalar, avtomatik keyingi savol                     | T-338  |
-| 12  | Natija: ball, to'g'ri/xato/bo'sh, bo'limlar, o'rin, ulashish rasmi                   | Mavjud natija kartasi (T-194) qayta ishlatiladi                       | T-339  |
-| 13  | Ustoz test sahifasi: Natijalar · Statistika · Sozlamalar, Excel                      | Savol tahlili (% to'g'ri, eng ko'p tanlangan xato variant), Rasch     | T-340  |
-| 14  | Kalitni tuzatish va savolni bekor qilish (`void`) → qayta baholash, kalit versiyasi  | Audit (BR-C04), o'quvchiga "natija yangilandi"                        | T-341  |
-| 15  | Botga faylni yoki kalitni yuborish → "Qaysi testga biriktiray?"                      | Bot, faqat xodimga                                                    | T-342  |
-| 16  | (bizda qo'shimcha) Savollar bankidan tez test yig'ish: mavzu, qiyinlik, N ta         | Fayl o'rniga KaTeX savollar, kalit bankdan                            | T-343  |
+| #   | Imkoniyat (utest)                                                                    | Bizda                                                                                | Vazifa |
+| --- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ | ------ |
+| 1   | Kalitni istalgan ko'rinishda o'qish: `abcd`, `1-a, 2-b`, `1) A`, kirill `а б в г`    | Yangi sof parser, `packages/shared`, aniq xato matnlari                              | T-332  |
+| 2   | Bo'limlar: savol oralig'i + javob turi + ball (aralash: 1–30 ABCD, 31–35 son)        | Bo'lim = diapazon, tur (`choice`/`numeric`/`expression`/`text`), ball                | T-333  |
+| 3   | Baholash sof funksiya: `correct/wrong/blank/void/partial`, shkala                    | Sof funksiya; shkala: foiz, 5 ballik, faol imtihon shabloni (Rasch)                  | T-333  |
+| 4   | "Yangi test" ekranida ikki maydon (nom, savollar soni), qolgani yopiq bo'limda       | Admin formasi, telefonda ham                                                         | T-335  |
+| 5   | Shablon = ustozning saqlangan formasi (soni, bloklar, vaqt), bir bosishda to'ladi    | `AppSetting` da ustoz shablonlari                                                    | T-335  |
+| 6   | Fayl: PDF yoki rasm, sahifalar rasmga aylantiriladi, suvli belgi (o'quvchi ismi)     | PDF admin brauzerida pdf.js bilan JPEG sahifalarga (Q-15 o'rniga), `MEDIA_DIR/tests` | T-336  |
+| 7   | Kalit ekrani: matn, katak bilan belgilash, oldindan ko'rish jadvali, tegib tuzatish  | Admin, kalit kliyentga faqat ustozda ketadi                                          | T-336  |
+| 8   | Qoidalar: ochiq / vaqt oynasi, davomiylik, urinishlar, natija va javoblar siyosati   | Standartlar: oyna yo'q, 1 urinish, natija darhol, javoblar yopilgach                 | T-337  |
+| 9   | Ulashish: kod, deep link, guruhga kartochka                                          | Bizda o'quvchilar ma'lum: guruh(lar)ga e'lon, `web_app` tugma (T-093)                | T-337  |
+| 10  | Topshirish: fayl tepada, javob varaqasi pastda, navigator, avtosaqlash, server vaqti | Mini App sahifasi, server vaqti (oltin qoida)                                        | T-338  |
+| 11  | "Tez kiritish": qog'ozda yechganlar 90 javobni 1 daqiqada ko'chiradi                 | Katta `A B C D` tugmalar, avtomatik keyingi savol                                    | T-338  |
+| 12  | Natija: ball, to'g'ri/xato/bo'sh, bo'limlar, o'rin, ulashish rasmi                   | Mavjud natija kartasi (T-194) qayta ishlatiladi                                      | T-339  |
+| 13  | Ustoz test sahifasi: Natijalar · Statistika · Sozlamalar, Excel                      | Savol tahlili (% to'g'ri, eng ko'p tanlangan xato variant), Rasch                    | T-340  |
+| 14  | Kalitni tuzatish va savolni bekor qilish (`void`) → qayta baholash, kalit versiyasi  | Audit (BR-C04), o'quvchiga "natija yangilandi"                                       | T-341  |
+| 15  | Botga faylni yoki kalitni yuborish → "Qaysi testga biriktiray?"                      | Bot, faqat xodimga                                                                   | T-342  |
+| 16  | (bizda qo'shimcha) Savollar bankidan tez test yig'ish: mavzu, qiyinlik, N ta         | Fayl o'rniga KaTeX savollar, kalit bankdan                                           | T-343  |
 
 utest'dan **olinmaydigan**: ochiq test kodi bilan begonalar kirishi (bizda faqat o'z o'quvchilari, BR-A*),
 taklif/do'st halqasi, ko'p ustozli platforma, ru tili.
