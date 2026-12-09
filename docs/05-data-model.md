@@ -68,6 +68,11 @@ TutorChat (userId, mode PRACTICE|REVIEW|FREE, questionId, attemptId) → TutorMe
 
 Rasmlar bazada emas, `MEDIA_DIR` da: `solutions/...` (yechim rasmlari), `receipts/...` (cheklar). Bazada nisbiy yo'l turadi. Rasmlar faqat ruxsat tekshirilgan endpoint orqali beriladi.
 
+## Tez test (BR-QT)
+
+- `QuickTest`: nom, savollar soni, bo'limlar (`sections` Json: oraliq, javob turi, variantlar, ball), kalit (`answerKey` Json, savol raqami - 1 indeksda, `keyVersion`), sahifa rasmlari (`pages`, `MEDIA_DIR/tests/<id>/...`), guruhlar, oyna, davomiylik, natija va javoblar siyosati, `publishedAt`, `announcedAt`.
+- `QuickAttempt`: bitta o'quvchi — bitta urinish (`@@unique([testId, userId])`), javoblar (`{"1":"a"}`), muddat, ball, har savol holati (`states`) va qaysi kalit versiyasida baholangani.
+
 ## Migratsiyalar
 
 - Lokal: `pnpm db:migrate`. Production: API konteyneri ishga tushganda `prisma migrate deploy`.

@@ -18,6 +18,7 @@ import { TutorModule } from "./tutor/tutor.module";
 import { MockModule } from "./mock/mock.module";
 import { GroupsModule } from "./groups/groups.module";
 import { OfflineModule } from "./offline/offline.module";
+import { QuickModule } from "./quick/quick.module";
 import { DashboardModule } from "./dashboard/dashboard.module";
 import { InsightsModule } from "./insights/insights.module";
 import { AiModule } from "./ai/ai.module";
@@ -65,6 +66,7 @@ export class AppModule {
         MockModule,
         GroupsModule,
         OfflineModule,
+        QuickModule,
         DashboardModule,
         InsightsModule,
         AiModule,

@@ -64,6 +64,8 @@ model User {
   offlineAbsences   OfflineAbsence[]
   trashItems        TrashItem[]       @relation("TrashDeleter")
   broadcastPlans    BroadcastPlan[]
+  quickTests        QuickTest[]       @relation("QuickTestCreator")
+  quickAttempts     QuickAttempt[]
 
   @@index([role])
 }
@@ -799,4 +801,67 @@ model BroadcastPlan {
   createdAt   DateTime @default(now()) @db.Timestamptz
 
   @@index([sendAt])
+}
+
+// ---------- Tez test (8-bosqich, docs/13-quick-test-plan.md) ----------
+
+enum QuickPolicy {
+  NOW
+  AFTER_CLOSE
+  NEVER
+}
+
+/// Ustoz faylni (sahifa rasmlari) va javoblar kalitini kiritadi; savol matni saqlanmaydi
+model QuickTest {
+  id            String         @id @default(cuid())
+  title         String
+  questionCount Int
+  /// Bo'limlar: [{title, from, to, type, options, points}] (@samarqand/shared quickSection)
+  sections      Json
+  /// Kalit: savol raqami - 1 indeksda, null = yozilmagan. O'quvchiga hech qachon to'g'ridan-to'g'ri ketmaydi (BR-QT01)
+  answerKey     Json           @default("[]")
+  /// Kalit tahrirlansa oshadi, urinishlar qayta baholanadi (BR-QT03)
+  keyVersion    Int            @default(1)
+  /// Test sahifalari: MEDIA_DIR ichidagi rasm yo'llari tartib bilan
+  pages         String[]       @default([])
+  groupIds      String[]       @default([])
+  opensAt       DateTime?      @db.Timestamptz
+  closesAt      DateTime?      @db.Timestamptz
+  durationMin   Int?
+  showResult    QuickPolicy    @default(NOW)
+  showAnswers   QuickPolicy    @default(AFTER_CLOSE)
+  publishedAt   DateTime?      @db.Timestamptz
+  announcedAt   DateTime?      @db.Timestamptz
+  createdById   String?
+  createdBy     User?          @relation("QuickTestCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime       @default(now()) @db.Timestamptz
+  updatedAt     DateTime       @updatedAt @db.Timestamptz
+  attempts      QuickAttempt[]
+
+  @@index([publishedAt])
+}
+
+/// Bitta o'quvchining bitta topshirishi (bitta urinish)
+model QuickAttempt {
+  id          String    @id @default(cuid())
+  testId      String
+  test        QuickTest @relation(fields: [testId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// {"1": "a", "31": "12,5"}
+  answers     Json      @default("{}")
+  startedAt   DateTime  @default(now()) @db.Timestamptz
+  deadlineAt  DateTime? @db.Timestamptz
+  submittedAt DateTime? @db.Timestamptz
+  score       Float?
+  maxScore    Float?
+  correct     Int       @default(0)
+  wrong       Int       @default(0)
+  blank       Int       @default(0)
+  /// Har savol holati: ["correct","wrong",...]
+  states      Json      @default("[]")
+  keyVersion  Int       @default(0)
+
+  @@unique([testId, userId])
+  @@index([userId])
 }

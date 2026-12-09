@@ -1,0 +1,133 @@
+import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import type { QuickPolicy } from "@samarqand/db";
+import type {
+  AdminQuickResults,
+  QuickItemStat,
+  QuickKey,
+  QuickResultView,
+  QuickState,
+} from "@samarqand/shared";
+import { PrismaService } from "../prisma/prisma.service";
+import { gradeQuick } from "./quick-grade";
+import { asAnswers, asKey, asSections, windowOf } from "./quick-views";
+
+const fullName = (u: { firstName: string; lastName: string | null }) =>
+  [u.firstName, u.lastName].filter(Boolean).join(" ");
+
+/** Siyosat ruxsat beradimi; bermasa o'quvchiga tushuntirish */
+function allowed(p: QuickPolicy, closed: boolean, what: string): string | null {
+  if (p === "NOW" || (p === "AFTER_CLOSE" && closed)) return null;
+  return p === "NEVER"
+    ? `Ustoz ${what} koʻrsatmaydi`
+    : `${what[0]?.toUpperCase()}${what.slice(1)} test yopilgach chiqadi`;
+}
+
+/** Natijalar: o'quvchiga siyosat bo'yicha (T-339), ustozga to'liq va savol tahlili (T-340) */
+@Injectable()
+export class QuickResultsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async place(testId: string, score: number) {
+    const [above, of] = await Promise.all([
+      this.prisma.quickAttempt.count({ where: { testId, submittedAt: { not: null }, score: { gt: score } } }),
+      this.prisma.quickAttempt.count({ where: { testId, submittedAt: { not: null } } }),
+    ]);
+    return { place: above + 1, of };
+  }
+
+  async student(userId: string, attemptId: string): Promise<QuickResultView> {
+    const a = await this.prisma.quickAttempt.findFirst({
+      where: { id: attemptId, userId },
+      include: { test: true },
+    });
+    if (!a) throw new NotFoundException("Urinish topilmadi");
+    if (!a.submittedAt) throw new ConflictException("Test hali topshirilmagan");
+    const t = a.test;
+    const closed = windowOf(t, new Date()) === "closed";
+    const resultHint = allowed(t.showResult, closed, "natijani");
+    const answersHint = allowed(t.showAnswers, closed, "javoblarni");
+    const key = asKey(t.answerKey, t.questionCount);
+    const answers = asAnswers(a.answers);
+    const grade = resultHint ? null : gradeQuick(asSections(t.sections), key, answers);
+    return {
+      attemptId: a.id,
+      title: t.title,
+      grade,
+      resultHint,
+      rank: grade ? await this.place(t.id, grade.score) : null,
+      review:
+        grade && !answersHint
+          ? grade.states.map((state, i) => ({
+              q: i + 1,
+              state,
+              yours: answers[String(i + 1)] ?? null,
+              expected: key[i] ?? { t: "void" as const },
+            }))
+          : null,
+      submittedAt: a.submittedAt.toISOString(),
+    };
+  }
+
+  async admin(testId: string): Promise<AdminQuickResults> {
+    const t = await this.prisma.quickTest.findUnique({ where: { id: testId } });
+    if (!t) throw new NotFoundException("Test topilmadi");
+    const attempts = await this.prisma.quickAttempt.findMany({
+      where: { testId },
+      orderBy: [{ score: { sort: "desc", nulls: "last" } }, { submittedAt: "asc" }],
+      include: {
+        user: {
+          select: {
+            firstName: true,
+            lastName: true,
+            student: { select: { group: { select: { name: true } } } },
+          },
+        },
+      },
+    });
+    let rank = 0;
+    const rows = attempts.map((a) => ({
+      attemptId: a.id,
+      userId: a.userId,
+      name: fullName(a.user),
+      groupName: a.user.student?.group?.name ?? null,
+      submittedAt: a.submittedAt?.toISOString() ?? null,
+      score: a.submittedAt ? a.score : null,
+      maxScore: a.maxScore,
+      correct: a.correct,
+      wrong: a.wrong,
+      blank: a.blank,
+      rank: a.submittedAt ? ++rank : null,
+    }));
+    const done = attempts.filter((a) => a.submittedAt && a.score !== null);
+    const average = done.length
+      ? Math.round((done.reduce((s, a) => s + (a.score ?? 0), 0) / done.length) * 10) / 10
+      : null;
+    return { rows, average, items: itemStats(asKey(t.answerKey, t.questionCount), done) };
+  }
+}
+
+/** Savol bo'yicha: to'g'ri foizi va eng ko'p yozilgan xato javob (distraktor) */
+export function itemStats(key: QuickKey, done: { answers: unknown; states: unknown }[]): QuickItemStat[] {
+  return key.map((expected, i) => {
+    const q = String(i + 1);
+    const wrong = new Map<string, number>();
+    let correct = 0;
+    let answered = 0;
+    for (const a of done) {
+      const state = (a.states as QuickState[])[i];
+      const value = asAnswers(a.answers)[q];
+      if (value) answered++;
+      if (state === "correct" || state === "void") correct++;
+      if (state === "wrong" && value)
+        wrong.set(value.toLowerCase(), (wrong.get(value.toLowerCase()) ?? 0) + 1);
+    }
+    const top = [...wrong.entries()].sort((x, y) => y[1] - x[1])[0];
+    return {
+      q: i + 1,
+      correctPct: done.length ? Math.round((correct / done.length) * 100) : 0,
+      answered,
+      topWrong: top ? { value: top[0], count: top[1] } : null,
+      expected,
+    };
+  });
+}
