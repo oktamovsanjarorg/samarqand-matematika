@@ -1,14 +1,16 @@
 import type { MyStats } from "@samarqand/shared";
-import { Bot, PlayCircle } from "lucide-react";
+import { BookOpen, ChevronRight } from "lucide-react";
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { AccessCard } from "../components/home/AccessCard";
-import { Hero } from "../components/home/Hero";
+import { Greeting } from "../components/home/Greeting";
 import { MistakesCard } from "../components/home/MistakesCard";
-import { ParentHome } from "../components/parent/ParentHome";
-import { ProgressSection } from "../components/home/progress/ProgressSection";
+import { ContinueCard, NextTest } from "../components/home/NextUp";
+import { QuickActions } from "../components/home/QuickActions";
 import { Recommendations } from "../components/home/Recommendations";
 import { RecentResults } from "../components/home/RecentResults";
 import { MockRow } from "../components/mock/MockRow";
+import { ParentHome } from "../components/parent/ParentHome";
 import { QuickRow } from "../components/quick/QuickRow";
 import { WeeklyRow } from "../components/weekly/WeeklyRow";
 import { useProfile, useStats } from "../lib/me";
@@ -17,139 +19,118 @@ import { useQuickList } from "../lib/quick";
 import { useWeeklyList } from "../lib/weekly";
 import { useAuth } from "../store/auth";
 
-function ContinueCard({ open }: { open: NonNullable<MyStats["open"]> }) {
+/** Bo'lim sarlavhasi: hamma joyda bir xil (nom va "Barchasi") */
+function Section(p: { title: string; to?: string; testId?: string; children: ReactNode }) {
   return (
-    <Link
-      to={`/topics/${open.topicId}/test${open.mistakes ? "?mistakes=1" : ""}`}
-      className="tap card flex items-center gap-3 border-2 border-brand/30"
-      data-testid="continue"
-    >
-      <PlayCircle size={28} className="shrink-0 text-brand" />
-      <div className="min-w-0 flex-1">
-        <p className="font-bold">
-          {open.mistakes ? "Xatolar ustida ishlashni davom ettiring" : "Testni davom ettiring"}
-        </p>
-        <p className="truncate text-sm text-hint">
-          {open.topicTitle} · {open.answered}/{open.total} javob
-        </p>
+    <section className="space-y-2" data-testid={p.testId}>
+      <div className="flex items-center justify-between px-1">
+        <h2 className="text-[15px] font-extrabold">{p.title}</h2>
+        {p.to && (
+          <Link to={p.to} className="text-sm font-semibold text-link">
+            Barchasi
+          </Link>
+        )}
       </div>
+      {p.children}
+    </section>
+  );
+}
+
+/** Hali test topshirmagan o'quvchiga birinchi qadam */
+function FirstStep() {
+  return (
+    <Link to="/lessons" className="tap card flex items-center gap-3" data-testid="first-step">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-success/10 text-success">
+        <BookOpen size={22} aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-bold">Birinchi mavzu testini ishlang</span>
+        <span className="block text-sm text-hint">
+          Darslar boʻlimida mavzuni tanlang. Natijalar shu yerda chiqadi.
+        </span>
+      </span>
+      <ChevronRight size={18} className="shrink-0 text-hint" />
     </Link>
   );
 }
 
-function StatsBlock({ stats }: { stats: MyStats }) {
+/** Tez testlar: ochiq va topshirilmaganlar (asosiy kartadagisidan tashqari) */
+function QuickBlock() {
+  const list = useQuickList().data ?? [];
+  // Birinchi ochiq test tepadagi kartada turibdi: bu yerda takrorlanmaydi
+  const featured = list.find((t) => t.window === "open" && !t.attempt?.submitted);
+  const rest = list.filter((t) => t !== featured && t.window !== "closed" && !t.attempt?.submitted);
+  if (!list.length) return null;
+  return (
+    <Section title="Testlar" to="/quick" testId="quick-home">
+      {rest.slice(0, 3).map((t) => (
+        <QuickRow key={t.id} t={t} />
+      ))}
+      {!rest.length && <p className="px-1 text-sm text-hint">Boshqa ochiq test yoʻq.</p>}
+    </Section>
+  );
+}
+
+function WeeklyBlock() {
+  const list = useWeeklyList().data;
+  const current =
+    list?.find((t) => t.status === "OPEN") ?? list?.find((t) => t.status === "UPCOMING") ?? list?.[0];
+  if (!current) return null;
+  return (
+    <Section title="Haftalik test" to="/weekly" testId="weekly-home">
+      <WeeklyRow t={current} now={new Date()} highlight />
+    </Section>
+  );
+}
+
+function MockBlock() {
+  const list = useMockList().data;
+  const current =
+    list?.find((t) => t.status === "OPEN" && !t.my.submitted) ?? list?.find((t) => t.status === "UPCOMING");
+  if (!list?.length) return null;
+  return (
+    <Section title="Mock imtihon" to="/mocks" testId="mock-home">
+      {current && <MockRow t={current} now={new Date()} />}
+    </Section>
+  );
+}
+
+/** Tepadagi asosiy harakat: boshlangan mavzu testi, ochiq test yoki birinchi qadam */
+function TopAction({ stats }: { stats?: MyStats }) {
+  if (stats?.open) return <ContinueCard open={stats.open} />;
   return (
     <>
-      {stats.open && <ContinueCard open={stats.open} />}
-      {stats.recent.length > 0 && <RecentResults items={stats.recent} />}
-      {!stats.open && stats.tests === 0 && <FirstStep />}
+      <NextTest />
+      {stats?.tests === 0 && <FirstStep />}
     </>
   );
 }
 
-function FirstStep() {
-  return (
-    <Link to="/lessons" className="tap card block text-center" data-testid="first-step">
-      <p className="font-bold">Birinchi mavzu testini ishlang</p>
-      <p className="mt-1 text-sm text-hint">
-        Darslar boʻlimida mavzuni tanlang. Natijalar shu yerda chiqadi.
-      </p>
-    </Link>
-  );
-}
-
-/** Joriy haftalik test (ochiq bo'lsa birinchi) va barcha testlarga havola */
-function WeeklyBlock() {
-  const list = useWeeklyList();
-  const now = new Date();
-  const current = list.data?.find((t) => t.status === "OPEN") ?? list.data?.[0];
-  if (!current) return null;
-  return (
-    <section className="space-y-2" data-testid="weekly-home">
-      <div className="flex items-center justify-between">
-        <h2 className="font-bold">Haftalik test</h2>
-        <Link to="/weekly" className="text-sm font-semibold text-link">
-          Barchasi
-        </Link>
-      </div>
-      <WeeklyRow t={current} now={now} highlight />
-    </section>
-  );
-}
-
-/** Tez testlar: ochiq va topshirilmaganlar tepada (8-bosqich) */
-function QuickBlock() {
-  const list = useQuickList();
-  const todo = (list.data ?? []).filter((t) => t.window !== "closed" && !t.attempt?.submitted).slice(0, 3);
-  if (!list.data?.length) return null;
-  return (
-    <section className="space-y-2" data-testid="quick-home">
-      <div className="flex items-center justify-between">
-        <h2 className="font-bold">Testlar</h2>
-        <Link to="/quick" className="text-sm font-semibold text-link">
-          Barchasi
-        </Link>
-      </div>
-      {todo.map((t) => (
-        <QuickRow key={t.id} t={t} />
-      ))}
-    </section>
-  );
-}
-
-/** Ochiq yoki yaqin mock (bo'lsa) va barcha mocklarga havola */
-function MockBlock() {
-  const list = useMockList();
-  const current =
-    list.data?.find((t) => t.status === "OPEN" && !t.my.submitted) ??
-    list.data?.find((t) => t.status === "UPCOMING");
-  if (!list.data?.length) return null;
-  return (
-    <section className="space-y-2" data-testid="mock-home">
-      <div className="flex items-center justify-between">
-        <h2 className="font-bold">Mock imtihon</h2>
-        <Link to="/mocks" className="text-sm font-semibold text-link">
-          Barchasi
-        </Link>
-      </div>
-      {current && <MockRow t={current} now={new Date()} />}
-    </section>
-  );
-}
-
-/** Erkin savol uchun yordamchi (o'quvchiga) */
-function TutorCard() {
-  return (
-    <Link to="/tutor" className="tap card flex items-center gap-3" data-testid="tutor-home">
-      <Bot size={28} className="shrink-0 text-brand" />
-      <div className="min-w-0 flex-1">
-        <p className="font-bold">AI yordamchi</p>
-        <p className="text-sm text-hint">Mavzu boʻyicha savol ber: javobni emas, yoʻlni koʻrsatadi</p>
-      </div>
-    </Link>
-  );
-}
-
+/**
+ * O'quvchi Asosiy sahifasi (T-344): tepada bitta asosiy harakat, keyin tezkor bo'limlar,
+ * so'ng testlar va natijalar. Yutuqlar va faollik Profilda.
+ */
 function StudentHome() {
   const user = useAuth((s) => s.user);
   const profile = useProfile();
-  const stats = useStats();
-  const weekly = useWeeklyList();
+  const stats = useStats().data;
   const name = profile.data?.fullName?.split(" ")[0] ?? user?.firstName;
-
   return (
-    <div className="space-y-4">
-      <Hero name={name} stats={stats.data} weekly={weekly.data} />
+    <div className="space-y-5">
+      <Greeting name={name} />
       {profile.data && <AccessCard access={profile.data.access} />}
+      <TopAction stats={stats} />
+      <QuickActions />
+      <MistakesCard />
       <QuickBlock />
       <WeeklyBlock />
       <MockBlock />
-      {stats.fetchStatus === "fetching" && !stats.data && <div className="skeleton h-24" aria-busy="true" />}
-      {stats.data && <StatsBlock stats={stats.data} />}
-      <ProgressSection />
-      <MistakesCard />
+      {stats && stats.recent.length > 0 && (
+        <Section title="Oxirgi natijalar" to="/profile">
+          <RecentResults items={stats.recent} />
+        </Section>
+      )}
       <Recommendations />
-      {user?.role === "STUDENT" && <TutorCard />}
     </div>
   );
 }
@@ -160,7 +141,7 @@ export function HomePage() {
   if (user?.role !== "PARENT") return <StudentHome />;
   return (
     <div className="space-y-4">
-      <Hero name={user.firstName} />
+      <Greeting name={user.firstName} />
       <ParentHome />
     </div>
   );

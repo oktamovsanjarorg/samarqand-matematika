@@ -58,7 +58,7 @@ export function ActivityCard({ p }: { p: MyProgress }) {
           <p className="text-sm text-hint">{streakHint(p.streak)}</p>
         </div>
       </div>
-      <WeekBars week={p.week} />
+      {total > 0 && <WeekBars week={p.week} />}
       <p className="flex justify-between text-sm text-hint">
         <span>
           7 kunda: <b className="text-text">{total}</b> ta javob

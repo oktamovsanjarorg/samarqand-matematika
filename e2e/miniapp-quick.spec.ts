@@ -46,11 +46,11 @@ test("T-338, T-339, BR-QT01: o'quvchi faylni ko'radi, tez kiritish va varaqada j
   expect((await request.post(`${API}/admin/quick-tests/${id}/publish`, { headers: admin })).ok()).toBe(true);
 
   await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/");
-  const home = page.getByTestId("quick-home");
-  await expect(home.getByTestId("quick-row").filter({ hasText: title })).toContainText(
-    "4 ta savol · 20 daqiqa",
-  );
-  await home.getByTestId("quick-row").filter({ hasText: title }).click();
+  // T-344: Asosiyda "Testlar" bloki, to'liq ro'yxat "Barchasi" orqali
+  await page.getByTestId("quick-home").getByRole("link", { name: "Barchasi" }).click();
+  const row = page.getByTestId("quick-row").filter({ hasText: title });
+  await expect(row).toContainText("4 ta savol · 20 daqiqa");
+  await row.click();
   await expect(page.getByText("Bir marta topshiriladi")).toBeVisible();
   await page.getByRole("button", { name: "Boshlash" }).click();
 
