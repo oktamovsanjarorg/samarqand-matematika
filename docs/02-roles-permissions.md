@@ -31,6 +31,7 @@ O'quvchining pullik kontentga kirishi rol bilan emas, BR-A04 shartlari bilan bel
 | `admin/exam-templates` yaratish va tahrirlash                                                  |   ✅    |     —     |    —    |   —    |
 | `admin/weekly` (test, natija, tekshiruv navbati, ball)                                         |   ✅    |    ✅     |    —    |   —    |
 | `admin/mocks` (mock, natijalar)                                                                |   ✅    |    ✅     |    —    |   —    |
+| `admin/quick-tests` (tez test, kalit, sahifalar, natijalar)                                    |   ✅    |    ✅     |    —    |   —    |
 | `admin/groups` (guruh, a'zolar, davomat)                                                       |   ✅    |    ✅     |    —    |   —    |
 | `admin/offline-tests` (CSV import)                                                             |   ✅    |    ✅     |    —    |   —    |
 | `admin/tutor/chats` (o'quvchi suhbatlari)                                                      |   ✅    |    ✅     |    —    |   —    |
@@ -44,6 +45,7 @@ O'quvchining pullik kontentga kirishi rol bilan emas, BR-A04 shartlari bilan bel
 | `billing` (tarif tanlash, chek yuborish)                                                       |    —    |     —     |   ✅    |   —    |
 | `weekly`, `weekly-attempts/*`, `weekly-ranking`                                                |   ✅    |    ✅     |   ✅    |   —    |
 | `mocks`, `mock-attempts/*`                                                                     |   ✅    |    ✅     |   ✅    |   —    |
+| `quick-tests`, `quick-attempts/*` (faqat o'ziga ochilgani, BR-QT05)                            |   ✅    |    ✅     |   ✅    |   —    |
 | `tutor/chats` (AI yordamchi)                                                                   |   ✅    |    ✅     |   ✅    |   —    |
 | `me/children`, `me/children/:id` (ota-ona kabineti)                                            |    —    |     —     |    —    |   ✅   |
 | `me/children/:id/billing` (farzand uchun toʻlov, T-120)                                        |    —    |     —     |    —    |   ✅   |
@@ -56,7 +58,7 @@ Ustoz yordamchini qo'shganda (yoki taklif havolasini yaratganda) bo'limlarni bel
 | Huquq      | Endpoint'lar                                                                             | Bot xabari                      |
 | ---------- | ---------------------------------------------------------------------------------------- | ------------------------------- |
 | `CONTENT`  | `admin/courses`, `topics`, `lessons`, `questions`, `admin/trash`                         | —                               |
-| `TESTS`    | `admin/weekly`, `admin/mocks`, `admin/exam-templates` o'qish                             | Haftalik tekshiruv navbati      |
+| `TESTS`    | `admin/weekly`, `admin/mocks`, `admin/quick-tests`, `admin/exam-templates` o'qish        | Haftalik tekshiruv navbati      |
 | `STUDENTS` | `admin/students`, `admin/parent-links`; botdagi guruh tugmasi va `/yangi` (T-196, T-197) | Yangi o'quvchi, ota-ona so'rovi |
 | `GROUPS`   | `admin/groups`, `admin/offline-tests`; `GET admin/students` (qidiruv) ham                | —                               |
 | `PAYMENTS` | `admin/payments`, naqd to'lov, `GET admin/plans`, `admin/groups/:id/payments`            | Yangi to'lov cheki              |

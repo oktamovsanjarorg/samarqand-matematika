@@ -1,0 +1,209 @@
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import type { Prisma } from "@samarqand/db";
+import type {
+  AdminQuickTestDetail,
+  AdminQuickTestRow,
+  QuickKey,
+  QuickPublishResult,
+  QuickTestInput,
+} from "@samarqand/shared";
+import { randomUUID } from "node:crypto";
+import { AuditService } from "../audit/audit.service";
+import { PrismaService } from "../prisma/prisma.service";
+import { MediaStore, sniffImage } from "../storage/media-store";
+import { QuickAudience } from "./quick-audience";
+import { QuickRegrade } from "./quick-regrade";
+import { asKey, asSections, iso, keyMissing, windowOf } from "./quick-views";
+
+export const MAX_PAGES = 40;
+
+const toData = (i: QuickTestInput) => ({
+  title: i.title,
+  questionCount: i.questionCount,
+  sections: i.sections as unknown as Prisma.InputJsonValue,
+  groupIds: i.groupIds,
+  opensAt: i.opensAt ? new Date(i.opensAt) : null,
+  closesAt: i.closesAt ? new Date(i.closesAt) : null,
+  durationMin: i.durationMin,
+  showResult: i.showResult,
+  showAnswers: i.showAnswers,
+});
+
+type Row = Prisma.QuickTestGetPayload<{ include: { _count: { select: { attempts: true } } } }>;
+
+/** Tez test: ustoz va TESTS huquqli yordamchi (T-334) */
+@Injectable()
+export class AdminQuickService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly media: MediaStore,
+    private readonly audit: AuditService,
+    private readonly audience: QuickAudience,
+    private readonly regrade: QuickRegrade,
+  ) {}
+
+  private submittedCount = { _count: { select: { attempts: { where: { submittedAt: { not: null } } } } } };
+
+  async list(): Promise<AdminQuickTestRow[]> {
+    const rows = await this.prisma.quickTest.findMany({
+      orderBy: { createdAt: "desc" },
+      include: this.submittedCount,
+    });
+    const now = new Date();
+    return rows.map((t) => ({
+      id: t.id,
+      title: t.title,
+      questionCount: t.questionCount,
+      pageCount: t.pages.length,
+      keyMissing: keyMissing(asKey(t.answerKey, t.questionCount)),
+      window: windowOf(t, now),
+      opensAt: iso(t.opensAt),
+      closesAt: iso(t.closesAt),
+      submitted: t._count.attempts,
+      createdAt: t.createdAt.toISOString(),
+    }));
+  }
+
+  private async row(id: string): Promise<Row> {
+    const t = await this.prisma.quickTest.findUnique({ where: { id }, include: this.submittedCount });
+    if (!t) throw new NotFoundException("Test topilmadi");
+    return t;
+  }
+
+  async get(id: string): Promise<AdminQuickTestDetail> {
+    const t = await this.row(id);
+    const groups = await this.prisma.group.findMany({
+      where: { id: { in: t.groupIds } },
+      select: { name: true },
+    });
+    return {
+      id: t.id,
+      title: t.title,
+      questionCount: t.questionCount,
+      sections: asSections(t.sections),
+      groupIds: t.groupIds,
+      opensAt: iso(t.opensAt),
+      closesAt: iso(t.closesAt),
+      durationMin: t.durationMin,
+      showResult: t.showResult,
+      showAnswers: t.showAnswers,
+      key: asKey(t.answerKey, t.questionCount),
+      keyVersion: t.keyVersion,
+      pageCount: t.pages.length,
+      window: windowOf(t, new Date()),
+      publishedAt: iso(t.publishedAt),
+      announcedAt: iso(t.announcedAt),
+      submitted: t._count.attempts,
+      groupNames: groups.map((g) => g.name),
+    };
+  }
+
+  async create(actorId: string, input: QuickTestInput): Promise<{ id: string }> {
+    const t = await this.prisma.quickTest.create({
+      data: { ...toData(input), answerKey: [], createdById: actorId },
+    });
+    await this.audit.log({ actorId, action: "quick.create", entity: "QuickTest", entityId: t.id, data: {} });
+    return { id: t.id };
+  }
+
+  /** Savollar soni yoki bo'limlar o'zgarsa kalit moslanadi va topshirilganlar qayta baholanadi */
+  async update(actorId: string, id: string, input: QuickTestInput): Promise<AdminQuickTestDetail> {
+    const t = await this.row(id);
+    const key = asKey(t.answerKey, input.questionCount);
+    await this.prisma.quickTest.update({
+      where: { id },
+      data: { ...toData(input), answerKey: key as unknown as Prisma.InputJsonValue },
+    });
+    if (t._count.attempts) await this.regrade.test(id);
+    await this.audit.log({ actorId, action: "quick.update", entity: "QuickTest", entityId: id, data: {} });
+    return this.get(id);
+  }
+
+  /** BR-QT03: kalit o'zgarsa versiya oshadi, eski kalit auditda qoladi, urinishlar qayta baholanadi */
+  async setKey(actorId: string, id: string, key: QuickKey): Promise<AdminQuickTestDetail> {
+    const t = await this.row(id);
+    if (key.length !== t.questionCount)
+      throw new BadRequestException(`Kalitda ${key.length} ta javob, savollar soni ${t.questionCount} ta`);
+    const prev = asKey(t.answerKey, t.questionCount);
+    if (JSON.stringify(prev) === JSON.stringify(key)) return this.get(id);
+    await this.prisma.quickTest.update({
+      where: { id },
+      data: { answerKey: key as unknown as Prisma.InputJsonValue, keyVersion: { increment: 1 } },
+    });
+    await this.audit.log({
+      actorId,
+      action: "quick.key",
+      entity: "QuickTest",
+      entityId: id,
+      data: { prev, version: t.keyVersion + 1 } as unknown as Prisma.InputJsonValue,
+    });
+    if (t._count.attempts) await this.regrade.test(id);
+    return this.get(id);
+  }
+
+  async publish(actorId: string, id: string): Promise<QuickPublishResult> {
+    const t = await this.row(id);
+    const missing = keyMissing(asKey(t.answerKey, t.questionCount));
+    if (missing) throw new ConflictException(`Kalitda ${missing} ta savol javobi yoʻq`);
+    if (!t.pages.length) throw new ConflictException("Avval test faylini (sahifalarini) yuklang");
+    const now = new Date();
+    await this.prisma.quickTest.update({ where: { id }, data: { publishedAt: t.publishedAt ?? now } });
+    const sent = t.announcedAt ? 0 : await this.audience.announce(id);
+    await this.audit.log({
+      actorId,
+      action: "quick.publish",
+      entity: "QuickTest",
+      entityId: id,
+      data: { sent },
+    });
+    return { publishedAt: (t.publishedAt ?? now).toISOString(), sent };
+  }
+
+  async unpublish(actorId: string, id: string): Promise<AdminQuickTestDetail> {
+    await this.row(id);
+    await this.prisma.quickTest.update({ where: { id }, data: { publishedAt: null } });
+    await this.audit.log({ actorId, action: "quick.unpublish", entity: "QuickTest", entityId: id, data: {} });
+    return this.get(id);
+  }
+
+  async remove(actorId: string, id: string): Promise<void> {
+    const t = await this.row(id);
+    await this.prisma.quickTest.delete({ where: { id } });
+    await Promise.all(t.pages.map((p) => this.media.remove(p)));
+    await this.audit.log({
+      actorId,
+      action: "quick.delete",
+      entity: "QuickTest",
+      entityId: id,
+      data: { title: t.title, submitted: t._count.attempts },
+    });
+  }
+
+  async addPage(id: string, body: unknown): Promise<{ pageCount: number }> {
+    if (!Buffer.isBuffer(body) || body.length === 0) throw new BadRequestException("Rasm yuboring");
+    const image = sniffImage(body);
+    if (!image) throw new BadRequestException("Faqat rasm (JPG, PNG, WEBP) qabul qilinadi");
+    const t = await this.row(id);
+    if (t.pages.length >= MAX_PAGES) throw new BadRequestException(`Koʻpi bilan ${MAX_PAGES} ta sahifa`);
+    const path = await this.media.save("tests", `${id}/${randomUUID()}`, body, image.ext);
+    const u = await this.prisma.quickTest.update({ where: { id }, data: { pages: { push: path } } });
+    return { pageCount: u.pages.length };
+  }
+
+  async removePage(id: string, n: number): Promise<{ pageCount: number }> {
+    const t = await this.row(id);
+    const path = t.pages[n - 1];
+    if (!path) throw new NotFoundException("Sahifa topilmadi");
+    const pages = t.pages.filter((_, i) => i !== n - 1);
+    await this.prisma.quickTest.update({ where: { id }, data: { pages } });
+    await this.media.remove(path);
+    return { pageCount: pages.length };
+  }
+
+  async page(id: string, n: number) {
+    const t = await this.row(id);
+    const path = t.pages[n - 1];
+    if (!path) throw new NotFoundException("Sahifa topilmadi");
+    return this.media.read(path);
+  }
+}

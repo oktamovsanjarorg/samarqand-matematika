@@ -49,3 +49,4 @@ export * from "./send-file";
 export * from "./sort";
 export * from "./quick";
 export * from "./quick-key";
+export * from "./quick-views";
