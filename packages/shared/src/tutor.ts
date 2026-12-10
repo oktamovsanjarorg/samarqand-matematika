@@ -14,7 +14,8 @@ export const TUTOR_MESSAGE_MAX = 2000;
 export const startTutorInput = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("PRACTICE"), attemptId: z.string().min(1), questionId: z.string().min(1) }),
   z.object({ mode: z.literal("REVIEW"), attemptId: z.string().min(1), questionId: z.string().min(1) }),
-  z.object({ mode: z.literal("FREE") }),
+  // fresh: yangi suhbat (T-353); oxirgi suhbat bo'sh bo'lsa o'shaning o'zi qaytadi
+  z.object({ mode: z.literal("FREE"), fresh: z.boolean().optional() }),
 ]);
 export type StartTutorInput = z.infer<typeof startTutorInput>;
 
@@ -43,6 +44,15 @@ export interface TutorChatView {
   /** Bugun qolgan so'rovlar (BR-T03) */
   remaining: number;
 }
+
+/** O'quvchining o'z erkin suhbatlari (T-353), yangisi birinchi */
+export interface MyTutorChatRow {
+  id: string;
+  /** Birinchi savolning boshi; faqat rasm yuborilgan bo'lsa bo'sh */
+  title: string;
+  lastAt: string;
+}
+export const TUTOR_CHATS_SHOWN = 20;
 
 /** Ustoz: suhbatlar ro'yxati (BR-T04). messages — o'quvchi so'rovlari soni (ishora statistikasi, Q-07) */
 export interface AdminTutorChatRow {

@@ -1,5 +1,4 @@
 import {
-  ForbiddenException,
   HttpException,
   HttpStatus,
   Inject,
@@ -10,37 +9,37 @@ import {
 import type { TutorChat } from "@samarqand/db";
 import {
   ERROR_CODES,
+  TUTOR_CHATS_SHOWN,
+  type MyTutorChatRow,
   type StartTutorInput,
   type TutorChatView,
   type TutorMessageInput,
 } from "@samarqand/shared";
-import { AI_PROVIDER, type AiProvider, type SolutionPhotoInput } from "../ai/ai-provider";
+import { AI_PROVIDER, type AiProvider, type SolutionPhotoInput, type TutorInput } from "../ai/ai-provider";
 import { photoInputs } from "../ai/photos";
 import { tashkentDayStart } from "../common/time";
 import { ENV, type Env } from "../config/env";
+import { StudentInsightsService } from "../insights/student-insights.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { MediaStore } from "../storage/media-store";
 import {
+  EARLIER_PHOTO_NOTE,
+  freeContext,
   mentionsOpenQuestion,
   OPEN_TEST_MARK,
   openTestGuard,
   PHOTO_ONLY_TEXT,
   questionContext,
 } from "./tutor-context";
+import { blocked, guardOpenQuestion, guardRunningTest, openQuestions } from "./tutor-guards";
 import { TutorPhotosService } from "./tutor-photos.service";
 import { reviewAnswer, reviewContext } from "./tutor-review";
 
 /** Modelga yuboriladigan oxirgi xabarlar soni (xarajat chegarasi) */
 const HISTORY = 20;
-
-const blocked = () =>
-  new ForbiddenException({
-    code: ERROR_CODES.AI_BLOCKED,
-    message: "Bu savol ochiq testda. Test yopilgach birga koʻrib chiqamiz",
-  });
-
-/** Ochiq (nashr qilingan, oyna ichidagi) haftalik test yoki mock (BR-T01) */
-const openWindow = (now: Date) => ({ isPublished: true, opensAt: { lte: now }, closesAt: { gt: now } });
+/** Suhbatdagi rasm shuncha oxirgi xabar ichida bo'lsa, keyingi savolda ham modelga boradi (T-353) */
+const PHOTO_MEMORY = 6;
+const TITLE_MAX = 80;
 
 /**
  * AI yordamchi (PLAN §7, BR-T01–T04). Kontekst va rejim qoidasi serverda tuziladi;
@@ -54,13 +53,14 @@ export class TutorService {
     @Inject(ENV) private readonly env: Env,
     private readonly media: MediaStore,
     private readonly photos: TutorPhotosService,
+    private readonly insights: StudentInsightsService,
   ) {}
 
   async start(userId: string, input: StartTutorInput, now: Date): Promise<TutorChatView> {
     const target = input.mode === "FREE" ? {} : { questionId: input.questionId, attemptId: input.attemptId };
     if (input.mode === "PRACTICE") {
       await this.practiceAnswer(userId, input.attemptId, input.questionId);
-      await this.guardWeekly(input.questionId, now);
+      await guardOpenQuestion(this.prisma, input.questionId, now);
     }
     if (input.mode === "REVIEW") await reviewAnswer(this.prisma, { userId, ...input, now });
     const where = {
@@ -69,10 +69,33 @@ export class TutorService {
       questionId: target.questionId ?? null,
       attemptId: target.attemptId ?? null,
     };
-    const chat =
-      (await this.prisma.tutorChat.findFirst({ where, orderBy: { createdAt: "desc" } })) ??
-      (await this.prisma.tutorChat.create({ data: where }));
+    const last = await this.prisma.tutorChat.findFirst({
+      where,
+      orderBy: { createdAt: "desc" },
+      include: { _count: { select: { messages: true } } },
+    });
+    const another = input.mode === "FREE" && input.fresh && !!last?._count.messages;
+    const chat = last && !another ? last : await this.prisma.tutorChat.create({ data: where });
     return this.view(chat, now);
+  }
+
+  /** O'quvchining o'z erkin suhbatlari (T-353): eskisiga qaytish uchun */
+  async mine(userId: string): Promise<MyTutorChatRow[]> {
+    const rows = await this.prisma.tutorChat.findMany({
+      where: { userId, mode: "FREE", messages: { some: {} } },
+      orderBy: { updatedAt: "desc" },
+      take: TUTOR_CHATS_SHOWN,
+      select: {
+        id: true,
+        updatedAt: true,
+        messages: { where: { role: "USER" }, orderBy: { createdAt: "asc" }, take: 1, select: { text: true } },
+      },
+    });
+    return rows.map((c) => ({
+      id: c.id,
+      title: (c.messages[0]?.text ?? "").slice(0, TITLE_MAX),
+      lastAt: c.updatedAt.toISOString(),
+    }));
   }
 
   async get(userId: string, chatId: string, now: Date): Promise<TutorChatView> {
@@ -88,33 +111,48 @@ export class TutorService {
         HttpStatus.TOO_MANY_REQUESTS,
       );
     const photo = input.photoId ? await this.photos.pending(chatId, input.photoId) : null;
-    const ctx = await this.context(chat, text, now);
-    // BR-T06: rasmni matn bilan solishtirib bo'lmaydi, ochiq test savollari modelga beriladi
-    const guard = photo ? openTestGuard(await this.openQuestions(now)) : "";
-    const context = [ctx.context, guard].filter(Boolean).join("\n\n");
-    const photos = photo ? [...ctx.photos, photo.input] : ctx.photos;
-    const past = await this.prisma.tutorMessage.findMany({
-      where: { chatId },
-      orderBy: { createdAt: "desc" },
-      take: HISTORY, // juft son: kesilgan tarix ham USER bilan boshlanadi
-      select: { role: true, text: true },
-    });
-    // Xabarlar juft saqlanadi (USER, ASSISTANT), tarix doim o'quvchi xabari bilan boshlanadi
-    const history = [...past.reverse(), { role: "USER" as const, text: text || PHOTO_ONLY_TEXT }].map(
-      (m) => ({
-        role: m.role === "USER" ? ("user" as const) : ("assistant" as const),
-        text: m.text,
-      }),
-    );
-    const reply = await this.ai.tutor({ mode: chat.mode, context, history, photos });
+    const { request, hasPhoto } = await this.request(chat, text, photo?.input ?? null, now);
+    const reply = await this.ai.tutor(request);
     if (!reply)
       throw new ServiceUnavailableException({
         code: ERROR_CODES.AI_UNAVAILABLE,
         message: "Yordamchi hozir javob bera olmadi. Birozdan keyin urinib koʻring",
       });
-    if (photo && reply.includes(OPEN_TEST_MARK)) throw blocked();
+    if (hasPhoto && reply.includes(OPEN_TEST_MARK)) throw blocked();
     await this.save(chatId, { text, reply, photoId: photo?.id ?? null }, now);
     return this.view(chat, now);
+  }
+
+  /** Modelga boradigan so'rov: rejim konteksti, tarix, yangi yoki shu suhbatda avval yuborilgan rasm */
+  private async request(
+    chat: TutorChat,
+    text: string,
+    photo: SolutionPhotoInput | null,
+    now: Date,
+  ): Promise<{ request: TutorInput; hasPhoto: boolean }> {
+    const ctx = await this.context(chat, text, now);
+    const past = await this.prisma.tutorMessage.findMany({
+      where: { chatId: chat.id },
+      orderBy: { createdAt: "desc" },
+      take: HISTORY, // juft son: kesilgan tarix ham USER bilan boshlanadi
+      select: { role: true, text: true, photo: { select: { path: true } } },
+    });
+    // T-353: "2-qadamni tushunmadim" desa ham model avvalgi rasmni ko'rib tursin
+    const earlier = photo ? null : past.slice(0, PHOTO_MEMORY).find((m) => m.photo)?.photo;
+    const resent = earlier ? await photoInputs(this.media, [earlier.path]) : [];
+    const sent = photo ? [photo] : resent;
+    // BR-T06: rasmni matn bilan solishtirib bo'lmaydi, ochiq test savollari modelga beriladi
+    const guard = sent.length ? openTestGuard(await openQuestions(this.prisma, now)) : "";
+    const note = resent.length ? EARLIER_PHOTO_NOTE : "";
+    const context = [ctx.context, note, guard].filter(Boolean).join("\n\n");
+    const photos = [...ctx.photos, ...sent];
+    // Xabarlar juft saqlanadi (USER, ASSISTANT), tarix doim o'quvchi xabari bilan boshlanadi.
+    // Faqat rasm yuborilgan xabar matni bo'sh: bo'sh matnni model API'si qabul qilmaydi
+    const history = [...past.reverse(), { role: "USER" as const, text }].map((m) => ({
+      role: m.role === "USER" ? ("user" as const) : ("assistant" as const),
+      text: m.text || PHOTO_ONLY_TEXT,
+    }));
+    return { request: { mode: chat.mode, context, history, photos }, hasPhoto: sent.length > 0 };
   }
 
   /** O'quvchi xabari (rasmi bilan) va javob birga saqlanadi */
@@ -181,38 +219,17 @@ export class TutorService {
     return answer;
   }
 
-  /** BR-T01: savol ochiq haftalik testda bo'lsa yordam yo'q */
-  private async guardWeekly(questionId: string, now: Date) {
-    const [weekly, mock] = await Promise.all([
-      this.prisma.weeklyQuestion.count({ where: { questionId, weeklyTest: openWindow(now) } }),
-      this.prisma.mockQuestion.count({ where: { questionId, mockTest: openWindow(now) } }),
-    ]);
-    if (weekly || mock) throw blocked();
-  }
-
-  /** Mock yechilayotganda yordamchi butunlay o'chiq (PLAN §5.2) */
-  private async guardMock(userId: string, now: Date) {
-    const active = await this.prisma.mockAttempt.count({
-      where: { userId, submittedAt: null, deadline: { gt: now } },
-    });
-    if (active)
-      throw new ForbiddenException({
-        code: ERROR_CODES.AI_BLOCKED,
-        message: "Mock paytida yordamchi oʻchiq",
-      });
-  }
-
   /** Rejimga qarab kontekst va (xato tahlilida) o'quvchining yechim rasmlari */
   private async context(
     chat: TutorChat,
     text: string,
     now: Date,
   ): Promise<{ context: string; photos: SolutionPhotoInput[] }> {
-    await this.guardMock(chat.userId, now);
+    await guardRunningTest(this.prisma, chat.userId, now);
     const ids = { userId: chat.userId, attemptId: chat.attemptId ?? "", questionId: chat.questionId ?? "" };
     if (chat.mode === "PRACTICE") {
       const a = await this.practiceAnswer(ids.userId, ids.attemptId, ids.questionId);
-      await this.guardWeekly(a.questionId, now);
+      await guardOpenQuestion(this.prisma, a.questionId, now);
       const tried = a.attempt.submittedAt ? "bor (test topshirilgan)" : "yo'q";
       return {
         context: questionContext(a.question, { response: a.response, lines: [`Urinish: ${tried}`] }),
@@ -229,17 +246,8 @@ export class TutorService {
         ),
       };
     }
-    if (mentionsOpenQuestion(text, await this.openQuestions(now))) throw blocked();
-    return { context: "Erkin savol. Aniq masala konteksti yo'q.", photos: [] };
-  }
-
-  /** Hozir ochiq haftalik va mock savollari matni (BR-T01) */
-  private async openQuestions(now: Date): Promise<string[]> {
-    const select = { question: { select: { text: true } } };
-    const [weekly, mock] = await Promise.all([
-      this.prisma.weeklyQuestion.findMany({ where: { weeklyTest: openWindow(now) }, select }),
-      this.prisma.mockQuestion.findMany({ where: { mockTest: openWindow(now) }, select }),
-    ]);
-    return [...weekly, ...mock].map((o) => o.question.text);
+    if (mentionsOpenQuestion(text, await openQuestions(this.prisma, now))) throw blocked();
+    const weak = (await this.insights.recommendations(chat.userId, now)).items;
+    return { context: freeContext(weak), photos: [] };
   }
 }
