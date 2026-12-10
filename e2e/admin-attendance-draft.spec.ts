@@ -52,6 +52,12 @@ test("T-243, BR-G02: qoralama yo'qolmaydi, 'Saqlandi' faqat o'zgarish qolmaganda
   await radio(first, "Keldi").click();
   await expect(radio(first, "Keldi")).toHaveAttribute("aria-checked", "false");
   await page.screenshot({ path: "e2e/.results/admin-attendance-draft.png", fullPage: true });
+  // T-356: ro'yxat boshida ham "Saqlash" ekranda; maydonlar 16px (iPhone sahifani kattalashtirmaydi)
+  await page.setViewportSize({ width: 390, height: 420 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "e2e/.results/admin-attendance-sticky.png" });
+  expect(await sheet.getByLabel("Sana").evaluate((el) => getComputedStyle(el).fontSize)).toBe("16px");
   await save.click();
   await expect(dirty).toHaveCount(0);
   await page.reload();

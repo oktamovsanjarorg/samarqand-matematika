@@ -34,3 +34,12 @@
   --c-accent: 232 184 92; /* #E8B85C */
   --brand-soft-alpha: 0.18;
 }
+
+/* T-356: iPhone 16px dan kichik maydonga bosilganda sahifani kattalashtiradi. Barmoqli qurilmada hamma maydon 16px */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select:not([size]),
+  textarea:not([hidden]) {
+    font-size: 16px;
+  }
+}

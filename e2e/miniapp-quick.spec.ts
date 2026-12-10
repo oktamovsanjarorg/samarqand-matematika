@@ -59,6 +59,16 @@ test("T-338, T-339, BR-QT01: o'quvchi faylni ko'radi, tez kiritish va varaqada j
   await expect(page.getByTestId("countdown")).toContainText(/Qolgan vaqt: 1\d:\d\d/);
   await page.screenshot({ path: "e2e/.results/miniapp-quick-file.png" });
 
+  // T-356: sahifa to'liq ekranda kattalashadi; "orqaga" faqat rasmni yopadi, testdan chiqarmaydi
+  await page.getByRole("button", { name: "1-sahifani kattalashtirish" }).click();
+  const viewer = page.getByRole("dialog", { name: "1-sahifa" });
+  await viewer.getByRole("button", { name: "Kattalashtirish" }).click();
+  await expect(viewer.getByTestId("zoom-percent")).toHaveText("150%");
+  await page.screenshot({ path: "e2e/.results/miniapp-image-viewer.png" });
+  await viewer.getByRole("button", { name: "Yopish" }).click();
+  await expect(viewer).toHaveCount(0);
+  await expect(page.getByTestId("countdown")).toBeVisible();
+
   // Tez kiritish: belgilagach keyingi savolga o'tadi
   await page.getByRole("tab", { name: "Tez kiritish" }).click();
   await page.getByRole("radio", { name: "1-savol: A" }).click();
