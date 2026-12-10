@@ -18,6 +18,8 @@ export interface AdminDashboard {
     unmatchedOffline: number;
     /** Yopilgan haftalik testlarda ustoz hali ko'rmagan yechim rasmlari */
     review: { testId: string; title: string; count: number }[];
+    /** T-358: javob kutayotgan suhbatlar (o'quvchi va ota-onalar) */
+    messages: number;
     /** Zaxira 36 soatdan beri olinmagan bo'lsa oxirgi muvaffaqiyatli zaxira vaqti (T-145), aks holda null */
     backupStaleSince: string | null;
   };
@@ -45,6 +47,7 @@ export interface AdminDashboard {
 /** Menyu belgilari uchun: bo'lim → kutayotgan ishlar soni */
 export const dashboardBadges = (d: AdminDashboard): Record<string, number> => ({
   "/students": d.todo.newStudents,
+  "/messages": d.todo.messages,
   "/parents": d.todo.pendingParents,
   "/payments": d.todo.pendingPayments,
   "/offline": d.todo.unmatchedOffline,

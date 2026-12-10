@@ -64,6 +64,14 @@ TutorChat (userId, mode PRACTICE|REVIEW|FREE, questionId, attemptId) → TutorMe
 
 `attemptId`: PRACTICE uchun `TopicAttempt.id`, REVIEW uchun `WeeklyAttempt.id`. Hamma suhbat saqlanadi (BR-T04).
 
+## Yozishma (T-358)
+
+```
+DirectMessage (userId = suhbat egasi, direction IN|OUT, text, authorId = javob yozgan xodim, delivered, handledAt)
+```
+
+Javob kutayotgan xabar: `direction = IN` va `handledAt` bo'sh.
+
 ## Fayllar
 
 Rasmlar bazada emas, `MEDIA_DIR` da: `solutions/...` (yechim rasmlari), `receipts/...` (cheklar). Bazada nisbiy yo'l turadi. Rasmlar faqat ruxsat tekshirilgan endpoint orqali beriladi.

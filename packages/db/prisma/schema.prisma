@@ -66,6 +66,8 @@ model User {
   broadcastPlans    BroadcastPlan[]
   quickTests        QuickTest[]       @relation("QuickTestCreator")
   quickAttempts     QuickAttempt[]
+  messages          DirectMessage[]   @relation("MessageOwner")
+  messageReplies    DirectMessage[]   @relation("MessageAuthor")
 
   @@index([role])
 }
@@ -864,4 +866,30 @@ model QuickAttempt {
 
   @@unique([testId, userId])
   @@index([userId])
+}
+
+enum MessageDirection {
+  IN
+  OUT
+}
+
+/// Ustoz bilan yozishma (T-358): suhbat egasi bo'yicha bitta tasma
+model DirectMessage {
+  id        String           @id @default(cuid())
+  /// Suhbat egasi: o'quvchi yoki ota-ona
+  userId    String
+  user      User             @relation("MessageOwner", fields: [userId], references: [id], onDelete: Cascade)
+  direction MessageDirection
+  text      String
+  /// OUT: javob yozgan xodim
+  authorId  String?
+  author    User?            @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  /// OUT: Telegram'ga yetdimi
+  delivered Boolean          @default(true)
+  /// IN: xodim javob bergan yoki "Javob shart emas" degan payt; null: javob kutmoqda
+  handledAt DateTime?        @db.Timestamptz
+  createdAt DateTime         @default(now()) @db.Timestamptz
+
+  @@index([userId, createdAt])
+  @@index([direction, handledAt])
 }

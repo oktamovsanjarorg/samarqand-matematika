@@ -1,4 +1,10 @@
-import { PARENT_FLAGS, type AdminDashboard, type ParentFlag, type StudentAccess } from "@samarqand/shared";
+import {
+  PARENT_FLAGS,
+  type AdminDashboard,
+  type ParentFlag,
+  type StudentAccess,
+  type ThreadPerson,
+} from "@samarqand/shared";
 import { isFullAccess, type AccessFacts } from "../access/access-rules";
 import type { Note } from "./note";
 import { esc } from "./notify.service";
@@ -306,6 +312,7 @@ export function dailyDigestNote(t: AdminDashboard["todo"]): Note | null {
     ["Yangi oʻquvchi", t.newStudents],
     ["Toʻlov cheki", t.pendingPayments],
     ["Ota-ona soʻrovi", t.pendingParents],
+    ["Javob kutayotgan suhbat", t.messages],
     ["Tekshirilmagan yechim", review],
     ["Moslanmagan offline natija", t.unmatchedOffline],
   ];
@@ -324,3 +331,21 @@ export const staffJoinedNote = (name: string): Note => ({
   subject: name,
   hint: "Taklif havolasi orqali qoʻshildi. Huquqlarini Sozlamalar → Yordamchilar boʻlimida oʻzgartirasiz.",
 });
+
+/** Xodimlarga: o'quvchi yoki ota-ona yozdi (T-358) */
+export const newMessageNote = (p: ThreadPerson, text: string): Note => {
+  const first = p.students[0];
+  const kids = p.students.map((s) => s.name).join(", ");
+  return {
+    title: p.role === "PARENT" ? "💬 Ota-onadan xabar" : "💬 Oʻquvchidan xabar",
+    subject: p.name,
+    rows: [
+      ...(p.role === "PARENT" && kids ? [["Farzandi", kids] as [string, string]] : []),
+      ...(first?.groupName ? [["Guruh", first.groupName] as [string, string]] : []),
+      ["Xabar", text.length > 500 ? `${text.slice(0, 500)}…` : text],
+    ],
+  };
+};
+
+/** O'quvchi yoki ota-onaga: ustoz javobi (T-358, BR-X03) */
+export const messageReplyText = (text: string) => `💬 <b>Ustozdan xabar</b>\n\n${esc(text)}`;

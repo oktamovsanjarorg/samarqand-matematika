@@ -35,6 +35,7 @@ O'quvchining pullik kontentga kirishi rol bilan emas, BR-A04 shartlari bilan bel
 | `admin/groups` (guruh, a'zolar, davomat)                                                       |   ✅    |    ✅     |    —    |   —    |
 | `admin/offline-tests` (CSV import)                                                             |   ✅    |    ✅     |    —    |   —    |
 | `admin/tutor/chats` (o'quvchi suhbatlari)                                                      |   ✅    |    ✅     |    —    |   —    |
+| `admin/messages` (o'quvchi va ota-onalar bilan yozishma, T-358)                                |   ✅    |    ✅     |    —    |   —    |
 | `admin/dashboard`, `admin/attention`                                                           |   ✅    |    ✅     |    —    |   —    |
 | `admin/audit` (jurnal)                                                                         |   ✅    |     —     |    —    |   —    |
 | `admin/staff` (yordamchilar)                                                                   |   ✅    |     —     |    —    |   —    |
@@ -49,6 +50,7 @@ O'quvchining pullik kontentga kirishi rol bilan emas, BR-A04 shartlari bilan bel
 | `tutor/chats` (AI yordamchi)                                                                   |   ✅    |    ✅     |   ✅    |   —    |
 | `me/children`, `me/children/:id` (ota-ona kabineti)                                            |    —    |     —     |    —    |   ✅   |
 | `me/children/:id/billing` (farzand uchun toʻlov, T-120)                                        |    —    |     —     |    —    |   ✅   |
+| `me/messages` (ustozga yozish; ko'rish rejimida yuborilmaydi)                                  |    —    |     —     |   ✅    |   ✅   |
 | `auth/view` (ilovani o'quvchi yoki ota-ona ko'rinishida ochish, BR-A07)                        |   ✅    |    ✅     |    —    |   —    |
 | `me`, `me/school`, `courses`, `lessons/:id`                                                    |   ✅    |    ✅     |   ✅    |   ✅   |
 
@@ -56,14 +58,14 @@ O'quvchining pullik kontentga kirishi rol bilan emas, BR-A04 shartlari bilan bel
 
 Ustoz yordamchini qo'shganda (yoki taklif havolasini yaratganda) bo'limlarni belgilaydi, keyin `PATCH admin/staff/:id` bilan o'zgartiradi. Huquq har so'rovda bazadan olinadi, o'zgarish darhol kuchga kiradi. Yuqoridagi jadvaldagi ASSISTANT ✅ faqat shu bo'lim berilgan bo'lsa amal qiladi, aks holda 403 `NO_PERMISSION`. Ustozga ta'sir qilmaydi.
 
-| Huquq      | Endpoint'lar                                                                             | Bot xabari                      |
-| ---------- | ---------------------------------------------------------------------------------------- | ------------------------------- |
-| `CONTENT`  | `admin/courses`, `topics`, `lessons`, `questions`, `admin/trash`                         | —                               |
-| `TESTS`    | `admin/weekly`, `admin/mocks`, `admin/quick-tests`, `admin/exam-templates` o'qish        | Haftalik tekshiruv navbati      |
-| `STUDENTS` | `admin/students`, `admin/parent-links`; botdagi guruh tugmasi va `/yangi` (T-196, T-197) | Yangi o'quvchi, ota-ona so'rovi |
-| `GROUPS`   | `admin/groups`, `admin/offline-tests`; `GET admin/students` (qidiruv) ham                | —                               |
-| `PAYMENTS` | `admin/payments`, naqd to'lov, `GET admin/plans`, `admin/groups/:id/payments`            | Yangi to'lov cheki              |
-| `CHATS`    | `admin/tutor` (o'quvchilar suhbatlari)                                                   | —                               |
+| Huquq      | Endpoint'lar                                                                                               | Bot xabari                                          |
+| ---------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `CONTENT`  | `admin/courses`, `topics`, `lessons`, `questions`, `admin/trash`                                           | —                                                   |
+| `TESTS`    | `admin/weekly`, `admin/mocks`, `admin/quick-tests`, `admin/exam-templates` o'qish                          | Haftalik tekshiruv navbati                          |
+| `STUDENTS` | `admin/students`, `admin/parent-links`, `admin/messages`; botdagi guruh tugmasi va `/yangi` (T-196, T-197) | Yangi o'quvchi, ota-ona so'rovi, yozishmadagi xabar |
+| `GROUPS`   | `admin/groups`, `admin/offline-tests`; `GET admin/students` (qidiruv) ham                                  | —                                                   |
+| `PAYMENTS` | `admin/payments`, naqd to'lov, `GET admin/plans`, `admin/groups/:id/payments`                              | Yangi to'lov cheki                                  |
+| `CHATS`    | `admin/tutor` (o'quvchilar suhbatlari)                                                                     | —                                                   |
 
 Huquqsiz, hamma xodimda: `admin/dashboard`, `admin/attention`, `admin/stats`, `admin/advisor`, `admin/agent` (agent foydalanuvchining o'z tokeni bilan ishlaydi, shuning uchun huquqlar unda ham amal qiladi; T-200: modelga faqat ochiq bo'limlar asboblari beriladi, promptda ochiq bo'limlar aytiladi, e'lon asbobi faqat ustozda). Admin panel (T-199): Sozlamalar → Yordamchilar'da yangi yordamchi uchun bo'limlar belgilanadi (qidiruv va taklif havolasi uchun bitta tanlov), mavjud yordamchida "Huquqlar" tugmasi. Menyu, AI tablari va bosh sahifadagi havolalar (`/me` dagi huquqlar bo'yicha) faqat ochiq bo'limlarni ko'rsatadi. Huquq berilmasa (eski so'rovlar) hammasi beriladi. Migratsiyada mavjud yordamchilarga hammasi berilgan.
 

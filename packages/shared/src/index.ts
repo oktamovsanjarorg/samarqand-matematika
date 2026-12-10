@@ -54,3 +54,4 @@ export * from "./quick-views";
 export * from "./pan-zoom";
 export * from "./pan-zoom-dom";
 export * from "./dismiss";
+export * from "./messages";
