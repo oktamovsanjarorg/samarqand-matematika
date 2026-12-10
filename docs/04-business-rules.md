@@ -92,14 +92,14 @@
 
 ## AI yordamchi (T)
 
-| ID     | Qoida                                                                                                                | Holat                                             |
-| ------ | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| BR-T01 | Haftalik test yoki Mock ochiq turganda AI yordamchi shu testning savollari bo'yicha yordam bermaydi                  | ✅                                                |
-| BR-T02 | Mashq rejimida yordamchi avval ishora beradi. To'liq yechimni faqat o'quvchi o'zi urinib ko'rgandan keyin ko'rsatadi | ✅                                                |
-| BR-T03 | Har o'quvchiga kunlik so'rov limiti qo'yiladi                                                                        | ✅ Q-06 standart (`TUTOR_DAILY_LIMIT`, 30)        |
-| BR-T04 | Barcha suhbatlar saqlanadi, ustoz ko'ra oladi                                                                        | ✅                                                |
-| BR-T05 | Admin agenti amalni xodim huquqi bilan, tasdiqdan keyin bajaradi (ADR-0006)                                          | ✅                                                |
-| BR-T06 | O'quvchi yordamchiga rasm yuborishi mumkin (T-170). Rasm ochiq test savoli bo'lsa yordam berilmaydi                  | ✅ model ochiq savollar ro'yxati bilan tekshiradi |
+| ID     | Qoida                                                                                                                                                                                                                                                                                             | Holat                                             |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| BR-T01 | Haftalik test yoki Mock ochiq turganda AI yordamchi shu testning savollari bo'yicha yordam bermaydi. Tez test yechilayotganda (boshlangan, topshirilmagan, muddati o'tmagan; muddatsiz bo'lsa 24 soatgacha) yordamchi butunlay o'chiq (T-353): savollar faylda, matni bilan solishtirib bo'lmaydi | ✅                                                |
+| BR-T02 | Mashq rejimida yordamchi avval ishora beradi. To'liq yechimni faqat o'quvchi o'zi urinib ko'rgandan keyin ko'rsatadi                                                                                                                                                                              | ✅                                                |
+| BR-T03 | Har o'quvchiga kunlik so'rov limiti qo'yiladi                                                                                                                                                                                                                                                     | ✅ Q-06 standart (`TUTOR_DAILY_LIMIT`, 30)        |
+| BR-T04 | Barcha suhbatlar saqlanadi, ustoz ko'ra oladi                                                                                                                                                                                                                                                     | ✅                                                |
+| BR-T05 | Admin agenti amalni xodim huquqi bilan, tasdiqdan keyin bajaradi (ADR-0006)                                                                                                                                                                                                                       | ✅                                                |
+| BR-T06 | O'quvchi yordamchiga rasm yuborishi mumkin (T-170). Rasm ochiq test savoli bo'lsa yordam berilmaydi. Rasm oxirgi 6 xabar ichida bo'lsa, keyingi savollarda ham modelga boradi, himoyasi bilan (T-353)                                                                                             | ✅ model ochiq savollar ro'yxati bilan tekshiradi |
 
 ## Imtihon formati (M)
 

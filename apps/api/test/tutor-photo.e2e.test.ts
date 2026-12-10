@@ -46,9 +46,15 @@ describe("Yordamchiga rasm (T-170)", () => {
     expect(call?.photos).toHaveLength(1);
     expect(call?.photos[0]?.type).toBe("image/png");
     expect(call?.history.at(-1)?.text).toBe(PHOTO_ONLY_TEXT);
-    // Ochiq test bo'lmasa ham himoya matni faqat rasm bilan qo'shiladi
-    await say(s.headers, chat.id, { text: "Rahmat" });
-    expect(testAi.tutorCalls[1]?.photos).toEqual([]);
+    // T-353: keyingi savolda ham model shu rasmni ko'radi, bo'sh matn esa modelga bormaydi
+    await say(s.headers, chat.id, { text: "2-qadamni tushunmadim" });
+    expect(testAi.tutorCalls[1]?.photos).toHaveLength(1);
+    expect(testAi.tutorCalls[1]?.context).toContain("avvalroq yuborgan");
+    expect(testAi.tutorCalls[1]?.history.map((m) => m.text)).toEqual([
+      PHOTO_ONLY_TEXT,
+      "Avval shartni yozib ol",
+      "2-qadamni tushunmadim",
+    ]);
     expect(testAi.tutorCalls[1]?.context).not.toContain("Hozir ochiq test savollari");
 
     // Yuborilgan rasm qayta ishlatilmaydi
@@ -96,8 +102,14 @@ describe("Yordamchiga rasm (T-170)", () => {
     // Rasm yuborilmay qoldi: boshqa savol bilan qayta yuborsa bo'ladi
     testAi.reply = () => "Bu boshqa masala";
     expect((await say(s.headers, chat.id, { photoId: id })).statusCode).toBe(200);
-    // Rasmsiz xabarda ochiq test savollari modelga berilmaydi
-    await say(s.headers, chat.id, { text: "Tushundim" });
+    // T-353: rasm keyingi savolda qayta borganda ham himoya ishlaydi
+    testAi.reply = () => "OCHIQ_TEST";
+    expect((await say(s.headers, chat.id, { text: "Davom et" })).statusCode).toBe(403);
+    expect(testAi.tutorCalls.at(-1)?.context).toContain("Hozir ochiq test savollari");
+    // Rasm eskirgach (oxirgi 6 xabarda yo'q) u ham, ochiq test savollari ham modelga bormaydi
+    testAi.reply = () => "Ha";
+    for (const text of ["bir", "ikki", "uch", "toʻrt"]) await say(s.headers, chat.id, { text });
+    expect(testAi.tutorCalls.at(-1)?.photos).toEqual([]);
     expect(testAi.tutorCalls.at(-1)?.context).not.toContain("Hozir ochiq test savollari");
   });
 });

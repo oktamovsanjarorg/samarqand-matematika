@@ -21,6 +21,12 @@ export class TutorController {
     return this.tutor.start(u.sub, parseBody(startTutorInput, body), new Date());
   }
 
+  /** T-353: o'z erkin suhbatlari ro'yxati */
+  @Get("chats")
+  mine(@CurrentUser() u: JwtUser) {
+    return this.tutor.mine(u.sub);
+  }
+
   @Get("chats/:id")
   get(@CurrentUser() u: JwtUser, @Param("id") id: string) {
     return this.tutor.get(u.sub, id, new Date());

@@ -59,3 +59,15 @@ export function openTestGuard(open: string[]): string {
 
 /** Faqat rasm yuborilsa modelga boradigan savol */
 export const PHOTO_ONLY_TEXT = "Rasmdagi masalani tushunishga yordam ber.";
+
+/** T-353: rasm avvalgi xabarda yuborilgan, modelga qayta biriktirildi */
+export const EARLIER_PHOTO_NOTE =
+  "Oxirgi xabarga biriktirilgan rasmni o'quvchi shu suhbatda avvalroq yuborgan. Savoli shu rasm haqida bo'lishi mumkin.";
+
+/** Erkin savol: kuchsiz mavzular (BR-R01, faqat yopilgan testlardan), yordamchi misol va mashqni shunga moslaydi */
+export function freeContext(weak: { topicTitle: string; percent: number }[]): string {
+  const base = "Erkin savol. Aniq masala konteksti yo'q.";
+  if (!weak.length) return base;
+  const list = weak.map((w) => `${w.topicTitle} (${w.percent}% to'g'ri)`).join("; ");
+  return `${base}\nO'quvchi qiynalayotgan mavzular: ${list}. Mashq so'rasa shulardan ber; foizlarni o'zing eslatma.`;
+}
