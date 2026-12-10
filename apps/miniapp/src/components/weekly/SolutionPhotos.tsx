@@ -1,16 +1,26 @@
 import { MAX_SOLUTION_PHOTOS } from "@samarqand/shared";
 import { Camera, X } from "lucide-react";
+import { useState } from "react";
 import { usePhotoUrl, type Photos } from "../../lib/photos";
+import { ImageViewer } from "../ImageViewer";
 
 export function PhotoThumb({ id, n, onRemove }: { id: string; n: number; onRemove?: () => void }) {
   const url = usePhotoUrl(id);
+  const [open, setOpen] = useState(false);
   return (
     <div
       className="relative h-20 w-20 overflow-hidden rounded-xl border border-hint/25 bg-hint/5"
       data-testid="photo"
     >
       {url ? (
-        <img src={url} alt={`Yechim rasmi ${n}`} className="h-full w-full object-cover" />
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={`${n}-rasmni kattalashtirish`}
+          className="block h-full w-full"
+        >
+          <img src={url} alt={`Yechim rasmi ${n}`} className="h-full w-full object-cover" />
+        </button>
       ) : (
         <div className="skeleton h-full w-full" />
       )}
@@ -23,6 +33,11 @@ export function PhotoThumb({ id, n, onRemove }: { id: string; n: number; onRemov
         >
           <X size={14} />
         </button>
+      )}
+      {open && url && (
+        <ImageViewer title={`Yechim rasmi ${n}`} onClose={() => setOpen(false)}>
+          <img src={url} alt="" className="block w-full" />
+        </ImageViewer>
       )}
     </div>
   );

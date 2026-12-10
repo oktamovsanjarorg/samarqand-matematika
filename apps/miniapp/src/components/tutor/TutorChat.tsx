@@ -1,26 +1,40 @@
 import type { StartTutorInput, TutorMessageView } from "@samarqand/shared";
 import { Bot } from "lucide-react";
-import { Fragment, useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { usePhotoUrl } from "../../lib/photos";
 import { tutorError, useTutor, type TutorDraft } from "../../lib/tutor";
+import { ImageViewer } from "../ImageViewer";
 import { MathText } from "../MathText";
 import { PromptChips } from "./PromptChips";
 import { FOLLOW_UPS } from "./prompts";
 import { TutorComposer } from "./TutorComposer";
 
-/** O'quvchi yuborgan rasm (T-171): bosilsa to'liq o'lchamda ochiladi */
+/** O'quvchi yuborgan rasm (T-171): bosilsa to'liq ekranda ochiladi (T-356) */
 function SentPhoto({ id }: { id: string }) {
   const url = usePhotoUrl(id, `/tutor/photos/${id}`);
+  const [open, setOpen] = useState(false);
   if (!url) return <div className="skeleton h-32 w-32 rounded-xl" />;
   return (
-    <a href={url} target="_blank" rel="noreferrer" className="block">
-      <img
-        src={url}
-        alt="Yuborilgan rasm"
-        className="max-h-56 rounded-xl object-contain"
-        data-testid="tutor-photo"
-      />
-    </a>
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Rasmni kattalashtirish"
+        className="block"
+      >
+        <img
+          src={url}
+          alt="Yuborilgan rasm"
+          className="max-h-56 rounded-xl object-contain"
+          data-testid="tutor-photo"
+        />
+      </button>
+      {open && (
+        <ImageViewer title="Yuborilgan rasm" onClose={() => setOpen(false)}>
+          <img src={url} alt="" className="block w-full" />
+        </ImageViewer>
+      )}
+    </>
   );
 }
 

@@ -42,16 +42,19 @@ function useSave(groupId: string, sheet: AttendanceSheet, draft: Draft) {
   });
 }
 
+/** Telefonda holat tugmalar ustida alohida qator: uch tugma bir qatorga sig'adi */
+const STATUS = "order-first w-full text-xs lg:order-none lg:w-auto lg:text-sm";
+
 function Status(p: { dirty: boolean; saved: boolean; notifies: boolean }) {
   if (p.dirty)
     return (
-      <span className="text-sm font-semibold text-accent" data-testid="attendance-dirty">
+      <span className={`${STATUS} font-semibold text-accent`} data-testid="attendance-dirty">
         Saqlanmagan oʻzgarishlar bor
       </span>
     );
   if (!p.saved) return null;
   return (
-    <span className="text-sm text-success">
+    <span className={`${STATUS} text-success`}>
       {p.notifies ? "Saqlandi. Oʻquvchilarga va ota-onalariga xabar boradi" : "Saqlandi"}
     </span>
   );
@@ -97,15 +100,19 @@ function Sheet({ groupId, sheet }: { groupId: string; sheet: AttendanceSheet }) 
           Eski sana: belgilar oʻquvchi va ota-onalarga xabar qilinmaydi
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-2">
+      {/* T-356: uzun ro'yxatda ham "Saqlash" ko'rinib turadi; telefonda pastki panel (3.5rem) ustida */}
+      <div
+        className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex flex-wrap items-center gap-1 border-t border-hint/15 bg-section/95 px-4 py-2 backdrop-blur lg:bottom-0"
+        data-testid="attendance-actions"
+      >
         <Button onClick={() => save.mutate()} busy={save.isPending} disabled={!dirty}>
           Saqlash
         </Button>
-        <Button variant="ghost" onClick={allPresent}>
+        <Button variant="ghost" className="!px-2 lg:!px-4" onClick={allPresent}>
           Qolganlar keldi
         </Button>
         {dirty && (
-          <Button variant="ghost" onClick={draft.discard}>
+          <Button variant="ghost" className="!px-2 lg:!px-4" onClick={draft.discard}>
             Bekor qilish
           </Button>
         )}

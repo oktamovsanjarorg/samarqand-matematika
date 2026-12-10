@@ -28,6 +28,13 @@ test("BR-W05, BR-W06, T-102: ustoz navbatda bir xil xatoni ko'radi, ball qo'yadi
   await expect(page.getByRole("tab", { name: "Tekshirilmagan (3)" })).toBeVisible();
   const photoCard = page.getByTestId("review-item").filter({ hasText: "1-savol" }).first();
   await expect(photoCard.getByRole("img", { name: "Yechim rasmi 1" })).toBeVisible();
+  // T-356: rasm to'liq ekranda, Escape yopadi
+  await photoCard.getByRole("button", { name: "Yechim rasmi 1: kattalashtirish" }).click();
+  const viewer = page.getByRole("dialog", { name: "Yechim rasmi 1" });
+  await viewer.getByRole("button", { name: "Kattalashtirish" }).click();
+  await expect(viewer.getByTestId("zoom-percent")).toHaveText("150%");
+  await page.keyboard.press("Escape");
+  await expect(viewer).toHaveCount(0);
   await photoCard.getByRole("button", { name: "1 ball" }).click();
   await page.screenshot({ path: "e2e/.results/admin-review.png", fullPage: true });
   await page.getByRole("tab", { name: "Hammasi (4)" }).click();
