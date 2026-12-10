@@ -25,6 +25,27 @@ if ! flock -n 9; then
   flock -w 720 9 || { echo "Boshqa deploy 12 daqiqadan beri ishlayapti"; exit 1; }
 fi
 
+# Image'larni CI quradi (GHCR, teg = commit): build serverni band qilmaydi.
+# Topilmasa (CI ulgurmagan, GHCR yopiq yoki javob bermadi) avvalgidek shu yerda quriladi.
+REGISTRY="${REGISTRY:-ghcr.io/oktamovsanjarorg}"
+images() {
+  local sha t
+  sha="$(git rev-parse HEAD)"
+  for t in app web; do
+    if ! timeout 300 docker pull --quiet "$REGISTRY/samarqand-$t:$sha" >/dev/null 2>&1; then
+      echo "Tayyor image yo'q (samarqand-$t:${sha:0:7}), serverda quriladi"
+      docker compose build --pull
+      return
+    fi
+  done
+  for t in app web; do
+    docker tag "$REGISTRY/samarqand-$t:$sha" "samarqand-$t:latest" || return
+    # Faqat GHCR tegi olinadi: eski versiya keyin "docker image prune" bilan tozalansin
+    docker image rm "$REGISTRY/samarqand-$t:$sha" >/dev/null || true
+  done
+  echo "CI qurgan image'lar olindi (${sha:0:7})"
+}
+
 SECONDS=0 # vaqt navbatdan keyin hisoblanadi
 stage="git"
 before="$(git rev-parse --short HEAD)"
@@ -33,8 +54,8 @@ git checkout --quiet --force origin/main
 after="$(git rev-parse --short HEAD)"
 echo "== $(date -Is) deploy $before -> $after"
 
-stage="build"
-docker compose build --pull
+stage="image"
+images
 stage="ishga tushirish"
 docker compose up -d --remove-orphans
 docker image prune -f >/dev/null
