@@ -9,6 +9,7 @@ import {
 import { useState } from "react";
 import { DayMark, STATUS } from "./DayMark";
 import { dayMonth, monthCells, todayKey, weekDates, WEEKDAYS, type GrowthUnit } from "./growth";
+import { Facts } from "./Facts";
 import { monthFacts } from "./lessons";
 
 const SHOWN = 5;
@@ -109,22 +110,6 @@ function Calendar({ start, days }: { start: string; days: ChildDayMark[] }) {
   );
 }
 
-function MonthFacts({ p, days }: { p: ChildPeriod; days: ChildDayMark[] }) {
-  return (
-    <dl className="divide-y divide-hint/10 text-sm" data-testid="growth-facts">
-      {monthFacts(p, days).map(({ label, value, dates }) => (
-        <div key={label} className="flex justify-between gap-3 py-2">
-          <dt className="shrink-0 text-hint">{label}</dt>
-          <dd className="min-w-0 text-right font-bold tabular-nums">
-            {value}
-            {dates && <span className="block text-xs font-normal text-hint">{dates}</span>}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 function MonthResults({ rows }: { rows: ChildResultRow[] }) {
   const [all, setAll] = useState(false);
   if (!rows.length) return null;
@@ -163,7 +148,7 @@ export function ChildDiary(p: { unit: GrowthUnit; periods: ChildPeriod[]; index:
   return (
     <div className="space-y-4">
       <Calendar start={period.start} days={days} />
-      <MonthFacts p={period} days={days} />
+      <Facts items={monthFacts(period, days)} />
       <MonthResults key={period.start} rows={results} />
     </div>
   );

@@ -104,6 +104,14 @@ test("T-350, BR-PA02: ota-ona farzandining haftalik va oylik oʻsishini koʻradi
     await expect(head).toContainText("Shu oy");
     await expect(growth.getByRole("group", { name: "Davomat" }).getByRole("button")).toHaveCount(6);
     await page.screenshot({ path: "e2e/.results/parent-growth-month.png" });
+
+    // T-355: butun davr: uch haftaning hammasi va oylar jadvali
+    await growth.getByRole("button", { name: "Butun davr" }).click();
+    const all = growth.getByTestId("growth-all");
+    await expect(all).toContainText("63%");
+    await expect(all).toContainText("2 tadan 2 ta");
+    await expect(all.getByTestId("history-months").getByRole("row").nth(1)).toBeVisible();
+    await page.screenshot({ path: "e2e/.results/parent-growth-all.png" });
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

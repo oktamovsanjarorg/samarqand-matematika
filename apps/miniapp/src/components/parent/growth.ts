@@ -42,6 +42,9 @@ export function monthCells(start: string): (string | null)[] {
 export const dayMonth = (date: string) => `${date.slice(8, 10)}.${date.slice(5, 7)}`;
 const monthName = (date: string) => MONTHS[Number(date.slice(5, 7)) - 1] ?? "";
 
+/** "2026-12-01" → "Dekabr 2026" */
+export const monthYear = (date: string) => `${monthName(date)} ${date.slice(0, 4)}`;
+
 /** Grafik ostidagi qisqa yozuv: hafta boshi yoki oy nomining bosh harflari ("Iyun"/"Iyul" farqlanadi) */
 export const shortLabel = (p: ChildPeriod, unit: GrowthUnit) => {
   if (unit === "week") return dayMonth(p.start);

@@ -1,6 +1,6 @@
 import type { ChildResultRow } from "@samarqand/shared";
 import { describe, expect, it } from "vitest";
-import { monthStarts, periodsOf } from "../src/parents/child-progress-calc";
+import { monthsBetween, monthStarts, periodsOf } from "../src/parents/child-progress-calc";
 
 const result = (date: string, percent: number | null, missed = false): ChildResultRow => ({
   key: `topic-${date}-${percent}`,
@@ -16,6 +16,11 @@ const result = (date: string, percent: number | null, missed = false): ChildResu
 describe("Farzandning o'sishi hisobi (T-350)", () => {
   it("BR-PA02: oylar eskidan yangiga, yil chegarasidan o'tadi", () => {
     expect(monthStarts("2026-02-28", 4)).toEqual(["2025-11-01", "2025-12-01", "2026-01-01", "2026-02-01"]);
+  });
+
+  it("BR-PA02: butun davr oylari soni, ikkala oy ham kiradi", () => {
+    expect(monthsBetween("2026-12-01", "2026-12-31")).toBe(1);
+    expect(monthsBetween("2025-11-30", "2026-01-01")).toBe(3);
   });
 
   it("BR-PA02: natija o'z davriga tushadi; topshirilmagan test o'rtachani tushirmaydi va testlar soniga kirmaydi", () => {

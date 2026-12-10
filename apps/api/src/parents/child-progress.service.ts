@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import {
+  CHILD_HISTORY_MONTHS,
   CHILD_PROGRESS_MONTHS,
   CHILD_PROGRESS_WEEKS,
   percentOf,
@@ -16,11 +17,13 @@ import { monthRange, weekStarts } from "../stats/stats-calc";
 import { StatsService } from "../topic-tests/stats.service";
 import { weeklyHistory } from "../weekly/weekly-history";
 import { approvedChild } from "./approved-child";
-import { monthStarts, periodsOf } from "./child-progress-calc";
+import { monthsBetween, monthStarts, periodsOf, totalOf } from "./child-progress-calc";
 
-/** Bir turdagi natijalar chegarasi: 6 oyda bundan ko'p bo'lmaydi */
-const TAKE = 100;
-type Child = { userId: string; createdAt: Date };
+/** Bir turdagi natijalar chegarasi: butun davrda (T-355) bundan ko'p bo'lmaydi */
+const TAKE = 300;
+/** Platformadan oldingi kun: butun davr birinchi yozuvdan boshlanadi */
+const EVER = "2020-01-01";
+export type Child = { userId: string; createdAt: Date };
 
 /** Ota-ona: farzandning haftalik va oylik o'sishi (T-350, BR-PA02). Faqat e'lon qilingan natijalar */
 @Injectable()
@@ -32,14 +35,24 @@ export class ChildProgressService {
   ) {}
 
   async get(parentId: string, studentId: string, now = new Date()): Promise<ChildProgress> {
-    const child = await approvedChild(this.prisma, parentId, studentId);
-    const months = monthStarts(dayKey(now), CHILD_PROGRESS_MONTHS);
-    const first = months[0] ?? dayKey(now);
-    const [results, marks] = await Promise.all([this.results(child, first, now), this.marks(child, first)]);
+    return this.forChild(await approvedChild(this.prisma, parentId, studentId), now);
+  }
+
+  /** Ruxsat tekshirilgan farzand: kabinet va haftalik hisobot (T-355) bitta hisobdan foydalanadi */
+  async forChild(child: Child, now: Date): Promise<ChildProgress> {
+    const today = dayKey(now);
+    const [results, marks] = await Promise.all([this.results(child, EVER, now), this.marks(child, EVER)]);
+    const begin = [dayKey(child.createdAt), marks[0]?.date, results.at(-1)?.date]
+      .filter((d) => d !== undefined)
+      .reduce((a, b) => (b < a ? b : a), today);
+    const months = monthStarts(today, CHILD_PROGRESS_MONTHS);
+    const history = monthStarts(today, Math.min(monthsBetween(begin, today), CHILD_HISTORY_MONTHS));
     const weeks = weekStarts(now, CHILD_PROGRESS_WEEKS).map(dayKey);
     return {
       weeks: periodsOf(weeks, results, marks),
       months: periodsOf(months, results, marks),
+      total: totalOf(begin, results, marks),
+      history: periodsOf(history, results, marks),
       days: marks,
       results,
     };

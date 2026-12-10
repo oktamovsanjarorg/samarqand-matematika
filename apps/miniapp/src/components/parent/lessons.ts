@@ -31,14 +31,14 @@ export interface MonthFact {
   dates?: string;
 }
 
-/** Oy yakuni (T-352): sanoq va uning ostida kunlari. Chala va bajarilmagan vazifa faqat bo'lsa chiqadi */
-export function monthFacts(p: ChildPeriod, days: ChildDayMark[]): MonthFact[] {
+/** Oy yakuni (T-352): sanoq va uning ostida kunlari (butun davrda sanasiz, T-355: ro'yxat juda uzun). Chala va bajarilmagan vazifa faqat bo'lsa chiqadi */
+export function monthFacts(p: ChildPeriod, days: ChildDayMark[], withDates = true): MonthFact[] {
   const counted = (label: string, match: (d: ChildDayMark) => boolean): MonthFact => {
     const found = days.filter(match);
     return {
       label,
       value: `${found.length} marta`,
-      dates: found.map((d) => dayMonth(d.date)).join(", "),
+      ...(withDates && { dates: found.map((d) => dayMonth(d.date)).join(", ") }),
     };
   };
   const { done, partial, notDone } = p.homework;

@@ -6,6 +6,8 @@ import type { AttendanceStatus, HomeworkStatus } from "./groups";
  */
 export const CHILD_PROGRESS_WEEKS = 8;
 export const CHILD_PROGRESS_MONTHS = 6;
+/** "Butun davr" jadvalidagi oylar chegarasi (T-355) */
+export const CHILD_HISTORY_MONTHS = 36;
 
 export const CHILD_RESULT_KINDS = {
   topic: "Mavzu testi",
@@ -58,9 +60,13 @@ export interface ChildProgress {
   weeks: ChildPeriod[];
   /** Eskidan yangiga; oxirgisi joriy oy */
   months: ChildPeriod[];
-  /** Shu oylardagi davomat kunlari, eskidan yangiga */
+  /** Butun davr (T-355): birinchi yozuvdan bugungacha; start: o'sha birinchi kun */
+  total: ChildPeriod;
+  /** Butun davrning hamma oylari, eskidan yangiga */
+  history: ChildPeriod[];
+  /** Butun davrdagi davomat kunlari, eskidan yangiga */
   days: ChildDayMark[];
-  /** Shu oylardagi hamma natijalar, yangisi birinchi */
+  /** Butun davrdagi hamma natijalar, yangisi birinchi */
   results: ChildResultRow[];
 }
 
