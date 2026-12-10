@@ -55,3 +55,4 @@ export * from "./pan-zoom";
 export * from "./pan-zoom-dom";
 export * from "./dismiss";
 export * from "./messages";
+export * from "./message-days";

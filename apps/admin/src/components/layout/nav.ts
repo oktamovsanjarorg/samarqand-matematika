@@ -7,6 +7,7 @@ import {
   FileSpreadsheet,
   ListChecks,
   Megaphone,
+  MessageCircle,
   Settings,
   Sparkles,
   Trash2,
@@ -48,6 +49,7 @@ const PATH_PERMS: [string, Need][] = [
   ["/attendance", "GROUPS"],
   ["/students", "STUDENTS"],
   ["/parents", "STUDENTS"],
+  ["/messages", "STUDENTS"],
   ["/payments", "PAYMENTS"],
   ["/ai/chats", "CHATS"],
 ];
@@ -72,6 +74,8 @@ const COMMON_GROUPS: NavGroup[] = [
       // T-209: guruh tanlab davomat qilish uchun alohida bo'lim
       { to: "/attendance", label: "Davomat", Icon: ClipboardCheck, perm: "GROUPS" },
       { to: "/payments", label: "Toʻlovlar", Icon: CreditCard, perm: "PAYMENTS" },
+      // T-359: o'quvchi va ota-onalar bilan yozishma
+      { to: "/messages", label: "Xabarlar", Icon: MessageCircle, perm: "STUDENTS" },
       // T-177: AI bitta bo'limda — buyruq va savol (T-156), o'quvchilar suhbatlari (T-042)
       { to: "/ai", label: "AI yordamchi", Icon: Sparkles },
     ],

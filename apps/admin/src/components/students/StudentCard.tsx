@@ -1,6 +1,7 @@
 import type { AdminStudentRow } from "@samarqand/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Phone } from "lucide-react";
+import { MessageCircle, Phone } from "lucide-react";
+import { Link } from "react-router-dom";
 import { formatDate } from "../../lib/labels";
 import { api } from "../../lib/api";
 import { GroupLink } from "../BackNav";
@@ -74,6 +75,14 @@ export function StudentCard({ s }: { s: AdminStudentRow }) {
           <Badges s={s} />
         </div>
       </div>
+      {s.linked && !s.blocked && (
+        <Link
+          to={`/messages/${s.id}`}
+          className="tap flex min-h-11 w-fit items-center gap-2 text-sm font-semibold text-link"
+        >
+          <MessageCircle size={18} aria-hidden="true" /> Xabar yozish
+        </Link>
+      )}
       {!s.acceptedAt && (
         <Button onClick={() => accept.mutate()} busy={accept.isPending}>
           Qabul qilish

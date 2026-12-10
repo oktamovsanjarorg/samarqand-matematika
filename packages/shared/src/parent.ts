@@ -76,6 +76,7 @@ export interface AdminParentLink {
   status: ParentLinkStatus;
   phone: string;
   flags: ParentFlag[];
+  parentId: string;
   parentName: string;
   parentUsername: string | null;
   studentId: string;

@@ -19,6 +19,7 @@ const LessonEditorPage = lazy(() =>
 );
 const ParentsPage = lazy(() => import("./pages/ParentsPage").then((m) => ({ default: m.ParentsPage })));
 const PaymentsPage = lazy(() => import("./pages/PaymentsPage").then((m) => ({ default: m.PaymentsPage })));
+const MessagesPage = lazy(() => import("./pages/MessagesPage").then((m) => ({ default: m.MessagesPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 const BroadcastPage = lazy(() => import("./pages/BroadcastPage").then((m) => ({ default: m.BroadcastPage })));
 const AttendancePage = lazy(() =>
@@ -129,6 +130,8 @@ export function App() {
               <Route path="students/:id" element={<StudentPage />} />
               <Route path="parents" element={<ParentsPage />} />
               <Route path="payments" element={<PaymentsPage />} />
+              {/* T-359: bitta marshrut: suhbat almashganda ro'yxat qayta ochilmaydi */}
+              <Route path="messages/:userId?" element={<MessagesPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="trash" element={<TrashPage />} />
               <Route path="broadcast" element={<BroadcastPage />} />

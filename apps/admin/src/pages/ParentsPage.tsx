@@ -8,8 +8,9 @@ import {
   type SortOption,
 } from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Phone } from "lucide-react";
+import { AlertTriangle, MessageCircle, Phone } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { RejectForm, StatusTabs } from "../components/ReviewParts";
 import { Badge, Button, EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
@@ -86,9 +87,14 @@ function LinkCard({ link }: { link: AdminParentLink }) {
   return (
     <li className="card space-y-3" data-testid="parent-link">
       <LinkTitle link={link} />
-      <a href={`tel:${link.phone}`} className="flex w-fit items-center gap-1 text-sm font-semibold text-link">
-        <Phone size={14} /> {link.phone}
-      </a>
+      <div className="flex flex-wrap items-center gap-x-6 text-sm font-semibold text-link">
+        <a href={`tel:${link.phone}`} className="flex min-h-11 items-center gap-1">
+          <Phone size={14} aria-hidden="true" /> {link.phone}
+        </a>
+        <Link to={`/messages/${link.parentId}`} className="flex min-h-11 items-center gap-1">
+          <MessageCircle size={14} aria-hidden="true" /> Xabar yozish
+        </Link>
+      </div>
       {link.flags.length > 0 && (
         <ul className="space-y-1">
           {link.flags.map((f) => (

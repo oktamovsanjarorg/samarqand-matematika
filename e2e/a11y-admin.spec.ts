@@ -10,6 +10,7 @@ const PAGES = [
   "students",
   "parents",
   "payments",
+  "messages",
   "broadcast",
   "weekly",
   "weekly/new",
