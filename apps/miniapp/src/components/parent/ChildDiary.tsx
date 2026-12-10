@@ -1,28 +1,17 @@
 import {
   ATTENDANCE_LABELS,
   CHILD_RESULT_KINDS,
-  type AttendanceStatus,
   type ChildDayMark,
   type ChildPeriod,
   type ChildProgress,
   type ChildResultRow,
-  type HomeworkStatus,
 } from "@samarqand/shared";
-import { Check, Clock, X } from "lucide-react";
 import { useState } from "react";
+import { DayMark, STATUS } from "./DayMark";
 import { dayMonth, monthCells, todayKey, weekDates, WEEKDAYS, type GrowthUnit } from "./growth";
+import { monthFacts } from "./lessons";
 
 const SHOWN = 5;
-const STATUS = {
-  PRESENT: { Icon: Check, tone: "text-success", cell: "bg-success/10" },
-  LATE: { Icon: Clock, tone: "text-accent", cell: "bg-accent/10" },
-  ABSENT: { Icon: X, tone: "text-danger", cell: "bg-danger/10" },
-} as const satisfies Record<AttendanceStatus, object>;
-const HOMEWORK: Record<HomeworkStatus, { text: string; tone: string }> = {
-  DONE: { text: "Vazifa bajarilgan", tone: "text-hint" },
-  PARTIAL: { text: "Vazifa chala", tone: "text-accent" },
-  NOT_DONE: { text: "Vazifa bajarilmagan", tone: "text-danger" },
-};
 
 const num = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
 const scoreOf = (r: ChildResultRow) => {
@@ -44,21 +33,6 @@ function Result({ r, day }: { r: ChildResultRow; day?: boolean }) {
         {r.percent === null ? scoreOf(r) : `${r.percent}%`}
         {r.percent !== null && <span className="block text-xs font-normal text-hint">{scoreOf(r)}</span>}
       </p>
-    </div>
-  );
-}
-
-function Mark({ m }: { m: ChildDayMark }) {
-  const s = STATUS[m.status];
-  return (
-    <div className="text-sm">
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <span className={`flex items-center gap-1.5 font-bold ${s.tone}`}>
-          <s.Icon size={16} strokeWidth={2.5} aria-hidden /> {ATTENDANCE_LABELS[m.status]}
-        </span>
-        {m.homework && <span className={HOMEWORK[m.homework].tone}>{HOMEWORK[m.homework].text}</span>}
-      </div>
-      {m.note && <p className="text-hint">Ustoz izohi: {m.note}</p>}
     </div>
   );
 }
@@ -86,7 +60,7 @@ function WeekPage({ start, days, results }: Records & { start: string }) {
             </p>
             <div className="min-w-0 flex-1 space-y-2 py-2.5 pl-3">
               {marks.map((m, k) => (
-                <Mark key={k} m={m} />
+                <DayMark key={k} m={m} />
               ))}
               {rows.map((r) => (
                 <Result key={r.key} r={r} />
@@ -135,23 +109,16 @@ function Calendar({ start, days }: { start: string; days: ChildDayMark[] }) {
   );
 }
 
-function MonthFacts({ p }: { p: ChildPeriod }) {
-  const { came, late, absent } = p.attendance;
-  const { done, partial, notDone } = p.homework;
-  const homework = done + partial + notDone;
-  const rows = [
-    ["Keldi", `${came - late} marta`],
-    ["Kechikdi", `${late} marta`],
-    ["Kelmadi", `${absent} marta`],
-    ["Uy vazifasi bajarildi", homework ? `${homework} tadan ${done} ta` : "Belgilanmagan"],
-    ["Topshirgan testlari", `${p.tests} ta`],
-  ];
+function MonthFacts({ p, days }: { p: ChildPeriod; days: ChildDayMark[] }) {
   return (
     <dl className="divide-y divide-hint/10 text-sm" data-testid="growth-facts">
-      {rows.map(([label, value]) => (
+      {monthFacts(p, days).map(({ label, value, dates }) => (
         <div key={label} className="flex justify-between gap-3 py-2">
-          <dt className="text-hint">{label}</dt>
-          <dd className="font-bold tabular-nums">{value}</dd>
+          <dt className="shrink-0 text-hint">{label}</dt>
+          <dd className="min-w-0 text-right font-bold tabular-nums">
+            {value}
+            {dates && <span className="block text-xs font-normal text-hint">{dates}</span>}
+          </dd>
         </div>
       ))}
     </dl>
@@ -196,7 +163,7 @@ export function ChildDiary(p: { unit: GrowthUnit; periods: ChildPeriod[]; index:
   return (
     <div className="space-y-4">
       <Calendar start={period.start} days={days} />
-      <MonthFacts p={period} />
+      <MonthFacts p={period} days={days} />
       <MonthResults key={period.start} rows={results} />
     </div>
   );
