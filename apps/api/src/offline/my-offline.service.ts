@@ -77,7 +77,7 @@ export class MyOfflineService {
         offlineTest: { ...PUBLISHED.offlineTest, ...(since ? { date: { gte: since } } : {}) },
       },
       orderBy: { offlineTest: { date: "desc" } },
-      take: 50,
+      take: since ? 300 : 50,
       select: RESULT,
     });
     return Promise.all(mine.map((r) => this.view(r)));

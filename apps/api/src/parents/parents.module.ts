@@ -10,6 +10,7 @@ import { ChildSummaryService } from "./child-summary.service";
 import { ParentApproveService } from "./parent-approve.service";
 import { ParentInviteService } from "./parent-invite.service";
 import { ParentLinkService } from "./parent-link.service";
+import { ParentWeekReport } from "./parent-week-report";
 import { ParentsController } from "./parents.controller";
 
 @Module({
@@ -22,6 +23,7 @@ import { ParentsController } from "./parents.controller";
     AdminParentsService,
     ChildSummaryService,
     ChildProgressService,
+    ParentWeekReport,
     // Holatsiz, faqat Prisma'ga bog'liq: ota-ona kabinetida qayta ishlatiladi
     StatsService,
     MySchoolService,

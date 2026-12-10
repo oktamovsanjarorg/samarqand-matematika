@@ -62,6 +62,7 @@ Redis va BullMQ hozircha ishlatilmaydi (Redis konteyneri compose'da kelajak uchu
 | Rejalashtiruvchi        | Har (`WEEKLY_TICK_SEC`, 60 s) | Nima qiladi                                                                                              |
 | ----------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `WeeklyScheduler`       | daqiqada                      | ochilganda e'lon, 24 va 3 soatlik eslatma, yopish (0 ball, natija, ota-ona, ustozga hisobot), AI navbati |
+| `ParentWeekReport`      | daqiqada                      | yakshanba 19:00 dan keyin ota-onalarga haftalik hisobot (BR-PA03), har ulanishga haftada bir marta       |
 | `MockScheduler`         | daqiqada                      | ochilganda e'lon, yopish (vaqti o'tgan urinishlarni topshirish, Rasch yoki taxminiy ball, xabarlar)      |
 | `SubscriptionReminders` | daqiqada                      | obuna tugashiga 3 kun qolganda va tugaganda eslatma (BR-B06)                                             |
 
