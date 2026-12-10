@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
+import { PrismaClient } from "@samarqand/db";
 import type { TutorChatView } from "@samarqand/shared";
 import { adminHeaders, apiPost, createStudent, grantFree } from "./api";
 import { E2E_PREFIX, openAsTelegram } from "./telegram";
@@ -167,4 +168,70 @@ test("BR-T06, T-171: erkin savolga masala rasmi; AI javob bermasa rasm qoladi; y
   await expect(tutor).toContainText("Shu masala");
   await expect(page.getByTestId("tutor-reply")).toContainText("Shartda nima berilgan?");
   await page.screenshot({ path: "e2e/.results/miniapp-tutor-photo.png", fullPage: true });
+});
+
+test("T-354: takliflar, yangi suhbat va tarix; javobdagi Markdown chiziladi, yozish maydoni pastda turadi", async ({
+  page,
+  request,
+}) => {
+  const { s } = await seed(request);
+  const long = Array.from({ length: 14 }, (_, i) => `${i + 1}. Qadamni tushuntirish`).join("\n");
+  const reply = `**Diskriminant** formulasi: $D = b^2 - 4ac$\n\n- $a$ ni top\n- $b$ ni top\n${long}`;
+  const prisma = new PrismaClient();
+  // AI e2e'da o'chiq: suhbat bazaga yoziladi, ochish, ro'yxat va yangi suhbat esa haqiqiy API orqali
+  const u = await prisma.user.findUniqueOrThrow({ where: { telegramId: BigInt(s.tg) } });
+  await prisma.tutorChat.create({
+    data: {
+      userId: u.id,
+      mode: "FREE",
+      messages: {
+        create: [
+          {
+            role: "USER",
+            text: "Kvadrat tenglama qanday yechiladi?",
+            createdAt: new Date(Date.now() - 2000),
+          },
+          { role: "ASSISTANT", text: reply, createdAt: new Date(Date.now() - 1000) },
+        ],
+      },
+    },
+  });
+  await prisma.$disconnect();
+
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openAsTelegram(page, { id: s.tg, first_name: "Sinov" }, "/tutor");
+  const answer = page.getByTestId("tutor-reply");
+  await expect(answer.locator("strong").first()).toHaveText("Diskriminant");
+  await expect(answer).not.toContainText("**");
+  await expect(answer).toContainText("• ");
+  // Uzun javobda ham yozish maydoni ko'rinib turadi, javob esa boshidan
+  await expect(page.getByLabel("Yordamchiga xabar")).toBeInViewport();
+  await expect(page.getByText("Kvadrat tenglama qanday yechiladi?")).toBeInViewport();
+  await page.screenshot({ path: "e2e/.results/miniapp-tutor-chat.png" });
+  const next = page.getByRole("group", { name: "Davom etish" });
+  await next.evaluate((el) => el.scrollIntoView({ block: "end" }));
+  // Tugmalar yozish maydoni ortida qolmaydi: bosib bo'ladi
+  await next.getByRole("button", { name: "Shunga oʻxshash mashq ber" }).click({ trial: true });
+  await page.screenshot({ path: "e2e/.results/miniapp-tutor-followups.png" });
+
+  await page.getByRole("button", { name: "Yangi" }).click();
+  await expect(answer).toHaveCount(0);
+  const ideas = page.getByRole("group", { name: "Nimadan boshlaymiz" });
+  await expect(ideas.getByRole("button")).toHaveCount(3);
+  await page.screenshot({ path: "e2e/.results/miniapp-tutor-empty.png" });
+
+  // Taklif bosilsa darhol yuboriladi (AI o'chiq: xato matni chiqadi)
+  await ideas.getByRole("button", { name: "Logarifm nima?" }).click();
+  await expect(page.getByRole("alert")).toContainText("Yordamchi hozir javob bera olmadi");
+
+  await page.getByRole("button", { name: "Tarix" }).click();
+  const chats = page.getByTestId("tutor-chats").getByRole("listitem");
+  await expect(chats).toHaveCount(1);
+  await page.screenshot({ path: "e2e/.results/miniapp-tutor-history.png" });
+  await chats.getByRole("button").click();
+  await expect(answer).toContainText("Diskriminant");
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
 });

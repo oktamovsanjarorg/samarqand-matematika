@@ -54,7 +54,7 @@ export function TutorChatPage() {
                 </li>
               ) : (
                 <li key={m.id} className="max-w-[92%] rounded-2xl rounded-bl-md bg-section px-3 py-2">
-                  <MathText text={m.text} />
+                  <MathText text={m.text} rich />
                 </li>
               ),
             )}

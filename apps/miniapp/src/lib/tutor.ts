@@ -1,4 +1,9 @@
-import { ERROR_CODES, type StartTutorInput, type TutorChatView } from "@samarqand/shared";
+import {
+  ERROR_CODES,
+  type MyTutorChatRow,
+  type StartTutorInput,
+  type TutorChatView,
+} from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, post } from "./api";
 import { compressImage, imageInit } from "./image";
@@ -36,6 +41,28 @@ export function useTutor(input: StartTutorInput) {
     onSuccess: (v) => qc.setQueryData(key, v),
   });
   return { chat, send };
+}
+
+const FREE_KEY = ["tutor", { mode: "FREE" }];
+
+/** Erkin suhbatlar (T-354): ro'yxat, yangisi va eskisiga qaytish. Ochiq suhbat bitta kalitda turadi */
+export function useTutorChats(listOpen: boolean) {
+  const qc = useQueryClient();
+  const list = useQuery({
+    queryKey: ["tutor-chats"],
+    queryFn: () => api<MyTutorChatRow[]>("/tutor/chats"),
+    enabled: listOpen,
+    staleTime: 0,
+  });
+  const open = useMutation({
+    /** id yo'q bo'lsa yangi suhbat */
+    mutationFn: (id?: string) =>
+      id
+        ? api<TutorChatView>(`/tutor/chats/${id}`)
+        : post<TutorChatView>("/tutor/chats", { mode: "FREE", fresh: true }),
+    onSuccess: (v) => qc.setQueryData(FREE_KEY, v),
+  });
+  return { list, open };
 }
 
 /** Server xatosi o'quvchiga tushunarli matn bilan; AI_BLOCKED bo'lsa yozish yopiladi */
