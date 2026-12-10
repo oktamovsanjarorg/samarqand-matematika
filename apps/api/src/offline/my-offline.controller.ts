@@ -16,6 +16,6 @@ export class MyOfflineController {
   @Roles("STUDENT", "PARENT")
   @Get(":id")
   detail(@CurrentUser() u: JwtUser, @Param("id") id: string) {
-    return this.offline.detail({ id: u.sub, role: u.role }, id);
+    return this.offline.detail(u, id);
   }
 }

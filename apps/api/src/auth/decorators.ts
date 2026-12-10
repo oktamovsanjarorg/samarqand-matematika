@@ -1,11 +1,19 @@
 import { createParamDecorator, ExecutionContext, SetMetadata } from "@nestjs/common";
-import type { RoleName, StaffPermission } from "@samarqand/shared";
+import type { RoleName, StaffPermission, ViewRole } from "@samarqand/shared";
 
 export interface JwtUser {
   sub: string;
   role: RoleName;
   /** T-200: AuthGuard bazadan qo'yadi (ustozda hammasi, xodim bo'lmaganda bo'sh) */
   permissions?: StaffPermission[];
+  /** Token tugash vaqti, soniya */
+  exp?: number;
+  /** T-351 (BR-A07): tokendagi ko'rinish; faqat bazadagi roli xodim bo'lsa kuchga kiradi */
+  view?: ViewRole;
+  /** T-351: ota-ona ko'rinishida ustoz tanlagan o'quvchi (StudentProfile id) */
+  child?: string;
+  /** AuthGuard qo'yadi: hisobning bazadagi xodim roli (ko'rinishda ham) */
+  staffRole?: RoleName;
 }
 
 export const IS_PUBLIC = "isPublic";

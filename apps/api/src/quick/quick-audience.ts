@@ -38,7 +38,9 @@ export class QuickAudience {
     if (!(await this.access.hasFullAccess(userId, role))) return false;
     if (!groupIds.length) return true;
     const p = await this.prisma.studentProfile.findUnique({ where: { userId }, select: { groupId: true } });
-    return !!p?.groupId && groupIds.includes(p.groupId);
+    if (p?.groupId && groupIds.includes(p.groupId)) return true;
+    // T-351: o'quvchi ko'rinishidagi xodim guruhga ochilgan testni ham ko'radi
+    return this.access.isStaff(userId);
   }
 
   async assertSee(userId: string, role: RoleName, groupIds: string[]): Promise<void> {

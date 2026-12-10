@@ -57,6 +57,8 @@ export default defineConfig({
     {
       command: "pnpm --filter @samarqand/admin dev",
       url: "http://127.0.0.1:5191/admin/",
+      // T-351: ilovani boshqa rol ko'rinishida ochish (testda ilovalar har xil portda)
+      env: { VITE_MINIAPP_URL: "http://127.0.0.1:5190/" },
       reuseExistingServer: !CI,
     },
     {

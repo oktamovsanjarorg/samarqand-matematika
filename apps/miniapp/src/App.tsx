@@ -7,6 +7,7 @@ import { ErrorState, Splash } from "./components/states";
 import { api, loginFull } from "./lib/api";
 import { adminLoginUrl } from "./lib/staff";
 import { getInitData } from "./lib/telegram";
+import { viewToken } from "./lib/view";
 import { HomePage } from "./pages/HomePage";
 
 /** T-131: sahifalar alohida chunk'larda: birinchi ochilishda faqat Asosiy yuklanadi, KaTeX esa kerak bo'lganda */
@@ -43,9 +44,9 @@ const KitPage = lazy(() => import("./pages/KitPage").then((m) => ({ default: m.K
 
 const LandingPage = lazy(() => import("./pages/LandingPage").then((m) => ({ default: m.LandingPage })));
 
-/** T-166: Telegram'dan tashqarida (oddiy brauzer) landing, ichida ilova */
+/** T-166: Telegram'dan tashqarida (oddiy brauzer) landing, ichida ilova; T-351: xodim brauzerda ham ko'ra oladi */
 export function App() {
-  if (!getInitData())
+  if (!getInitData() && !viewToken())
     return (
       <Suspense fallback={<Splash />}>
         <LandingPage />

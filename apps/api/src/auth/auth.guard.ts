@@ -7,7 +7,13 @@ import {
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { JwtService } from "@nestjs/jwt";
-import { effectivePermissions, ERROR_CODES, type RoleName, type StaffPermission } from "@samarqand/shared";
+import {
+  effectivePermissions,
+  ERROR_CODES,
+  STAFF_ROLES,
+  type RoleName,
+  type StaffPermission,
+} from "@samarqand/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { IS_PUBLIC, JwtUser, PERMS_KEY, ROLES_KEY } from "./decorators";
 
@@ -20,6 +26,22 @@ function bearer(req: AuthRequest): string {
   const header = req.headers?.authorization;
   if (!header?.startsWith("Bearer ")) throw new UnauthorizedException("Token yoʻq");
   return header.slice(7);
+}
+
+/**
+ * T-351 (BR-A07): xodim boshqa rol ko'rinishida bo'lsa so'rov shu rol bilan tekshiriladi: admin endpoint'lari
+ * yopiladi, huquq faqat kamayadi. Xodim bo'lmagan hisobda tokendagi ko'rinish e'tiborsiz qoladi.
+ */
+function asUser(payload: JwtUser, db: { role: RoleName; permissions: StaffPermission[] }): JwtUser {
+  const granted = effectivePermissions(db.role, db.permissions);
+  const user: JwtUser = { sub: payload.sub, role: db.role, permissions: granted };
+  if (payload.exp) user.exp = payload.exp;
+  if (!STAFF_ROLES.includes(db.role)) return user;
+  user.staffRole = db.role;
+  if (!payload.view) return user;
+  // O'quvchini tanlab ko'rish "O'quvchilar" huquqi bilan: huquq olinsa darhol yopiladi
+  const child = payload.view === "PARENT" && granted.includes("STUDENTS") ? payload.child : undefined;
+  return { ...user, role: payload.view, view: payload.view, permissions: [], ...(child ? { child } : {}) };
 }
 
 /** Global guard: JWT tekshiradi, keyin @Roles() bo'yicha ruxsatni tekshiradi */
@@ -37,8 +59,8 @@ export class AuthGuard implements CanActivate {
 
     const req = ctx.switchToHttp().getRequest<AuthRequest>();
     const payload = await this.verify(bearer(req));
-    const { role, permissions } = await this.current(payload.sub);
-    req.user = { ...payload, role, permissions: effectivePermissions(role, permissions) };
+    const { role, permissions = [], ...user } = asUser(payload, await this.current(payload.sub));
+    req.user = { ...user, role, permissions };
 
     const roles = this.reflector.getAllAndOverride<RoleName[] | undefined>(ROLES_KEY, targets);
     if (roles?.length && !roles.includes(role)) throw new ForbiddenException("Ruxsat yoʻq");

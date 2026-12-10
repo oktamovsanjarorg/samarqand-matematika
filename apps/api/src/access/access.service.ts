@@ -35,7 +35,12 @@ export class AccessService {
 
   async hasFullAccess(userId: string, role: RoleName): Promise<boolean> {
     if (STAFF_ROLES.includes(role)) return true;
-    return isFullAccess(await this.facts(userId));
+    return isFullAccess(await this.facts(userId)) || (await this.isStaff(userId));
+  }
+
+  /** T-351: hisob bazada xodimmi (o'quvchi ko'rinishida so'rovdagi rol STUDENT bo'ladi) */
+  async isStaff(userId: string): Promise<boolean> {
+    return (await this.prisma.user.count({ where: { id: userId, role: { in: [...STAFF_ROLES] } } })) > 0;
   }
 
   /** To'liq kirishli faol o'quvchilar (haftalik test eslatmalari uchun, BR-W07) */

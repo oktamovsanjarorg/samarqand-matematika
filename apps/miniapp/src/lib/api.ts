@@ -1,6 +1,7 @@
 import { OFFLINE_MESSAGE, httpErrorMessage, type AuthResponse, type Me } from "@samarqand/shared";
 import { useAuth } from "../store/auth";
 import { getInitData } from "./telegram";
+import { endView, viewOf, viewToken } from "./view";
 
 export class ApiError extends Error {
   constructor(
@@ -39,7 +40,30 @@ export function loginFull(): Promise<AuthResponse> {
   return inflight;
 }
 
+/** T-351: xodim boshqa rol ko'rinishida; token o'tmasa (muddati tugagan, xodim emas) oddiy kirishga qaytiladi */
+async function loginAsView(): Promise<AuthResponse | null> {
+  const token = viewToken();
+  const view = token && viewOf(token);
+  if (!view) return null;
+  const res = await request("/api/auth/view", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ view }),
+  });
+  if (res.ok) return (await res.json()) as AuthResponse;
+  if (res.status !== 401 && res.status !== 403) throw await parseError(res);
+  endView();
+  // Ko'rinish ilova ochiq turganda tugadi: boshidan ochiladi (xodim admin panelga o'tadi)
+  if (useAuth.getState().user?.staffView) window.location.assign("/");
+  return null;
+}
+
 async function doLogin(): Promise<AuthResponse> {
+  const asView = await loginAsView();
+  if (asView) {
+    useAuth.getState().setSession(asView.token, asView.user);
+    return asView;
+  }
   const initData = getInitData();
   if (!initData) throw new ApiError(401, "Ilovani Telegram ichida oching");
   const res = await request("/api/auth/telegram", {

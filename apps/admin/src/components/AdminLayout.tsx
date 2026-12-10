@@ -7,6 +7,7 @@ import { usePermissions } from "../lib/permissions";
 import { navGroups, sectionLabel, type NavGroup } from "./layout/nav";
 import { BottomNav } from "./layout/BottomNav";
 import { SideNav } from "./layout/SideNav";
+import { ViewSwitch } from "./layout/ViewSwitch";
 import { PageBoundary } from "./PageBoundary";
 import { SkeletonList } from "./ui";
 import { BackFrom } from "./BackNav";
@@ -80,6 +81,7 @@ function DesktopSide(p: { session: Session; groups: NavGroup[]; onLogout: () => 
       <div className="flex-1">
         <SideNav groups={p.groups} compact={collapsed} />
       </div>
+      <ViewSwitch compact={collapsed} />
       <LogoutButton onLogout={p.onLogout} compact={collapsed} />
     </aside>
   );
@@ -107,6 +109,8 @@ function MobileMenu(p: { session: Session; groups: NavGroup[]; onLogout: () => v
             <X size={20} />
           </button>
         </div>
+        {/* T-351: telefonda tepada: menyu uzun, pastda ko'rinmay qolardi */}
+        <ViewSwitch />
         <div className="flex-1">
           <SideNav groups={groups} onNavigate={onClose} />
         </div>
