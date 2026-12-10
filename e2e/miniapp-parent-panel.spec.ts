@@ -18,8 +18,8 @@ async function seed(tg: number): Promise<string> {
     const day = (n: number) => new Date(Date.now() - n * 86_400_000);
     await prisma.attendance.createMany({
       data: [
-        { groupId: g.id, userId: u.id, date: day(5), status: "PRESENT" },
-        { groupId: g.id, userId: u.id, date: day(3), status: "LATE" },
+        { groupId: g.id, userId: u.id, date: day(5), status: "PRESENT", homework: "DONE" },
+        { groupId: g.id, userId: u.id, date: day(3), status: "LATE", homework: "NOT_DONE" },
         { groupId: g.id, userId: u.id, date: day(1), status: "ABSENT" },
       ],
     });
@@ -29,7 +29,13 @@ async function seed(tg: number): Promise<string> {
   }
 }
 
-test("T-303: bot xabaridagi «Batafsil» farzandning davomat boʻlimini ochadi; kunlar rangli belgida", async ({
+/** n kun oldingi dars kuni "KK.OO" (seed bilan bir xil: UTC sanasi) */
+const dayMonth = (n: number) => {
+  const iso = new Date(Date.now() - n * 86_400_000).toISOString();
+  return `${iso.slice(8, 10)}.${iso.slice(5, 7)}`;
+};
+
+test("T-303, T-352: bot xabaridagi «Batafsil» farzandning davomat boʻlimini ochadi; kunlar rangli belgida", async ({
   page,
   request,
 }) => {
@@ -48,4 +54,12 @@ test("T-303: bot xabaridagi «Batafsil» farzandning davomat boʻlimini ochadi; 
   await expect(att.getByRole("listitem").first()).toContainText("Kelmadi");
   await expect(child.getByTestId("child-tiles")).toContainText("67%");
   await page.screenshot({ path: "e2e/.results/miniapp-parent-panel.png", fullPage: true });
+
+  // T-352: uy vazifasi sanog'i va aynan qaysi kuni qilmagani
+  await expect(att).toContainText("Uy vazifasi: 2 tadan 1 tasini bajargan");
+  await att.getByRole("button", { name: "Vazifa qilmagan 1" }).click();
+  await expect(att.getByRole("listitem")).toHaveCount(1);
+  await expect(att.getByRole("listitem")).toContainText(dayMonth(3));
+  await expect(att.getByRole("listitem")).toContainText("Vazifa bajarilmagan");
+  await page.screenshot({ path: "e2e/.results/miniapp-parent-homework-days.png", fullPage: true });
 });

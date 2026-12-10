@@ -113,7 +113,7 @@ function Child(p: { c: ChildView; tab: ChildTab; setTab: (t: ChildTab) => void }
           <Tabs value={p.tab} onChange={p.setTab} />
           {p.tab === "umumiy" && <ChildGrowth studentId={id} />}
           {p.tab === "natijalar" && <ChildResults s={q.data} />}
-          {p.tab === "davomat" && <ChildAttendance s={q.data} />}
+          {p.tab === "davomat" && <ChildAttendance studentId={id} />}
         </>
       )}
     </section>
