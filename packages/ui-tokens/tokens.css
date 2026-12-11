@@ -4,7 +4,10 @@
  * Brend: logodagi toʻq dengiz koʻki #143F63 (oq fonda kontrast 10.9:1).
  * Neytrallar Mini App'da Telegram themeParams'dan qayta yoziladi (apps/miniapp/src/lib/telegram.ts).
  */
-:root {
+:root,
+[data-scheme="light"] {
+  /* T-369: [data-scheme="light"] bo'lak tungi sahifa ichida ham yorug' qoladi (chop etish, yuklab olinadigan rasm) */
+  color-scheme: light;
   --c-bg: 255 255 255;
   --c-surface: 245 243 238; /* #F5F3EE: iliq neytral fon (T-272) */
   --c-section: 255 255 255;
@@ -16,22 +19,31 @@
   --c-brand: 20 63 99; /* #143F63 */
   --c-brand-text: 20 63 99;
   --c-accent: 138 94 12; /* #8A5E0C: oq fonda 5.6, accent/10 fonda 5.0 (T-085) */
+  /* Fon sifatida (ustida oq matn): tungi rejimda matn rangidan farq qiladi (T-369) */
+  --c-danger-fill: 185 28 28;
+  --c-success-fill: 19 115 51;
+  --c-accent-fill: 138 94 12;
   --brand-soft-alpha: 0.08;
 }
 
 /* Tungi rejim (T-071, WCAG AA 4.5:1, axe bilan tekshiriladi): brend fon va brend matn alohida */
 [data-scheme="dark"] {
+  color-scheme: dark; /* sana maydoni belgisi, ro'yxat va surgichlar ham tungi */
   --c-bg: 23 33 43;
   --c-surface: 14 22 33;
   --c-section: 23 33 43;
   --c-text: 245 245 245;
-  --c-hint: 147 163 180; /* #93A3B4: fon va surface'da 5.3+ */
+  --c-hint: 152 168 185; /* #98A8B9: fon, surface va kulrang tugma ustida 4.5+ (T-369) */
   --c-link: 106 166 230;
   --c-danger: 248 113 113; /* #F87171: 5.9 */
   --c-success: 34 197 94; /* #22C55E: 7.1 */
   --c-brand: 47 102 153; /* #2F6699: fon sifatida, oq matn bilan 6.0 */
   --c-brand-text: 106 166 230; /* #6AA6E6: to'q fonda matn sifatida 5.4+ */
   --c-accent: 232 184 92; /* #E8B85C */
+  /* Oq matn bilan 4.5+, to'q kartochka ustida 3+ (WCAG AA) */
+  --c-danger-fill: 220 38 38; /* #DC2626 */
+  --c-success-fill: 22 128 61; /* #16803D */
+  --c-accent-fill: 154 106 20; /* #9A6A14 */
   --brand-soft-alpha: 0.18;
 }
 
