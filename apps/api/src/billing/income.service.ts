@@ -2,18 +2,9 @@ import { Injectable } from "@nestjs/common";
 import type { IncomeMonth } from "@samarqand/shared";
 import { personName, PERSON_SELECT } from "../common/person";
 import { PrismaService } from "../prisma/prisma.service";
+import { monthBounds } from "./month-bounds";
 
-const TASHKENT_OFFSET = 5 * 3600_000;
 const MAX_ROWS = 2000;
-
-/** Toshkent oyi chegaralari UTC'da: [oy boshi, keyingi oy boshi) */
-function bounds(month: string): { gte: Date; lt: Date } {
-  const [y = 0, m = 0] = month.split("-").map(Number);
-  return {
-    gte: new Date(Date.UTC(y, m - 1, 1) - TASHKENT_OFFSET),
-    lt: new Date(Date.UTC(y, m, 1) - TASHKENT_OFFSET),
-  };
-}
 
 /** Oylik tushum (T-109): tasdiqlangan to'lovlar tasdiqlangan kuni bo'yicha; narx to'lov paytidagisi. Naqd ham (BR-B09) */
 @Injectable()
@@ -22,7 +13,7 @@ export class IncomeService {
 
   async month(month: string): Promise<IncomeMonth> {
     const rows = await this.prisma.payment.findMany({
-      where: { status: "APPROVED", reviewedAt: bounds(month) },
+      where: { status: "APPROVED", reviewedAt: monthBounds(month) },
       orderBy: { reviewedAt: "asc" },
       take: MAX_ROWS,
       select: {

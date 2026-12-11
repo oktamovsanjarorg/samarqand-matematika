@@ -132,3 +132,15 @@ export interface PaymentStudentRow {
   /** Bot orqali eslatsa bo'ladi: o'zi yoki tasdiqlangan ota-onasi botda */
   reachable: boolean;
 }
+
+/** Oy oxirigacha kutilayotgan tushum (T-364, BR-B11): taxmin, va'da emas */
+export interface IncomeForecast {
+  /** Shu oy tushgani */
+  receivedUzs: number;
+  /** Hozir to'lamaganlar */
+  unpaid: { count: number; sumUzs: number };
+  /** Faol obunasi shu oy oxirigacha tugaydiganlar */
+  due: { count: number; sumUzs: number };
+  /** Summasi noma'lum (guruh narxi ham, oldingi to'lovi ham yo'q): yig'indiga kirmagan */
+  noPrice: number;
+}
