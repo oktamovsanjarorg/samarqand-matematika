@@ -17,7 +17,7 @@ test("T-361, BR-B10: qarzdorga va'da va sabab yoziladi, muddati o'tgan va'da ko'
   const group = `${E2E_PREFIX}Qarz ${stamp}`;
   const prisma = new PrismaClient();
   try {
-    const g = await prisma.group.create({ data: { name: group } });
+    const g = await prisma.group.create({ data: { name: group, priceUzs: 300_000 } });
     for (const s of [sa, sb])
       await prisma.user.update({
         where: { telegramId: BigInt(s.tg) },
@@ -37,6 +37,11 @@ test("T-361, BR-B10: qarzdorga va'da va sabab yoziladi, muddati o'tgan va'da ko'
   const rows = page.getByTestId("pay-student");
   await expect(rows).toHaveCount(2);
   await expect(rows.filter({ hasText: b })).toContainText("Vaʼda muddati oʻtdi: 05.01");
+
+  // T-364: guruh narxi bo'yicha kutilayotgan tushum ko'rinadi
+  const forecast = page.getByTestId("forecast");
+  await expect(forecast).toContainText("Hamma toʻlasa, oy oxirida");
+  await forecast.screenshot({ path: "e2e/.results/admin-forecast.png" });
 
   const row = rows.filter({ hasText: a });
   await row.getByRole("button", { name: `${a}: belgilash` }).click();

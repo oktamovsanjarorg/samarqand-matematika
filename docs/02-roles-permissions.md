@@ -39,7 +39,7 @@ O'quvchining pullik kontentga kirishi rol bilan emas, BR-A04 shartlari bilan bel
 | `admin/dashboard`, `admin/attention`                                                                          |   ✅    |    ✅     |    —    |   —    |
 | `admin/audit` (jurnal)                                                                                        |   ✅    |     —     |    —    |   —    |
 | `admin/staff` (yordamchilar)                                                                                  |   ✅    |     —     |    —    |   —    |
-| `admin/income` (oylik tushum, T-109)                                                                          |   ✅    |     —     |    —    |   —    |
+| `admin/income`, `admin/income/forecast` (tushum, T-109, T-364)                                                |   ✅    |     —     |    —    |   —    |
 | `admin/broadcast` (eʼlon, rasm, sinov, qaytarib olish; T-116, T-362)                                          |   ✅    |     —     |    —    |   —    |
 | `me/profile`, `me/name`, `me/stats`, `me/mistakes`, `me/recommendations`, `me/offline-results`                |    —    |     —     |   ✅    |   —    |
 | `topics/:id/attempts`, `attempts/*` (mavzu testi)                                                             |    —    |     —     |   ✅    |   —    |

@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Banknote, Phone, Plus, TriangleAlert } from "lucide-react";
 import { useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { Forecast } from "../components/billing/Forecast";
 import { IncomeCard } from "../components/billing/IncomeCard";
 import { PaymentStudents } from "../components/billing/PaymentStudents";
 import { PaymentsSummary } from "../components/billing/PaymentsSummary";
@@ -219,6 +220,7 @@ export function PaymentsPage() {
       </PageTitle>
       {/* BR-B05: pul statistikasi faqat ustozga (server ham tekshiradi) */}
       {teacher && <PaymentsSummary />}
+      {teacher && <Forecast />}
       <ViewTabs view={view} pending={pending.data?.length ?? 0} onChange={(v) => go({ view: v })} />
       {view === "students" ? (
         <PaymentStudents searchRef={searchRef} filter={filter} onFilter={(f) => go({ filter: f })} />

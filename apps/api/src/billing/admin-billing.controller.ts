@@ -18,6 +18,7 @@ import { parseBody } from "../common/zod";
 import { AdminPaymentsService } from "./admin-payments.service";
 import { CashPaymentsService } from "./cash-payments.service";
 import { DebtorsService } from "./debtors.service";
+import { ForecastService } from "./forecast.service";
 import { IncomeService } from "./income.service";
 import { PaymentStudentsService } from "./payment-students.service";
 import { PlansService } from "./plans.service";
@@ -37,6 +38,7 @@ export class AdminBillingController {
     private readonly cash: CashPaymentsService,
     private readonly students: PaymentStudentsService,
     private readonly debtors: DebtorsService,
+    private readonly forecast: ForecastService,
   ) {}
 
   /** To'lovlar sahifasidagi o'quvchilar (T-220): obuna holati, oxirgi to'lov, qidiruv */
@@ -84,6 +86,13 @@ export class AdminBillingController {
   @Roles("TEACHER")
   incomeOf(@Query("month") month: unknown) {
     return this.income.month(parseBody(incomeMonth, month));
+  }
+
+  /** T-364: oy oxirigacha kutilayotgan tushum, faqat ustozga (BR-B05, BR-B11) */
+  @Get("income/forecast")
+  @Roles("TEACHER")
+  incomeForecast() {
+    return this.forecast.get();
   }
 
   @Get("payments/:id/receipt")
