@@ -39,8 +39,10 @@
 	}
 	header @missing_asset Cache-Control "no-store"
 	# index.html (har qanday sahifa manzilida) keshlanmaydi: deploydan keyin Telegram eski versiyani ochmasin (T-132)
-	@html not path /assets/*
+	@html not path /assets/* /logo.jpg
 	header @html Cache-Control "no-cache"
+	# T-365: logotip har ochilishda qayta so'ralmaydi
+	header /logo.jpg Cache-Control "public, max-age=604800"
 }
 
 # Router sahifalari index.html'ga tushadi, /assets/* esa hech qachon (route tartibni saqlaydi)

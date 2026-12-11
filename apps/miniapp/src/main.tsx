@@ -6,6 +6,7 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./App";
 import { PageBoundary } from "./components/PageBoundary";
+import { SplashGate } from "./components/Splash";
 import { persistQueries } from "./lib/query-cache";
 import { reportUncaught } from "./lib/report-error";
 import { reloadOnStaleChunks } from "./lib/stale-chunks";
@@ -27,13 +28,16 @@ if (!root) throw new Error("#root topilmadi");
 
 ReactDOM.createRoot(root).render(
   <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        {/* T-135: kirish va ro'yxatdan o'tish ekranlari layout'dan tashqarida */}
-        <PageBoundary resetKey="root">
-          <App />
-        </PageBoundary>
-      </BrowserRouter>
-    </QueryClientProvider>
+    {/* T-365: eng tashqarida: ilova birinchi chizilishda yiqilsa ham yuklanish ekrani xatoni to'sib turmaydi */}
+    <SplashGate>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          {/* T-135: kirish va ro'yxatdan o'tish ekranlari layout'dan tashqarida */}
+          <PageBoundary resetKey="root">
+            <App />
+          </PageBoundary>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </SplashGate>
   </React.StrictMode>,
 );

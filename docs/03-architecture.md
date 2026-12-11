@@ -70,6 +70,7 @@ Har ish bazada `updateMany ... where: { closedAt: null }` kabi shart bilan "egal
 
 ## Unumdorlik (T-189)
 
+- **Birinchi ekran (T-365):** `packages/ui-tokens/splash.{html,css,js}` (Vite plagini) logotip chizilishini tokenlar bilan `index.html` ichiga yozadi, u hech qanday faylni kutmaydi. `telegram-web-app.js` `defer` bilan, asosiy CSS havolasi logotipdan keyin turadi. `POST auth/telegram` skriptlarni kutmay ketadi (`lib/early-login.ts`). Birinchi faylga zod tushsa, build xato beradi: o'zgarmaslar `packages/shared` da `*-consts.ts` ga ajratiladi.
 - **Prisma `_count` katta jadvalda ishlatilmaydi.** `_count: { select: { answers: ... } }` (where bilan ham, where'siz ham) bog'langan **butun** jadvalni `GROUP BY` qiladi: bitta o'quvchining 40 ta urinishi uchun ham platformadagi barcha javoblar sanaladi. Javoblar, urinishlar, natijalar, xabarlar, rasmlar uchun `groupBy({ by: [...], where: { id: { in: ids } } })` va `common/count-map.ts` ishlatiladi. Kichik jadvallar (savollar, ota-onalar, guruh a'zolari) va barcha qatorlar kerak bo'lgan ro'yxatlar bundan mustasno.
 - **Ko'p qatorli statistika bazada sanaladi** (`common/answer-stats.ts`, `$queryRaw` + `GROUP BY`): har javobni JS'ga yuklab sanash taqiqlanadi.
 - **Postgres JIT o'chiq** (migratsiya `disable_jit`): qisqa so'rovlarda xarajat noto'g'ri baholansa kompilyatsiyaga 300 ms gacha ketardi.
