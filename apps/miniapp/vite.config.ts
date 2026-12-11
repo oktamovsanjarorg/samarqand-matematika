@@ -1,3 +1,4 @@
+import { splash } from "@samarqand/ui-tokens/splash";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
@@ -6,7 +7,7 @@ import { defineConfig } from "vite";
 const VENDOR = /node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|@tanstack\/[^/]+)\//;
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), splash()],
   build: {
     rollupOptions: {
       output: {

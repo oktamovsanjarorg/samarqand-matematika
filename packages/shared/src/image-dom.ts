@@ -1,4 +1,4 @@
-import { MAX_RECEIPT_BYTES } from "./billing";
+import { MAX_RECEIPT_BYTES } from "./billing-consts";
 
 const MAX_SIDE = 1600;
 

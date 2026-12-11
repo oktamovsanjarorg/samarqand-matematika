@@ -1,0 +1,108 @@
+/*
+ * T-365: yuklanish ekrani. Vite plagini (splash.js) uni tokenlar bilan birga index.html ichiga yozadi: skript va
+ * CSS kelguncha ham oq ekran emas, chizilayotgan logotip ko'rinadi. Asosiy holat: logotip to'liq chizilgan.
+ */
+html {
+  background: rgb(var(--c-surface));
+}
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgb(var(--c-surface));
+  color: rgb(var(--c-brand-text));
+  font-family: system-ui, sans-serif;
+  pointer-events: none;
+}
+#splash svg {
+  width: 176px;
+  height: 176px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#splash .fill {
+  fill: currentColor;
+  stroke: none;
+}
+#splash p {
+  margin: 0;
+  min-height: 20px;
+  padding: 0 24px;
+  text-align: center;
+  font-size: 14px;
+  color: rgb(var(--c-hint));
+  opacity: 0;
+}
+/* Tayyor: logotip to'liq holatda so'nadi va yo'qoladi */
+#splash.done {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.18s ease-out,
+    visibility 0s 0.18s;
+}
+#splash:not(.done) p {
+  animation: splash-late 0.3s 8s forwards;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #splash:not(.done) path {
+    stroke-dasharray: 1;
+    animation: splash-draw 2.8s cubic-bezier(0.5, 0, 0.3, 1) infinite both;
+  }
+  #splash:not(.done) path:nth-child(n + 4) {
+    animation-delay: 0.12s;
+  }
+  #splash:not(.done) path:nth-child(n + 8) {
+    animation-delay: 0.24s;
+  }
+  #splash:not(.done) .fill {
+    animation-name: splash-fill;
+    animation-delay: 0s;
+  }
+}
+/* Chiziladi, turadi, o'chadi va qaytadan */
+@keyframes splash-draw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  38%,
+  80% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  92% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+  100% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+}
+@keyframes splash-fill {
+  0%,
+  22% {
+    opacity: 0;
+  }
+  40%,
+  80% {
+    opacity: 1;
+  }
+  92%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes splash-late {
+  to {
+    opacity: 1;
+  }
+}

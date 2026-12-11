@@ -1,13 +1,4 @@
-/** Har ekran uchun umumiy holatlar: yuklanmoqda, xato, bo'sh */
-export function Splash() {
-  return (
-    <div className="flex h-full flex-col items-center justify-center gap-4 p-6">
-      <img src="/logo.jpg" alt="" className="h-28 w-28 rounded-card" />
-      <div className="skeleton h-3 w-32" />
-    </div>
-  );
-}
-
+/** Har ekran uchun umumiy holatlar: xato, bo'sh */
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">

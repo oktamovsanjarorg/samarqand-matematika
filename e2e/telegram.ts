@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
 import { signInitData } from "@samarqand/shared/server";
 
+type Theme = "light" | "dark";
+
 export interface TgUser {
   id: number;
   first_name: string;
@@ -39,8 +41,10 @@ export async function openAsTelegram(
   page: Page,
   user: TgUser,
   path = "/",
-  theme: "light" | "dark" = "light",
+  /** scriptDelayMs (T-365): haqiqiy Telegram'dagidek initData va mavzu manzilda (#) ham bor, skript shuncha kechikadi */
+  opts: Theme | { theme?: Theme; scriptDelayMs: number } = "light",
 ) {
+  const { theme = "light", scriptDelayMs = null } = typeof opts === "string" ? { theme: opts } : opts;
   const initData = signInitData(
     { auth_date: String(Math.floor(Date.now() / 1000)), user: JSON.stringify(user) },
     botToken(),
@@ -55,8 +59,15 @@ export async function openAsTelegram(
     requestContact(cb) { window.__contactRequested = true; if (cb) cb(true); },
     openLink(url) { window.__openedLink = url; },
   } };`;
-  await page.route("https://telegram.org/js/telegram-web-app.js", (r) =>
-    r.fulfill({ contentType: "text/javascript", body: stub }),
-  );
-  await page.goto(`http://127.0.0.1:5190${path}`);
+  await page.route("https://telegram.org/js/telegram-web-app.js", async (r) => {
+    if (scriptDelayMs !== null) await new Promise((done) => setTimeout(done, scriptDelayMs));
+    await r.fulfill({ contentType: "text/javascript", body: stub });
+  });
+  const params = new URLSearchParams({
+    tgWebAppData: initData,
+    tgWebAppThemeParams: JSON.stringify(theme === "dark" ? DARK_THEME : {}),
+  });
+  await page.goto(`http://127.0.0.1:5190${path}${scriptDelayMs === null ? "" : `#${params.toString()}`}`, {
+    waitUntil: scriptDelayMs === null ? "load" : "commit",
+  });
 }

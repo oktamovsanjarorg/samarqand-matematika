@@ -1,3 +1,4 @@
+import { splash } from "@samarqand/ui-tokens/splash";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
@@ -20,7 +21,7 @@ const VENDOR = /node_modules\/(react|react-dom|scheduler|react-router|react-rout
 
 export default defineConfig({
   base: "/admin/",
-  plugins: [react(), adminSlash()],
+  plugins: [react(), adminSlash(), splash()],
   build: {
     rollupOptions: {
       output: {

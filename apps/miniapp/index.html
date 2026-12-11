@@ -30,7 +30,48 @@
         true,
       );
     </script>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script>
+      // T-365: yuklanish ekrani Telegram mavzusida: ranglar manzilda (#tgWebAppThemeParams) keladi, telegram.org skripti
+      // kutilmaydi. Keyin to'liq mavzuni telegram.ts qo'yadi. colorScheme hisobi Telegram'niki bilan bir xil
+      try {
+        var saved = JSON.parse(sessionStorage.getItem("__telegram__initParams") || "{}");
+        var raw =
+          new URLSearchParams(location.hash.slice(1)).get("tgWebAppThemeParams") || saved.tgWebAppThemeParams;
+        var theme = JSON.parse(raw || "{}");
+        var rgb = function (hex) {
+          var n = /^#[0-9a-f]{6}$/i.test(hex || "") ? parseInt(hex.slice(1), 16) : null;
+          return n === null ? null : [n >> 16, (n >> 8) & 255, n & 255];
+        };
+        var bg = rgb(theme.bg_color);
+        var dark =
+          bg && Math.sqrt(0.299 * bg[0] * bg[0] + 0.587 * bg[1] * bg[1] + 0.114 * bg[2] * bg[2]) < 120;
+        document.documentElement.dataset.scheme = dark ? "dark" : "light";
+        var surface = rgb(theme.secondary_bg_color);
+        if (surface) document.documentElement.style.setProperty("--c-surface", surface.join(" "));
+      } catch (_) {
+        // mavzu o'qilmadi: yorug' ranglar qoladi
+      }
+    </script>
+    <script>
+      // T-365: kirish so'rovi skriptlar yuklanishini kutmaydi. initData manzilda (#tgWebAppData) keladi, server imzosini
+      // o'zi tekshiradi. Javobni lib/early-login.ts oladi; bu so'rov yetmasa ilova odatdagidek qayta kiradi.
+      try {
+        var initData = new URLSearchParams(location.hash.slice(1)).get("tgWebAppData");
+        if (initData) {
+          var early = fetch("/api/auth/telegram", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ initData: initData }),
+          });
+          early.catch(function () {});
+          window.__earlyLogin = { initData: initData, response: early };
+        }
+      } catch (_) {
+        // eski brauzer: kirishni ilovaning o'zi qiladi
+      }
+    </script>
+    <!-- defer: sahifani to'smaydi, lekin ilova skriptidan (module) oldin ishlaydi -->
+    <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   </head>
   <body>
     <div id="root"></div>

@@ -6,6 +6,10 @@
   "exports": {
     "./preset": "./preset.js",
     "./tokens.css": "./tokens.css",
+    "./splash": {
+      "types": "./splash.d.ts",
+      "default": "./splash.js"
+    },
     "./widget": {
       "types": "./widget.d.ts",
       "default": "./widget.cjs"
@@ -13,6 +17,10 @@
   },
   "files": [
     "preset.js",
+    "splash.css",
+    "splash.d.ts",
+    "splash.html",
+    "splash.js",
     "tokens.css",
     "widget.cjs",
     "widget.d.ts"

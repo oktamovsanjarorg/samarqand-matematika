@@ -1,5 +1,6 @@
 import { OFFLINE_MESSAGE, httpErrorMessage, type AuthResponse, type Me } from "@samarqand/shared";
 import { useAuth } from "../store/auth";
+import { takeEarlyLogin } from "./early-login";
 import { getInitData } from "./telegram";
 import { endView, viewOf, viewToken } from "./view";
 
@@ -66,11 +67,13 @@ async function doLogin(): Promise<AuthResponse> {
   }
   const initData = getInitData();
   if (!initData) throw new ApiError(401, "Ilovani Telegram ichida oching");
-  const res = await request("/api/auth/telegram", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ initData }),
-  });
+  const res =
+    (await takeEarlyLogin(initData)) ??
+    (await request("/api/auth/telegram", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ initData }),
+    }));
   if (!res.ok) throw await parseError(res);
   const auth = (await res.json()) as AuthResponse;
   useAuth.getState().setSession(auth.token, auth.user);
