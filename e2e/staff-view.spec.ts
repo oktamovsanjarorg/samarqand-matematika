@@ -35,7 +35,7 @@ test("BR-A07, T-351: ustoz Telegramʼda oʻquvchi va ota-ona koʻrinishiga oʻta
   await expect(nav.getByRole("link", { name: "Darslar" })).toBeVisible();
 
   await bar.getByRole("button", { name: "Ota-ona" }).click();
-  await expect(nav.getByRole("link")).toHaveText(["Asosiy", "Profil"]);
+  await expect(nav.getByRole("link")).toHaveText(["Asosiy", "Ustozga yozish", "Profil"]);
   await expect(page.getByText("Farzand hali ulanmagan")).toBeVisible();
   await page.screenshot({ path: "e2e/.results/staff-view-parent.png" });
 
