@@ -65,16 +65,17 @@
 
 ## To'lov (FR-B)
 
-| ID     | Talab                                                                                             | BR             | T                   | Holat |
-| ------ | ------------------------------------------------------------------------------------------------- | -------------- | ------------------- | ----- |
-| FR-B01 | Qo'lda to'lov: tarif, karta, chek rasmi, tasdiq yoki rad, obuna                                   | BR-B01..B05    | T-025               | ✅    |
-| FR-B03 | Obuna tugashi haqida eslatma: o'quvchi va ota-onaga (oldin, tugaganda, 3 kundan keyin)            | BR-B06         | T-090, T-230        | ✅    |
-| FR-B04 | Oylik tushum: tasdiqlangan to'lovlar, tariflar bo'yicha, Excel                                    | BR-B05         | T-109               | ✅    |
-| FR-B05 | Ota-ona farzandi uchun toʻlaydi: tarif, karta, chek, holat                                        | BR-B07         | T-120, T-121        | ✅    |
-| FR-B06 | Toʻlov statistikasi: tushum oylar boʻyicha, yangi va uzaytirgan toʻlovchilar, toʻlamaganlar       | BR-B05         | T-211               | ✅    |
-| FR-B07 | Naqd to'lov: xodim qayd etadi, obuna ochiladi, tushumda alohida                                   | BR-B09         | T-210, T-214..T-216 | ✅    |
-| FR-B08 | To'lovlar sahifasi: statistika, o'quvchilar obuna holati bilan, qidiruv, filtr va to'lov kiritish | BR-B05, BR-B09 | T-220, T-222        | ✅    |
-| FR-B02 | Click va Payme orqali to'lov                                                                      |                |                     | ⬜    |
+| ID     | Talab                                                                                                                 | BR             | T                   | Holat |
+| ------ | --------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------- | ----- |
+| FR-B01 | Qo'lda to'lov: tarif, karta, chek rasmi, tasdiq yoki rad, obuna                                                       | BR-B01..B05    | T-025               | ✅    |
+| FR-B03 | Obuna tugashi haqida eslatma: o'quvchi va ota-onaga (oldin, tugaganda, 3 kundan keyin)                                | BR-B06         | T-090, T-230        | ✅    |
+| FR-B04 | Oylik tushum: tasdiqlangan to'lovlar, tariflar bo'yicha, Excel                                                        | BR-B05         | T-109               | ✅    |
+| FR-B05 | Ota-ona farzandi uchun toʻlaydi: tarif, karta, chek, holat                                                            | BR-B07         | T-120, T-121        | ✅    |
+| FR-B06 | Toʻlov statistikasi: tushum oylar boʻyicha, yangi va uzaytirgan toʻlovchilar, toʻlamaganlar                           | BR-B05         | T-211               | ✅    |
+| FR-B07 | Naqd to'lov: xodim qayd etadi, obuna ochiladi, tushumda alohida                                                       | BR-B09         | T-210, T-214..T-216 | ✅    |
+| FR-B08 | To'lovlar sahifasi: statistika, o'quvchilar obuna holati bilan, qidiruv, filtr va to'lov kiritish                     | BR-B05, BR-B09 | T-220, T-222        | ✅    |
+| FR-B09 | Qarzdorlar bilan ishlash: qo'ng'iroq, va'da kuni va sabab, muddati o'tgan va'da belgisi, guruh bo'yicha bot eslatmasi | BR-B10         | T-361               | ✅    |
+| FR-B02 | Click va Payme orqali to'lov                                                                                          |                |                     | ⬜    |
 
 ## Ustoz uchun (FR-U)
 

@@ -2,6 +2,8 @@ import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query, Res } 
 import {
   cardInput,
   cashPaymentBody,
+  debtRemindInput,
+  followUpInput,
   incomeMonth,
   PAYMENT_STATUSES,
   PAYMENT_STUDENT_FILTERS,
@@ -15,6 +17,7 @@ import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { AdminPaymentsService } from "./admin-payments.service";
 import { CashPaymentsService } from "./cash-payments.service";
+import { DebtorsService } from "./debtors.service";
 import { IncomeService } from "./income.service";
 import { PaymentStudentsService } from "./payment-students.service";
 import { PlansService } from "./plans.service";
@@ -33,6 +36,7 @@ export class AdminBillingController {
     private readonly income: IncomeService,
     private readonly cash: CashPaymentsService,
     private readonly students: PaymentStudentsService,
+    private readonly debtors: DebtorsService,
   ) {}
 
   /** To'lovlar sahifasidagi o'quvchilar (T-220): obuna holati, oxirgi to'lov, qidiruv */
@@ -41,6 +45,23 @@ export class AdminBillingController {
   @Perm("PAYMENTS")
   studentList(@Query("filter") filter?: string, @Query("q") q?: string) {
     return this.students.list(asFilter(filter), q);
+  }
+
+  /** Qarzdor bilan ishlash (T-361, BR-B10): qo'ng'iroq, va'da yoki sabab */
+  @Post("payments/students/:id/follow-ups")
+  @Roles("TEACHER", "ASSISTANT")
+  @Perm("PAYMENTS")
+  followUp(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
+    return this.debtors.add(u.sub, id, parseBody(followUpInput, body));
+  }
+
+  /** Tanlangan qarzdorlarga va ota-onalariga bot eslatmasi */
+  @Post("payments/remind")
+  @HttpCode(200)
+  @Roles("TEACHER", "ASSISTANT")
+  @Perm("PAYMENTS")
+  remind(@CurrentUser() u: JwtUser, @Body() body: unknown) {
+    return this.debtors.remind(u.sub, parseBody(debtRemindInput, body).userIds);
   }
 
   /** Naqd to'lovni qayd etish (BR-B09): cheklar kabi ustoz va to'lov huquqi bor yordamchi */

@@ -44,6 +44,7 @@ export async function mergeManualInto(tx: Tx, fromUser: string, toUser: string, 
   await tx.offlineResult.updateMany(move);
   await tx.subscription.updateMany(move);
   await tx.payment.updateMany(move);
+  await tx.paymentFollowUp.updateMany(move);
   await tx.parentLink.updateMany({ where: { studentId: from.id }, data: { studentId: to.id } });
   // parentCode noyob: avval qo'lda kiritilgandan olib tashlanadi
   const old = await tx.studentProfile.update({

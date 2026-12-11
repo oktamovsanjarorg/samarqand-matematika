@@ -68,6 +68,8 @@ model User {
   quickAttempts     QuickAttempt[]
   messages          DirectMessage[]   @relation("MessageOwner")
   messageReplies    DirectMessage[]   @relation("MessageAuthor")
+  followUps         PaymentFollowUp[] @relation("FollowUpStudent")
+  followUpsMade     PaymentFollowUp[] @relation("FollowUpAuthor")
 
   @@index([role])
 }
@@ -892,4 +894,27 @@ model DirectMessage {
 
   @@index([userId, createdAt])
   @@index([direction, handledAt])
+}
+
+enum FollowUpKind {
+  CALL
+  PROMISE
+  REASON
+  REMIND
+}
+
+/// Qarzdor bilan ishlash (T-361, BR-B10): qo'ng'iroq, va'da, sabab, botdan eslatma
+model PaymentFollowUp {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation("FollowUpStudent", fields: [userId], references: [id], onDelete: Cascade)
+  kind        FollowUpKind
+  note        String?
+  /// PROMISE: qaysi kuni to'lashga va'da berdi
+  promisedAt  DateTime?    @db.Date
+  createdById String?
+  createdBy   User?        @relation("FollowUpAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now()) @db.Timestamptz
+
+  @@index([userId, createdAt])
 }

@@ -64,6 +64,8 @@ TutorChat (userId, mode PRACTICE|REVIEW|FREE, questionId, attemptId) → TutorMe
 
 `attemptId`: PRACTICE uchun `TopicAttempt.id`, REVIEW uchun `WeeklyAttempt.id`. Hamma suhbat saqlanadi (BR-T04).
 
+PaymentFollowUp (T-361): qarzdor bilan ishlash (userId, kind CALL|PROMISE|REASON|REMIND, note, promisedAt, createdById).
+
 ## Yozishma (T-358)
 
 ```
