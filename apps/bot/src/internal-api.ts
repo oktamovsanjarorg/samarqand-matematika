@@ -1,4 +1,5 @@
 import type {
+  BotMessageStatus,
   ParentApproveBody,
   ParentApproveResult,
   ParentLinkResult,
@@ -53,6 +54,9 @@ export function createInternalApi(opts: { baseUrl: string; botToken: string; fet
     studentMerge: (body: StudentMergeBody) => post<StudentMergeResult>("student-merge", body),
     /** T-305: ota-ona so'rovi xabaridagi "Tasdiqlash" tugmasi */
     parentApprove: (body: ParentApproveBody) => post<ParentApproveResult>("parent-approve", body),
+    /** T-360: shaxsiy chatga yozilgan oddiy matn ustozga */
+    message: (from: TelegramProfile, text: string) =>
+      post<{ status: BotMessageStatus }>("message", { from, text }),
     /** T-197: /yangi: qabul kutayotganlar xodimga tugmalar bilan qayta yuboriladi */
     pendingStudents: (from: TelegramProfile) => post<PendingStudentsResult>("pending-students", { from }),
   };

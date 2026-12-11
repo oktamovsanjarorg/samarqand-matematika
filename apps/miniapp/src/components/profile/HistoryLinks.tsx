@@ -3,6 +3,7 @@ import {
   ChevronRight,
   ClipboardList,
   CreditCard,
+  MessageCircle,
   RotateCcw,
   type LucideIcon,
 } from "lucide-react";
@@ -17,7 +18,13 @@ export const HISTORY_LINKS: LinkDef[] = [
   { to: "/mocks", icon: ClipboardList, title: "Mock va offline imtihonlar", hint: "Barcha natijalar" },
 ];
 
-export const BILLING_LINKS: LinkDef[] = [
+export const STUDENT_LINKS: LinkDef[] = [
+  {
+    to: "/messages",
+    icon: MessageCircle,
+    title: "Ustozga yozish",
+    hint: "Savol yoki xabar, javobi shu yerda",
+  },
   { to: "/billing", icon: CreditCard, title: "Obuna va toʻlovlar", hint: "Tarif, chek, muddat" },
 ];
 

@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, Bot, ClipboardList, Home, User } from "lucide-react";
+import { BarChart3, BookOpen, Bot, ClipboardList, Home, MessageCircle, User } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../store/auth";
@@ -13,9 +13,10 @@ const STUDENT_TABS = [
   { to: "/tutor", label: "AI yordamchi", Icon: Bot },
   { to: "/profile", label: "Profil", Icon: User },
 ];
-// Ota-onaga darslar, testlar va AI kerak emas: faqat Asosiy va Profil (T-070)
+// Ota-onaga darslar, testlar va AI kerak emas: Asosiy, ustozga yozish (T-360) va Profil (T-070)
 const PARENT_TABS = [
   { to: "/", label: "Asosiy", Icon: Home },
+  { to: "/messages", label: "Ustozga yozish", Icon: MessageCircle },
   { to: "/profile", label: "Profil", Icon: User },
 ];
 
@@ -27,7 +28,7 @@ function usePrefetchTabs(isParent: boolean) {
   useEffect(() => {
     const load = () => {
       void import("../pages/ProfilePage").catch(() => undefined);
-      if (isParent) return;
+      if (isParent) return void import("../pages/MessagesPage").catch(() => undefined);
       void import("../pages/LessonsPage").catch(() => undefined);
       void import("../pages/ResultsPage").catch(() => undefined);
       void import("../pages/TutorPage").catch(() => undefined);
@@ -76,7 +77,7 @@ function useKeyboardOpen() {
   return open;
 }
 
-/** Pastki navigatsiya: o'quvchiga 5 tab, ota-onaga 2 (docs/11-ux.md, T-345) */
+/** Pastki navigatsiya: o'quvchiga 5 tab, ota-onaga 3 (docs/11-ux.md, T-345) */
 export function AppLayout() {
   const isParent = useAuth((s) => s.user?.role === "PARENT");
   const tabs = isParent ? PARENT_TABS : STUDENT_TABS;
@@ -97,7 +98,7 @@ export function AppLayout() {
       </main>
       <nav
         aria-label="Pastki menyu"
-        className={`shrink-0 ${keyboard ? "hidden" : "grid"} ${isParent ? "grid-cols-2" : "grid-cols-5"} border-t border-hint/15 bg-section pb-safe-bottom`}
+        className={`shrink-0 ${keyboard ? "hidden" : "grid"} ${isParent ? "grid-cols-3" : "grid-cols-5"} border-t border-hint/15 bg-section pb-safe-bottom`}
       >
         {tabs.map(({ to, label, Icon }) => (
           <NavLink

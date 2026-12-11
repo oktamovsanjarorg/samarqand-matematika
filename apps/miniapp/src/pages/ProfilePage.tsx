@@ -1,7 +1,7 @@
 import { ROLE_LABELS } from "@samarqand/shared";
 import { ParentProfile } from "../components/parent/ParentProfile";
 import { ProgressSection } from "../components/home/progress/ProgressSection";
-import { BILLING_LINKS, LinkList } from "../components/profile/HistoryLinks";
+import { LinkList, STUDENT_LINKS } from "../components/profile/HistoryLinks";
 import { SchoolCard } from "../components/profile/SchoolCard";
 import { useProfile, useSchool } from "../lib/me";
 import { useAuth } from "../store/auth";
@@ -26,7 +26,7 @@ export function ProfilePage() {
       </div>
       {school && <SchoolCard s={school} />}
       {user.role === "STUDENT" && <ProgressSection />}
-      {user.role === "STUDENT" && <LinkList links={BILLING_LINKS} label="Obuna" />}
+      {user.role === "STUDENT" && <LinkList links={STUDENT_LINKS} label="Ustoz va obuna" />}
       {user.role === "PARENT" && <ParentProfile />}
     </div>
   );

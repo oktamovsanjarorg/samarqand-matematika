@@ -1,3 +1,4 @@
+import type { BotMessageStatus } from "@samarqand/shared";
 import type { StaffInviteStatus } from "@samarqand/shared";
 import { InlineKeyboard } from "grammy";
 
@@ -9,14 +10,20 @@ export function startMessage(opts: { firstName: string; brand: string; miniappUr
 }
 
 /**
- * Botga oddiy matn yozilganda (T-129): bot xabarlarni o'qimaydi, ustozga yetib bormaydi.
- * Savol uchun ilovadagi AI yordamchi (o'quvchi) yoki kabinet (ota-ona).
+ * Botga yozilgan oddiy matnga javob (T-129, T-360): matn ustozga yetadi, natija yoziladi.
+ * Xabar ketmasa (API xatosi) buni ham aytamiz: odam yetdi deb o'ylab qolmasin
  */
-export function fallbackMessage(miniappUrl: string) {
-  const text =
-    "Bu bot xabarlarni oʻqimaydi va ustozga yetkazmaydi.\n\nMasala boʻyicha savolni ilovadagi AI yordamchiga yozing. Darslar, testlar, natijalar va toʻlov ham ilovada.";
-  return { text, keyboard: new InlineKeyboard().webApp("📐 Ilovani ochish", miniappUrl) };
-}
+export const MESSAGE_REPLIES: Record<BotMessageStatus, string> = {
+  sent: "✅ Xabaringiz ustozga yetdi. Javob shu yerga va ilovaga keladi.",
+  limit: "Bir soatda juda koʻp xabar yozildi. Birozdan keyin yozing.",
+  long: "Xabar juda uzun. Qisqaroq qilib yoki boʻlib yozing.",
+  staff:
+    "Siz xodimsiz. Oʻquvchi va ota-onalarga javob boshqaruv panelida, «Xabarlar» boʻlimida yoziladi: /admin",
+  closed: "Hisobingiz bloklangan.",
+};
+export const MESSAGE_FAILED = "Hozir xabarni yetkazib boʻlmadi, birozdan keyin qayta yozing.";
+export const MESSAGE_TEXT_ONLY = "Hozircha faqat matnli xabar ustozga yetadi. Savolingizni yozib yuboring.";
+export const UNKNOWN_COMMAND = "Bunday buyruq yoʻq. Ustozga savolingiz boʻlsa, oddiy matn qilib yozing.";
 
 export const ADMIN_NOT_STAFF = "Boshqaruv paneli faqat ustoz va yordamchilar uchun.";
 export const ADMIN_FAILED = "Hozir havola yaratib boʻlmadi, birozdan keyin urinib koʻring.";
