@@ -8,16 +8,20 @@ const KEY = "staff-view";
 
 function store(token: string | null) {
   try {
-    if (token) sessionStorage.setItem(KEY, token);
-    else sessionStorage.removeItem(KEY);
+    if (token) {
+      sessionStorage.setItem(KEY, token);
+      // T-373: har ko'rinishning oxirgi tokeni: qaytib kelinganda tanlangan o'quvchi joyida
+      const view = viewOf(token);
+      if (view) sessionStorage.setItem(`${KEY}-${view}`, token);
+    } else for (const k of [KEY, `${KEY}-STUDENT`, `${KEY}-PARENT`]) sessionStorage.removeItem(k);
   } catch {
     // Xotira yopiq: ko'rinish faqat shu sahifada yashaydi
   }
 }
 
-function stored(): string | null {
+function stored(view?: ViewRole): string | null {
   try {
-    return sessionStorage.getItem(KEY);
+    return sessionStorage.getItem(view ? `${KEY}-${view}` : KEY);
   } catch {
     return null;
   }
@@ -45,11 +49,14 @@ export function endView() {
   store(null);
 }
 
-/** Yangi ko'rinishda ilova boshidan ochiladi: oldingi rolning ma'lumoti xotirada qolmaydi */
-export function startView(token: string) {
+/** T-373: ko'rinish sahifani qayta yuklamay almashadi */
+export function setView(token: string) {
+  current = token;
   store(token);
-  window.location.assign("/");
 }
+
+/** Shu ko'rinishda oxirgi marta ishlatilgan token (tanlangan o'quvchi uning ichida) */
+export const lastToken = (view: ViewRole) => stored(view);
 
 /** Tokendagi ko'rinish (imzosini server tekshiradi): sahifa yangilanganda shu ko'rinish qayta so'raladi */
 export function viewOf(token: string): ViewRole | null {
