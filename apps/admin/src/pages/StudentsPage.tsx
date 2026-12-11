@@ -47,7 +47,7 @@ function GroupChips({ value, onChange }: { value: string; onChange: (g: string) 
       </Chip>
       {byUsage(activeGroups(groups.data), usage).map((g) => (
         <Chip key={g.id} on={value === g.id} onClick={() => pick(g.id)}>
-          {g.name} <span className="opacity-60">{g.studentCount}</span>
+          {g.name} <span className="font-normal tabular-nums">{g.studentCount}</span>
         </Chip>
       ))}
       <Chip on={value === "none"} onClick={() => onChange("none")}>

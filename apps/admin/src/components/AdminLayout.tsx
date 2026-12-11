@@ -1,13 +1,12 @@
-import { ROLE_LABELS } from "@samarqand/shared";
-import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import type { Session } from "../lib/session";
 import { usePermissions } from "../lib/permissions";
+import { AccountMenu } from "./layout/AccountMenu";
 import { navGroups, sectionLabel, type NavGroup } from "./layout/nav";
 import { BottomNav } from "./layout/BottomNav";
 import { SideNav } from "./layout/SideNav";
-import { ViewSwitch } from "./layout/ViewSwitch";
 import { PageBoundary } from "./PageBoundary";
 import { SkeletonList } from "./ui";
 import { BackFrom } from "./BackNav";
@@ -17,49 +16,8 @@ function Brand() {
   return (
     <div className="flex min-w-0 items-center gap-2.5">
       <img src="/admin/logo.jpg" alt="" className="h-9 w-9 shrink-0 rounded-lg" />
-      <p className="truncate font-extrabold leading-tight text-brand">Samarqand matematika</p>
+      <p className="font-extrabold leading-tight text-brand">Samarqand matematika</p>
     </div>
-  );
-}
-
-/** T-368: panel pastida kim kirgani va chiqish (ona tili loyihasidagidek) */
-function UserRow({ session, onLogout }: { session: Session; onLogout: () => void }) {
-  return (
-    <div className="flex items-center gap-2.5 border-t border-hint/15 pt-3">
-      <span
-        aria-hidden="true"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand/10 text-sm font-bold text-brand"
-      >
-        {session.user.firstName.slice(0, 1).toUpperCase()}
-      </span>
-      <div className="min-w-0 flex-1 leading-tight">
-        <p className="truncate text-sm font-semibold">{session.user.firstName}</p>
-        <p className="text-xs text-hint">{ROLE_LABELS[session.user.role]}</p>
-      </div>
-      <button
-        type="button"
-        onClick={onLogout}
-        aria-label="Chiqish"
-        title="Chiqish"
-        className="tap flex h-10 w-10 items-center justify-center rounded-xl text-hint hover:bg-hint/10"
-      >
-        <LogOut size={18} aria-hidden="true" />
-      </button>
-    </div>
-  );
-}
-
-function LogoutButton({ onLogout, compact = false }: { onLogout: () => void; compact?: boolean }) {
-  return (
-    <button
-      type="button"
-      onClick={onLogout}
-      aria-label={compact ? "Chiqish" : undefined}
-      title={compact ? "Chiqish" : undefined}
-      className={`tap flex min-h-11 w-full items-center gap-3 rounded-xl text-sm font-semibold text-hint hover:bg-hint/10 ${compact ? "justify-center" : "px-3"}`}
-    >
-      <LogOut size={18} /> {!compact && "Chiqish"}
-    </button>
   );
 }
 
@@ -81,7 +39,7 @@ function DesktopSide(p: { session: Session; groups: NavGroup[]; onLogout: () => 
   const Icon = collapsed ? PanelLeftOpen : PanelLeftClose;
   return (
     <aside
-      className={`sticky top-0 hidden h-screen shrink-0 flex-col gap-6 overflow-y-auto border-r border-hint/15 bg-section lg:flex ${collapsed ? "w-[4.5rem] p-2 pt-4" : "w-64 p-4"}`}
+      className={`sticky top-0 z-30 hidden h-screen shrink-0 flex-col gap-4 border-r border-hint/15 bg-section lg:flex ${collapsed ? "w-[4.5rem] p-2 pt-4" : "w-64 p-3 pt-4"}`}
     >
       <div className={`flex items-start gap-2 ${collapsed ? "flex-col items-center" : "justify-between"}`}>
         {collapsed ? <img src="/admin/logo.jpg" alt="" className="h-10 w-10 rounded-lg" /> : <Brand />}
@@ -96,15 +54,11 @@ function DesktopSide(p: { session: Session; groups: NavGroup[]; onLogout: () => 
           <Icon size={20} />
         </button>
       </div>
-      <div className="flex-1">
+      {/* T-371: faqat ro'yxat suriladi, ism qatori doim pastda ko'rinib turadi */}
+      <div className="min-h-0 flex-1 overflow-y-auto">
         <SideNav groups={p.groups} compact={collapsed} />
       </div>
-      <ViewSwitch compact={collapsed} />
-      {collapsed ? (
-        <LogoutButton onLogout={p.onLogout} compact />
-      ) : (
-        <UserRow session={p.session} onLogout={p.onLogout} />
-      )}
+      <AccountMenu session={p.session} onLogout={p.onLogout} compact={collapsed} />
     </aside>
   );
 }
@@ -119,7 +73,7 @@ function MobileMenu(p: { session: Session; groups: NavGroup[]; onLogout: () => v
         className="absolute inset-0 bg-text/40"
         onClick={onClose}
       />
-      <div className="absolute inset-y-0 left-0 flex w-80 max-w-[85vw] flex-col gap-6 overflow-y-auto bg-section p-4 shadow-xl">
+      <div className="absolute inset-y-0 left-0 flex w-80 max-w-[85vw] flex-col gap-4 bg-section p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-4 shadow-xl">
         <div className="flex items-start justify-between gap-2">
           <Brand />
           <button
@@ -131,12 +85,10 @@ function MobileMenu(p: { session: Session; groups: NavGroup[]; onLogout: () => v
             <X size={20} />
           </button>
         </div>
-        {/* T-351: telefonda tepada: menyu uzun, pastda ko'rinmay qolardi */}
-        <ViewSwitch />
-        <div className="flex-1">
+        <div className="min-h-0 flex-1 overflow-y-auto">
           <SideNav groups={groups} onNavigate={onClose} />
         </div>
-        <UserRow session={session} onLogout={onLogout} />
+        <AccountMenu session={session} onLogout={onLogout} />
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { adminHeaders, apiPost, createStudent, loginAdmin } from "./api";
+import { violations } from "./axe";
 import { E2E_PREFIX } from "./telegram";
 
 const API = "http://127.0.0.1:4300/api";
@@ -69,6 +70,31 @@ test("T-209: menyu va pastki panel tartibi, Davomat bo'limida guruh tanlab belgi
   await expect(bottom).toBeHidden();
   const side = page.getByRole("navigation", { name: "Boʻlimlar" });
   await expectOrder(side.getByRole("link"), MENU);
-  await expect(page.getByRole("button", { name: "Chiqish" })).toBeVisible();
   await page.screenshot({ path: "e2e/.results/admin-side-nav.png" });
+});
+
+test("T-371: hisob menyusi pastdagi ism qatorida: past ekranda ham ko'rinadi, yig'ilgan panelda kesilmaydi", async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 600 });
+  await loginAdmin(page, request, "attendance");
+  const account = page.getByRole("button", { name: /^Hisob:/ });
+  await expect(account).toBeInViewport({ ratio: 1 });
+  await account.click();
+  const actions = page.getByRole("group", { name: "Hisob amallari" });
+  await expect(actions.getByRole("button")).toHaveText(["Oʻquvchi sifatida", "Ota-ona sifatida", "Chiqish"]);
+  await expect(actions).toBeInViewport({ ratio: 1 });
+  expect(await violations(page, "hisob")).toEqual([]);
+  await page.screenshot({ path: "e2e/.results/admin-account.png" });
+  await page.keyboard.press("Escape");
+  await expect(actions).toHaveCount(0);
+  // Yig'ilgan panelda ham ochiladi, kesilib qolmaydi
+  await page.getByRole("button", { name: "Menyuni yigʻish" }).click();
+  await account.click();
+  await expect(actions).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "e2e/.results/admin-account-compact.png" });
+  await page.getByRole("heading", { level: 1 }).click();
+  await expect(actions).toHaveCount(0);
+  await page.getByRole("button", { name: "Menyuni yoyish" }).click();
 });
