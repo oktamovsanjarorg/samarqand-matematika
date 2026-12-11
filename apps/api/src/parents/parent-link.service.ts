@@ -19,6 +19,7 @@ import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import type { ParentViewer } from "./approved-child";
 import { ParentInviteService } from "./parent-invite.service";
+import { wasUnlinked } from "./parent-role";
 import { normalizePhone } from "../students/profile.service";
 import { UsersService } from "../users/users.service";
 
@@ -73,7 +74,9 @@ export class ParentLinkService {
 
     const phone = normalizePhone(contact.phone_number);
     // T-224: ustoz shu raqamni ota-ona raqami deb yozgan: qo'ng'iroq kerak emas, darhol tasdiqlanadi
-    const known = student.parentPhones.includes(phone);
+    // T-372: ustoz ajratgan bo'lsa, yana ustoz tasdig'i kerak
+    const known =
+      student.parentPhones.includes(phone) && !(await wasUnlinked(this.prisma, parent.id, student.userId));
     const flags = known ? [] : await this.flags(parent.id, phone, student.user.phone);
     const approved = known ? ({ status: "APPROVED", reviewedAt: new Date() } as const) : {};
     const [created] = await this.prisma.$transaction([

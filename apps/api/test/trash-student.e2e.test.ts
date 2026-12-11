@@ -49,7 +49,7 @@ async function richStudent(tag: string) {
   await f.prisma.parentLink.create({
     data: { parentId: parent.id, studentId: profile.id, status: "APPROVED", phone: "998900000003" },
   });
-  return { s, groupId: g.id as string, attemptId: a.id as string };
+  return { s, parentId: parent.id, groupId: g.id as string, attemptId: a.id as string };
 }
 
 const counts = (userId: string) =>
@@ -64,12 +64,16 @@ const counts = (userId: string) =>
 
 describe("o'quvchi axlat qutisida (T-262, BR-S08)", () => {
   it("o'chirilgan o'quvchi 30 kun axlat qutisida; tiklansa guruh, davomat, urinish, to'lov va ota-ona qaytadi", async () => {
-    const { s, groupId } = await richStudent(String(Date.now()));
+    const { s, groupId, parentId } = await richStudent(String(Date.now()));
+    const parentRole = async () =>
+      (await f.prisma.user.findUniqueOrThrow({ where: { id: parentId }, select: { role: true } })).role;
     const before = await counts(s.id);
     expect(before.every((n) => n > 0)).toBe(true);
 
     expect((await f.call("DELETE", `/admin/students/${s.id}`, f.teacher)).statusCode).toBe(204);
     expect(await f.prisma.user.count({ where: { id: s.id } })).toBe(0);
+    // T-372: yagona farzandi o'chdi: bo'sh ota-ona kabineti qolmaydi; tiklansa ota-onalik ham qaytadi
+    expect(await parentRole()).toBe("STUDENT");
     const item = await trashItem(s.id);
     const list = (await f.call("GET", "/admin/trash", f.teacher)).json() as TrashRow[];
     expect(list.find((r) => r.id === item.id)).toMatchObject({ entity: "Student" });
@@ -77,6 +81,7 @@ describe("o'quvchi axlat qutisida (T-262, BR-S08)", () => {
 
     expect((await f.call("POST", `/admin/trash/${item.id}/restore`, f.teacher)).statusCode).toBe(200);
     const back = await f.prisma.user.findUniqueOrThrow({ where: { id: s.id }, include: { student: true } });
+    expect(await parentRole()).toBe("PARENT");
     expect(back.telegramId).toBe(s.telegramId);
     expect(back.student?.groupId).toBe(groupId);
     expect(await counts(s.id)).toEqual(before);

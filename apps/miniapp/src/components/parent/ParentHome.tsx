@@ -4,6 +4,8 @@ import { Clock } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useChildren } from "../../lib/parent";
+import { adminHomeUrl } from "../../lib/staff";
+import { endView } from "../../lib/view";
 import { useAuth } from "../../store/auth";
 import { EmptyState, ErrorState } from "../states";
 import { ChildAttendance } from "./ChildAttendance";
@@ -121,6 +123,35 @@ function Child(p: { c: ChildView; tab: ChildTab; setTab: (t: ChildTab) => void }
   );
 }
 
+/** T-372: xodimning farzandi yo'q: kabinet aniq bir o'quvchiga tegishli, shuning uchun avval o'quvchi tanlanadi */
+function PickStudent() {
+  return (
+    <div className="space-y-3">
+      <EmptyState
+        title="Oʻquvchi tanlanmagan"
+        hint="Ota-ona sahifasi aniq bir oʻquvchiga tegishli. Oʻquvchi kartasini oching, «Ota-ona» boʻlimida «Ota-ona koʻradigan sahifani ochish»ni bosing."
+      />
+      <button
+        type="button"
+        className="tap h-12 w-full rounded-xl bg-brand font-bold text-white"
+        onClick={() => {
+          endView();
+          window.location.assign(`${adminHomeUrl()}students`);
+        }}
+      >
+        Oʻquvchilar roʻyxati
+      </button>
+    </div>
+  );
+}
+
+const NotLinked = () => (
+  <EmptyState
+    title="Farzand ulanmagan"
+    hint="Farzandingiz botga /ota yozib, sizga havola yuborsin. Oʻsha havolani oching."
+  />
+);
+
 /**
  * Ota-ona kabineti (T-069, T-303, T-350). Farzand va bo'lim manzilda turadi: bot xabaridagi "Batafsil"
  * ?child=<id>&tab=<bo'lim> bilan shu farzandning kerakli bo'limini ochadi
@@ -132,17 +163,7 @@ export function ParentHome() {
   if (children.isPending) return <Loading />;
   if (children.isError && !children.data)
     return <ErrorState message={children.error.message} onRetry={() => void children.refetch()} />;
-  if (!children.data.length)
-    return (
-      <EmptyState
-        title="Farzand hali ulanmagan"
-        hint={
-          staff
-            ? "Boshqa oʻquvchi sahifasini koʻrish uchun admin panelda uning kartasini oching, «Ota-ona» boʻlimida «Ota-ona koʻradigan sahifani ochish»ni bosing. Oʻz farzandingiz boʻlsa, uning /ota havolasi orqali ulaning."
-            : "Farzandingiz botga /ota yuborib, havolani sizga joʻnatadi. Ustoz tasdiqlagach natijalar shu yerda chiqadi."
-        }
-      />
-    );
+  if (!children.data.length) return staff ? <PickStudent /> : <NotLinked />;
   const approved = children.data.filter((c) => c.status === "APPROVED");
   const current = approved.find((c) => c.studentId === params.get("child")) ?? approved[0];
   const tab = TABS.find((t) => t.id === params.get("tab"))?.id ?? "umumiy";

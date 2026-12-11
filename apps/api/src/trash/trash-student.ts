@@ -1,5 +1,6 @@
 import { ConflictException } from "@nestjs/common";
 import { Prisma } from "@samarqand/db";
+import { restoreParentRole } from "../parents/parent-role";
 
 type Tx = Prisma.TransactionClient;
 type Ids = Set<string>;
@@ -100,12 +101,13 @@ async function restoreUser(tx: Tx, d: StudentTrash): Promise<void> {
       parentCode: codeTaken ? null : profile.parentCode,
     },
   });
+  const links = parents.filter((p) => users.has(p.parentId));
   await tx.parentLink.createMany({
-    data: parents
-      .filter((p) => users.has(p.parentId))
-      .map((p) => ({ ...p, reviewedById: keep(users, p.reviewedById) })),
+    data: links.map((p) => ({ ...p, reviewedById: keep(users, p.reviewedById) })),
     skipDuplicates: true,
   });
+  // T-372: farzandi qaytgan ota-ona yana ota-ona
+  for (const l of links) if (l.status !== "REJECTED") await restoreParentRole(tx, l.parentId);
 }
 
 async function restorePayments(tx: Tx, d: StudentTrash): Promise<void> {

@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { post } from "../lib/api";
 import { tg } from "../lib/telegram";
 import { MatchStep } from "./onboarding/MatchStep";
+import { ParentHint } from "./onboarding/ParentHint";
 
 const btn =
   "tap flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand font-bold text-white disabled:opacity-50";
@@ -39,7 +40,7 @@ function NameStep() {
       <p className="text-xs text-hint">
         Ustoz sizni shu ism bilan koʻradi. Qabul qilingandan keyin ismni faqat ustoz oʻzgartiradi.
       </p>
-      <p className="text-xs text-hint">Ota-onamisiz? Farzandingiz botga /ota yozib, sizga havola yuborsin.</p>
+      <ParentHint />
       <button type="submit" className={btn} disabled={!parsed.success || save.isPending}>
         Davom etish
       </button>

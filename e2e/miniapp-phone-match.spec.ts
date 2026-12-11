@@ -26,7 +26,7 @@ async function rosterStudent(request: Parameters<typeof adminHeaders>[0], kid: s
   return name;
 }
 
-test("T-224, BR-S11: ota-ona raqami ro'yxatda: 'ota-onasiman' deb tanlaydi va kabinet ochiladi", async ({
+test("BR-S05, T-372: ota-ona raqami ro'yxatda bo'lsa ham ilovadan ota-ona bo'lib kirilmaydi, havola so'raladi", async ({
   page,
   request,
 }) => {
@@ -37,15 +37,12 @@ test("T-224, BR-S11: ota-ona raqami ro'yxatda: 'ota-onasiman' deb tanlaydi va ka
   await page.getByRole("button", { name: "Raqamni ulashish" }).click();
   await sharePhone(request, id, `998${mom}`);
 
-  await expect(page.getByText("Bu raqam ustoz roʻyxatida bor. Siz kimsiz?")).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByRole("button", { name: /Men ota-onasiman/ })).toContainText(name);
-  await expect(page.getByRole("button", { name: /Men shu oʻquvchiman/ })).toHaveCount(0);
-  expect(await violations(page, "phone-match")).toEqual([]);
-  await page.screenshot({ path: "e2e/.results/miniapp-phone-match-parent.png" });
-  await page.getByRole("button", { name: /Men ota-onasiman/ }).click();
-  await expect(page.getByText(name).first()).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText("Siz kimsiz?")).toHaveCount(0);
-  await page.screenshot({ path: "e2e/.results/miniapp-phone-match-parent-home.png" });
+  await expect(page.getByPlaceholder("Masalan: Aziz Karimov")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText("Ota-onamisiz?")).toBeVisible();
+  await expect(page.getByRole("button", { name: /ota-onasiman/ })).toHaveCount(0);
+  await expect(page.getByText(name)).toHaveCount(0);
+  expect(await violations(page, "onboarding")).toEqual([]);
+  await page.screenshot({ path: "e2e/.results/miniapp-parent-hint.png" });
 });
 
 test("T-224, BR-S11: o'quvchi raqami ro'yxatda: 'men shu o'quvchiman' desa ism so'ralmaydi", async ({
