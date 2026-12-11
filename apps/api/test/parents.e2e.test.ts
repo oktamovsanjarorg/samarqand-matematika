@@ -178,4 +178,18 @@ describe("Ustoz navbati", () => {
     expect((await link(s.code, p)).json().status).not.toBe("rejected_before");
     expect((await roleOf(p.id)).role).toBe("PARENT");
   });
+
+  it("BR-S09, T-372: ajratilgan ota-ona ro'yxatdagi raqami bilan ham faqat ustoz tasdig'idan keyin qaytadi", async () => {
+    const s = await newStudent();
+    const p = parentFrom();
+    await prisma.studentProfile.update({
+      where: { userId: s.id },
+      data: { parentPhones: ["+998910000077"] },
+    });
+    const opts = { phone: "+998 91 000 00 77" };
+    expect((await link(s.code, p, opts)).json().status).toBe("approved");
+    const row = await prisma.parentLink.findFirstOrThrow({ where: { student: { userId: s.id } } });
+    expect((await del(`/admin/parent-links/${row.id}`, teacher)).statusCode).toBe(204);
+    expect((await link(s.code, p, opts)).json().status).toBe("created");
+  });
 });

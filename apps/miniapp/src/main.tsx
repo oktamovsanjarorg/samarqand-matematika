@@ -1,12 +1,13 @@
 import "@fontsource-variable/manrope";
 import "./index.css";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./App";
 import { PageBoundary } from "./components/PageBoundary";
 import { SplashGate } from "./components/Splash";
+import { isDetached } from "./lib/parent";
 import { persistQueries } from "./lib/query-cache";
 import { reportUncaught } from "./lib/report-error";
 import { reloadOnStaleChunks } from "./lib/stale-chunks";
@@ -17,6 +18,11 @@ reloadOnStaleChunks();
 reportUncaught();
 
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({
+    onError: (e) => {
+      if (isDetached(e)) void queryClient.invalidateQueries({ queryKey: ["session"] });
+    },
+  }),
   defaultOptions: { queries: { staleTime: 60_000, retry: 1, refetchOnWindowFocus: false } },
 });
 

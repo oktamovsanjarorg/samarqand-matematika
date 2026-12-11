@@ -12,6 +12,24 @@ export async function demoteOrphanParent(tx: Tx, parentId: string): Promise<void
   if (!left) await tx.user.updateMany({ where: { id: parentId, role: "PARENT" }, data: { role: "STUDENT" } });
 }
 
+/** T-372: ustoz ota-onani shu farzanddan ajratganmi: ro'yxatdagi raqami bilan qaytib o'zi tasdiqlanib qolmasin (BR-S09) */
+export async function wasUnlinked(
+  db: Pick<Tx, "auditLog">,
+  parentId: string,
+  studentUserId: string,
+): Promise<boolean> {
+  const n = await db.auditLog.count({
+    where: {
+      action: "parent.unlink",
+      AND: [
+        { data: { path: ["parentId"], equals: parentId } },
+        { data: { path: ["studentId"], equals: studentUserId } },
+      ],
+    },
+  });
+  return n > 0;
+}
+
 /** T-302: ajratilgan ulanish tiklansa hisob yana ota-ona bo'ladi (shu orada o'quvchi bo'lib qabul qilinmagan bo'lsa) */
 export async function restoreParentRole(tx: Tx, parentId: string): Promise<void> {
   await tx.user.updateMany({

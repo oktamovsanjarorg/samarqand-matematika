@@ -4,7 +4,6 @@ import {
   STAFF_ROLES,
   type MyProfile,
   type PhoneMatchAnswer,
-  type PhoneMatchResult,
   type RoleName,
   type UserPhoneBody,
 } from "@samarqand/shared";
@@ -120,15 +119,11 @@ export class ProfileService {
     return { status: "saved" };
   }
 
-  /** T-224: "men shuman", "ota-onasiman" yoki "hech biri emasman" */
-  async answerMatch(userId: string, body: PhoneMatchAnswer): Promise<PhoneMatchResult> {
+  /** T-224: "men shuman" yoki "hech biri emasman" */
+  async answerMatch(userId: string, body: PhoneMatchAnswer): Promise<{ role: "STUDENT" }> {
     if (body.answer === "self") {
       await this.match.claimSelf(userId, body.id);
       await this.announce(userId);
-    }
-    if (body.answer === "parent") {
-      await this.match.linkParent(userId);
-      return { role: "PARENT" };
     }
     if (body.answer === "none") {
       await this.prisma.studentProfile.upsert({

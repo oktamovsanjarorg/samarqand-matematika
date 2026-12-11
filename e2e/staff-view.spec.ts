@@ -39,11 +39,13 @@ test("BR-A07, T-351: ustoz Telegramʼda oʻquvchi va ota-ona koʻrinishiga oʻta
 
   await bar.getByRole("button", { name: "Ota-ona" }).click();
   await expect(nav.getByRole("link")).toHaveText(["Asosiy", "Ustozga yozish", "Profil"]);
-  await expect(page.getByText("Farzand hali ulanmagan")).toBeVisible();
+  // T-372: xodimning farzandi yo'q: bo'sh kabinet emas, o'quvchi tanlash taklif qilinadi
+  await expect(page.getByText("Oʻquvchi tanlanmagan")).toBeVisible();
   await page.screenshot({ path: "e2e/.results/staff-view-parent.png" });
 
-  await bar.getByRole("button", { name: "Admin panel" }).click();
-  await expect(page).toHaveURL(ADMIN);
+  await page.getByRole("button", { name: "Oʻquvchilar roʻyxati" }).click();
+  await expect(page).toHaveURL(/5191\/admin\/students/);
+  await expect(page.getByRole("heading", { level: 1, name: "Oʻquvchilar" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Menyu", exact: true })).toBeVisible();
 });
 

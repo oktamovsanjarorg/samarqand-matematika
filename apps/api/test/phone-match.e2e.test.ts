@@ -1,7 +1,7 @@
 import type { MyProfile, ParentLinkResult, StudentBulkResult } from "@samarqand/shared";
 import { internalKey } from "@samarqand/shared/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { BOT_TOKEN, initData, sentMessages } from "./helpers";
+import { BOT_TOKEN, sentMessages } from "./helpers";
 import { weeklyFixture } from "./weekly-fixture";
 
 let f: Awaited<ReturnType<typeof weeklyFixture>>;
@@ -65,42 +65,16 @@ describe("raqam ro'yxatdagi yozuvga mos (T-224, BR-S11)", () => {
     expect(p2.claimedManualId).toBeNull();
   });
 
-  it("BR-S11: ota-ona raqami mos: 'ota-onasiman' desa ota-ona bo'ladi va darhol tasdiqlanadi", async () => {
+  it("BR-S05, BR-S11, T-372: ota-ona raqami ro'yxatda bo'lsa ham havolasiz ota-ona bo'lib bo'lmaydi", async () => {
     const [kid, mom] = [phone9(), phone9()];
     const childId = await manual("Bola Royxatdagi", kid, [mom]);
-    const parent = await f.student(false);
-    expect((await share(parent.telegramId, mom)).json()).toEqual({ status: "match" });
-    const me = await profile(parent.headers);
-    expect(me.match).toEqual({ self: [], children: [{ id: childId, name: "Bola Royxatdagi", group: null }] });
-
-    const before = sentMessages.length;
-    expect((await answer(parent.headers, { answer: "parent" })).json()).toEqual({ role: "PARENT" });
-    const u = await f.prisma.user.findUniqueOrThrow({ where: { id: parent.id }, select: { role: true } });
-    expect(u.role).toBe("PARENT");
-    const link = await f.prisma.parentLink.findFirstOrThrow({ where: { parentId: parent.id } });
-    expect(link).toMatchObject({ status: "APPROVED", phone: `+998${mom}`, flags: [] });
-    const staff = sentMessages.slice(before).find((m) => m.html.includes("Ota-ona ulandi"));
-    expect(staff?.html).toContain("<b>Bola Royxatdagi</b>");
-    // Qayta kirganda ota-ona sifatida: onboarding yo'q
-    const again = await f.call(
-      "POST",
-      "/auth/telegram",
-      {},
-      {
-        initData: initData({ id: Number(parent.telegramId), first_name: "Ota" }),
-      },
-    );
-    expect(again.json()).toMatchObject({ user: { role: "PARENT" }, profile: { needsOnboarding: false } });
-  });
-
-  it("BR-S11: o'quvchi raqami bilan kiritilgan bolaga 'ota-onasiman': ustoz tasdig'i kutiladi", async () => {
-    const p = phone9();
-    await manual("Raqami Ota", p);
-    const s = await f.student(false);
-    await share(s.telegramId, p);
-    expect((await answer(s.headers, { answer: "parent" })).json()).toEqual({ role: "PARENT" });
-    const link = await f.prisma.parentLink.findFirstOrThrow({ where: { parentId: s.id } });
-    expect(link).toMatchObject({ status: "PENDING", flags: ["same_phone"] });
+    const p = await f.student(false);
+    expect((await share(p.telegramId, mom)).json()).toEqual({ status: "saved" });
+    expect((await profile(p.headers)).match).toBeNull();
+    expect((await answer(p.headers, { answer: "parent" })).statusCode).toBe(400);
+    const u = await f.prisma.user.findUniqueOrThrow({ where: { id: p.id }, select: { role: true } });
+    expect(u.role).toBe("STUDENT");
+    expect(await f.prisma.parentLink.count({ where: { student: { userId: childId } } })).toBe(0);
   });
 
   it("BR-S11: ism oldin kiritilgan bo'lsa ham javob kutilmaguncha onboarding (T-225)", async () => {
@@ -153,7 +127,7 @@ describe("raqam ro'yxatdagi yozuvga mos (T-224, BR-S11)", () => {
     expect((await answer(f.teacher, { answer: "none" })).statusCode).toBe(403);
     expect((await f.call("POST", "/me/phone-match", {}, { answer: "none" })).statusCode).toBe(401);
     const s = await f.student(false);
-    expect((await answer(s.headers, { answer: "parent" })).statusCode).toBe(404);
+    expect((await answer(s.headers, { answer: "self", id: "x" })).statusCode).toBe(404);
     expect((await answer(s.headers, { answer: "x" })).statusCode).toBe(400);
   });
 });

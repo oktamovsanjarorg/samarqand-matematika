@@ -13,6 +13,7 @@ import { acceptedText, accessModeText } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { trashRecord } from "../trash/trash-people";
+import { demoteOrphanParent } from "../parents/parent-role";
 import { studentSnapshot } from "../trash/trash-student";
 
 const SELECT = {
@@ -273,6 +274,8 @@ export class AdminStudentsService {
       const title = snap.student?.fullName ?? [snap.firstName, snap.lastName].filter(Boolean).join(" ");
       await trashRecord(tx, { actorId, entity: "Student", entityId: id, title, data: snap });
       await tx.user.delete({ where: { id } });
+      // T-372: yagona farzandi o'chgan ota-ona bo'sh kabinetda qolmaydi
+      for (const l of snap.student?.parents ?? []) await demoteOrphanParent(tx, l.parentId);
     });
     await this.audit.log({ actorId, action: "student.delete", entity: "User", entityId: id });
   }
