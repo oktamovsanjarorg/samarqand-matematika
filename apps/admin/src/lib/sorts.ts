@@ -31,6 +31,12 @@ export const OFFLINE_SORTS: SortOption<AdminOfflineTestRow>[] = [
 export const PAY_STUDENT_SORTS: SortOption<PaymentStudentRow>[] = [
   { id: "name", label: "Ism-familiya", value: (s) => s.name, dir: "asc" },
   { id: "debt", label: "Toʻlamaganlar birinchi", value: (s) => Boolean(s.paidUntil), dir: "asc" },
+  {
+    id: "promise",
+    label: "Vaʼda sanasi",
+    value: (s) => time(s.followUps.find((f) => f.kind === "PROMISE")?.promisedAt),
+    dir: "asc",
+  },
   { id: "paid", label: "Obuna tugashi", value: (s) => time(s.paidUntil), dir: "asc" },
   { id: "last", label: "Oxirgi toʻlov sanasi", value: (s) => time(s.lastPayment?.at), dir: "desc" },
   { id: "amount", label: "Oxirgi toʻlov summasi", value: (s) => s.lastPayment?.amountUzs, dir: "desc" },

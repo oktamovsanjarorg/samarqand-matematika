@@ -1,3 +1,4 @@
+import type { FollowUpView } from "./debtors";
 import { z } from "zod";
 
 /** Chek rasmi: faqat shu turlar, 5 MB gacha (BR-B02) */
@@ -126,4 +127,8 @@ export interface PaymentStudentRow {
   paidUntil: string | null;
   /** Oxirgi tasdiqlangan to'lov (chek yoki naqd) */
   lastPayment: { at: string; amountUzs: number; method: PaymentMethod } | null;
+  /** T-361: oxirgi to'lovdan keyingi ishlar (yangisi birinchi, 5 tagacha); faol obunada bo'sh */
+  followUps: FollowUpView[];
+  /** Bot orqali eslatsa bo'ladi: o'zi yoki tasdiqlangan ota-onasi botda */
+  reachable: boolean;
 }

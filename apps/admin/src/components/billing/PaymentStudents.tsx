@@ -1,12 +1,14 @@
 import { formatSum, type PaymentStudentFilter, type PaymentStudentRow } from "@samarqand/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
-import { useDeferredValue, useState, type RefObject } from "react";
+import { useDeferredValue, useState, type ReactNode, type RefObject } from "react";
 import { api } from "../../lib/api";
 import { formatDate } from "../../lib/labels";
 import { StudentLink } from "../BackNav";
 import { MemberPay } from "../groups/MemberPay";
 import { Avatar, EmptyState, ErrorState, SkeletonList } from "../ui";
+import { Debtor } from "./Debtor";
+import { RemindDebtors } from "./RemindDebtors";
 import { ListBar } from "../SortMenu";
 import { useSort } from "../../lib/sort";
 import { PAY_STUDENT_SORTS } from "../../lib/sorts";
@@ -44,7 +46,7 @@ function FilterTabs(p: { value: PaymentStudentFilter; onChange: (f: PaymentStude
   );
 }
 
-function Row({ s }: { s: PaymentStudentRow }) {
+function Row({ s, debt }: { s: PaymentStudentRow; debt: boolean }) {
   const last = s.lastPayment;
   return (
     <li className="flex flex-wrap items-center gap-2 py-2 text-sm" data-testid="pay-student">
@@ -64,7 +66,47 @@ function Row({ s }: { s: PaymentStudentRow }) {
         )}
       </div>
       <MemberPay id={s.id} name={s.name} paidUntil={s.paidUntil} />
+      {debt && <Debtor s={s} />}
     </li>
+  );
+}
+
+const NO_GROUP = "Guruhsiz";
+const groupOf = (s: PaymentStudentRow) => s.groupName ?? NO_GROUP;
+
+/** T-361: qarzdorlarni guruh bo'yicha ajratish (ro'yxatda borlaridan) */
+function GroupPick(p: { rows: PaymentStudentRow[]; value: string; onChange: (g: string) => void }) {
+  const names = [...new Set(p.rows.map(groupOf))].sort((a, b) => a.localeCompare(b));
+  if (names.length < 2 && !p.value) return null;
+  return (
+    <select
+      aria-label="Guruh"
+      value={p.value}
+      onChange={(e) => p.onChange(e.target.value)}
+      className="min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm sm:w-auto"
+    >
+      <option value="">Hamma guruh</option>
+      {names.map((n) => (
+        <option key={n} value={n}>
+          {n}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function Rows({ rows, debt, pick }: { rows: PaymentStudentRow[]; debt: boolean; pick: ReactNode }) {
+  return (
+    <>
+      {pick}
+      {debt && <RemindDebtors rows={rows} />}
+      <p className="text-xs text-hint">{rows.length} ta oʻquvchi</p>
+      <ul className="card divide-y divide-hint/10 py-0">
+        {rows.map((s) => (
+          <Row key={s.id} s={s} debt={debt} />
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -82,6 +124,8 @@ export function PaymentStudents({
   onFilter: (f: PaymentStudentFilter) => void;
 }) {
   const [q, setQ] = useState("");
+  const [group, setGroup] = useState("");
+  const debt = filter === "unpaid";
   const sort = useSort("payment-students", PAY_STUDENT_SORTS);
   const query = useDeferredValue(q.trim());
   const list = useQuery({
@@ -111,14 +155,11 @@ export function PaymentStudents({
       {list.isError && <ErrorState message={list.error.message} onRetry={() => list.refetch()} />}
       {list.data?.length === 0 && <EmptyState title={query ? "Hech kim topilmadi" : EMPTY[filter]} />}
       {!!list.data?.length && (
-        <>
-          <p className="text-xs text-hint">{list.data.length} ta oʻquvchi</p>
-          <ul className="card divide-y divide-hint/10 py-0">
-            {sort.apply(list.data).map((s) => (
-              <Row key={s.id} s={s} />
-            ))}
-          </ul>
-        </>
+        <Rows
+          rows={sort.apply(list.data.filter((s) => !debt || !group || groupOf(s) === group))}
+          debt={debt}
+          pick={debt && <GroupPick rows={list.data} value={group} onChange={setGroup} />}
+        />
       )}
     </div>
   );

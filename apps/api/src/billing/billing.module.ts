@@ -3,6 +3,7 @@ import { AdminBillingController } from "./admin-billing.controller";
 import { AdminPaymentsService } from "./admin-payments.service";
 import { BillingController } from "./billing.controller";
 import { CashPaymentsService } from "./cash-payments.service";
+import { DebtorsService } from "./debtors.service";
 import { IncomeService } from "./income.service";
 import { ParentBillingController } from "./parent-billing.controller";
 import { PaymentStudentsService } from "./payment-students.service";
@@ -20,6 +21,7 @@ import { SubscriptionReminders } from "./subscription-reminders";
     AdminPaymentsService,
     CashPaymentsService,
     IncomeService,
+    DebtorsService,
     PaymentStudentsService,
     SubscriptionReminders,
   ],

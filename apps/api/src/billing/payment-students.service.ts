@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@samarqand/db";
 import type { PaymentStudentFilter, PaymentStudentRow } from "@samarqand/shared";
+import { FOLLOW_UP_SELECT, toFollowUp } from "./debtors.service";
 import { personName, PERSON_SELECT } from "../common/person";
 import { PrismaService } from "../prisma/prisma.service";
 import { filterWhere, searchWhere } from "../students/admin-students.service";
@@ -9,7 +10,15 @@ const SELECT = {
   id: true,
   phone: true,
   ...PERSON_SELECT,
-  student: { select: { fullName: true, group: { select: { name: true } } } },
+  telegramId: true,
+  student: {
+    select: {
+      fullName: true,
+      group: { select: { name: true } },
+      parents: { where: { status: "APPROVED" }, take: 1, select: { id: true } },
+    },
+  },
+  followUps: { orderBy: { createdAt: "desc" }, take: 5, select: FOLLOW_UP_SELECT },
   subscriptions: { orderBy: { endsAt: "desc" }, take: 1, select: { endsAt: true } },
   payments: {
     where: { status: "APPROVED" },
@@ -28,22 +37,30 @@ function whereOf(filter: PaymentStudentFilter, now: Date): Prisma.UserWhereInput
   return accepted;
 }
 
+const lastPaid = (u: Row) => {
+  const p = u.payments[0];
+  return p ? { at: p.reviewedAt ?? p.createdAt, amountUzs: p.amountUzs, method: p.method } : null;
+};
+
+/** T-361: faqat qarz ochiq bo'lsa va oxirgi to'lovdan keyin yozilganlari */
+function openFollowUps(u: Row, active: boolean) {
+  const paidAt = lastPaid(u)?.at;
+  return active ? [] : u.followUps.filter((f) => !paidAt || f.createdAt > paidAt).map(toFollowUp);
+}
+
 function toRow(u: Row, now: Date): PaymentStudentRow {
   const end = u.subscriptions[0]?.endsAt;
-  const last = u.payments[0];
+  const active = !!end && end > now;
+  const last = lastPaid(u);
   return {
     id: u.id,
     name: personName(u),
     phone: u.phone,
     groupName: u.student?.group?.name ?? null,
-    paidUntil: end && end > now ? end.toISOString() : null,
-    lastPayment: last
-      ? {
-          at: (last.reviewedAt ?? last.createdAt).toISOString(),
-          amountUzs: last.amountUzs,
-          method: last.method,
-        }
-      : null,
+    paidUntil: active ? end.toISOString() : null,
+    lastPayment: last && { ...last, at: last.at.toISOString() },
+    followUps: openFollowUps(u, active),
+    reachable: u.telegramId !== null || !!u.student?.parents.length,
   };
 }
 

@@ -17,14 +17,17 @@ const INCLUDE = {
   offlineAbsences: true,
   offlineResults: { select: { id: true } },
   messages: true,
+  followUps: true,
 } satisfies Prisma.UserInclude;
 
 type Full = Prisma.UserGetPayload<{ include: typeof INCLUDE }>;
 /** JSON ga yoziladigan ko'rinish: telegramId (BigInt) satr bo'lib saqlanadi */
-export type StudentTrash = Omit<Full, "telegramId" | "messages"> & {
+export type StudentTrash = Omit<Full, "telegramId" | "messages" | "followUps"> & {
   telegramId: string | null;
   /** T-358 dan oldin o'chirilganlarda yo'q */
   messages?: Full["messages"];
+  /** T-361 dan oldin o'chirilganlarda yo'q */
+  followUps?: Full["followUps"];
 };
 
 export async function studentSnapshot(tx: Tx, id: string): Promise<StudentTrash | null> {
@@ -227,16 +230,16 @@ async function restoreRest(tx: Tx, d: StudentTrash, questions: Ids): Promise<voi
   });
 }
 
-/** Ustoz bilan yozishma (T-358): javob yozgan xodim o'chgan bo'lsa ismsiz */
+/** Ustoz bilan yozishma (T-358) va qarz bo'yicha ishlar (T-361): yozgan xodim o'chgan bo'lsa ismsiz */
 async function restoreMessages(tx: Tx, d: StudentTrash): Promise<void> {
   const rows = d.messages ?? [];
-  const users = await alive(
-    tx,
-    "user",
-    rows.map((m) => m.authorId),
-  );
+  const works = d.followUps ?? [];
+  const users = await alive(tx, "user", [...rows.map((m) => m.authorId), ...works.map((w) => w.createdById)]);
   await tx.directMessage.createMany({
     data: rows.map((m) => ({ ...m, authorId: keep(users, m.authorId) })),
+  });
+  await tx.paymentFollowUp.createMany({
+    data: works.map((w) => ({ ...w, createdById: keep(users, w.createdById) })),
   });
 }
 
