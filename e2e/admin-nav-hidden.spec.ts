@@ -10,6 +10,8 @@ test("T-213: menyuda Kontent, Haftalik, Mock va Jurnal yo'q; sahifalar manzil bi
   await page.setViewportSize({ width: 1366, height: 860 });
   await loginAdmin(page, request);
   const side = page.getByRole("navigation", { name: "Boʻlimlar" });
+  if ((await side.getByRole("button", { name: "Boshqa" }).getAttribute("aria-expanded")) === "false")
+    await side.getByRole("button", { name: "Boshqa" }).click();
   await expect(side.getByRole("link", { name: "Sozlamalar", exact: true })).toBeVisible();
   for (const hidden of ["Kontent", "Haftalik", "Mock", "Jurnal"]) {
     await expect(side.getByRole("link", { name: hidden, exact: true })).toHaveCount(0);

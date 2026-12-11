@@ -3,7 +3,7 @@ import { bottomItems, type NavGroup } from "./nav";
 import { useNavBadges } from "./SideNav";
 
 /**
- * Telefonda pastki panel (T-209): har kungi bo'limlar — Bosh sahifa, O'quvchilar, Davomat, To'lovlar, AI yordamchi.
+ * Telefonda pastki panel (T-209, T-368): Bosh sahifa, O'quvchilar, Davomat, To'lovlar. AI yordamchi menyuda.
  * Qolgan bo'limlar tepadagi "Menyu"da. Yordamchida huquqi yo'q bo'lim ko'rinmaydi.
  */
 export function BottomNav({ groups }: { groups: NavGroup[] }) {

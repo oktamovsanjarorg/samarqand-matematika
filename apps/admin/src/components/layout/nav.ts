@@ -30,8 +30,11 @@ const allowed = (need: Need, perms: readonly StaffPermission[]) =>
   typeof need === "string" ? perms.includes(need) : need.some((p) => perms.includes(p));
 
 export interface NavGroup {
-  title: string;
+  /** Sarlavhasiz guruh (eng tepadagi "Bosh sahifa") */
+  title: string | null;
   items: NavItem[];
+  /** T-368: kam ishlatiladiganlar: yig'ilgan turadi, ichidagi sahifa ochiq bo'lsa o'zi ochiladi */
+  collapsible?: boolean;
 }
 
 /** T-199: sahifa yo'li → yordamchi huquqi (bosh sahifadagi havolalar ham shunga qarab yashiriladi) */
@@ -61,23 +64,27 @@ export function canOpen(to: string, perms: readonly StaffPermission[]): boolean 
   return !hit || allowed(hit[1], perms);
 }
 
-/** T-209: telefonda pastki panelda turadigan bo'limlar (menyuning boshidagi tartibda) */
-const BOTTOM_PATHS = ["/", "/students", "/attendance", "/payments", "/ai"];
+/** T-209, T-368: telefonda pastki panel: har kungi to'rt ish. AI yordamchi faqat menyuda */
+const BOTTOM_PATHS = ["/", "/students", "/attendance", "/payments"];
 
-/** Admin bo'limlari guruhlab: boshida har kungi ish (T-209), keyin tahlil, o'quv jarayoni, odamlar */
+/**
+ * T-368: menyu ona tili loyihasidagidek: tepada Bosh sahifa, keyin har kungi ish, tahlil, boshqaruv; kam
+ * ishlatiladiganlar "Boshqa" ichida yig'ilgan
+ */
 const COMMON_GROUPS: NavGroup[] = [
+  { title: null, items: [{ to: "/", label: "Bosh sahifa", Icon: LayoutDashboard }] },
   {
-    title: "Asosiy",
+    title: "Har kunlik ish",
     items: [
-      { to: "/", label: "Bosh sahifa", Icon: LayoutDashboard },
       { to: "/students", label: "Oʻquvchilar", Icon: UserRound, perm: "STUDENTS" },
+      // T-359: o'quvchi va ota-onalar bilan yozishma
+      { to: "/messages", label: "Xabarlar", Icon: MessageCircle, perm: "STUDENTS" },
       // T-209: guruh tanlab davomat qilish uchun alohida bo'lim
       { to: "/attendance", label: "Davomat", Icon: ClipboardCheck, perm: "GROUPS" },
       { to: "/payments", label: "Toʻlovlar", Icon: CreditCard, perm: "PAYMENTS" },
-      // T-359: o'quvchi va ota-onalar bilan yozishma
-      { to: "/messages", label: "Xabarlar", Icon: MessageCircle, perm: "STUDENTS" },
-      // T-177: AI bitta bo'limda — buyruq va savol (T-156), o'quvchilar suhbatlari (T-042)
-      { to: "/ai", label: "AI yordamchi", Icon: Sparkles },
+      // 8-bosqich: tez test (fayl + kalit). T-213: Kontent, Haftalik va Mock menyuda yo'q (manzil bilan ochiladi)
+      { to: "/tests", label: "Testlar", Icon: ListChecks, perm: "TESTS" },
+      { to: "/offline", label: "Offline testlar", Icon: FileSpreadsheet, perm: "GROUPS" },
     ],
   },
   {
@@ -85,40 +92,33 @@ const COMMON_GROUPS: NavGroup[] = [
     items: [
       // T-162: oy bo'yicha o'quv natijalari
       { to: "/stats", label: "Statistika", Icon: ChartColumn },
+      // T-177: AI bitta bo'limda — buyruq va savol (T-156), o'quvchilar suhbatlari (T-042)
+      { to: "/ai", label: "AI yordamchi", Icon: Sparkles },
     ],
   },
   {
-    title: "Oʻquv jarayoni",
+    title: "Boshqaruv",
     items: [
-      // T-213: Kontent, Haftalik va Mock hozircha menyuda yo'q (sahifalar manzil bilan ochiladi)
-      // 8-bosqich: tez test (fayl + kalit, utest tajribasi)
-      { to: "/tests", label: "Testlar", Icon: ListChecks, perm: "TESTS" },
-      { to: "/offline", label: "Offline", Icon: FileSpreadsheet, perm: "GROUPS" },
+      { to: "/groups", label: "Guruhlar", Icon: UsersRound, perm: "GROUPS" },
       // T-099, T-260: o'chirilgan kontent, offline test va ota-ona ulanishini tiklash
       { to: "/trash", label: "Axlat qutisi", Icon: Trash2, perm: TRASH_ANY_PERMS },
     ],
   },
-  {
-    title: "Odamlar",
-    items: [
-      { to: "/groups", label: "Guruhlar", Icon: UsersRound, perm: "GROUPS" },
-      { to: "/parents", label: "Ota-onalar", Icon: Users, perm: "STUDENTS" },
-    ],
-  },
 ];
 
-/** BR-B05: tarif va karta faqat ustozda */
-const TEACHER_GROUP: NavGroup = {
-  title: "Sozlash",
+/** Kam ishlatiladiganlar; e'lon va sozlamalar faqat ustozda (BR-B05, T-116) */
+const more = (teacher: boolean): NavGroup => ({
+  title: "Boshqa",
+  collapsible: true,
   items: [
-    { to: "/settings", label: "Sozlamalar", Icon: Settings },
-    // T-116: hamma o'quvchi va ota-onaga xabar faqat ustozdan
-    { to: "/broadcast", label: "Eʼlon yuborish", Icon: Megaphone },
+    ...(teacher ? [{ to: "/broadcast", label: "Eʼlon yuborish", Icon: Megaphone }] : []),
+    { to: "/parents", label: "Ota-onalar", Icon: Users, perm: "STUDENTS" },
+    ...(teacher ? [{ to: "/settings", label: "Sozlamalar", Icon: Settings }] : []),
   ],
-};
+});
 
 export function navGroups(role: RoleName, perms: readonly StaffPermission[]): NavGroup[] {
-  const groups = role === "TEACHER" ? [...COMMON_GROUPS, TEACHER_GROUP] : COMMON_GROUPS;
+  const groups = [...COMMON_GROUPS, more(role === "TEACHER")];
   // T-199: ustozda hamma huquq bor; yordamchida berilmagan bo'lim va bo'sh guruh ko'rinmaydi
   return groups
     .map((g) => ({ ...g, items: g.items.filter((i) => !i.perm || allowed(i.perm, perms)) }))

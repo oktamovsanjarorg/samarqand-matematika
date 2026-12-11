@@ -3,9 +3,9 @@ import { adminHeaders, apiPost, createStudent, loginAdmin } from "./api";
 import { E2E_PREFIX } from "./telegram";
 
 const API = "http://127.0.0.1:4300/api";
-const ORDER = ["Bosh sahifa", "Oʻquvchilar", "Davomat", "Toʻlovlar", "AI yordamchi"];
-/** Menyuda Xabarlar ham bor (T-359), pastki panelda joy beshta */
-const MENU = [...ORDER.slice(0, 4), "Xabarlar", "AI yordamchi"];
+/** T-368: pastki panelda to'rt ish; AI yordamchi faqat menyuda */
+const ORDER = ["Bosh sahifa", "Oʻquvchilar", "Davomat", "Toʻlovlar"];
+const MENU = ["Bosh sahifa", "Oʻquvchilar", "Xabarlar", "Davomat", "Toʻlovlar", "Testlar", "Offline testlar"];
 
 /** Havolalar nomi (badge soni aria-hidden, nomga kirmaydi) shu tartibda */
 async function expectOrder(links: Locator, order: string[], count?: number) {
@@ -50,8 +50,17 @@ test("T-209: menyu va pastki panel tartibi, Davomat bo'limida guruh tanlab belgi
   await page.getByRole("button", { name: "Menyu", exact: true }).click();
   const menu = page.getByRole("navigation", { name: "Boʻlimlar" });
   await expectOrder(menu.getByRole("link"), MENU);
+  // T-368: menyu chapdan chiqadi; AI yordamchi shu yerda
+  const drawer = page.getByRole("dialog", { name: "Menyu" }).locator("div.absolute");
+  expect((await drawer.boundingBox())?.x).toBe(0);
+  await expect(menu.getByRole("link", { name: "AI yordamchi" })).toBeVisible();
+  // "Boshqa" yig'ilgan: ochilsa Ota-onalar ko'rinadi
+  await expect(menu.getByRole("link", { name: "Ota-onalar" })).toHaveCount(0);
+  await menu.getByRole("button", { name: "Boshqa" }).click();
+  await expect(menu.getByRole("link", { name: "Ota-onalar" })).toBeVisible();
+  await page.screenshot({ path: "e2e/.results/admin-drawer.png" });
   await page.getByRole("button", { name: "Yopish", exact: true }).click();
-  // Eng tor telefon: besh tugma sig'adi
+  // Eng tor telefon
   await page.setViewportSize({ width: 360, height: 740 });
   await page.screenshot({ path: "e2e/.results/admin-bottom-nav-360.png" });
 
@@ -60,5 +69,6 @@ test("T-209: menyu va pastki panel tartibi, Davomat bo'limida guruh tanlab belgi
   await expect(bottom).toBeHidden();
   const side = page.getByRole("navigation", { name: "Boʻlimlar" });
   await expectOrder(side.getByRole("link"), MENU);
+  await expect(page.getByRole("button", { name: "Chiqish" })).toBeVisible();
   await page.screenshot({ path: "e2e/.results/admin-side-nav.png" });
 });

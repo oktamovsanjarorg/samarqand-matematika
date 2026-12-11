@@ -17,29 +17,31 @@ describe("T-205 orqaga havolasi: sahifaning bo'limi", () => {
   });
 });
 
-describe("T-209 menyu tartibi va pastki panel", () => {
+describe("T-209, T-368 menyu tartibi va pastki panel", () => {
   const labels = (items: { label: string }[]) => items.map((i) => i.label);
 
-  it("menyu boshida: Bosh sahifa, O'quvchilar, Davomat, To'lovlar, Xabarlar (T-359), AI yordamchi", () => {
-    const first = navGroups("TEACHER", STAFF_PERMISSIONS)[0]?.items ?? [];
-    expect(labels(first)).toEqual([
-      "Bosh sahifa",
-      "Oʻquvchilar",
-      "Davomat",
-      "Toʻlovlar",
-      "Xabarlar",
-      "AI yordamchi",
+  it("T-368: guruhlar ona tili loyihasidagidek: Bosh sahifa, har kungi ish, tahlil, boshqaruv, Boshqa", () => {
+    const groups = navGroups("TEACHER", STAFF_PERMISSIONS);
+    expect(groups.map((g) => [g.title, labels(g.items)])).toEqual([
+      [null, ["Bosh sahifa"]],
+      ["Har kunlik ish", ["Oʻquvchilar", "Xabarlar", "Davomat", "Toʻlovlar", "Testlar", "Offline testlar"]],
+      ["Tahlil", ["Statistika", "AI yordamchi"]],
+      ["Boshqaruv", ["Guruhlar", "Axlat qutisi"]],
+      ["Boshqa", ["Eʼlon yuborish", "Ota-onalar", "Sozlamalar"]],
     ]);
+    expect(groups.at(-1)?.collapsible).toBe(true);
   });
 
-  it("pastki panelda kundalik beshtasi, shu tartibda", () => {
+  it("T-368: pastki panelda to'rt ish, AI yordamchi yo'q", () => {
     const items = bottomItems(navGroups("TEACHER", STAFF_PERMISSIONS));
-    expect(labels(items)).toEqual(["Bosh sahifa", "Oʻquvchilar", "Davomat", "Toʻlovlar", "AI yordamchi"]);
+    expect(labels(items)).toEqual(["Bosh sahifa", "Oʻquvchilar", "Davomat", "Toʻlovlar"]);
   });
 
-  it("yordamchida huquqi yo'q bo'lim pastki panelda ham ko'rinmaydi", () => {
-    const items = bottomItems(navGroups("ASSISTANT", ["STUDENTS"]));
-    expect(labels(items)).toEqual(["Bosh sahifa", "Oʻquvchilar", "AI yordamchi"]);
+  it("yordamchida huquqi yo'q bo'lim, e'lon va sozlamalar ko'rinmaydi", () => {
+    const groups = navGroups("ASSISTANT", ["STUDENTS"]);
+    expect(labels(bottomItems(groups))).toEqual(["Bosh sahifa", "Oʻquvchilar"]);
+    expect(labels(groups.flatMap((g) => g.items))).not.toContain("Sozlamalar");
+    expect(labels(groups.flatMap((g) => g.items))).not.toContain("Eʼlon yuborish");
   });
 });
 

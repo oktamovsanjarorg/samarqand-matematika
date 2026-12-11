@@ -117,10 +117,12 @@ export async function grantFree(request: APIRequestContext, admin: Record<string
 export async function adminNav(page: Page, label: string) {
   const menu = page.getByRole("button", { name: "Menyu", exact: true });
   if (await menu.isVisible()) await menu.click();
-  await page
-    .getByRole("navigation", { name: "Boʻlimlar" })
-    .getByRole("link", { name: label, exact: true })
-    .click();
+  const nav = page.getByRole("navigation", { name: "Boʻlimlar" });
+  const link = nav.getByRole("link", { name: label, exact: true });
+  // T-368: kam ishlatiladiganlar yig'ilgan "Boshqa" ichida
+  const more = nav.getByRole("button", { name: "Boshqa" });
+  if (!(await link.isVisible()) && (await more.getAttribute("aria-expanded")) === "false") await more.click();
+  await link.click();
 }
 
 /** Bot /start s_<kod> dagidek: yordamchi taklif havolasini ishlatish (T-155) */
