@@ -21,6 +21,7 @@ const BillingPage = lazy(() => import("./pages/BillingPage").then((m) => ({ defa
 const LessonPage = lazy(() => import("./pages/LessonPage").then((m) => ({ default: m.LessonPage })));
 const LessonsPage = lazy(() => import("./pages/LessonsPage").then((m) => ({ default: m.LessonsPage })));
 const TopicTestPage = lazy(() => import("./pages/TopicTestPage").then((m) => ({ default: m.TopicTestPage })));
+const MessagesPage = lazy(() => import("./pages/MessagesPage").then((m) => ({ default: m.MessagesPage })));
 const MistakesPage = lazy(() => import("./pages/MistakesPage").then((m) => ({ default: m.MistakesPage })));
 const ProfilePage = lazy(() => import("./pages/ProfilePage").then((m) => ({ default: m.ProfilePage })));
 const ResultsPage = lazy(() => import("./pages/ResultsPage").then((m) => ({ default: m.ResultsPage })));
@@ -92,6 +93,7 @@ function AppRoutes() {
         <Route path="tutor" element={<TutorPage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="results" element={<ResultsPage />} />
+        <Route path="messages" element={<MessagesPage />} />
         <Route path="mistakes" element={<MistakesPage />} />
       </Route>
       {import.meta.env.DEV && (

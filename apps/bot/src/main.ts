@@ -14,13 +14,16 @@ import { createInternalApi, profileOf } from "./internal-api";
 import {
   ADMIN_FAILED,
   ADMIN_NOT_STAFF,
+  MESSAGE_FAILED,
+  MESSAGE_REPLIES,
+  MESSAGE_TEXT_ONLY,
   PARENT_ONLY_STUDENT,
   PARENT_REPLIES,
   PHONE_REPLIES,
   STAFF_INVITE_FAILED,
   STAFF_INVITE_REPLIES,
+  UNKNOWN_COMMAND,
   adminLinkMessage,
-  fallbackMessage,
   parentInviteMessage,
   startMessage,
 } from "./messages";
@@ -197,11 +200,20 @@ bot.callbackQuery(/^pa:/, async (ctx) => {
   await finishCard(ctx, approveOutcome(result));
 });
 
-// T-129: buyruq bo'lmagan matn (savol, salom). Guruhda jim turadi
+// T-360 (BR-X01): buyruq bo'lmagan matn ustozga yetadi (ilovadagi "Ustozga yozish" bilan bitta suhbat). Guruhda jim turadi
 bot.on("message:text", async (ctx) => {
   if (ctx.chat.type !== "private") return;
-  const { text, keyboard } = fallbackMessage(env.MINIAPP_URL);
-  await ctx.reply(text, { reply_markup: keyboard });
+  const { text } = ctx.message;
+  if (text.startsWith("/")) return void (await ctx.reply(UNKNOWN_COMMAND));
+  const r = await api.message(profileOf(ctx.from), text.slice(0, 5000)).catch((e: unknown) => {
+    logError("ustozga xabar", e);
+    return null;
+  });
+  await ctx.reply(r ? MESSAGE_REPLIES[r.status] : MESSAGE_FAILED);
+});
+// Rasm, ovoz va boshqalar hozircha yetkazilmaydi: jim qolmaymiz
+bot.on(["message:media", "message:sticker"], async (ctx) => {
+  if (ctx.chat.type === "private") await ctx.reply(MESSAGE_TEXT_ONLY);
 });
 
 // T-248: eski bot xabarlaridagi tugmalar (yuqoridagi handler'lar tanimagan): "eskirgan" va tugmalar olib tashlanadi

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fallbackMessage, parentConfirmMessage, startMessage } from "./messages";
+import { MESSAGE_REPLIES, parentConfirmMessage, startMessage } from "./messages";
 
 describe("startMessage", () => {
   it("ism va brend bilan salomlashadi, Mini App tugmasi bor", () => {
@@ -10,12 +10,11 @@ describe("startMessage", () => {
   });
 });
 
-describe("fallbackMessage (T-129)", () => {
-  it("bot xabarni o'qimasligini aytadi va ilovaga yo'naltiradi", () => {
-    const m = fallbackMessage("https://x.uz");
-    expect(m.text).toContain("xabarlarni oʻqimaydi");
-    expect(m.text).toContain("AI yordamchi");
-    expect(JSON.stringify(m.keyboard.inline_keyboard)).toContain("https://x.uz");
+describe("ustozga xabar (T-360)", () => {
+  it("BR-X01: yetgani aytiladi, yetmagani yetdi deb aytilmaydi", () => {
+    expect(MESSAGE_REPLIES.sent).toContain("ustozga yetdi");
+    for (const s of ["limit", "long", "staff", "closed"] as const)
+      expect(MESSAGE_REPLIES[s]).not.toContain("yetdi");
   });
 });
 
