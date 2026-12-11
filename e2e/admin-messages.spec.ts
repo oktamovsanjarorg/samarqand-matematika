@@ -1,0 +1,97 @@
+import { expect, test } from "@playwright/test";
+import {
+  adminHeaders,
+  adminNav,
+  apiPost,
+  createStudent,
+  internal,
+  loginAdmin,
+  requestParentLink,
+} from "./api";
+import { violations } from "./axe";
+
+const API = "http://127.0.0.1:4300/api";
+const stamp = () => [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
+
+test("T-359, BR-X03: ustoz xabarni ko'radi, javob yozadi, suhbat navbatdan chiqadi", async ({
+  page,
+  request,
+}) => {
+  const name = `Yozishma ${stamp()}`;
+  const s = await createStudent(request, { fullName: name, phone: "998901112251" });
+  await apiPost(request, "/me/messages", s.headers, { text: "Assalomu alaykum, ertaga dars soat nechada?" });
+  // Ota-ona botga yozadi (BR-X01)
+  const parent = await requestParentLink(request, s.tg, "998901112252");
+  const h = await adminHeaders(request);
+  const links = (await (
+    await request.get(`${API}/admin/parent-links?status=PENDING`, { headers: h })
+  ).json()) as {
+    id: string;
+    studentName: string;
+  }[];
+  await apiPost(
+    request,
+    `/admin/parent-links/${links.find((l) => l.studentName === name)?.id}/approve`,
+    h,
+    {},
+  );
+  const sent = await request.post(`${API}/internal/message`, {
+    headers: internal(),
+    data: { from: parent, text: "Farzandim bugun kasal, darsga bormaydi" },
+  });
+  expect(await sent.json()).toEqual({ status: "sent" });
+
+  await loginAdmin(page, request);
+  await expect(page.getByTestId("todo").filter({ hasText: "Javob kutayotgan xabarlar" })).toBeVisible();
+  await adminNav(page, "Xabarlar");
+  await page.getByLabel("Qidirish").fill(name);
+  const rows = page.getByTestId("thread-row");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.filter({ hasText: "Ota-ona" })).toContainText("Farzandim bugun kasal");
+  // Telefonda uzun xabar ro'yxatni ekrandan toshirmaydi: son ko'rinib turadi
+  await expect(rows.first().getByLabel("1 ta javobsiz xabar")).toBeInViewport({ ratio: 1 });
+  const extra = () => document.documentElement.scrollWidth - document.documentElement.clientWidth;
+  expect(await page.evaluate(extra)).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: "e2e/.results/admin-messages-list.png" });
+
+  await rows.filter({ hasText: "ertaga dars" }).click();
+  const log = page.getByTestId("messages");
+  await expect(log).toContainText("ertaga dars soat nechada?");
+  await expect(log).toContainText("Bugun");
+  // Yuborilmagan matn sahifa yangilansa ham turadi
+  await page.getByLabel("Javob matni").fill("Vaalaykum assalom. Soat 9 da");
+  await page.reload();
+  await expect(page.getByLabel("Javob matni")).toHaveValue("Vaalaykum assalom. Soat 9 da");
+  await page.getByRole("button", { name: "Yuborish" }).click();
+  await expect(log).toContainText("Soat 9 da");
+  await expect(page.getByLabel("Javob matni")).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Javob shart emas" })).toHaveCount(0);
+  await page.screenshot({ path: "e2e/.results/admin-messages-thread.png" });
+  expect(await violations(page, "/messages/:id")).toEqual([]);
+
+  await page.setViewportSize({ width: 1366, height: 860 });
+  await page.getByLabel("Qidirish").fill(name);
+  await page.getByRole("button", { name: "Javob kutmoqda" }).click();
+  await expect(rows).toHaveCount(1);
+  await rows.click();
+  await expect(log).toContainText("Farzandim bugun kasal");
+  await page.screenshot({ path: "e2e/.results/admin-messages-desktop.png" });
+  await page.getByRole("button", { name: "Javob shart emas" }).click();
+  await expect(rows).toHaveCount(0);
+});
+
+test("T-359: o'quvchi sahifasidan yangi suhbat boshlanadi", async ({ page, request }) => {
+  const name = `Boshlash ${stamp()}`;
+  await createStudent(request, { fullName: name, phone: "998901112253" });
+  const h = await adminHeaders(request);
+  const res = await request.get(`${API}/admin/students?filter=all&q=${encodeURIComponent(name)}`, {
+    headers: h,
+  });
+  const [row] = (await res.json()) as { id: string }[];
+  await loginAdmin(page, request, `students/${row?.id}`);
+  await page.getByRole("link", { name: "Xabar yozish" }).click();
+  await expect(page.getByTestId("messages")).toContainText("Hali xabar yoʻq");
+  await page.getByLabel("Javob matni").fill("Ertaga darsga keling");
+  await page.getByRole("button", { name: "Yuborish" }).click();
+  await expect(page.getByTestId("messages")).toContainText("Ertaga darsga keling");
+});

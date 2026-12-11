@@ -7,6 +7,7 @@ import {
   EyeOff,
   FileSpreadsheet,
   Image,
+  MessageCircle,
   UserPlus,
   Users,
   type LucideIcon,
@@ -36,6 +37,13 @@ const todos = (d: AdminDashboard): Todo[] =>
         title: "Yangi oʻquvchilar",
         hint: "Guruhga qoʻshing yoki guruhsiz qabul qiling",
         Icon: UserPlus,
+      },
+      {
+        to: "/messages",
+        count: d.todo.messages,
+        title: "Javob kutayotgan xabarlar",
+        hint: "Oʻquvchi va ota-onalarga javob yozing",
+        Icon: MessageCircle,
       },
       {
         to: "/payments?view=cheklar",

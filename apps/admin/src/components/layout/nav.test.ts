@@ -20,12 +20,19 @@ describe("T-205 orqaga havolasi: sahifaning bo'limi", () => {
 describe("T-209 menyu tartibi va pastki panel", () => {
   const labels = (items: { label: string }[]) => items.map((i) => i.label);
 
-  it("menyu boshida: Bosh sahifa, O'quvchilar, Davomat, To'lovlar, AI yordamchi", () => {
+  it("menyu boshida: Bosh sahifa, O'quvchilar, Davomat, To'lovlar, Xabarlar (T-359), AI yordamchi", () => {
     const first = navGroups("TEACHER", STAFF_PERMISSIONS)[0]?.items ?? [];
-    expect(labels(first)).toEqual(["Bosh sahifa", "Oʻquvchilar", "Davomat", "Toʻlovlar", "AI yordamchi"]);
+    expect(labels(first)).toEqual([
+      "Bosh sahifa",
+      "Oʻquvchilar",
+      "Davomat",
+      "Toʻlovlar",
+      "Xabarlar",
+      "AI yordamchi",
+    ]);
   });
 
-  it("pastki panelda ham shu beshtasi, shu tartibda", () => {
+  it("pastki panelda kundalik beshtasi, shu tartibda", () => {
     const items = bottomItems(navGroups("TEACHER", STAFF_PERMISSIONS));
     expect(labels(items)).toEqual(["Bosh sahifa", "Oʻquvchilar", "Davomat", "Toʻlovlar", "AI yordamchi"]);
   });

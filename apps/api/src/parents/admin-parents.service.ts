@@ -24,6 +24,7 @@ const toView = (l: Row): AdminParentLink => ({
   status: l.status,
   phone: l.phone,
   flags: l.flags as ParentFlag[],
+  parentId: l.parent.id,
   parentName: join(l.parent),
   parentUsername: l.parent.username,
   studentId: l.student.userId,

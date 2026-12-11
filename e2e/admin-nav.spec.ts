@@ -4,11 +4,13 @@ import { E2E_PREFIX } from "./telegram";
 
 const API = "http://127.0.0.1:4300/api";
 const ORDER = ["Bosh sahifa", "Oʻquvchilar", "Davomat", "Toʻlovlar", "AI yordamchi"];
+/** Menyuda Xabarlar ham bor (T-359), pastki panelda joy beshta */
+const MENU = [...ORDER.slice(0, 4), "Xabarlar", "AI yordamchi"];
 
 /** Havolalar nomi (badge soni aria-hidden, nomga kirmaydi) shu tartibda */
-async function expectOrder(links: Locator, count?: number) {
+async function expectOrder(links: Locator, order: string[], count?: number) {
   if (count !== undefined) await expect(links).toHaveCount(count);
-  for (const [i, label] of ORDER.entries()) await expect(links.nth(i)).toHaveAccessibleName(label);
+  for (const [i, label] of order.entries()) await expect(links.nth(i)).toHaveAccessibleName(label);
 }
 
 test("T-209: menyu va pastki panel tartibi, Davomat bo'limida guruh tanlab belgilash", async ({
@@ -28,7 +30,7 @@ test("T-209: menyu va pastki panel tartibi, Davomat bo'limida guruh tanlab belgi
   // Telefon: pastki panelda besh bo'lim, shu tartibda
   await loginAdmin(page, request, "");
   const bottom = page.getByRole("navigation", { name: "Pastki menyu" });
-  await expectOrder(bottom.getByRole("link"), ORDER.length);
+  await expectOrder(bottom.getByRole("link"), ORDER, ORDER.length);
   await expect(bottom.getByRole("link", { name: "Bosh sahifa" })).toHaveClass(/text-brand/);
   await page.screenshot({ path: "e2e/.results/admin-bottom-nav.png" });
 
@@ -47,16 +49,16 @@ test("T-209: menyu va pastki panel tartibi, Davomat bo'limida guruh tanlab belgi
   // Telefondagi menyuda ham shu tartib boshida
   await page.getByRole("button", { name: "Menyu", exact: true }).click();
   const menu = page.getByRole("navigation", { name: "Boʻlimlar" });
-  await expectOrder(menu.getByRole("link"));
+  await expectOrder(menu.getByRole("link"), MENU);
   await page.getByRole("button", { name: "Yopish", exact: true }).click();
   // Eng tor telefon: besh tugma sig'adi
   await page.setViewportSize({ width: 360, height: 740 });
   await page.screenshot({ path: "e2e/.results/admin-bottom-nav-360.png" });
 
-  // Kompyuter: yon panel boshida shu beshtasi, pastki panel yo'q
+  // Kompyuter: yon panel boshida ham shu tartib, pastki panel yo'q
   await page.setViewportSize({ width: 1366, height: 860 });
   await expect(bottom).toBeHidden();
   const side = page.getByRole("navigation", { name: "Boʻlimlar" });
-  await expectOrder(side.getByRole("link"));
+  await expectOrder(side.getByRole("link"), MENU);
   await page.screenshot({ path: "e2e/.results/admin-side-nav.png" });
 });
