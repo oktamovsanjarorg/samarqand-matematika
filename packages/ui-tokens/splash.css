@@ -3,7 +3,7 @@
  * CSS kelguncha ham oq ekran emas, chizilayotgan logotip ko'rinadi. Asosiy holat: logotip to'liq chizilgan.
  */
 html {
-  background: rgb(var(--c-surface));
+  background: rgb(var(--splash-bg, var(--c-surface)));
 }
 #splash {
   position: fixed;
@@ -14,8 +14,9 @@ html {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  background: rgb(var(--c-surface));
-  color: rgb(var(--c-brand-text));
+  /* T-367: Mini App'dan panelga o'tganda --splash-* o'sha ekran ranglari (apps/admin/index.html) */
+  background: rgb(var(--splash-bg, var(--c-surface)));
+  color: rgb(var(--splash-ink, var(--c-brand-text)));
   font-family: system-ui, sans-serif;
   pointer-events: none;
 }
@@ -42,6 +43,9 @@ html {
   opacity: 0;
 }
 /* Tayyor: logotip to'liq holatda so'nadi va yo'qoladi */
+html:has(#splash.done) {
+  background: rgb(var(--c-surface));
+}
 #splash.done {
   visibility: hidden;
   opacity: 0;
@@ -57,15 +61,16 @@ html {
   #splash:not(.done) path {
     stroke-dasharray: 1;
     animation: splash-draw 0.9s cubic-bezier(0.5, 0, 0.3, 1) both;
+    animation-delay: var(--splash-skip, 0s);
   }
   #splash:not(.done) path:nth-child(n + 4) {
-    animation-delay: 0.06s;
+    animation-delay: calc(var(--splash-skip, 0s) + 0.06s);
   }
   #splash:not(.done) path:nth-child(n + 8) {
-    animation-delay: 0.12s;
+    animation-delay: calc(var(--splash-skip, 0s) + 0.12s);
   }
   #splash:not(.done) .fill {
-    animation: splash-fill 0.3s 0.7s both;
+    animation: splash-fill 0.3s calc(var(--splash-skip, 0s) + 0.7s) both;
   }
 }
 @keyframes splash-draw {
