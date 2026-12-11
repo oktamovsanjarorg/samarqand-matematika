@@ -180,6 +180,28 @@ describe("e'lon xabari (T-362)", () => {
   });
 });
 
+describe("menyu tugmasi (T-370)", () => {
+  it("xodimga panel, boshqaga umumiy tugma; https bo'lmagan manzil yuborilmaydi", async () => {
+    const bodies: unknown[] = [];
+    const fetchFn = (async (url: string, init: RequestInit) => {
+      expect(url).toMatch(/setChatMenuButton$/);
+      bodies.push(JSON.parse(String(init.body)));
+      return new Response("{}");
+    }) as unknown as typeof fetch;
+    const t = botApiTransport("1:T", fetchFn);
+    expect(await t.setMenu(5n, { text: "Panel", url: "https://a.uz/admin/login" })).toBe(true);
+    expect(await t.setMenu(5n, null)).toBe(true);
+    expect(await t.setMenu(5n, { text: "Panel", url: "http://127.0.0.1/admin/login" })).toBe(false);
+    expect(bodies).toEqual([
+      {
+        chat_id: "5",
+        menu_button: { type: "web_app", text: "Panel", web_app: { url: "https://a.uz/admin/login" } },
+      },
+      { chat_id: "5", menu_button: { type: "default" } },
+    ]);
+  });
+});
+
 describe("rateLimited (T-115)", () => {
   it("ommaviy yuborishda xabarlar orasida oraliq saqlanadi", async () => {
     const sent: bigint[] = [];
@@ -191,6 +213,7 @@ describe("rateLimited (T-115)", () => {
       sendRich: async (id: bigint) => (sent.push(id), true),
       post: async (id: bigint) => (sent.push(id), null),
       remove: async (id: bigint) => (sent.push(id), true),
+      setMenu: async (id: bigint) => (sent.push(id), true),
       botUsername: async () => null,
     };
     const waits: number[] = [];

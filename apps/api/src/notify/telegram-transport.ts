@@ -46,6 +46,8 @@ export interface TelegramTransport extends PostTransport {
   sendDocument(chatId: bigint, file: { bytes: Buffer; name: string }, caption: string): Promise<boolean>;
   /** T-194: rasm (JPEG) va izoh; foydalanuvchi uni chatdan istalgan joyga ulashadi */
   sendPhoto(chatId: bigint, jpeg: Buffer, caption: string): Promise<boolean>;
+  /** T-370: shu chatdagi menyu tugmasi (xabar yozish maydoni yonida); app: null bo'lsa botning umumiy tugmasi */
+  setMenu(chatId: bigint, app: { text: string; url: string } | null): Promise<boolean>;
   /** Botning @username'i (taklif havolasi uchun, T-143); aniqlanmasa null */
   botUsername(): Promise<string | null>;
 }
@@ -60,6 +62,7 @@ export const silentTransport: TelegramTransport = {
   sendDocument: () => Promise.resolve(false),
   post: () => Promise.resolve(null),
   remove: () => Promise.resolve(false),
+  setMenu: () => Promise.resolve(false),
   botUsername: () => Promise.resolve(null),
 };
 
@@ -91,6 +94,31 @@ function cachedUsername(botToken: string, fetchFn: typeof fetch): () => Promise<
       known = null;
     }
     return known;
+  };
+}
+
+/** T-370: setChatMenuButton. Telegram faqat https manzilni qabul qiladi (lokal panelda so'rov yuborilmaydi) */
+function menuSetter(botToken: string, fetchFn: typeof fetch, log: Logger): TelegramTransport["setMenu"] {
+  return async (chatId, app) => {
+    if (app && !app.url.startsWith("https://")) return false;
+    try {
+      const res = await fetchFn(`https://api.telegram.org/bot${botToken}/setChatMenuButton`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId.toString(),
+          menu_button: app
+            ? { type: "web_app", text: app.text, web_app: { url: app.url } }
+            : { type: "default" },
+        }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!res.ok && res.status !== 403) log.warn(`setChatMenuButton ${res.status}`);
+      return res.ok;
+    } catch (e) {
+      log.warn(`setChatMenuButton: ${e instanceof Error ? e.name : "xato"}`);
+      return false;
+    }
   };
 }
 
@@ -218,6 +246,7 @@ export function botApiTransport(
     sendDocument: documentSender(botToken, fetchFn, log),
     sendWidget: widgetSender(botToken, fetchFn, log),
     sendRich: richSender(botToken, fetchFn, log),
+    setMenu: menuSetter(botToken, fetchFn, log),
     async send(chatId, html, button, choices) {
       try {
         for (let attempt = 0; ; attempt++) {
@@ -283,6 +312,10 @@ export function rateLimited(
     async remove(chatId, messageId) {
       await slot();
       return inner.remove(chatId, messageId);
+    },
+    async setMenu(chatId, app) {
+      await slot();
+      return inner.setMenu(chatId, app);
     },
     botUsername: () => inner.botUsername(),
   };

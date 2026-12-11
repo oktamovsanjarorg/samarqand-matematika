@@ -21,7 +21,7 @@ const VENDOR = /node_modules\/(react|react-dom|scheduler|react-router|react-rout
 
 export default defineConfig({
   base: "/admin/",
-  plugins: [react(), adminSlash(), splash()],
+  plugins: [react(), adminSlash(), splash({ boot: fileURLToPath(new URL("./boot.js", import.meta.url)) })],
   build: {
     rollupOptions: {
       output: {

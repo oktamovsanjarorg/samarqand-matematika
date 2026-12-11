@@ -15,22 +15,26 @@ function rememberStaff(initData: string) {
   }
 }
 
-/** Xodimlikdan chiqarilgan odam belgi bilan kelib qolsa, belgi o'chadi va Mini App odatdagidek ochiladi */
-function backToMiniApp(initData: string, e: unknown): boolean {
+/**
+ * Xodimlikdan chiqarilgan odam belgi (T-366) yoki eski "Panel" tugmasi (T-370) bilan kelib qolsa, belgi o'chadi va
+ * Mini App ochiladi. Mini App'dan o'tib kelgan (#tg=) belgisiz odam qaytarilmaydi: ikki sahifa aylanib qolmasin
+ */
+function backToMiniApp(initData: string, direct: boolean, e: unknown): boolean {
   if (!(e instanceof ApiError) || (e.status !== 401 && e.status !== 403)) return false;
   try {
-    if (!localStorage.getItem(STAFF_TG_KEY)) return false;
+    const remembered = localStorage.getItem(STAFF_TG_KEY);
     localStorage.removeItem(STAFF_TG_KEY);
+    if (!remembered && !direct) return false;
   } catch {
-    return false;
+    if (!direct) return false;
   }
   window.location.replace(`/#${new URLSearchParams({ tgWebAppData: initData }).toString()}`);
   return true;
 }
 
 /**
- * /admin/login#t=<token>: bot yuborgan bir martalik havola; #tg=<initData>: Mini App ichidan (T-158).
- * Ikkalasi ham hash'da: server loglariga tushmaydi
+ * /admin/login#t=<token>: bot yuborgan bir martalik havola; #tg=<initData>: Mini App ichidan (T-158);
+ * #tgWebAppData=<initData>: Telegram panelni to'g'ridan-to'g'ri ochgan (T-370). Hammasi hash'da: server loglariga tushmaydi
  */
 export function LoginPage({ onLogin }: { onLogin: () => void }) {
   const navigate = useNavigate();
@@ -44,7 +48,8 @@ export function LoginPage({ onLogin }: { onLogin: () => void }) {
     const hash = new URLSearchParams(window.location.hash.slice(1));
     const token = hash.get("t");
     // T-158: Mini App ichidan ochildi — Telegram imzolagan initData
-    const initData = hash.get("tg");
+    const direct = hash.get("tgWebAppData");
+    const initData = direct ?? hash.get("tg");
     window.history.replaceState(null, "", window.location.pathname);
     if (!token && !initData) {
       setError("Havola notoʻgʻri. Botga /admin deb yozing.");
@@ -58,7 +63,7 @@ export function LoginPage({ onLogin }: { onLogin: () => void }) {
         navigate("/", { replace: true });
       })
       .catch((e: Error) => {
-        if (initData && backToMiniApp(initData, e)) return;
+        if (initData && backToMiniApp(initData, direct !== null, e)) return;
         // Eski havola qayta ochildi, lekin sessiya hali amal qilyapti: xato o'rniga panelga o'tamiz
         if (loadSession()) navigate("/", { replace: true });
         else setError(e.message);

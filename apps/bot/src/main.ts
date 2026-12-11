@@ -72,12 +72,15 @@ bot.command("start", async (ctx) => {
   // T-231: avval "...ning ota-onasimisiz?", "Ha" bosilsa raqam so'raladi
   if (code && ctx.chat.type === "private") return askParent(ctx, code.toUpperCase());
   // T-298: bazaga yozamiz: ustoz "Yangi" va "Hammasi"da ko'radi. Xato bo'lsa ham salom yuboriladi
-  if (ctx.from && ctx.chat.type === "private")
-    await api.userSeen(profileOf(ctx.from)).catch((e: unknown) => logError("start yozuvi", e));
+  const seen =
+    ctx.from && ctx.chat.type === "private"
+      ? await api.userSeen(profileOf(ctx.from)).catch((e: unknown) => logError("start yozuvi", e))
+      : null;
   const { text, keyboard } = startMessage({
     firstName: ctx.from?.first_name ?? "",
     brand: env.BRAND_NAME,
     miniappUrl: env.MINIAPP_URL,
+    panelUrl: seen?.panelUrl ?? null,
   });
   await ctx.reply(text, { reply_markup: keyboard });
 });

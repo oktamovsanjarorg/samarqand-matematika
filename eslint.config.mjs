@@ -73,6 +73,19 @@ export default [
   },
   {
     // Build skripti Node'da ishlaydi (T-173)
+    // T-370: brauzerda birinchi ishlaydigan oddiy skript (bundler'dan o'tmaydi)
+    files: ["apps/admin/boot.js"],
+    languageOptions: {
+      sourceType: "script",
+      globals: Object.fromEntries(
+        ["window", "document", "location", "localStorage", "getComputedStyle", "URLSearchParams"].map((g) => [
+          g,
+          "readonly",
+        ]),
+      ),
+    },
+  },
+  {
     files: ["apps/landing/scripts/**/*.mjs"],
     languageOptions: { globals: { URL: "readonly", console: "readonly" } },
   },
