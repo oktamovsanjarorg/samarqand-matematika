@@ -16,11 +16,16 @@ const INCLUDE = {
   attendance: true,
   offlineAbsences: true,
   offlineResults: { select: { id: true } },
+  messages: true,
 } satisfies Prisma.UserInclude;
 
 type Full = Prisma.UserGetPayload<{ include: typeof INCLUDE }>;
 /** JSON ga yoziladigan ko'rinish: telegramId (BigInt) satr bo'lib saqlanadi */
-export type StudentTrash = Omit<Full, "telegramId"> & { telegramId: string | null };
+export type StudentTrash = Omit<Full, "telegramId" | "messages"> & {
+  telegramId: string | null;
+  /** T-358 dan oldin o'chirilganlarda yo'q */
+  messages?: Full["messages"];
+};
 
 export async function studentSnapshot(tx: Tx, id: string): Promise<StudentTrash | null> {
   const u = await tx.user.findUnique({ where: { id }, include: INCLUDE });
@@ -222,6 +227,19 @@ async function restoreRest(tx: Tx, d: StudentTrash, questions: Ids): Promise<voi
   });
 }
 
+/** Ustoz bilan yozishma (T-358): javob yozgan xodim o'chgan bo'lsa ismsiz */
+async function restoreMessages(tx: Tx, d: StudentTrash): Promise<void> {
+  const rows = d.messages ?? [];
+  const users = await alive(
+    tx,
+    "user",
+    rows.map((m) => m.authorId),
+  );
+  await tx.directMessage.createMany({
+    data: rows.map((m) => ({ ...m, authorId: keep(users, m.authorId) })),
+  });
+}
+
 /**
  * O'quvchini tiklash (T-262). Shu orada o'chib ketgan narsaga (guruh, test, savol, tarif, xodim) bog'langan
  * yozuv tiklanmaydi yoki bog'lanishi uziladi; o'quvchi botga qayta kirgan bo'lsa 409.
@@ -238,4 +256,5 @@ export async function restoreStudent(tx: Tx, d: StudentTrash): Promise<void> {
   await restoreAttempts(tx, d, questions);
   await restoreWeekly(tx, d, questions);
   await restoreRest(tx, d, questions);
+  await restoreMessages(tx, d);
 }

@@ -24,6 +24,7 @@ import { InsightsModule } from "./insights/insights.module";
 import { AiModule } from "./ai/ai.module";
 import { StudentsModule } from "./students/students.module";
 import { ParentsModule } from "./parents/parents.module";
+import { MessagesModule } from "./messages/messages.module";
 import { NotifyModule } from "./notify/notify.module";
 import { ClientErrorsController } from "./health/client-errors.controller";
 import { SendFileController } from "./files/send-file.controller";
@@ -77,6 +78,7 @@ export class AppModule {
         ProgressModule,
         StudentsModule,
         ParentsModule,
+        MessagesModule,
         NotifyModule,
       ],
       controllers: [HealthController, ClientErrorsController, ShareCardController, SendFileController],

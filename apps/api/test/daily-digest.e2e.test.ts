@@ -19,6 +19,7 @@ const empty = {
   pendingPayments: 0,
   unmatchedOffline: 0,
   review: [],
+  messages: 0,
   backupStaleSince: null,
 };
 

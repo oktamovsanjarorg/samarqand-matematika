@@ -4,6 +4,7 @@ import { backupStaleSince } from "./backup-status";
 import { retryGrowth } from "./retry-growth";
 import { Injectable } from "@nestjs/common";
 import type { AdminDashboard } from "@samarqand/shared";
+import { waitingThreads } from "../messages/admin-messages.service";
 import { AccessService } from "../access/access.service";
 import { tashkentDayStart } from "../common/time";
 import { lessonsToday } from "../groups/lessons-today";
@@ -79,7 +80,7 @@ export class DashboardService {
   /** Ustozni kutayotgan ishlar (T-061) va eskirgan zaxira (T-145) */
   private async todo(now: Date): Promise<AdminDashboard["todo"]> {
     const p = this.prisma;
-    const [newStudents, pendingParents, pendingPayments, unmatchedOffline, review, backup] =
+    const [newStudents, pendingParents, pendingPayments, unmatchedOffline, review, backup, messages] =
       await Promise.all([
         p.user.count({
           where: { role: "STUDENT", ...filterWhere("new") },
@@ -89,6 +90,7 @@ export class DashboardService {
         p.offlineResult.count({ where: { userId: null } }),
         this.review(now),
         backupStaleSince(p, now),
+        waitingThreads(p),
       ]);
     return {
       newStudents,
@@ -96,6 +98,7 @@ export class DashboardService {
       pendingPayments,
       unmatchedOffline,
       review,
+      messages,
       backupStaleSince: backup,
     };
   }
