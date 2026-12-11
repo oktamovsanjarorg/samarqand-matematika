@@ -60,7 +60,13 @@ test("T-366: panelga kirgan ustozda Mini App yuklanmaydi va logotip chizilmaydi:
   await expect(page).toHaveURL(/127\.0\.0\.1:5190\/admin\/login#tg=/);
   await expect(page.getByText("panel")).toBeVisible();
   expect(requests).not.toContain("/api/auth/telegram");
-  expect(events).toEqual(["web_app_ready", "web_app_expand", "web_app_setup_swipe_behavior"]);
+  expect(events).toEqual([
+    "web_app_ready",
+    "web_app_expand",
+    "web_app_setup_swipe_behavior",
+    "web_app_set_background_color",
+    "web_app_set_header_color",
+  ]);
 
   // Shu telefondagi boshqa akkaunt (o'quvchi) panelga yuborilmaydi
   await openAsTelegram(page, { id: newTgId(), first_name: "Oddiy" }, "/?a=2", { scriptDelayMs: 0 });
@@ -97,4 +103,31 @@ test("T-366: xodimlikdan chiqarilgan odam panelda qolib ketmaydi, Mini App'ga qa
   await expect(page.getByText("ilova")).toBeVisible();
   expect(page.url()).toContain("#tgWebAppData=");
   expect(await page.evaluate(() => localStorage.getItem("samarqand-staff-tg"))).toBeNull();
+});
+
+test("T-367: tungi mavzuda Mini App'dan panelga o'tganda logotip shu fonda va to'xtagan joyidan davom etadi", async ({
+  page,
+}) => {
+  await page.route("**/api/auth/admin-telegram", async (r) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await r.continue();
+  });
+  await openAsTelegram(page, { id: newTgId(), first_name: "Ustoz", username: E2E_OWNER }, "/", {
+    theme: "dark",
+    scriptDelayMs: 0,
+  });
+  await expect(page).toHaveURL(/5191\/admin\/login/);
+  const splash = page.locator("#splash");
+  // DARK_THEME.secondary_bg_color: Mini App'dagi bilan bir xil
+  await expect(splash).toHaveCSS("background-color", "rgb(35, 46, 60)");
+  const delay = await splash
+    .locator("path")
+    .first()
+    .evaluate((el) => getComputedStyle(el).animationDelay);
+  expect(Number.parseFloat(delay)).toBeLessThan(0);
+  await page.screenshot({ path: "e2e/.results/admin-login-splash-dark.png" });
+  await expect(page.getByRole("button", { name: "Menyu", exact: true })).toBeVisible();
+  await expect(splash).toBeHidden();
+  // Panel o'z (yorug') fonida
+  await expect(page.locator("html")).toHaveCSS("background-color", "rgb(245, 243, 238)");
 });
