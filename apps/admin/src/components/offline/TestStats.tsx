@@ -149,7 +149,7 @@ export function QuestionGrid({ t }: { t: T }) {
           title={`${x.q}-savol: ${x.correctPct}% toʻgʻri, ${x.blankPct}% boʻsh`}
           className={`rounded-lg px-1 py-1.5 text-center text-xs ${tone(x.correctPct)}`}
         >
-          <p className="text-[10px] opacity-70">{x.q}</p>
+          <p className="text-[10px]">{x.q}</p>
           <b>{Math.round(x.correctPct)}%</b>
         </div>
       ))}

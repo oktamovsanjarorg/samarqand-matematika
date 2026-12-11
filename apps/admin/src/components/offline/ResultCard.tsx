@@ -72,7 +72,7 @@ export function ResultCard({ t, r }: { t: AdminOfflineTestDetail; r: AdminOfflin
       <div className="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1">
         {[...r.answers].map((a, j) => (
           <div key={j} className={`rounded px-1 py-1 text-center ${cell(a)}`}>
-            <p className="text-[10px] opacity-70">{j + 1}</p>
+            <p className="text-[10px]">{j + 1}</p>
             <p className="text-[11px] font-bold tabular-nums">
               {a === "c" ? fmtScore(pts[j] ?? 0) : a === "w" ? "✕" : "–"}
             </p>

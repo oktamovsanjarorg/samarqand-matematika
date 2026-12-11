@@ -18,6 +18,9 @@ test("BR-A07, T-351: ustoz Telegramʼda oʻquvchi va ota-ona koʻrinishiga oʻta
   await openAsTelegram(page, { id: newTgId(), first_name: "Ustoz", username: E2E_OWNER });
   await expect(page).toHaveURL(ADMIN);
   const menu = await openMenu(page);
+  // T-371: yopiq turganda menyuda joy egallamaydi; pastdagi ism qatorida ochiladi
+  await expect(menu.getByRole("button", { name: "Ota-ona sifatida" })).toHaveCount(0);
+  await menu.getByRole("button", { name: /^Hisob:/ }).click();
   await expect(menu.getByRole("button", { name: "Ota-ona sifatida" })).toBeVisible();
   await page.screenshot({ path: "e2e/.results/staff-view-menu.png" });
   await menu.getByRole("button", { name: "Oʻquvchi sifatida" }).click();

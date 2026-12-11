@@ -22,7 +22,7 @@ function GroupPicker(p: { groups: AdminGroupRow[]; value: string; onChange: (id:
         {p.groups.map((g) => (
           <Chip key={g.id} on={g.id === p.value} onClick={() => p.onChange(g.id)}>
             {g.markedToday && <Check size={14} className="-ml-1 mr-1 inline align-[-2px]" aria-hidden />}
-            {g.name} <span className="opacity-60">{chipCount(g)}</span>
+            {g.name} <span className="font-normal tabular-nums">{chipCount(g)}</span>
             {g.markedToday && <span className="sr-only">, bugun belgilangan</span>}
             {partial(g) && <span className="sr-only">, bugun qisman belgilangan</span>}
           </Chip>
