@@ -22,6 +22,16 @@ test("T-061, T-105: bosh sahifada kutayotgan ishlar, bosilsa bo'limga o'tadi", a
   );
   await page.screenshot({ path: "e2e/.results/admin-dashboard.png", fullPage: true });
 
+  // T-357: ish yashiriladi, sahifa yangilansa ham qaytmaydi; "Yashirilganlarni ko'rsatish" qaytaradi
+  await page.getByRole("button", { name: "Yashirish: Yangi oʻquvchilar" }).click();
+  await expect(card).toHaveCount(0);
+  await page.reload();
+  const restore = page.getByLabel("Kutayotgan ishlar").getByRole("button", { name: /^Yashirilganlarni/ });
+  await expect(restore).toHaveText("Yashirilganlarni koʻrsatish (1)");
+  await expect(card).toHaveCount(0);
+  await restore.click();
+  await expect(card).toBeVisible();
+
   await page.setViewportSize({ width: 1366, height: 860 });
   await page.screenshot({ path: "e2e/.results/admin-dashboard-desktop.png" });
   await card.click();
