@@ -59,8 +59,12 @@ export function OfflinePrintPage() {
   if (t.isPending) return <SkeletonList rows={6} />;
   if (t.isError) return <ErrorState message={t.error.message} onRetry={() => t.refetch()} />;
   const [title, ...lines] = offlineIntro(t.data);
+  // T-369: qog'ozga har doim yorug' rangda, panel tungi bo'lsa ham
   return (
-    <main className="mx-auto min-h-screen max-w-4xl space-y-3 bg-section p-6 text-text print:max-w-none print:p-0">
+    <main
+      data-scheme="light"
+      className="mx-auto min-h-screen max-w-4xl space-y-3 bg-section p-6 text-text print:max-w-none print:p-0"
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-wide text-brand">Samarqand matematika</p>

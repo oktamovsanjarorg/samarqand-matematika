@@ -35,6 +35,28 @@
       window.__splashAt = Date.now();
     </script>
     <script>
+      // T-365: yuklanish ekrani Telegram mavzusida: ranglar manzilda (#tgWebAppThemeParams) keladi, telegram.org skripti
+      // kutilmaydi. Keyin to'liq mavzuni telegram.ts qo'yadi. colorScheme hisobi Telegram'niki bilan bir xil
+      try {
+        var saved = JSON.parse(sessionStorage.getItem("__telegram__initParams") || "{}");
+        var raw =
+          new URLSearchParams(location.hash.slice(1)).get("tgWebAppThemeParams") || saved.tgWebAppThemeParams;
+        var theme = JSON.parse(raw || "{}");
+        var rgb = function (hex) {
+          var n = /^#[0-9a-f]{6}$/i.test(hex || "") ? parseInt(hex.slice(1), 16) : null;
+          return n === null ? null : [n >> 16, (n >> 8) & 255, n & 255];
+        };
+        var bg = rgb(theme.bg_color);
+        var dark =
+          bg && Math.sqrt(0.299 * bg[0] * bg[0] + 0.587 * bg[1] * bg[1] + 0.114 * bg[2] * bg[2]) < 120;
+        document.documentElement.dataset.scheme = dark ? "dark" : "light";
+        var surface = rgb(theme.secondary_bg_color);
+        if (surface) document.documentElement.style.setProperty("--c-surface", surface.join(" "));
+      } catch (_) {
+        // mavzu o'qilmadi: yorug' ranglar qoladi
+      }
+    </script>
+    <script>
       // T-366: shu telefonda panelga kirgan xodim (STAFF_TG_KEY) Mini App'ni kutmaydi, darhol panelga o'tadi: logotip ikki
       // xil fonda ikki marta chizilmaydi. Telegram skripti bu yo'lda yuklanmaydi, shuning uchun oynani ochish va pastga
       // surganda yig'ilmaslik to'g'ridan-to'g'ri so'raladi. Huquqni panelga kirishda server tekshiradi.
@@ -55,7 +77,7 @@
           tell("web_app_ready", "");
           tell("web_app_expand", "");
           tell("web_app_setup_swipe_behavior", { allow_vertical_swipe: false });
-          // T-367: Telegram oynasi va bu oraliq sahifa panel fonida: mavzu rangi (masalan to'q ko'k) bir lahza ham ko'rinmaydi
+          // T-369: panel Telegram rejimida (yorug' yoki tungi) ochiladi: Telegram oynasi ham, panel ham shu fonda
           var surface = getComputedStyle(document.documentElement).getPropertyValue("--c-surface").trim();
           var hex =
             "#" +
@@ -68,33 +90,17 @@
           tell("web_app_set_background_color", { color: hex });
           tell("web_app_set_header_color", { color: hex });
           document.documentElement.style.visibility = "hidden";
-          location.replace("/admin/login#tg=" + encodeURIComponent(tgData));
+          location.replace(
+            "/admin/login#" +
+              new URLSearchParams({
+                tg: tgData,
+                scheme: document.documentElement.dataset.scheme || "light",
+                bg: surface,
+              }).toString(),
+          );
         }
       } catch (_) {
         // belgi o'qilmadi: odatdagi yo'l
-      }
-    </script>
-    <script>
-      // T-365: yuklanish ekrani Telegram mavzusida: ranglar manzilda (#tgWebAppThemeParams) keladi, telegram.org skripti
-      // kutilmaydi. Keyin to'liq mavzuni telegram.ts qo'yadi. colorScheme hisobi Telegram'niki bilan bir xil
-      try {
-        if (window.__toAdmin) throw 0;
-        var saved = JSON.parse(sessionStorage.getItem("__telegram__initParams") || "{}");
-        var raw =
-          new URLSearchParams(location.hash.slice(1)).get("tgWebAppThemeParams") || saved.tgWebAppThemeParams;
-        var theme = JSON.parse(raw || "{}");
-        var rgb = function (hex) {
-          var n = /^#[0-9a-f]{6}$/i.test(hex || "") ? parseInt(hex.slice(1), 16) : null;
-          return n === null ? null : [n >> 16, (n >> 8) & 255, n & 255];
-        };
-        var bg = rgb(theme.bg_color);
-        var dark =
-          bg && Math.sqrt(0.299 * bg[0] * bg[0] + 0.587 * bg[1] * bg[1] + 0.114 * bg[2] * bg[2]) < 120;
-        document.documentElement.dataset.scheme = dark ? "dark" : "light";
-        var surface = rgb(theme.secondary_bg_color);
-        if (surface) document.documentElement.style.setProperty("--c-surface", surface.join(" "));
-      } catch (_) {
-        // mavzu o'qilmadi: yorug' ranglar qoladi
       }
     </script>
     <script>

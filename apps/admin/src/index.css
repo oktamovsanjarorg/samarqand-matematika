@@ -35,3 +35,11 @@
   overflow-y: hidden;
   padding: 2px 0;
 }
+
+/* T-369: tungi panel foni qog'ozga chiqmaydi */
+@media print {
+  html,
+  body {
+    background: none;
+  }
+}

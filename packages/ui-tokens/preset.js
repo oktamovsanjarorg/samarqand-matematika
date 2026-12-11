@@ -23,6 +23,8 @@ export default {
       // Matn rangi alohida: tungi rejimda brend fon (oq matn ostida) to'q, brend matn (to'q fonda) och bo'lishi kerak.
       // Bitta rang ikkalasida 4.5:1 bera olmaydi (T-071)
       textColor: { brand: c("brand-text") },
+      // T-369: xuddi shunday: tungi rejimda qizil, yashil va sariq matn och, ular fon bo'lsa (oq matn ostida) to'qroq
+      backgroundColor: { danger: c("danger-fill"), success: c("success-fill"), accent: c("accent-fill") },
       borderRadius: { card: "16px" },
       spacing: {
         "safe-top": "calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px))",

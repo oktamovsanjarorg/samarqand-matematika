@@ -77,6 +77,12 @@ test("T-265, T-286: offline test natijalari Excel'ga va PDF: ball, daraja, fan b
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
   await expect(page.getByRole("button", { name: "Chop etish / PDF" })).toBeVisible();
   await page.screenshot({ path: "e2e/.results/admin-offline-print.png", fullPage: true });
+  // T-369: panel tungi bo'lsa ham qog'oz yorug': oq fon, to'q matn
+  await page.evaluate(() => localStorage.setItem("admin.scheme", "dark"));
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-scheme", "dark");
+  await expect(page.getByRole("main")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(table.locator("td").first()).toHaveCSS("color", "rgb(17, 24, 39)");
   await page.emulateMedia({ media: "print" });
   await expect(page.getByRole("button", { name: "Chop etish / PDF" })).toBeHidden();
 });

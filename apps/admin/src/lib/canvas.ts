@@ -9,9 +9,13 @@ export const W = 1080;
 export const PAD = 64;
 export const SANS = '"Manrope Variable", system-ui, sans-serif';
 
-/** `--c-brand` → "rgb(20 63 99 / 1)" */
+/** `--c-brand` → "rgb(20 63 99 / 1)". T-369: har doim yorug' mavzudan: rasm chatga yuboriladi, panel rejimiga bog'liq emas */
 export function token(name: string, alpha = 1): string {
-  const v = getComputedStyle(document.documentElement).getPropertyValue(`--c-${name}`).trim();
+  const probe = document.createElement("i");
+  probe.dataset.scheme = "light";
+  document.body.append(probe);
+  const v = getComputedStyle(probe).getPropertyValue(`--c-${name}`).trim();
+  probe.remove();
   return `rgb(${v || "0 0 0"} / ${alpha})`;
 }
 
