@@ -1,12 +1,14 @@
-import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { ROLE_LABELS } from "@samarqand/shared";
+import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import type { Session } from "../lib/session";
 import { usePermissions } from "../lib/permissions";
-import { AccountMenu } from "./layout/AccountMenu";
 import { navGroups, sectionLabel, type NavGroup } from "./layout/nav";
 import { BottomNav } from "./layout/BottomNav";
 import { SideNav } from "./layout/SideNav";
+import { UserRow } from "./layout/UserRow";
+import { ViewSwitch } from "./layout/ViewSwitch";
 import { PageBoundary } from "./PageBoundary";
 import { SkeletonList } from "./ui";
 import { BackFrom } from "./BackNav";
@@ -54,11 +56,14 @@ function DesktopSide(p: { session: Session; groups: NavGroup[]; onLogout: () => 
           <Icon size={20} />
         </button>
       </div>
-      {/* T-371: faqat ro'yxat suriladi, ism qatori doim pastda ko'rinib turadi */}
+      {/* T-371: faqat ro'yxat suriladi, pastdagi qatorlar doim ko'rinib turadi */}
       <div className="min-h-0 flex-1 overflow-y-auto">
         <SideNav groups={p.groups} compact={collapsed} />
       </div>
-      <AccountMenu session={p.session} onLogout={p.onLogout} compact={collapsed} />
+      <div className="space-y-1">
+        <ViewSwitch compact={collapsed} />
+        <UserRow session={p.session} onLogout={p.onLogout} compact={collapsed} />
+      </div>
     </aside>
   );
 }
@@ -74,8 +79,12 @@ function MobileMenu(p: { session: Session; groups: NavGroup[]; onLogout: () => v
         onClick={onClose}
       />
       <div className="absolute inset-y-0 left-0 flex w-80 max-w-[85vw] flex-col gap-4 bg-section p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-4 shadow-xl">
-        <div className="flex items-start justify-between gap-2">
-          <Brand />
+        <div className="flex items-center gap-3">
+          <img src="/admin/logo.jpg" alt="" className="h-9 w-9 shrink-0 rounded-lg" />
+          <div className="min-w-0 flex-1 leading-tight">
+            <p className="truncate text-[15px] font-semibold">{session.user.firstName}</p>
+            <p className="text-xs text-hint">{ROLE_LABELS[session.user.role]}</p>
+          </div>
           <button
             type="button"
             onClick={onClose}
@@ -88,7 +97,17 @@ function MobileMenu(p: { session: Session; groups: NavGroup[]; onLogout: () => v
         <div className="min-h-0 flex-1 overflow-y-auto">
           <SideNav groups={groups} onNavigate={onClose} />
         </div>
-        <AccountMenu session={session} onLogout={onLogout} />
+        {/* T-373: ko'rinish almashtirish va chiqish bitta qatorda (ona tili loyihasidagidek) */}
+        <div className="flex items-center border-t border-hint/15 pt-2">
+          <ViewSwitch />
+          <button
+            type="button"
+            onClick={onLogout}
+            className="tap ml-auto flex h-9 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 text-[13px] font-medium text-danger hover:bg-danger/10"
+          >
+            <LogOut size={16} aria-hidden="true" /> Chiqish
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -1,50 +1,60 @@
-import type { AuthResponse, ViewRole } from "@samarqand/shared";
-import { useMutation } from "@tanstack/react-query";
-import { post } from "../lib/api";
+import type { ViewRole } from "@samarqand/shared";
+import { useNavigate } from "react-router-dom";
 import { adminHomeUrl } from "../lib/staff";
-import { endView, startView } from "../lib/view";
+import { useSwitchView } from "../lib/staff-view";
+import { endView } from "../lib/view";
 import { useAuth } from "../store/auth";
 
-const NAMES: Record<ViewRole, string> = { STUDENT: "Oʻquvchi", PARENT: "Ota-ona" };
-const BUTTON = "tap min-h-11 shrink-0 px-2 text-sm font-bold text-link";
+const VIEWS: { view: ViewRole; label: string }[] = [
+  { view: "STUDENT", label: "Oʻquvchi" },
+  { view: "PARENT", label: "Ota-ona" },
+];
 
-/** T-351: xodim boshqa rol ko'rinishida ekanini doim ko'rib turadi va bir bosishda almashtiradi */
+function Choice(p: { label: string; on: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={p.on}
+      onClick={p.onClick}
+      className={`tap h-8 rounded-full px-3.5 text-xs font-semibold ${p.on ? "bg-section text-brand shadow-sm" : "text-hint"}`}
+    >
+      {p.label}
+    </button>
+  );
+}
+
+/** T-351, T-373: faqat xodimga, sahifa tepasida: admin panel, o'quvchi va ota-ona ko'rinishi orasida almashish */
 export function StaffViewBar() {
   const user = useAuth((s) => s.user);
-  const other: ViewRole = user?.role === "PARENT" ? "STUDENT" : "PARENT";
-  const open = useMutation({
-    mutationFn: () => post<AuthResponse>("/auth/view", { view: other }),
-    onSuccess: (auth) => startView(auth.token),
-  });
+  const navigate = useNavigate();
+  const open = useSwitchView();
   if (!user?.staffView) return null;
+  // Bosilgan zahoti belgilanadi, javob kutilmaydi
+  const now = open.isPending ? open.variables.view : user.role;
+  const go = (view: ViewRole) => {
+    if (view === now || open.isPending) return;
+    open.mutate({ view }, { onSuccess: () => navigate("/", { replace: true }) });
+  };
   return (
-    <div
-      className="flex shrink-0 items-center border-b border-hint/15 bg-section pl-4 pr-2"
-      data-testid="staff-view"
-    >
-      <p className="min-w-0 flex-1 text-sm leading-tight" aria-live="polite">
-        {open.isError ? (
-          <span className="text-danger">{open.error.message}</span>
-        ) : (
-          <>
-            <span className="block text-xs text-hint">Koʻrinish</span>
-            <span className="font-bold">{NAMES[other === "PARENT" ? "STUDENT" : "PARENT"]}</span>
-          </>
-        )}
-      </p>
-      <button type="button" className={BUTTON} disabled={open.isPending} onClick={() => open.mutate()}>
-        {NAMES[other]}
-      </button>
-      <button
-        type="button"
-        className={BUTTON}
-        onClick={() => {
-          endView();
-          window.location.assign(adminHomeUrl());
-        }}
-      >
-        Admin panel
-      </button>
+    <div className="shrink-0 px-4 pt-2" data-testid="staff-view">
+      <div role="group" aria-label="Koʻrinish" className="mx-auto flex w-fit rounded-full bg-hint/10 p-0.5">
+        <Choice
+          label="Admin"
+          on={false}
+          onClick={() => {
+            endView();
+            window.location.replace(adminHomeUrl());
+          }}
+        />
+        {VIEWS.map((v) => (
+          <Choice key={v.view} label={v.label} on={v.view === now} onClick={() => go(v.view)} />
+        ))}
+      </div>
+      {open.isError && (
+        <p role="alert" className="pt-1 text-center text-xs text-danger">
+          {open.error.message}
+        </p>
+      )}
     </div>
   );
 }

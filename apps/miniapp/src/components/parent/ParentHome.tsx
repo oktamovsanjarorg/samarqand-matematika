@@ -1,17 +1,17 @@
 import type { ChildSummary, ChildView } from "@samarqand/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Clock } from "lucide-react";
+import type { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useChildren } from "../../lib/parent";
-import { adminHomeUrl } from "../../lib/staff";
-import { endView } from "../../lib/view";
 import { useAuth } from "../../store/auth";
 import { EmptyState, ErrorState } from "../states";
 import { ChildAttendance } from "./ChildAttendance";
 import { ChildGrowth } from "./ChildGrowth";
 import { ChildNotices } from "./ChildNotices";
 import { ChildResults } from "./ChildResults";
+import { PreviewSearch } from "./PreviewSearch";
 import { ChildTiles, type ChildTab } from "./ChildTiles";
 
 function PendingCard({ c }: { c: ChildView }) {
@@ -123,28 +123,6 @@ function Child(p: { c: ChildView; tab: ChildTab; setTab: (t: ChildTab) => void }
   );
 }
 
-/** T-372: xodimning farzandi yo'q: kabinet aniq bir o'quvchiga tegishli, shuning uchun avval o'quvchi tanlanadi */
-function PickStudent() {
-  return (
-    <div className="space-y-3">
-      <EmptyState
-        title="Oʻquvchi tanlanmagan"
-        hint="Ota-ona sahifasi aniq bir oʻquvchiga tegishli. Oʻquvchi kartasini oching, «Ota-ona» boʻlimida «Ota-ona koʻradigan sahifani ochish»ni bosing."
-      />
-      <button
-        type="button"
-        className="tap h-12 w-full rounded-xl bg-brand font-bold text-white"
-        onClick={() => {
-          endView();
-          window.location.assign(`${adminHomeUrl()}students`);
-        }}
-      >
-        Oʻquvchilar roʻyxati
-      </button>
-    </div>
-  );
-}
-
 const NotLinked = () => (
   <EmptyState
     title="Farzand ulanmagan"
@@ -157,13 +135,23 @@ const NotLinked = () => (
  * ?child=<id>&tab=<bo'lim> bilan shu farzandning kerakli bo'limini ochadi
  */
 export function ParentHome() {
+  const [, setParams] = useSearchParams();
+  const pick = useAuth((s) => !!s.user?.staffView?.pick);
+  return (
+    <div className="space-y-5">
+      {pick && <PreviewSearch onPicked={(child) => setParams({ child }, { replace: true })} />}
+      <Children empty={pick ? null : <NotLinked />} />
+    </div>
+  );
+}
+
+function Children({ empty }: { empty: ReactNode }) {
   const children = useChildren();
   const [params, setParams] = useSearchParams();
-  const staff = useAuth((s) => !!s.user?.staffView);
   if (children.isPending) return <Loading />;
   if (children.isError && !children.data)
     return <ErrorState message={children.error.message} onRetry={() => void children.refetch()} />;
-  if (!children.data.length) return staff ? <PickStudent /> : <NotLinked />;
+  if (!children.data.length) return empty;
   const approved = children.data.filter((c) => c.status === "APPROVED");
   const current = approved.find((c) => c.studentId === params.get("child")) ?? approved[0];
   const tab = TABS.find((t) => t.id === params.get("tab"))?.id ?? "umumiy";

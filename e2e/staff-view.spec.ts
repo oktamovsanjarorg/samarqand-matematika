@@ -2,6 +2,7 @@ import { PrismaClient } from "@samarqand/db";
 import { expect, test, type Page } from "@playwright/test";
 import { E2E_OWNER } from "../playwright.config";
 import { createStudent, loginAdmin } from "./api";
+import { violations } from "./axe";
 import { newTgId, openAsTelegram } from "./telegram";
 
 const MINIAPP = /127\.0\.0\.1:5190\//;
@@ -14,20 +15,24 @@ async function openMenu(page: Page) {
 
 test("BR-A07, T-351: ustoz Telegramʼda oʻquvchi va ota-ona koʻrinishiga oʻtadi, admin panelga qaytadi", async ({
   page,
+  request,
 }) => {
+  const name = `Tanlangan ${Math.random().toString(36).slice(2, 8).replace(/\d/g, "x")}ov`;
+  await createStudent(request, { fullName: name, phone: "998901112373" });
   await openAsTelegram(page, { id: newTgId(), first_name: "Ustoz", username: E2E_OWNER });
   await expect(page).toHaveURL(ADMIN);
   const menu = await openMenu(page);
-  // T-371: yopiq turganda menyuda joy egallamaydi; pastdagi ism qatorida ochiladi
-  await expect(menu.getByRole("button", { name: "Ota-ona sifatida" })).toHaveCount(0);
-  await menu.getByRole("button", { name: /^Hisob:/ }).click();
-  await expect(menu.getByRole("button", { name: "Ota-ona sifatida" })).toBeVisible();
+  // T-373: menyu ostida bitta qatorda: Oʻquvchi, Ota-ona, Chiqish
+  const views = menu.getByRole("group", { name: "Ilovani koʻrish" });
+  await expect(views.getByRole("button")).toHaveText(["Oʻquvchi", "Ota-ona"]);
+  await expect(menu.getByRole("button", { name: "Chiqish" })).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "e2e/.results/staff-view-menu.png" });
-  await menu.getByRole("button", { name: "Oʻquvchi sifatida" }).click();
+  await views.getByRole("button", { name: "Oʻquvchi" }).click();
 
   await expect(page).toHaveURL(MINIAPP);
-  const bar = page.getByTestId("staff-view");
-  await expect(bar).toContainText("Oʻquvchi");
+  const bar = page.getByRole("group", { name: "Koʻrinish" });
+  await expect(bar.getByRole("button")).toHaveText(["Admin", "Oʻquvchi", "Ota-ona"]);
+  await expect(bar.getByRole("button", { name: "Oʻquvchi" })).toHaveAttribute("aria-pressed", "true");
   const nav = page.getByRole("navigation", { name: "Pastki menyu" });
   await expect(nav.getByRole("link", { name: "Darslar" })).toBeVisible();
   // Token manzil satrida qolmaydi
@@ -37,15 +42,32 @@ test("BR-A07, T-351: ustoz Telegramʼda oʻquvchi va ota-ona koʻrinishiga oʻta
   await page.reload();
   await expect(nav.getByRole("link", { name: "Darslar" })).toBeVisible();
 
+  // Almashganda sahifa qayta yuklanmaydi
+  await page.evaluate(() => Object.assign(window, { sameDocument: true }));
   await bar.getByRole("button", { name: "Ota-ona" }).click();
   await expect(nav.getByRole("link")).toHaveText(["Asosiy", "Ustozga yozish", "Profil"]);
-  // T-372: xodimning farzandi yo'q: bo'sh kabinet emas, o'quvchi tanlash taklif qilinadi
-  await expect(page.getByText("Oʻquvchi tanlanmagan")).toBeVisible();
-  await page.screenshot({ path: "e2e/.results/staff-view-parent.png" });
 
-  await page.getByRole("button", { name: "Oʻquvchilar roʻyxati" }).click();
-  await expect(page).toHaveURL(/5191\/admin\/students/);
-  await expect(page.getByRole("heading", { level: 1, name: "Oʻquvchilar" })).toBeVisible();
+  // Istalgan o'quvchi shu yerning o'zida tanlanadi; boshqa ko'rinishga o'tib qaytsa ham joyida
+  const search = page.getByRole("textbox", { name: "Oʻquvchini qidirish" });
+  await expect(search).toBeVisible();
+  await search.fill(name);
+  await expect(page.getByRole("list", { name: "Topilgan oʻquvchilar" })).toContainText(name);
+  expect(await violations(page, "ota-ona tanlash")).toEqual([]);
+  await page.screenshot({ path: "e2e/.results/staff-view-search.png" });
+  await page.getByRole("button", { name: new RegExp(name) }).click();
+  const child = page.getByTestId("child");
+  await expect(child.getByRole("heading", { name })).toBeVisible();
+  await page.screenshot({ path: "e2e/.results/staff-view-parent.png" });
+  await bar.getByRole("button", { name: "Oʻquvchi" }).click();
+  await expect(nav.getByRole("link", { name: "Darslar" })).toBeVisible();
+  await bar.getByRole("button", { name: "Ota-ona" }).click();
+  await expect(child.getByRole("heading", { name })).toBeVisible();
+  expect(await page.evaluate(() => "sameDocument" in window)).toBe(true);
+  await page.reload();
+  await expect(child.getByRole("heading", { name })).toBeVisible();
+
+  await bar.getByRole("button", { name: "Admin" }).click();
+  await expect(page).toHaveURL(ADMIN);
   await expect(page.getByRole("button", { name: "Menyu", exact: true })).toBeVisible();
 });
 

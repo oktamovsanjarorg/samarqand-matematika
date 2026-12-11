@@ -19,6 +19,16 @@ export const staffViewBody = z
   .refine((v) => v.view === "PARENT" || !v.studentId, "Oʻquvchi faqat ota-ona koʻrinishida tanlanadi");
 export type StaffViewBody = z.infer<typeof staffViewBody>;
 
+/** T-373: ota-ona ko'rinishida qidirilgan o'quvchi */
+export interface ViewStudent {
+  /** User id: `POST /auth/view` dagi studentId */
+  id: string;
+  /** O'quvchi profili: ota-ona sahifasidagi farzand (ChildView.studentId) */
+  studentId: string;
+  name: string;
+  group: string | null;
+}
+
 export const meSchema = z.object({
   id: z.string(),
   firstName: z.string(),
@@ -27,8 +37,11 @@ export const meSchema = z.object({
   role: z.enum(ROLES),
   /** T-198: xodim huquqlari (ustozda hammasi, boshqa rollarda bo'sh) */
   permissions: z.array(z.enum(STAFF_PERMISSIONS)).optional(),
-  /** T-351: xodim shu rol ko'rinishida; preview: tanlangan o'quvchining ota-onasi ko'radigan sahifa */
-  staffView: z.object({ preview: z.boolean() }).optional(),
+  /**
+   * T-351: xodim shu rol ko'rinishida; preview: tanlangan o'quvchining ota-onasi ko'radigan sahifa;
+   * pick: ilovaning o'zida istalgan o'quvchini tanlay oladi ("Oʻquvchilar" huquqi, T-373)
+   */
+  staffView: z.object({ preview: z.boolean(), pick: z.boolean() }).optional(),
 });
 export type Me = z.infer<typeof meSchema>;
 

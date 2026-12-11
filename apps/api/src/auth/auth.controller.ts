@@ -1,5 +1,11 @@
-import { BadRequestException, Body, Controller, HttpCode, Post } from "@nestjs/common";
-import { authTelegramBody, STAFF_ROLES, staffViewBody, type AuthResponse } from "@samarqand/shared";
+import { BadRequestException, Body, Controller, Get, HttpCode, Post, Query } from "@nestjs/common";
+import {
+  authTelegramBody,
+  STAFF_ROLES,
+  staffViewBody,
+  type AuthResponse,
+  type ViewStudent,
+} from "@samarqand/shared";
 import { ProfileService } from "../students/profile.service";
 import { parseBody } from "../common/zod";
 import { AuthService } from "./auth.service";
@@ -34,5 +40,11 @@ export class AuthController {
   @HttpCode(200)
   view(@CurrentUser() u: JwtUser, @Body() body: unknown): Promise<AuthResponse> {
     return this.views.open(u, parseBody(staffViewBody, body));
+  }
+
+  /** T-373: ko'rinish ichidan (roli vaqtincha PARENT) chaqiriladi; xodim va huquqni servis bazadan tekshiradi */
+  @Get("view/students")
+  students(@CurrentUser() u: JwtUser, @Query("q") q?: string): Promise<ViewStudent[]> {
+    return this.views.search(u, String(q ?? "").slice(0, 80));
   }
 }

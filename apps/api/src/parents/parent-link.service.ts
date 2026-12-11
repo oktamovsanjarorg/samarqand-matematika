@@ -145,7 +145,8 @@ export class ParentLinkService {
 
   /** Ota-onaning farzandlari: tasdiqlangan va kutilayotgan (rad etilgan ko'rsatilmaydi) */
   async children(viewer: ParentViewer): Promise<ChildView[]> {
-    if (viewer.child) return this.preview(viewer.child);
+    // T-373: xodim tanlagan o'quvchi birinchi, keyin o'z farzandlari
+    const picked = viewer.child ? await this.preview(viewer.child) : [];
     const links = await this.prisma.parentLink.findMany({
       where: { parentId: viewer.sub, status: { in: ["APPROVED", "PENDING"] } },
       orderBy: { createdAt: "asc" },
@@ -156,11 +157,12 @@ export class ParentLinkService {
         },
       },
     });
-    return links.map(({ student, status }) => ({
+    const own = links.map(({ student, status }): ChildView => ({
       studentId: student.id,
       name: nameOf(student.user, student.fullName),
       status: status === "APPROVED" ? "APPROVED" : "PENDING",
     }));
+    return [...picked, ...own.filter((c) => c.studentId !== viewer.child)];
   }
 
   /** T-351: ustoz kartadan tanlagan o'quvchi: uning ota-onasi ko'radigan sahifa */

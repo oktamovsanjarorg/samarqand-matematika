@@ -1,4 +1,4 @@
-import type { AuthResponse, ChildView, MyProfile, StudentQuickRow } from "@samarqand/shared";
+import type { AuthResponse, ChildView, MyProfile, StudentQuickRow, ViewStudent } from "@samarqand/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { weeklyFixture } from "./weekly-fixture";
 
@@ -42,7 +42,11 @@ describe("BR-A07, T-351: xodim ilovani boshqa rol ko'rinishida ochadi", () => {
 
   it("o'quvchi ko'rinishi: onboarding'siz, to'liq kirish; admin yopiq; bazadagi rol o'zgarmaydi", async () => {
     const a = await view(f.teacher, { view: "STUDENT" });
-    expect(a.user).toMatchObject({ role: "STUDENT", permissions: [], staffView: { preview: false } });
+    expect(a.user).toMatchObject({
+      role: "STUDENT",
+      permissions: [],
+      staffView: { preview: false, pick: true },
+    });
     expect(a.profile).toMatchObject({ needsOnboarding: false, access: { full: true } });
     expect((await f.call("GET", "/me/profile", bearer(a))).json() as MyProfile).toMatchObject({
       needsOnboarding: false,
@@ -87,7 +91,7 @@ describe("BR-A07, T-351: xodim ilovani boshqa rol ko'rinishida ochadi", () => {
     const id = await profileId(s.id);
     const a = await assistant(["STUDENTS"]);
     const v = await view(a.headers, { view: "PARENT", studentId: s.id });
-    expect(v.user.staffView).toEqual({ preview: true });
+    expect(v.user.staffView).toEqual({ preview: true, pick: true });
     // Ilova sahifani yangilaganda: tanlangan o'quvchi saqlanadi, jurnal takrorlanmaydi
     const h = bearer(await view(bearer(v), { view: "PARENT" }));
     expect(await f.prisma.auditLog.count({ where: { actorId: a.id, action: "staff.view" } })).toBe(1);
@@ -106,6 +110,42 @@ describe("BR-A07, T-351: xodim ilovani boshqa rol ko'rinishida ochadi", () => {
     // Xodimlikdan chiqarilsa ko'rinish ham tugaydi
     await f.prisma.user.update({ where: { id: a.id }, data: { role: "STUDENT", permissions: [] } });
     expect((await f.call("GET", "/me/children", h)).statusCode).toBe(403);
+  });
+
+  it("T-373: ota-ona ko'rinishida o'quvchi qidiradi; ruxsat yo'q: o'quvchi va «Oʻquvchilar» huquqisiz yordamchi 403", async () => {
+    const s = await f.student();
+    const name = `Korinish${[...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("")}`;
+    await f.prisma.studentProfile.update({ where: { userId: s.id }, data: { fullName: `${name} Aliyev` } });
+    const find = (h: Record<string, string>, q: string) =>
+      f.call("GET", `/auth/view/students?q=${encodeURIComponent(q)}`, h);
+    const h = bearer(await view(f.teacher, { view: "PARENT" }));
+    const id = await profileId(s.id);
+    expect((await find(h, name)).json() as ViewStudent[]).toEqual([
+      { id: s.id, studentId: id, name: `${name} Aliyev`, group: null },
+    ]);
+    expect((await find(h, "a")).json()).toEqual([]);
+    expect((await find({}, name)).statusCode).toBe(401);
+    expect((await find(s.headers, name)).statusCode).toBe(403);
+    const a = await assistant(["TESTS"]);
+    expect((await find(a.headers, name)).statusCode).toBe(403);
+    expect((await view(a.headers, { view: "PARENT" })).user.staffView).toEqual({
+      preview: false,
+      pick: false,
+    });
+  });
+
+  it("T-373: tanlangan o'quvchi birinchi, ustozning o'z farzandi ham ro'yxatda qoladi", async () => {
+    const [mine, other] = [await f.student(), await f.student()];
+    const me = (await f.call("GET", "/me", f.teacher)).json() as { id: string };
+    const own = await profileId(mine.id);
+    await f.prisma.parentLink.create({
+      data: { parentId: me.id, studentId: own, status: "APPROVED", phone: "998900000000" },
+    });
+    const h = bearer(await view(f.teacher, { view: "PARENT", studentId: other.id }));
+    const ids = ((await f.call("GET", "/me/children", h)).json() as ChildView[]).map((c) => c.studentId);
+    expect(ids[0]).toBe(await profileId(other.id));
+    expect(ids).toContain(own);
+    expect((await f.call("GET", `/me/children/${own}`, h)).statusCode).toBe(200);
   });
 
   it("BR-QT05: guruhga ochilgan test ham ko'rinadi; sinov urinishi o'ringa kirmaydi", async () => {

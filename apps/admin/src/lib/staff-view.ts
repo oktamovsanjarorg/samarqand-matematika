@@ -11,7 +11,7 @@ export const viewUrl = (token: string, base = import.meta.env.VITE_MINIAPP_URL ?
 export function useStaffView() {
   return useMutation({
     mutationFn: (body: StaffViewBody) => api.post<AuthResponse>("/auth/view", body),
-    onSuccess: (auth) => window.location.assign(viewUrl(auth.token)),
+    onSuccess: (auth) => window.location.replace(viewUrl(auth.token)),
     onError: (e) => notify({ text: e.message, tone: "danger" }),
   });
 }

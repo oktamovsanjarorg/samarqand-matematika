@@ -73,28 +73,34 @@ test("T-209: menyu va pastki panel tartibi, Davomat bo'limida guruh tanlab belgi
   await page.screenshot({ path: "e2e/.results/admin-side-nav.png" });
 });
 
-test("T-371: hisob menyusi pastdagi ism qatorida: past ekranda ham ko'rinadi, yig'ilgan panelda kesilmaydi", async ({
+test("T-371, T-373: ko'rinish almashtirish va chiqish menyu ostida: past ekranda ham, yig'ilgan panelda ham ko'rinadi", async ({
   page,
   request,
 }) => {
   await page.setViewportSize({ width: 1366, height: 600 });
   await loginAdmin(page, request, "attendance");
-  const account = page.getByRole("button", { name: /^Hisob:/ });
-  await expect(account).toBeInViewport({ ratio: 1 });
-  await account.click();
-  const actions = page.getByRole("group", { name: "Hisob amallari" });
-  await expect(actions.getByRole("button")).toHaveText(["Oʻquvchi sifatida", "Ota-ona sifatida", "Chiqish"]);
-  await expect(actions).toBeInViewport({ ratio: 1 });
-  expect(await violations(page, "hisob")).toEqual([]);
-  await page.screenshot({ path: "e2e/.results/admin-account.png" });
-  await page.keyboard.press("Escape");
-  await expect(actions).toHaveCount(0);
-  // Yig'ilgan panelda ham ochiladi, kesilib qolmaydi
+  const views = page.getByRole("group", { name: "Ilovani koʻrish" });
+  const logout = page.getByRole("button", { name: "Chiqish" });
+  await expect(views.getByRole("button")).toHaveText(["Oʻquvchi", "Ota-ona"]);
+  await expect(views).toBeInViewport({ ratio: 1 });
+  await expect(logout).toBeInViewport({ ratio: 1 });
+  expect(await violations(page, "yon panel")).toEqual([]);
+  await page.screenshot({ path: "e2e/.results/admin-side-views.png" });
   await page.getByRole("button", { name: "Menyuni yigʻish" }).click();
-  await account.click();
-  await expect(actions).toBeInViewport({ ratio: 1 });
-  await page.screenshot({ path: "e2e/.results/admin-account-compact.png" });
-  await page.getByRole("heading", { level: 1 }).click();
-  await expect(actions).toHaveCount(0);
+  await expect(views.getByRole("button", { name: "Ota-ona" })).toBeInViewport({ ratio: 1 });
+  await expect(logout).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "e2e/.results/admin-side-views-compact.png" });
   await page.getByRole("button", { name: "Menyuni yoyish" }).click();
+  // Eng tor telefonda uch tugma bir qatorga sig'adi
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.getByRole("button", { name: "Menyu", exact: true }).click();
+  const menu = page.getByRole("dialog", { name: "Menyu" });
+  const boxes = await Promise.all(
+    ["Oʻquvchi", "Ota-ona", "Chiqish"].map((n) => menu.getByRole("button", { name: n }).boundingBox()),
+  );
+  expect(new Set(boxes.map((b) => b?.y)).size).toBe(1);
+  const panel = await menu.locator("div.absolute").boundingBox();
+  const last = boxes[2];
+  expect((last?.x ?? 999) + (last?.width ?? 0)).toBeLessThanOrEqual(panel?.width ?? 0);
+  await page.screenshot({ path: "e2e/.results/admin-drawer-320.png" });
 });
