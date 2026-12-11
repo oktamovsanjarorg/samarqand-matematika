@@ -14,6 +14,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await f.prisma.broadcastPlan.deleteMany({ where: { groupId } });
   await f.prisma.auditLog.deleteMany({ where: { action: "broadcast.send", entityId: groupId } });
+  await f.prisma.broadcast.deleteMany({ where: { groupId } });
   await f.prisma.group.delete({ where: { id: groupId } });
   await f.cleanup();
 });

@@ -11,6 +11,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await f.prisma.auditLog.deleteMany({ where: { action: "broadcast.send", entityId: groupId } });
+  await f.prisma.broadcast.deleteMany({ where: { groupId } });
   await f.prisma.group.delete({ where: { id: groupId } });
   await f.cleanup();
 });
@@ -121,6 +122,7 @@ describe("ustozdan eʼlon (T-116)", () => {
       for (const u of [linked, pa]) expect(f.messagesTo(u.telegramId)).toEqual([]);
     } finally {
       await f.prisma.auditLog.deleteMany({ where: { action: "broadcast.send", entityId: g } });
+      await f.prisma.broadcast.deleteMany({ where: { groupId: g } });
       await f.prisma.studentProfile.updateMany({ where: { groupId: g }, data: { groupId: null } });
       await f.prisma.group.delete({ where: { id: g } });
     }

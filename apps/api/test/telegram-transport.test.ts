@@ -142,6 +142,44 @@ describe("sendPhoto (T-194)", () => {
   });
 });
 
+describe("e'lon xabari (T-362)", () => {
+  const ok = (result: object) => new Response(JSON.stringify({ ok: true, result }));
+  it("rasm multipart ketadi, keyingisi fileId bilan; messageId qaytadi; o'chirish shu id bilan", async () => {
+    const seen: { url: string; body: unknown }[] = [];
+    const fetchFn = (async (url: string, init: RequestInit) => {
+      seen.push({ url: url.split("/").at(-1) ?? "", body: init.body });
+      return ok({ message_id: 7, photo: [{ file_id: "kichik" }, { file_id: "katta" }] });
+    }) as unknown as typeof fetch;
+    const t = botApiTransport("1:T", fetchFn);
+    const button = { text: "Ochish", url: "https://app/", webApp: true };
+    const photo = { bytes: Buffer.alloc(5), type: "image/png" };
+    expect(await t.post(1n, { html: "<b>x</b>", photo, button })).toEqual({ messageId: 7, fileId: "katta" });
+    const form = seen[0]?.body as FormData;
+    expect([form.get("chat_id"), form.get("caption")]).toEqual(["1", "<b>x</b>"]);
+    expect(JSON.parse(String(form.get("reply_markup")))).toEqual({
+      inline_keyboard: [[{ text: "Ochish", web_app: { url: "https://app/" } }]],
+    });
+    await t.post(2n, { html: "x", photo: { fileId: "katta" } });
+    expect(JSON.parse(String(seen[1]?.body))).toMatchObject({ chat_id: "2", photo: "katta", caption: "x" });
+    expect(await t.remove(2n, 7)).toBe(true);
+    expect(seen.map((s) => s.url)).toEqual(["sendPhoto", "sendPhoto", "deleteMessage"]);
+    expect(JSON.parse(String(seen[2]?.body))).toEqual({ chat_id: "2", message_id: 7 });
+  });
+  it("429 da kutib qayta yuboradi, bloklagan odamda null", async () => {
+    const answers = [
+      new Response(JSON.stringify({ parameters: { retry_after: 3 } }), { status: 429 }),
+      ok({ message_id: 9 }),
+      new Response("{}", { status: 403 }),
+    ];
+    const waits: number[] = [];
+    const fetchFn = (async () => answers.shift()) as unknown as typeof fetch;
+    const t = botApiTransport("1:T", fetchFn, async (ms) => void waits.push(ms));
+    expect(await t.post(1n, { html: "x" })).toEqual({ messageId: 9, fileId: null });
+    expect(waits).toEqual([3000]);
+    expect(await t.post(1n, { html: "x" })).toBeNull();
+  });
+});
+
 describe("rateLimited (T-115)", () => {
   it("ommaviy yuborishda xabarlar orasida oraliq saqlanadi", async () => {
     const sent: bigint[] = [];
@@ -151,6 +189,8 @@ describe("rateLimited (T-115)", () => {
       sendDocument: async (id: bigint) => (sent.push(id), true),
       sendWidget: async (id: bigint) => (sent.push(id), true),
       sendRich: async (id: bigint) => (sent.push(id), true),
+      post: async (id: bigint) => (sent.push(id), null),
+      remove: async (id: bigint) => (sent.push(id), true),
       botUsername: async () => null,
     };
     const waits: number[] = [];

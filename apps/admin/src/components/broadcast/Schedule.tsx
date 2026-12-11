@@ -4,7 +4,9 @@ import { CalendarClock, X } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../lib/api";
 import { formatDate } from "../../lib/labels";
+import { ProtectedImage } from "../ProtectedImage";
 import { Button } from "../ui";
+import { RichText } from "./Preview";
 
 export const SCHEDULED_KEY = ["broadcast-scheduled"];
 
@@ -20,6 +22,7 @@ export interface ScheduleBody {
   audience: string;
   groupId: string | null;
   appButton: boolean;
+  photo: string | null;
 }
 
 /** T-289: e'lonni keyinroq yuborish: vaqt tanlanadi, vaqti kelganda bot o'zi yuboradi */
@@ -100,7 +103,8 @@ export function ScheduledList() {
                 {formatDate(r.sendAt)} · {BROADCAST_AUDIENCE_LABELS[r.audience]}
                 {r.groupName ? ` · ${r.groupName}` : ""}
               </p>
-              <p className="whitespace-pre-wrap break-words">{r.text}</p>
+              {r.photo && <ProtectedImage path={`/admin/broadcast/photo/${r.photo}`} alt="Eʼlon rasmi" />}
+              <RichText text={r.text} name="{ism}" />
             </div>
             <button
               type="button"

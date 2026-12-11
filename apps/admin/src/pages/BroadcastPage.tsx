@@ -1,6 +1,7 @@
 import {
   BROADCAST_AUDIENCE_LABELS,
   BROADCAST_AUDIENCES,
+  RECALL_HOURS,
   UNLINKED_REMINDER_TEXT,
   type BroadcastAudience,
   type BroadcastResult,
@@ -10,13 +11,16 @@ import { Send } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { BroadcastHistory, HISTORY_KEY } from "../components/broadcast/BroadcastHistory";
+import type { Draft } from "../components/broadcast/draft";
+import { Editor, maxOf } from "../components/broadcast/Editor";
+import { Preview } from "../components/broadcast/Preview";
+import { TestSend } from "../components/broadcast/TestSend";
 import { ScheduleControls, ScheduledList } from "../components/broadcast/Schedule";
 import { Button, PageTitle } from "../components/ui";
 import { api } from "../lib/api";
 import { activeGroups, useGroups } from "../lib/groups";
 
 const field = "min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
-const MAX = 2000;
 
 interface Target {
   audience: BroadcastAudience;
@@ -81,7 +85,9 @@ function SendControls(p: { n: number; ready: boolean; busy: boolean; onSend: () 
     );
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-xl bg-accent/10 p-3">
-      <p className="w-full text-sm font-semibold">{p.n} kishiga yuboriladi. Qaytarib boʻlmaydi.</p>
+      <p className="w-full text-sm font-semibold">
+        {p.n} kishiga yuboriladi. {RECALL_HOURS} soat ichida qaytarib olsa boʻladi.
+      </p>
       <Button onClick={p.onSend} busy={p.busy}>
         <Send size={16} /> Ha, yuborish
       </Button>
@@ -93,16 +99,15 @@ function SendControls(p: { n: number; ready: boolean; busy: boolean; onSend: () 
 }
 
 /** Yuborish; muvaffaqiyatdan keyin matn tozalanadi va tarix yangilanadi (T-117) */
-function useSend(text: string, target: Target & { appButton: boolean }, onDone: () => void) {
+function useSend(draft: Draft, target: Target, onDone: () => void) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () =>
       api.post<BroadcastResult>("/admin/broadcast", {
-        text,
+        ...draft,
         audience: target.audience,
         groupId: target.groupId || null,
         dryRun: false,
-        appButton: target.appButton,
       }),
     onSuccess: () => {
       onDone();
@@ -139,61 +144,69 @@ function AppButtonToggle({ on, onChange }: { on: boolean; onChange: (v: boolean)
   );
 }
 
+/** Yuborish, sinov va rejalashtirish tugmalari, natija bilan */
+function Actions({ d, target, n, onDone }: { d: Draft; target: Target; n: number; onDone: () => void }) {
+  const send = useSend(d, target, onDone);
+  const ready = !!d.text.trim() && d.text.length <= maxOf(d);
+  return (
+    <>
+      <div className="flex flex-wrap items-start gap-2">
+        <SendControls
+          key={send.data ? send.submittedAt : 0}
+          n={n}
+          ready={ready}
+          busy={send.isPending}
+          onSend={() => send.mutate()}
+        />
+        <ScheduleControls
+          body={{ ...d, audience: target.audience, groupId: target.groupId || null }}
+          ready={ready && n > 0}
+          onDone={onDone}
+        />
+        <TestSend d={d} ready={ready} />
+      </div>
+      {send.error && <p className="text-sm text-danger">{send.error.message}</p>}
+      {send.data && (
+        <p className="text-sm text-success" data-testid="broadcast-done">
+          Yuborildi: {send.data.sent}/{send.data.recipients}. Botni bloklaganlarga xabar yetmaydi.
+        </p>
+      )}
+    </>
+  );
+}
+
 export function BroadcastPage() {
   const initial = useInitial();
-  const [text, setText] = useState(initial.text);
+  const [draft, setDraft] = useState<Draft>({ text: initial.text, photo: null, appButton: true });
   const [target, setTarget] = useState<Target>(initial.target);
   const count = useRecipients(target);
   const n = count.data?.recipients ?? 0;
-  const [appButton, setAppButton] = useState(true);
-  const send = useSend(text, { ...target, appButton }, () => setText(""));
   return (
     <div className="max-w-2xl space-y-4">
       <PageTitle title="Eʼlon yuborish" />
       <section className="card space-y-3">
-        <label className="block space-y-1">
-          <span className="text-sm font-semibold">Eʼlon matni</span>
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            maxLength={MAX}
-            rows={5}
-            placeholder="Masalan: Ertaga dars soat 15:00 da boshlanadi"
-            className="w-full rounded-xl border border-hint/25 bg-section p-3 text-sm"
-          />
-          <span className="block text-right text-xs text-hint">
-            {text.length}/{MAX}
-          </span>
-        </label>
+        <Editor d={draft} onChange={setDraft} />
         <TargetPicker value={target} onChange={setTarget} />
-        <AppButtonToggle on={appButton} onChange={setAppButton} />
+        <AppButtonToggle on={draft.appButton} onChange={(appButton) => setDraft({ ...draft, appButton })} />
+        <Preview d={draft} />
         <p className="text-sm text-hint" data-testid="broadcast-count">
           {count.isPending ? "Hisoblanmoqda…" : `${n} kishiga boradi`}: faqat qabul qilingan oʻquvchilar va
           tasdiqlangan ota-onalar
         </p>
-        <div className="flex flex-wrap items-start gap-2">
-          <SendControls
-            key={send.data ? send.submittedAt : 0}
-            n={n}
-            ready={!!text.trim()}
-            busy={send.isPending}
-            onSend={() => send.mutate()}
-          />
-          <ScheduleControls
-            body={{ text, audience: target.audience, groupId: target.groupId || null, appButton }}
-            ready={!!text.trim() && n > 0}
-            onDone={() => setText("")}
-          />
-        </div>
-        {send.error && <p className="text-sm text-danger">{send.error.message}</p>}
-        {send.data && (
-          <p className="text-sm text-success" data-testid="broadcast-done">
-            Yuborildi: {send.data.sent}/{send.data.recipients}. Botni bloklaganlarga xabar yetmaydi.
-          </p>
-        )}
+        <Actions
+          d={draft}
+          target={target}
+          n={n}
+          onDone={() => setDraft((d) => ({ ...d, text: "", photo: null }))}
+        />
       </section>
       <ScheduledList />
-      <BroadcastHistory />
+      <BroadcastHistory
+        onReuse={(r) => {
+          setDraft((d) => ({ ...d, text: r.text, photo: r.photo }));
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+      />
     </div>
   );
 }
