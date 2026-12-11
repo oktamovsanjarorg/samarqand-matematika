@@ -9,7 +9,7 @@ test("T-060: telefonda menyu ochiladi va bo'limga o'tadi, kompyuterda yon panel"
   const nav = page.getByRole("navigation", { name: "Boʻlimlar" });
   await expect(nav).toBeHidden();
   await page.getByRole("button", { name: "Menyu", exact: true }).click();
-  await expect(nav.getByRole("link", { name: "Sozlamalar" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "AI yordamchi" })).toBeVisible();
   await page.screenshot({ path: "e2e/.results/admin-menu-mobile.png" });
   await nav.getByRole("link", { name: "Guruhlar", exact: true }).click();
   await expect(nav).toBeHidden();

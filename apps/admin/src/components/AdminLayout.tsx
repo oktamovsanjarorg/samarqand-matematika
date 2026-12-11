@@ -13,16 +13,38 @@ import { SkeletonList } from "./ui";
 import { BackFrom } from "./BackNav";
 import { Notice } from "./Notice";
 
-function Brand({ session }: { session: Session }) {
+function Brand() {
   return (
-    <div className="flex items-center gap-3">
-      <img src="/admin/logo.jpg" alt="" className="h-10 w-10 rounded-lg" />
-      <div className="min-w-0">
-        <p className="font-extrabold leading-tight text-brand">Samarqand matematika</p>
-        <p className="truncate text-xs text-hint">
-          {session.user.firstName} · {ROLE_LABELS[session.user.role]}
-        </p>
+    <div className="flex min-w-0 items-center gap-2.5">
+      <img src="/admin/logo.jpg" alt="" className="h-9 w-9 shrink-0 rounded-lg" />
+      <p className="truncate font-extrabold leading-tight text-brand">Samarqand matematika</p>
+    </div>
+  );
+}
+
+/** T-368: panel pastida kim kirgani va chiqish (ona tili loyihasidagidek) */
+function UserRow({ session, onLogout }: { session: Session; onLogout: () => void }) {
+  return (
+    <div className="flex items-center gap-2.5 border-t border-hint/15 pt-3">
+      <span
+        aria-hidden="true"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand/10 text-sm font-bold text-brand"
+      >
+        {session.user.firstName.slice(0, 1).toUpperCase()}
+      </span>
+      <div className="min-w-0 flex-1 leading-tight">
+        <p className="truncate text-sm font-semibold">{session.user.firstName}</p>
+        <p className="text-xs text-hint">{ROLE_LABELS[session.user.role]}</p>
       </div>
+      <button
+        type="button"
+        onClick={onLogout}
+        aria-label="Chiqish"
+        title="Chiqish"
+        className="tap flex h-10 w-10 items-center justify-center rounded-xl text-hint hover:bg-hint/10"
+      >
+        <LogOut size={18} aria-hidden="true" />
+      </button>
     </div>
   );
 }
@@ -62,11 +84,7 @@ function DesktopSide(p: { session: Session; groups: NavGroup[]; onLogout: () => 
       className={`sticky top-0 hidden h-screen shrink-0 flex-col gap-6 overflow-y-auto border-r border-hint/15 bg-section lg:flex ${collapsed ? "w-[4.5rem] p-2 pt-4" : "w-64 p-4"}`}
     >
       <div className={`flex items-start gap-2 ${collapsed ? "flex-col items-center" : "justify-between"}`}>
-        {collapsed ? (
-          <img src="/admin/logo.jpg" alt="" className="h-10 w-10 rounded-lg" />
-        ) : (
-          <Brand session={p.session} />
-        )}
+        {collapsed ? <img src="/admin/logo.jpg" alt="" className="h-10 w-10 rounded-lg" /> : <Brand />}
         <button
           type="button"
           onClick={toggle}
@@ -82,7 +100,11 @@ function DesktopSide(p: { session: Session; groups: NavGroup[]; onLogout: () => 
         <SideNav groups={p.groups} compact={collapsed} />
       </div>
       <ViewSwitch compact={collapsed} />
-      <LogoutButton onLogout={p.onLogout} compact={collapsed} />
+      {collapsed ? (
+        <LogoutButton onLogout={p.onLogout} compact />
+      ) : (
+        <UserRow session={p.session} onLogout={p.onLogout} />
+      )}
     </aside>
   );
 }
@@ -97,9 +119,9 @@ function MobileMenu(p: { session: Session; groups: NavGroup[]; onLogout: () => v
         className="absolute inset-0 bg-text/40"
         onClick={onClose}
       />
-      <div className="absolute inset-y-0 right-0 flex w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto bg-section p-4 shadow-xl">
+      <div className="absolute inset-y-0 left-0 flex w-80 max-w-[85vw] flex-col gap-6 overflow-y-auto bg-section p-4 shadow-xl">
         <div className="flex items-start justify-between gap-2">
-          <Brand session={session} />
+          <Brand />
           <button
             type="button"
             onClick={onClose}
@@ -114,7 +136,7 @@ function MobileMenu(p: { session: Session; groups: NavGroup[]; onLogout: () => v
         <div className="flex-1">
           <SideNav groups={groups} onNavigate={onClose} />
         </div>
-        <LogoutButton onLogout={onLogout} />
+        <UserRow session={session} onLogout={onLogout} />
       </div>
     </div>
   );
@@ -130,17 +152,18 @@ export function AdminLayout({ session, onLogout }: { session: Session; onLogout:
     <div className="min-h-screen lg:flex">
       <DesktopSide session={session} groups={groups} onLogout={onLogout} />
       <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-hint/15 bg-section/95 px-4 py-2 backdrop-blur lg:hidden">
-        <img src="/admin/logo.jpg" alt="" className="h-9 w-9 rounded-lg" />
-        <p className="min-w-0 flex-1 truncate font-extrabold text-brand">Samarqand matematika</p>
+        {/* T-368: menyu chapdan chiqadi, tugmasi ham chapda */}
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Menyu"
           aria-expanded={open}
-          className="tap flex h-11 w-11 items-center justify-center rounded-xl text-text"
+          className="tap -ml-2 flex h-11 w-11 items-center justify-center rounded-xl text-text"
         >
           <Menu size={22} />
         </button>
+        <img src="/admin/logo.jpg" alt="" className="h-9 w-9 rounded-lg" />
+        <p className="min-w-0 flex-1 truncate font-extrabold text-brand">Samarqand matematika</p>
       </header>
       {open && (
         <MobileMenu session={session} groups={groups} onLogout={onLogout} onClose={() => setOpen(false)} />
