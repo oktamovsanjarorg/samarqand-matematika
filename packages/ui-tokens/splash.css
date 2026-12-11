@@ -3,7 +3,7 @@
  * CSS kelguncha ham oq ekran emas, chizilayotgan logotip ko'rinadi. Asosiy holat: logotip to'liq chizilgan.
  */
 html {
-  background: rgb(var(--splash-bg, var(--c-surface)));
+  background: rgb(var(--c-surface));
 }
 #splash {
   position: fixed;
@@ -14,9 +14,8 @@ html {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  /* T-367: Mini App'dan panelga o'tganda --splash-* o'sha ekran ranglari (apps/admin/index.html) */
-  background: rgb(var(--splash-bg, var(--c-surface)));
-  color: rgb(var(--splash-ink, var(--c-brand-text)));
+  background: rgb(var(--c-surface));
+  color: rgb(var(--c-brand-text));
   font-family: system-ui, sans-serif;
   pointer-events: none;
 }
@@ -43,9 +42,6 @@ html {
   opacity: 0;
 }
 /* Tayyor: logotip to'liq holatda so'nadi va yo'qoladi */
-html:has(#splash.done) {
-  background: rgb(var(--c-surface));
-}
 #splash.done {
   visibility: hidden;
   opacity: 0;

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { E2E_OWNER } from "../playwright.config";
+import { violations } from "./axe";
 import { newTgId, openAsTelegram } from "./telegram";
 
 test("T-158, T-168, BR-A06: ustoz Mini App'ni ochsa to'g'ridan-to'g'ri admin panel, o'quvchi ko'rinishi yo'q", async ({
@@ -105,7 +106,7 @@ test("T-366: xodimlikdan chiqarilgan odam panelda qolib ketmaydi, Mini App'ga qa
   expect(await page.evaluate(() => localStorage.getItem("samarqand-staff-tg"))).toBeNull();
 });
 
-test("T-367: tungi mavzuda Mini App'dan panelga o'tganda logotip shu fonda va to'xtagan joyidan davom etadi", async ({
+test("T-367, T-369: tungi mavzuda panel ham tungi: logotip shu fonda davom etadi, panel oqqa o'tmaydi", async ({
   page,
 }) => {
   await page.route("**/api/auth/admin-telegram", async (r) => {
@@ -128,6 +129,12 @@ test("T-367: tungi mavzuda Mini App'dan panelga o'tganda logotip shu fonda va to
   await page.screenshot({ path: "e2e/.results/admin-login-splash-dark.png" });
   await expect(page.getByRole("button", { name: "Menyu", exact: true })).toBeVisible();
   await expect(splash).toBeHidden();
-  // Panel o'z (yorug') fonida
-  await expect(page.locator("html")).toHaveCSS("background-color", "rgb(245, 243, 238)");
+  // T-369: panel ham Telegram rejimida qoladi, axe tungi ranglarda ham toza
+  await expect(page.locator("html")).toHaveAttribute("data-scheme", "dark");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(35, 46, 60)");
+  await page.screenshot({ path: "e2e/.results/admin-dark.png" });
+  expect(await violations(page, "admin-dark")).toEqual([]);
+  // Keyingi safar bot havolasi bilan ochilsa ham tungi
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-scheme", "dark");
 });
