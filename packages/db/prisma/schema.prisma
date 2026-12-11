@@ -27,49 +27,51 @@ enum StaffPermission {
 }
 
 model User {
-  id                String            @id @default(cuid())
+  id                String              @id @default(cuid())
   /// Ustoz qo'lda kiritgan o'quvchida bo'sh: botda raqamini ulashganda bog'lanadi (T-186)
-  telegramId        BigInt?           @unique
+  telegramId        BigInt?             @unique
   firstName         String
   lastName          String?
   username          String?
   phone             String?
-  role              Role              @default(STUDENT)
+  role              Role                @default(STUDENT)
   /// Yordamchi huquqlari (T-198): ustoz tanlaydi. Ustozda e'tiborga olinmaydi (hammasi bor)
-  permissions       StaffPermission[] @default([])
-  isBlocked         Boolean           @default(false)
+  permissions       StaffPermission[]   @default([])
+  isBlocked         Boolean             @default(false)
   blockedReason     String?
-  lastSeenAt        DateTime?         @db.Timestamptz
+  lastSeenAt        DateTime?           @db.Timestamptz
   loginTokens       LoginToken[]
   auditLogs         AuditLog[]
-  createdAt         DateTime          @default(now()) @db.Timestamptz
-  updatedAt         DateTime          @updatedAt @db.Timestamptz
+  createdAt         DateTime            @default(now()) @db.Timestamptz
+  updatedAt         DateTime            @updatedAt @db.Timestamptz
   topicAttempts     TopicAttempt[]
   payments          Payment[]
-  reviewedPayments  Payment[]         @relation("PaymentReviewer")
+  reviewedPayments  Payment[]           @relation("PaymentReviewer")
   subscriptions     Subscription[]
   weeklyAttempts    WeeklyAttempt[]
-  weeklyReviews     WeeklyAnswer[]    @relation("WeeklyReviewer")
-  student           StudentProfile?   @relation("Student")
-  acceptedStudents  StudentProfile[]  @relation("AcceptedBy")
-  children          ParentLink[]      @relation("ParentOf")
-  reviewedLinks     ParentLink[]      @relation("LinkReviewer")
-  submittedPayments Payment[]         @relation("PaymentSubmitter")
+  weeklyReviews     WeeklyAnswer[]      @relation("WeeklyReviewer")
+  student           StudentProfile?     @relation("Student")
+  acceptedStudents  StudentProfile[]    @relation("AcceptedBy")
+  children          ParentLink[]        @relation("ParentOf")
+  reviewedLinks     ParentLink[]        @relation("LinkReviewer")
+  submittedPayments Payment[]           @relation("PaymentSubmitter")
   TutorChat         TutorChat[]
   mockAttempts      MockAttempt[]
-  attendance        Attendance[]      @relation("Attendance")
-  attendanceMarked  Attendance[]      @relation("AttendanceMarker")
-  offlineTests      OfflineTest[]     @relation("OfflineTestCreator")
-  offlineResults    OfflineResult[]   @relation("OfflineResults")
+  attendance        Attendance[]        @relation("Attendance")
+  attendanceMarked  Attendance[]        @relation("AttendanceMarker")
+  offlineTests      OfflineTest[]       @relation("OfflineTestCreator")
+  offlineResults    OfflineResult[]     @relation("OfflineResults")
   offlineAbsences   OfflineAbsence[]
-  trashItems        TrashItem[]       @relation("TrashDeleter")
+  trashItems        TrashItem[]         @relation("TrashDeleter")
   broadcastPlans    BroadcastPlan[]
-  quickTests        QuickTest[]       @relation("QuickTestCreator")
+  broadcasts        Broadcast[]
+  broadcastsGot     BroadcastDelivery[]
+  quickTests        QuickTest[]         @relation("QuickTestCreator")
   quickAttempts     QuickAttempt[]
-  messages          DirectMessage[]   @relation("MessageOwner")
-  messageReplies    DirectMessage[]   @relation("MessageAuthor")
-  followUps         PaymentFollowUp[] @relation("FollowUpStudent")
-  followUpsMade     PaymentFollowUp[] @relation("FollowUpAuthor")
+  messages          DirectMessage[]     @relation("MessageOwner")
+  messageReplies    DirectMessage[]     @relation("MessageAuthor")
+  followUps         PaymentFollowUp[]   @relation("FollowUpStudent")
+  followUpsMade     PaymentFollowUp[]   @relation("FollowUpAuthor")
 
   @@index([role])
 }
@@ -799,6 +801,8 @@ model BroadcastPlan {
   audience    String
   groupId     String?
   appButton   Boolean  @default(true)
+  /// MEDIA_DIR/broadcast ichidagi fayl nomi (T-362)
+  photo       String?
   sendAt      DateTime @db.Timestamptz
   createdById String?
   createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
@@ -917,4 +921,36 @@ model PaymentFollowUp {
   createdAt   DateTime     @default(now()) @db.Timestamptz
 
   @@index([userId, createdAt])
+}
+
+/// Yuborilgan e'lon (T-362). Oldingilari jurnaldan ko'chirilgan (yetkazish ro'yxatisiz)
+model Broadcast {
+  id          String              @id @default(cuid())
+  text        String
+  /// BROADCAST_AUDIENCES dan biri
+  audience    String
+  groupId     String?
+  photo       String?
+  recipients  Int                 @default(0)
+  sent        Int                 @default(0)
+  recalledAt  DateTime?           @db.Timestamptz
+  createdById String?
+  createdBy   User?               @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime            @default(now()) @db.Timestamptz
+  deliveries  BroadcastDelivery[]
+
+  @@index([createdAt])
+}
+
+/// E'lon kimga yetdi: messageId bo'sh bo'lsa yetmagan. chatId va messageId qaytarib olish uchun
+model BroadcastDelivery {
+  broadcastId String
+  broadcast   Broadcast @relation(fields: [broadcastId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chatId      BigInt?
+  messageId   Int?
+
+  @@id([broadcastId, userId])
+  @@index([userId])
 }

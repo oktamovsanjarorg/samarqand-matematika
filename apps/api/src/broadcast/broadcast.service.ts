@@ -1,30 +1,23 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import type { Prisma } from "@samarqand/db";
 import {
-  BROADCAST_AUDIENCES,
+  textHtml,
+  type BroadcastContent,
   type BroadcastInput,
-  type BroadcastLogRow,
   type BroadcastResult,
 } from "@samarqand/shared";
-import { z } from "zod";
 import { AuditService } from "../audit/audit.service";
-import { esc, NotifyService } from "../notify/notify.service";
+import { personName } from "../common/person";
+import { NotifyService } from "../notify/notify.service";
+import type { PostMessage } from "../notify/post-sender";
 import { PrismaService } from "../prisma/prisma.service";
+import { BroadcastPhotos } from "./broadcast-photos.service";
+import { recipientsOf, type Recipient } from "./broadcast-recipients";
 
-/** Jurnalga yozilgan e'lon ma'lumoti; buzilgan yozuv tarixda ko'rsatilmaydi */
-const logData = z.object({
-  audience: z.enum(BROADCAST_AUDIENCES),
-  groupId: z.string().nullable(),
-  recipients: z.number(),
-  sent: z.number(),
-  text: z.string(),
-});
-
-const HISTORY = 20;
+type Delivery = { userId: string; chatId: bigint | null; messageId: number | null };
 
 /**
- * Ustozdan e'lon (T-116): qabul qilingan o'quvchilar va ularning tasdiqlangan ota-onalariga bot xabari.
- * Matn oddiy matn sifatida yuboriladi (HTML emas). Har yuborish jurnalga matni bilan yoziladi.
+ * Ustozdan e'lon (T-116, T-362): qabul qilingan o'quvchilar va ularning tasdiqlangan ota-onalariga bot xabari.
+ * Matnda faqat **qalin**, __kursiv__ va {ism} ishlaydi. Kimga yetgani saqlanadi: ko'rish va qaytarib olish uchun
  */
 @Injectable()
 export class BroadcastService {
@@ -32,83 +25,83 @@ export class BroadcastService {
     private readonly prisma: PrismaService,
     private readonly notify: NotifyService,
     private readonly audit: AuditService,
+    private readonly photos: BroadcastPhotos,
   ) {}
 
-  /** actorId null emas: rejalashtirilgan e'lonni yozgan xodim o'chgan bo'lsa (T-289) */
+  /** actorId null: rejalashtirilgan e'lonni yozgan xodim o'chgan (T-289) */
   async send(actorId: string | null, input: BroadcastInput): Promise<BroadcastResult> {
-    if (input.groupId && !(await this.prisma.group.count({ where: { id: input.groupId } })))
+    const { text, audience, groupId } = input;
+    if (groupId && !(await this.prisma.group.count({ where: { id: groupId } })))
       throw new NotFoundException("Guruh topilmadi");
-    const ids = await this.recipients(input);
-    if (input.dryRun) return { recipients: ids.length, sent: 0 };
+    const people = await recipientsOf(this.prisma, input);
+    if (input.dryRun) return { recipients: people.length, sent: 0 };
+    const photo = await this.photo(input);
 
-    const text = `📢 <b>Ustozdan eʼlon</b>\n\n${esc(input.text)}`;
-    const button = input.appButton ? this.notify.appButton("📐 Ilovani ochish", "") : undefined;
-    const results = await Promise.all(ids.map((id) => this.notify.toUser(id, text, button)));
-    const sent = results.filter(Boolean).length;
+    // Yozuv avval yaratiladi: yuborish yarmida server to'xtasa ham tarixda qoladi
+    const row = await this.prisma.broadcast.create({
+      data: {
+        text,
+        audience,
+        groupId,
+        photo: input.photo ?? null,
+        recipients: people.length,
+        createdById: actorId,
+      },
+    });
+    const done = await this.deliver(people, input, photo);
+    const sent = done.filter((d) => d.messageId !== null).length;
+    await this.prisma.$transaction([
+      this.prisma.broadcastDelivery.createMany({ data: done.map((d) => ({ ...d, broadcastId: row.id })) }),
+      this.prisma.broadcast.update({ where: { id: row.id }, data: { sent } }),
+    ]);
     await this.audit.log({
       actorId,
       action: "broadcast.send",
       entity: "Broadcast",
-      ...(input.groupId ? { entityId: input.groupId } : {}),
-      data: {
-        audience: input.audience,
-        groupId: input.groupId,
-        recipients: ids.length,
-        sent,
-        text: input.text,
+      ...(groupId ? { entityId: groupId } : {}),
+      data: { audience, groupId, recipients: people.length, sent, text },
+    });
+    return { recipients: people.length, sent };
+  }
+
+  /** "Menga sinov": aynan ketadigan ko'rinishda, faqat yozayotgan ustozga. Tarixga tushmaydi */
+  async test(actorId: string, input: BroadcastContent): Promise<{ sent: boolean }> {
+    const me = await this.prisma.user.findUniqueOrThrow({
+      where: { id: actorId },
+      select: {
+        id: true,
+        telegramId: true,
+        firstName: true,
+        lastName: true,
+        student: { select: { fullName: true } },
       },
     });
-    return { recipients: ids.length, sent };
+    const [d] = await this.deliver([me], input, await this.photo(input));
+    return { sent: d?.messageId != null };
   }
 
-  /** Oxirgi e'lonlar, yangisi birinchi (T-117) */
-  async history(): Promise<BroadcastLogRow[]> {
-    const logs = await this.prisma.auditLog.findMany({
-      where: { action: "broadcast.send" },
-      orderBy: { createdAt: "desc" },
-      take: HISTORY,
-      select: { id: true, createdAt: true, data: true },
-    });
-    const rows = logs.flatMap((l) => {
-      const d = logData.safeParse(l.data);
-      return d.success ? [{ id: l.id, at: l.createdAt, ...d.data }] : [];
-    });
-    const groupIds = [...new Set(rows.flatMap((r) => (r.groupId ? [r.groupId] : [])))];
-    const groups = await this.prisma.group.findMany({
-      where: { id: { in: groupIds } },
-      select: { id: true, name: true },
-    });
-    const name = new Map(groups.map((g) => [g.id, g.name]));
-    return rows.map(({ groupId, at, ...r }) => ({
-      ...r,
-      at: at.toISOString(),
-      groupName: groupId ? (name.get(groupId) ?? "oʻchirilgan guruh") : null,
-    }));
+  private photo(input: BroadcastContent): Promise<PostMessage["photo"]> {
+    return input.photo ? this.photos.read(input.photo) : Promise.resolve(undefined);
   }
 
-  /**
-   * Qabul qilingan, bloklanmagan o'quvchilar (guruh bo'yicha) va ularning tasdiqlangan ota-onalari.
-   * unlinked (T-137): faqat tasdiqlangan ota-onasi yo'q o'quvchilar (BR-A04 ulanish ulushi uchun)
-   */
-  private async recipients(input: BroadcastInput): Promise<string[]> {
-    const student: Prisma.StudentProfileWhereInput = {
-      acceptedAt: { not: null },
-      user: { isBlocked: false },
-      ...(input.groupId ? { groupId: input.groupId } : {}),
+  /** Rasm birinchi yetgan odamga yuklanadi, qolganlariga Telegram'dagi nusxasi ketadi */
+  private async deliver(
+    people: Recipient[],
+    input: BroadcastContent,
+    photo: PostMessage["photo"],
+  ): Promise<Delivery[]> {
+    const button = input.appButton ? this.notify.appButton("📐 Ilovani ochish", "") : undefined;
+    let image = photo;
+    const one = async (p: Recipient): Promise<Delivery> => {
+      const html = `📢 <b>Ustozdan eʼlon</b>\n\n${textHtml(input.text, personName(p))}`;
+      const r = p.telegramId ? await this.notify.post(p.telegramId, { html, button, photo: image }) : null;
+      if (r?.fileId) image = { fileId: r.fileId };
+      return { userId: p.id, chatId: p.telegramId, messageId: r?.messageId ?? null };
     };
-    const unlinked = input.audience === "unlinked";
-    if (unlinked) student.parents = { none: { status: "APPROVED" } };
-    const [students, parents] = await Promise.all([
-      input.audience === "parents"
-        ? []
-        : this.prisma.user.findMany({ where: { role: "STUDENT", student }, select: { id: true } }),
-      input.audience === "students" || unlinked
-        ? []
-        : this.prisma.user.findMany({
-            where: { role: "PARENT", isBlocked: false, children: { some: { status: "APPROVED", student } } },
-            select: { id: true },
-          }),
-    ]);
-    return [...students, ...parents].map((u) => u.id);
+    const out: Delivery[] = [];
+    let i = 0;
+    for (; image && !("fileId" in image) && i < people.length; i++)
+      out.push(await one(people[i] as Recipient));
+    return [...out, ...(await Promise.all(people.slice(i).map(one)))];
   }
 }

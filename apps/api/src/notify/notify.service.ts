@@ -9,6 +9,7 @@ import {
   type TelegramTransport,
 } from "./telegram-transport";
 import { noteHtml, noteRich, type Note } from "./note";
+import type { PostMessage } from "./post-sender";
 import { richCard } from "./rich-card";
 import { widgetCardHtml, type WidgetCard } from "./widget-card";
 
@@ -121,6 +122,16 @@ export class NotifyService {
   ): Promise<boolean> {
     const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { telegramId: true } });
     return u?.telegramId ? this.transport.sendDocument(u.telegramId, file, caption) : false;
+  }
+
+  /** T-362: e'lon xabari; messageId qaytadi (keyin o'chirish uchun), yetmasa null */
+  post(chatId: bigint, m: PostMessage) {
+    return this.transport.post(chatId, m);
+  }
+
+  /** T-362: bot yuborgan xabarni chatdan o'chirish */
+  unpost(chatId: bigint, messageId: number): Promise<boolean> {
+    return this.transport.remove(chatId, messageId);
   }
 
   /** T-194: foydalanuvchining o'z chatiga rasm. true: Telegram qabul qildi */

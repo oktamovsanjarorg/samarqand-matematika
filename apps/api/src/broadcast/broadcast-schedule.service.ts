@@ -7,22 +7,16 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from "@nestjs/common";
-import {
-  BROADCAST_AUDIENCES,
-  SCHEDULE_MAX_DAYS,
-  type BroadcastAudience,
-  type BroadcastSchedule,
-  type ScheduledBroadcastRow,
-} from "@samarqand/shared";
+import { SCHEDULE_MAX_DAYS, type BroadcastSchedule, type ScheduledBroadcastRow } from "@samarqand/shared";
 import { AuditService } from "../audit/audit.service";
 import { Ticker } from "../common/ticker";
 import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
+import { asAudience } from "./broadcast-history.service";
+import { BroadcastPhotos } from "./broadcast-photos.service";
 import { BroadcastService } from "./broadcast.service";
 
 const DAY = 86_400_000;
-const audience = (a: string): BroadcastAudience =>
-  (BROADCAST_AUDIENCES as readonly string[]).includes(a) ? (a as BroadcastAudience) : "all";
 
 /**
  * T-289: rejalashtirilgan e'lonlar. Vaqti kelganini ticker yuboradi: yozuv avval o'chiriladi (ikki marta
@@ -37,6 +31,7 @@ export class BroadcastScheduleService implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly broadcast: BroadcastService,
     private readonly audit: AuditService,
+    private readonly photos: BroadcastPhotos,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -55,12 +50,14 @@ export class BroadcastScheduleService implements OnModuleInit, OnModuleDestroy {
       throw new BadRequestException(`Koʻpi bilan ${SCHEDULE_MAX_DAYS} kun keyinga rejalashtiriladi`);
     if (input.groupId && !(await this.prisma.group.count({ where: { id: input.groupId } })))
       throw new NotFoundException("Guruh topilmadi");
+    if (input.photo) await this.photos.read(input.photo);
     const row = await this.prisma.broadcastPlan.create({
       data: {
         text: input.text,
         audience: input.audience,
         groupId: input.groupId,
         appButton: input.appButton ?? true,
+        photo: input.photo ?? null,
         sendAt,
         createdById: actorId,
       },
@@ -86,9 +83,10 @@ export class BroadcastScheduleService implements OnModuleInit, OnModuleDestroy {
     return rows.map((r) => ({
       id: r.id,
       text: r.text,
-      audience: audience(r.audience),
+      audience: asAudience(r.audience),
       groupName: r.groupId ? (name.get(r.groupId) ?? "oʻchirilgan guruh") : null,
       appButton: r.appButton,
+      photo: r.photo,
       sendAt: r.sendAt.toISOString(),
     }));
   }
@@ -108,10 +106,11 @@ export class BroadcastScheduleService implements OnModuleInit, OnModuleDestroy {
       if (!count) continue;
       const input = {
         text: d.text,
-        audience: audience(d.audience),
+        audience: asAudience(d.audience),
         groupId: d.groupId,
         dryRun: false,
         appButton: d.appButton,
+        photo: d.photo,
       };
       await this.broadcast.send(d.createdById, input).then(
         () => (sent += 1),

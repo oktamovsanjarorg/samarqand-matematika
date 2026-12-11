@@ -74,6 +74,10 @@ DirectMessage (userId = suhbat egasi, direction IN|OUT, text, authorId = javob y
 
 Javob kutayotgan xabar: `direction = IN` va `handledAt` bo'sh.
 
+## E'lon (T-362)
+
+Broadcast (matn, auditoriya, guruh, photo, recipients, sent, recalledAt) → BroadcastDelivery (userId, chatId, messageId; messageId bo'sh: yetmagan). Rejalashtirilgani BroadcastPlan da turadi.
+
 ## Fayllar
 
 Rasmlar bazada emas, `MEDIA_DIR` da: `solutions/...` (yechim rasmlari), `receipts/...` (cheklar). Bazada nisbiy yo'l turadi. Rasmlar faqat ruxsat tekshirilgan endpoint orqali beriladi.

@@ -1,4 +1,5 @@
 import { Logger } from "@nestjs/common";
+import { postSender, type PostTransport } from "./post-sender";
 import type { RichMessage } from "./rich-card";
 
 export interface LinkButton {
@@ -30,7 +31,7 @@ export interface WidgetMessage {
 }
 
 /** Telegram'ga xabar yuborish. Testlarda soxta transport bilan almashtiriladi */
-export interface TelegramTransport {
+export interface TelegramTransport extends PostTransport {
   /** T-306: boy xabar (Bot API 10.1); Telegram rad etsa false (chaqiruvchi oddiy matnga qaytadi) */
   sendRich(
     chatId: bigint,
@@ -57,6 +58,8 @@ export const silentTransport: TelegramTransport = {
   sendWidget: () => Promise.resolve(false),
   sendPhoto: () => Promise.resolve(false),
   sendDocument: () => Promise.resolve(false),
+  post: () => Promise.resolve(null),
+  remove: () => Promise.resolve(false),
   botUsername: () => Promise.resolve(null),
 };
 
@@ -207,7 +210,9 @@ export function botApiTransport(
       }),
       signal: AbortSignal.timeout(10_000),
     });
+  const pause = async (res: Response) => wait(await retryAfterMs(res));
   return {
+    ...postSender(botToken, { fetchFn, log, markup, pause, maxRetries: MAX_RETRIES }),
     botUsername: cachedUsername(botToken, fetchFn),
     sendPhoto: photoSender(botToken, fetchFn, log),
     sendDocument: documentSender(botToken, fetchFn, log),
@@ -270,6 +275,14 @@ export function rateLimited(
     async sendWidget(chatId, w) {
       await slot();
       return inner.sendWidget(chatId, w);
+    },
+    async post(chatId, m) {
+      await slot();
+      return inner.post(chatId, m);
+    },
+    async remove(chatId, messageId) {
+      await slot();
+      return inner.remove(chatId, messageId);
     },
     botUsername: () => inner.botUsername(),
   };

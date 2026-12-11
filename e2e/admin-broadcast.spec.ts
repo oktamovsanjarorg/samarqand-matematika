@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { PrismaClient } from "@samarqand/db";
 import { adminHeaders, adminNav, apiPost, createStudent, loginAdmin } from "./api";
+import { violations } from "./axe";
 import { E2E_PREFIX } from "./telegram";
+import { notebookPng } from "./weekly-seed";
 
 const API = "http://127.0.0.1:4300/api";
 
@@ -33,7 +36,7 @@ test("T-116: ustoz guruhga eʼlon yozadi, kimga borishini koʻradi va tasdiqlab 
   await expect(page.getByLabel("Xabar ostida “Ilovani ochish” tugmasi")).toBeChecked();
   await expect(page.getByTestId("broadcast-count")).toContainText("1 kishiga boradi");
   await page.getByRole("button", { name: "Yuborish" }).click();
-  await expect(page.getByText("1 kishiga yuboriladi. Qaytarib boʻlmaydi.")).toBeVisible();
+  await expect(page.getByText("1 kishiga yuboriladi. 48 soat ichida qaytarib olsa boʻladi.")).toBeVisible();
   await page.screenshot({ path: "e2e/.results/admin-broadcast.png", fullPage: true });
   await page.getByRole("button", { name: "Ha, yuborish" }).click();
   // e2e'da bot o'chiq (T-092): Telegram qabul qilmaydi, lekin qabul qiluvchi soni to'g'ri
@@ -91,4 +94,85 @@ test("T-289: e'lon keyinroq yuborishga rejalashtiriladi, ro'yxatda ko'rinadi va 
   await page.screenshot({ path: "e2e/.results/admin-broadcast-scheduled.png" });
   await row.getByRole("button", { name: "Rejalashtirilgan eʼlonni bekor qilish" }).click();
   await expect(row).toHaveCount(0);
+});
+
+test("T-363, BR-N01: tayyor matn, qalin, ism, rasm va ko'rinish; sinov, kimga yetgani va qayta ishlatish", async ({
+  page,
+  request,
+  browser,
+}) => {
+  const stamp = [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
+  const admin = await adminHeaders(request);
+  const name = `Boy Oquvchi${stamp}`;
+  await createStudent(request, { fullName: name });
+  const found = await request.get(`${API}/admin/students?filter=all&q=${stamp}`, { headers: admin });
+  const [s] = (await found.json()) as { id: string }[];
+  await apiPost(request, `/admin/students/${s?.id}/accept`, admin, {});
+  const group = `${E2E_PREFIX}Boy ${stamp}`;
+  const g = await apiPost<{ id: string }>(request, "/admin/groups", admin, { name: group });
+  await apiPost(request, `/admin/groups/${g.id}/students`, admin, { userIds: [s?.id] });
+
+  await loginAdmin(page, request, `broadcast?group=${g.id}`);
+  await page.getByRole("button", { name: "Yigʻilish" }).click();
+  const text = page.getByLabel("Eʼlon matni");
+  await expect(text).toHaveValue(/\{ism\}/);
+  await text.fill(`Salom ${stamp} `);
+  await page.getByRole("button", { name: "Ismi" }).click();
+  await expect(text).toHaveValue(`Salom ${stamp} {ism}`);
+  await text.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(0, 5));
+  await page.getByRole("button", { name: "Qalin" }).click();
+  await expect(text).toHaveValue(`**Salom** ${stamp} {ism}`);
+  await page
+    .getByLabel("Eʼlon rasmi", { exact: true })
+    .setInputFiles({ name: "r.png", mimeType: "image/png", buffer: await notebookPng(browser) });
+
+  const preview = page.getByTestId("broadcast-preview");
+  await expect(preview.locator("img")).toBeVisible();
+  await expect(preview).toContainText(`Salom ${stamp} Ism Familiya`);
+  await expect(preview.getByText("Salom", { exact: true })).toHaveCSS("font-weight", "700");
+  await page.screenshot({ path: "e2e/.results/admin-broadcast-rich.png", fullPage: true });
+  expect(await violations(page, "/broadcast")).toEqual([]);
+
+  // e2e'da bot o'chiq: sinov yetmagani aytiladi
+  await page.getByRole("button", { name: "Menga sinov" }).click();
+  await expect(page.getByText("Sizga yetmadi")).toBeVisible();
+  await page.getByRole("button", { name: "Yuborish", exact: true }).click();
+  await page.getByRole("button", { name: "Ha, yuborish" }).click();
+  const row = page.getByTestId("broadcast-row").filter({ hasText: stamp });
+  await expect(row).toContainText("0/1 yetdi");
+  await row.getByRole("button", { name: "Kimga yetdi" }).click();
+  await expect(row).toContainText(name);
+  await expect(row).toContainText("yetmadi");
+  // Hech kimga yetmagan e'lonni qaytarib olish tugmasi yo'q
+  await expect(row.getByRole("button", { name: "Qaytarib olish" })).toHaveCount(0);
+  await row.getByRole("button", { name: "Qayta ishlatish" }).click();
+  await expect(text).toHaveValue(`**Salom** ${stamp} {ism}`);
+  await expect(preview.locator("img")).toBeVisible();
+});
+
+test("T-363, BR-N02: yetgan e'lon tasdiq bilan qaytarib olinadi", async ({ page, request }) => {
+  const stamp = [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
+  const s = await createStudent(request, { fullName: `Qaytar Oquvchi${stamp}` });
+  const prisma = new PrismaClient();
+  try {
+    const u = await prisma.user.findUniqueOrThrow({ where: { telegramId: BigInt(s.tg) } });
+    await prisma.broadcast.create({
+      data: {
+        text: `Xato xabar ${stamp}`,
+        audience: "students",
+        recipients: 1,
+        sent: 1,
+        deliveries: { create: { userId: u.id, chatId: BigInt(s.tg), messageId: 1 } },
+      },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+  await loginAdmin(page, request, "broadcast");
+  const row = page.getByTestId("broadcast-row").filter({ hasText: stamp });
+  await row.getByRole("button", { name: "Qaytarib olish" }).click();
+  await row.getByRole("button", { name: "Ha, qaytarib olish" }).click();
+  await expect(row).toContainText("Qaytarib olingan");
+  await expect(row.getByRole("button", { name: "Qaytarib olish" })).toHaveCount(0);
+  await page.screenshot({ path: "e2e/.results/admin-broadcast-recalled.png" });
 });

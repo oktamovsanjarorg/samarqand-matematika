@@ -54,7 +54,21 @@ export const fakeRich = { accept: false };
 export const sentDocuments: { chatId: bigint; name: string; bytes: number; caption: string }[] = [];
 /** T-194: bot yuborgan rasmlar */
 export const sentPhotos: { chatId: bigint; bytes: number; caption: string }[] = [];
+/** T-362: e'lon xabarlari (messageId tartib raqami) va qaytarib olinganlari */
+export const sentPosts: { chatId: bigint; messageId: number; photo: "upload" | "file" | null }[] = [];
+export const removedPosts: { chatId: bigint; messageId: number }[] = [];
 const fakeTransport: TelegramTransport = {
+  post: async (chatId, m) => {
+    const messageId = sentPosts.length + 1;
+    const photo = !m.photo ? null : "fileId" in m.photo ? "file" : "upload";
+    sentPosts.push({ chatId, messageId, photo });
+    sentMessages.push({ chatId, html: m.html, ...(m.button ? { button: m.button } : {}) });
+    return { messageId, fileId: photo ? "F1" : null };
+  },
+  remove: async (chatId, messageId) => {
+    removedPosts.push({ chatId, messageId });
+    return true;
+  },
   send: async (chatId, html, button, choices) => {
     sentMessages.push({ chatId, html, ...(button ? { button } : {}), ...(choices ? { choices } : {}) });
     return true;
