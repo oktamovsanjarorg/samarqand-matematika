@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { E2E_OWNER } from "../playwright.config";
 import { violations } from "./axe";
-import { newTgId, openAsTelegram } from "./telegram";
+import { newTgId, openAsTelegram, openPanelAsTelegram } from "./telegram";
 
 test("T-158, T-168, BR-A06: ustoz Mini App'ni ochsa to'g'ridan-to'g'ri admin panel, o'quvchi ko'rinishi yo'q", async ({
   page,
@@ -137,4 +137,47 @@ test("T-367, T-369: tungi mavzuda panel ham tungi: logotip shu fonda davom etadi
   // Keyingi safar bot havolasi bilan ochilsa ham tungi
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-scheme", "dark");
+});
+
+for (const [theme, bg] of [
+  ["dark", "rgb(35, 46, 60)"],
+  ["light", "rgb(239, 239, 244)"],
+] as const)
+  test(`T-370: xodim Telegram'da panelni bitta sahifa bilan ochadi, boshidan oxirigacha bitta fonda (${theme})`, async ({
+    page,
+  }) => {
+    const pages: string[] = [];
+    page.on("request", (r) => r.isNavigationRequest() && pages.push(new URL(r.url()).pathname));
+    const events: string[] = [];
+    await page.exposeFunction("seen", (e: string) => void events.push(e));
+    // Har kadrda fon yoziladi: oraliqda boshqa rang chaqnamasin
+    await page.addInitScript(() => {
+      const w = window as unknown as { seen(e: string): void; colors: string[] };
+      Object.assign(window, { TelegramWebviewProxy: { postEvent: (t: string) => w.seen(t) } });
+      w.colors = [];
+      const look = () => {
+        const s = document.getElementById("splash");
+        const on = s && !s.classList.contains("done") ? s : document.body;
+        const c = on && getComputedStyle(on).backgroundColor;
+        if (c && w.colors.at(-1) !== c) w.colors.push(c);
+        requestAnimationFrame(look);
+      };
+      document.addEventListener("readystatechange", () => requestAnimationFrame(look), { once: true });
+    });
+    await openPanelAsTelegram(page, { id: newTgId(), first_name: "Ustoz", username: E2E_OWNER }, theme);
+    await expect(page.getByRole("button", { name: "Menyu", exact: true })).toBeVisible();
+    await expect(page.locator("#splash")).toBeHidden();
+    expect(pages).toEqual(["/admin/login"]);
+    expect(await page.evaluate(() => (window as unknown as { colors: string[] }).colors)).toEqual([bg]);
+    expect(events).toContain("web_app_expand");
+    expect(page.url()).not.toContain("tgWebAppData");
+  });
+
+test("T-370: xodim bo'lmagan odam eski Panel tugmasini bossa Mini App ochiladi", async ({ page }) => {
+  await page.route("http://127.0.0.1:5191/", (r) =>
+    r.fulfill({ contentType: "text/html", body: "<p>ilova</p>" }),
+  );
+  await openPanelAsTelegram(page, { id: newTgId(), first_name: "Oddiy" });
+  await expect(page.getByText("ilova")).toBeVisible();
+  expect(page.url()).toContain("#tgWebAppData=");
 });

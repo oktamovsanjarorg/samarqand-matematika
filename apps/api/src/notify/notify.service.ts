@@ -33,6 +33,16 @@ export class NotifyService {
     return { text, url: `${this.env.ADMIN_URL.replace(/\/$/, "")}/${path.replace(/^\//, "")}` };
   }
 
+  /** T-370: Telegram panelni shu manzil bilan to'g'ridan-to'g'ri ochadi (initData'ni o'zi qo'shadi) */
+  panelUrl(): string {
+    return this.adminButton("", "login").url;
+  }
+
+  /** T-370: xodimning chatidagi menyu tugmasi panelni ochadi; boshqalarda umumiy "Ilova" tugmasi */
+  async setMenu(telegramId: bigint, staff: boolean): Promise<void> {
+    await this.transport.setMenu(telegramId, staff ? { text: "Panel", url: this.panelUrl() } : null);
+  }
+
   /** Mini App sahifasini Telegram ichida ochadigan tugma (T-093). MINIAPP_URL bo'lmasa tugma yo'q */
   appButton(text: string, path: string): LinkButton | undefined {
     const base = this.env.MINIAPP_URL?.replace(/\/$/, "");

@@ -13,6 +13,7 @@ import { personName, PERSON_SELECT } from "../common/person";
 import { staffJoinedNote } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { StaffMenuService } from "./staff-menu.service";
 import { UsersService } from "../users/users.service";
 
 export const INVITE_KEY = "staff:invite";
@@ -37,6 +38,7 @@ export class StaffInviteService {
     private readonly users: UsersService,
     private readonly audit: AuditService,
     private readonly notify: NotifyService,
+    private readonly menu: StaffMenuService,
   ) {}
 
   async create(actorId: string, permissions: StaffPermission[], now = new Date()): Promise<StaffInvite> {
@@ -88,6 +90,7 @@ export class StaffInviteService {
       data: { role: "ASSISTANT", permissions: stored.permissions ?? [...STAFF_PERMISSIONS] },
     });
     await this.audit.log({ actorId: user.id, action: "staff.add", entity: "User", entityId: user.id });
+    await this.menu.sync(user.id);
     return "ok";
   }
 

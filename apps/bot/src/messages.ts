@@ -2,8 +2,18 @@ import type { BotMessageStatus } from "@samarqand/shared";
 import type { StaffInviteStatus } from "@samarqand/shared";
 import { InlineKeyboard } from "grammy";
 
-/** /start javobi: salomlashuv va Mini App'ni ochish tugmasi */
-export function startMessage(opts: { firstName: string; brand: string; miniappUrl: string }) {
+/** /start javobi: salomlashuv va Mini App'ni ochish tugmasi; xodimga (T-370) panel to'g'ridan-to'g'ri ochiladi */
+export function startMessage(opts: {
+  firstName: string;
+  brand: string;
+  miniappUrl: string;
+  panelUrl?: string | null;
+}) {
+  if (opts.panelUrl)
+    return {
+      text: `Assalomu alaykum, ${opts.firstName}!\n\n${opts.brand}: boshqaruv paneli.`,
+      keyboard: new InlineKeyboard().webApp("📐 Panelni ochish", opts.panelUrl),
+    };
   const text = `Assalomu alaykum, ${opts.firstName}!\n\n${opts.brand} platformasiga xush kelibsiz. Darslar, testlar va natijalaringiz ilovada.`;
   const keyboard = new InlineKeyboard().webApp("📐 Ilovani ochish", opts.miniappUrl);
   return { text, keyboard };

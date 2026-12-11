@@ -8,6 +8,7 @@ import { AuditService } from "../audit/audit.service";
 import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
 import { UsersService } from "../users/users.service";
+import { StaffMenuService } from "./staff-menu.service";
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
@@ -24,6 +25,7 @@ export class AdminLoginService {
     private readonly jwt: JwtService,
     private readonly users: UsersService,
     private readonly audit: AuditService,
+    private readonly menu: StaffMenuService,
   ) {}
 
   /** Xodim uchun havola yaratadi. Xodim bo'lmasa yoki bloklangan bo'lsa null. Bazada faqat token xeshi saqlanadi. */
@@ -90,6 +92,8 @@ export class AdminLoginService {
       entityId: user.id,
       ...(via === "miniapp" ? { data: { via } } : {}),
     });
+    // T-370: yangi ustoz (.env dagi OWNER_*) shu yerda birinchi marta ko'rinadi. Kirish tugmani kutmaydi
+    void this.menu.sync(user.id).catch(() => undefined);
     return { token: jwt, expiresIn, user: await this.users.me(user.id) };
   }
 }

@@ -47,7 +47,17 @@ describe("T-298: oʻquvchilar «Hammasi» va «Toʻlagan»", () => {
       headers: KEY,
       payload: { from },
     });
-    expect(ok.json()).toEqual({ role: "STUDENT" });
+    expect(ok.json()).toEqual({ role: "STUDENT", panelUrl: null });
+    // T-370: xodimga /start tugmasi panelni ochadi
+    await prisma.user.update({ where: { telegramId: id }, data: { role: "ASSISTANT" } });
+    const staff = await app.inject({
+      method: "POST",
+      url: "/api/internal/user-seen",
+      headers: KEY,
+      payload: { from },
+    });
+    expect(staff.json()).toEqual({ role: "ASSISTANT", panelUrl: expect.stringMatching(/\/admin\/login$/) });
+    await prisma.user.update({ where: { telegramId: id }, data: { role: "STUDENT" } });
     expect((await list("all", name)).map((r) => r.telegramName)).toEqual([name]);
     expect((await list("new", name)).length).toBe(1);
   });

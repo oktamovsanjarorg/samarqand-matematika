@@ -10,6 +10,20 @@ describe("startMessage", () => {
   });
 });
 
+describe("T-370 xodimga /start", () => {
+  it("tugma panelning o'zini ochadi, Mini App'ni emas", () => {
+    const m = startMessage({
+      firstName: "U",
+      brand: "B",
+      miniappUrl: "https://x.uz",
+      panelUrl: "https://x.uz/admin/login",
+    });
+    expect(m.keyboard.inline_keyboard).toEqual([
+      [{ text: "📐 Panelni ochish", web_app: { url: "https://x.uz/admin/login" } }],
+    ]);
+  });
+});
+
 describe("ustozga xabar (T-360)", () => {
   it("BR-X01: yetgani aytiladi, yetmagani yetdi deb aytilmaydi", () => {
     expect(MESSAGE_REPLIES.sent).toContain("ustozga yetdi");

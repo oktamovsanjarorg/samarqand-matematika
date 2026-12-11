@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { URL } from "node:url";
 
@@ -27,18 +28,40 @@ function zodInEntry(bundle) {
  * 2. Asosiy CSS havolasi logotipdan keyin turadi: head'dagi CSS butun sahifani, shu jumladan logotipni to'sardi.
  *    Modul skripti baribir CSS'ni kutadi, shuning uchun uslubsiz sahifa ko'rinmaydi.
  * 3. zod birinchi ekran fayliga qaytib tushsa (~90 KB), build to'xtaydi.
+ * 4. `boot` (T-370): birinchi chizilishdan oldin ishlaydigan skript alohida fayl bo'ladi (nomi hash bilan, bir yil
+ *    keshda). Admin CSP'si ichki skriptni to'sadi: index.html da shunday skript qolsa, build to'xtaydi.
  */
-export function splash() {
+export function splash({ boot } = {}) {
+  const source = boot && readFileSync(boot, "utf8");
+  const file = boot && `assets/boot-${createHash("sha256").update(source).digest("hex").slice(0, 8)}.js`;
+  let base = "/";
   return {
     name: "splash",
+    configResolved(config) {
+      base = config.base;
+    },
+    configureServer(server) {
+      if (!boot) return;
+      server.middlewares.use(base + file, (_req, res) => {
+        res.setHeader("Content-Type", "text/javascript");
+        res.end(source);
+      });
+    },
     transformIndexHtml: {
       order: "post",
-      handler(html) {
+      handler(html, ctx) {
+        if (boot && !ctx.server && /<script(?![^>]*\ssrc=)[^>]*>/.test(html))
+          throw new Error(
+            "T-370: index.html da ichki skript bor: prod'da CSP uni to'sadi. boot.js ga yozing",
+          );
         const css = html.match(/\s*<link rel="stylesheet"[^>]*>/g) ?? [];
         const rest = css.reduce((h, link) => h.replace(link, ""), html);
         const style = `<style>${squeeze(read("./tokens.css"))} ${squeeze(read("./splash.css"))}</style>`;
         return rest
-          .replace(/<title>/, () => `${style}\n    <title>`)
+          .replace(
+            /<title>/,
+            () => `${style}\n    ${boot ? `<script src="${base}${file}"></script>\n    ` : ""}<title>`,
+          )
           .replace(
             '<div id="root">',
             () => `${squeeze(read("./splash.html"))}${css.join("")}\n    <div id="root">`,
@@ -46,10 +69,11 @@ export function splash() {
       },
     },
     generateBundle(_options, bundle) {
-      const file = zodInEntry(bundle);
-      if (file)
+      if (boot) this.emitFile({ type: "asset", fileName: file, source });
+      const heavy = zodInEntry(bundle);
+      if (heavy)
         this.error(
-          `T-365: zod birinchi ekran fayliga tushdi (${file}). O'zgarmasni shared'da sxemadan ajrating: *-consts.ts`,
+          `T-365: zod birinchi ekran fayliga tushdi (${heavy}). O'zgarmasni shared'da sxemadan ajrating: *-consts.ts`,
         );
     },
   };

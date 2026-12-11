@@ -71,3 +71,19 @@ export async function openAsTelegram(
     waitUntil: scriptDelayMs === null ? "load" : "commit",
   });
 }
+
+/** T-370: Telegram panelni to'g'ridan-to'g'ri ochadi (xodimning "Panel" tugmasi): initData va mavzu manzilda (#) */
+export async function openPanelAsTelegram(page: Page, user: TgUser, theme: Theme = "light") {
+  const initData = signInitData(
+    { auth_date: String(Math.floor(Date.now() / 1000)), user: JSON.stringify(user) },
+    botToken(),
+  );
+  const light = { bg_color: "#ffffff", secondary_bg_color: "#efeff4" };
+  const hash = new URLSearchParams({
+    tgWebAppData: initData,
+    tgWebAppVersion: "8.0",
+    tgWebAppPlatform: "android",
+    tgWebAppThemeParams: JSON.stringify(theme === "dark" ? DARK_THEME : light),
+  });
+  await page.goto(`http://127.0.0.1:5191/admin/login#${hash.toString()}`, { waitUntil: "commit" });
+}

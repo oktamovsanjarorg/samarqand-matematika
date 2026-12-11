@@ -1,14 +1,18 @@
 import { Body, Controller, HttpCode, Post, UseGuards } from "@nestjs/common";
-import { userSeenBody } from "@samarqand/shared";
+import { STAFF_ROLES, userSeenBody } from "@samarqand/shared";
 import { Public } from "../auth/decorators";
 import { parseBody } from "../common/zod";
+import { NotifyService } from "../notify/notify.service";
 import { InternalGuard } from "../staff/internal.guard";
 import { UsersService } from "./users.service";
 
 /** T-298: bot /start bosilganda foydalanuvchini yozadi (Mini App ochilmagan bo'lsa ham "Yangi"da ko'rinadi) */
 @Controller()
 export class UserSeenController {
-  constructor(private readonly users: UsersService) {}
+  constructor(
+    private readonly users: UsersService,
+    private readonly notify: NotifyService,
+  ) {}
 
   @Public()
   @UseGuards(InternalGuard)
@@ -16,6 +20,8 @@ export class UserSeenController {
   @HttpCode(200)
   async seen(@Body() body: unknown) {
     const u = await this.users.upsertFromTelegram(parseBody(userSeenBody, body).from);
-    return { role: u.role };
+    // T-370: xodimga /start javobidagi tugma panelni to'g'ridan-to'g'ri ochadi
+    const staff = !u.isBlocked && STAFF_ROLES.includes(u.role);
+    return { role: u.role, panelUrl: staff ? this.notify.panelUrl() : null };
   }
 }

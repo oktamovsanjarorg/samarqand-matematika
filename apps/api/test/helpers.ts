@@ -57,6 +57,8 @@ export const sentPhotos: { chatId: bigint; bytes: number; caption: string }[] = 
 /** T-362: e'lon xabarlari (messageId tartib raqami) va qaytarib olinganlari */
 export const sentPosts: { chatId: bigint; messageId: number; photo: "upload" | "file" | null }[] = [];
 export const removedPosts: { chatId: bigint; messageId: number }[] = [];
+/** T-370: chatdagi menyu tugmasi; url null: umumiy tugma */
+export const menus: { chatId: bigint; url: string | null }[] = [];
 const fakeTransport: TelegramTransport = {
   post: async (chatId, m) => {
     const messageId = sentPosts.length + 1;
@@ -89,6 +91,10 @@ const fakeTransport: TelegramTransport = {
   },
   sendPhoto: async (chatId, jpeg, caption) => {
     sentPhotos.push({ chatId, bytes: jpeg.length, caption });
+    return true;
+  },
+  setMenu: async (chatId, app) => {
+    menus.push({ chatId, url: app?.url ?? null });
     return true;
   },
   botUsername: async () => TEST_BOT_USERNAME,

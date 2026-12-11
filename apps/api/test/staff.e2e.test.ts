@@ -1,5 +1,7 @@
 import type { StaffRow } from "@samarqand/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { menus } from "./helpers";
+import { StaffMenuService } from "../src/staff/staff-menu.service";
 import { weeklyFixture } from "./weekly-fixture";
 
 let f: Awaited<ReturnType<typeof weeklyFixture>>;
@@ -40,6 +42,20 @@ describe("Yordamchilar (T-086)", () => {
       orderBy: { createdAt: "asc" },
     });
     expect(log.map((l) => l.action)).toEqual(["staff.add", "staff.remove"]);
+  });
+
+  it("T-370: yordamchi bo'lsa chatidagi tugma panelni ochadi, olib tashlansa umumiy tugma qaytadi", async () => {
+    const s = await f.student(false);
+    const mine = () => menus.filter((m) => m.chatId === s.telegramId).map((m) => m.url);
+    await f.call("POST", "/admin/staff", f.teacher, { userId: s.id });
+    expect(mine()).toEqual([expect.stringMatching(/\/admin\/login$/)]);
+    // Deploy'dan keyin ham qo'yiladi: faqat xodimlarga
+    const pupil = await f.student(false);
+    await f.app.get(StaffMenuService).syncAll();
+    expect(mine()).toHaveLength(2);
+    expect(menus.some((m) => m.chatId === pupil.telegramId)).toBe(false);
+    await f.call("DELETE", `/admin/staff/${s.id}`, f.teacher);
+    expect(mine().at(-1)).toBeNull();
   });
 
   it("BR-A05: ustozni (egani) va ota-onani bu yerdan o'zgartirib bo'lmaydi; noma'lum foydalanuvchi 404", async () => {

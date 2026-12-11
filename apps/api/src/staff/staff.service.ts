@@ -5,6 +5,7 @@ import { PERSON_SELECT, personName } from "../common/person";
 import { staffAddedText, staffRemovedText } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { StaffMenuService } from "./staff-menu.service";
 
 const SELECT = {
   id: true,
@@ -26,6 +27,7 @@ export class StaffService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly notify: NotifyService,
+    private readonly menu: StaffMenuService,
   ) {}
 
   async list(): Promise<StaffRow[]> {
@@ -54,6 +56,7 @@ export class StaffService {
       data: { permissions },
     });
     await this.notify.toUser(userId, staffAddedText);
+    await this.menu.sync(userId);
     return this.list();
   }
 
@@ -78,6 +81,7 @@ export class StaffService {
     await this.change(userId, "ASSISTANT", "STUDENT", []);
     await this.audit.log({ actorId, action: "staff.remove", entity: "User", entityId: userId });
     await this.notify.toUser(userId, staffRemovedText);
+    await this.menu.sync(userId);
     return this.list();
   }
 
