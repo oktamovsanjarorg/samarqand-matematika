@@ -15,7 +15,12 @@ test("T-365: skriptlar kelguncha logotip chiziladi, kirish bitta so'rovda oldind
   await openAsTelegram(page, { id: s.tg, first_name: "Splash" }, "/", { scriptDelayMs: 2500 });
   const splash = page.locator("#splash");
   await expect(splash).toBeVisible();
-  await page.waitForTimeout(350);
+  // Chiziladi, tayyor rasm emas: chiziq uzunligi vaqt o'tishi bilan o'zgaradi
+  const line = splash.locator("path").first();
+  const offset = () => line.evaluate((el) => Number.parseFloat(getComputedStyle(el).strokeDashoffset));
+  await expect.poll(offset, { intervals: [30] }).toBeGreaterThan(0.1);
+  await page.screenshot({ path: "e2e/.results/splash-start.png" });
+  await expect.poll(offset, { intervals: [30] }).toBe(0);
   await page.screenshot({ path: "e2e/.results/splash-drawing.png" });
   // Kirish telegram.org skriptini kutmadi
   await expect.poll(() => logins.length).toBe(1);

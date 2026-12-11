@@ -59,3 +59,4 @@ export * from "./message-days";
 export * from "./debtors";
 export * from "./broadcast-text";
 export * from "./image-dom";
+export * from "./splash-dom";

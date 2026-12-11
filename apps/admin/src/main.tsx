@@ -4,7 +4,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { App } from "./App";
 import { PageBoundary } from "./components/PageBoundary";
-import { SplashGate } from "./components/SplashGate";
+import { SplashGate } from "./components/Splash";
 import { reportUncaught } from "./lib/report-error";
 import { reloadOnStaleChunks } from "./lib/stale-chunks";
 

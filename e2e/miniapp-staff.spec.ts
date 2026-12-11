@@ -36,3 +36,65 @@ test("T-158: admin panel bot havolasisiz, faqat soxta initData bilan ochilmaydi"
   // Rad etilgan initData ham manzil satrida (tarix, skrinshot) qolmaydi
   expect(page.url()).not.toContain("tg=");
 });
+
+test("T-366: panelga kirgan ustozda Mini App yuklanmaydi va logotip chizilmaydi: darhol panelga o'tadi", async ({
+  page,
+}) => {
+  const id = newTgId();
+  const events: string[] = [];
+  await page.exposeFunction("seen", (e: string) => void events.push(e));
+  await page.addInitScript((tg) => {
+    localStorage.setItem("samarqand-staff-tg", String(tg));
+    Object.assign(window, {
+      TelegramWebviewProxy: {
+        postEvent: (t: string) => (window as unknown as { seen(e: string): void }).seen(t),
+      },
+    });
+  }, id);
+  const requests: string[] = [];
+  page.on("request", (r) => requests.push(new URL(r.url()).pathname));
+  // Prod'da panel shu manzilda; bu yerda faqat o'tish tekshiriladi
+  await page.route("**/admin/login", (r) => r.fulfill({ contentType: "text/html", body: "<p>panel</p>" }));
+  const user = { id, first_name: "Ustoz", username: E2E_OWNER };
+  await openAsTelegram(page, user, "/", { scriptDelayMs: 3000 }).catch(() => undefined);
+  await expect(page).toHaveURL(/127\.0\.0\.1:5190\/admin\/login#tg=/);
+  await expect(page.getByText("panel")).toBeVisible();
+  expect(requests).not.toContain("/api/auth/telegram");
+  expect(events).toEqual(["web_app_ready", "web_app_expand", "web_app_setup_swipe_behavior"]);
+
+  // Shu telefondagi boshqa akkaunt (o'quvchi) panelga yuborilmaydi
+  await openAsTelegram(page, { id: newTgId(), first_name: "Oddiy" }, "/?a=2", { scriptDelayMs: 0 });
+  await expect(page.getByRole("heading", { name: "Xush kelibsiz!" })).toBeVisible();
+});
+
+test("T-366: panelga kirish paytida bitta logotip ekrani turadi, kirgan xodim eslab qolinadi", async ({
+  page,
+}) => {
+  await page.route("**/api/auth/admin-telegram", async (r) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await r.continue();
+  });
+  const id = newTgId();
+  await openAsTelegram(page, { id, first_name: "Ustoz", username: E2E_OWNER });
+  await expect(page).toHaveURL(/5191\/admin\/login/);
+  await expect(page.locator("#splash")).toBeVisible();
+  await page.waitForTimeout(900);
+  await expect(page.locator("#splash")).toBeVisible();
+  await expect(page.locator("#root img")).toHaveCount(0);
+  await page.screenshot({ path: "e2e/.results/admin-login-splash.png" });
+  await expect(page.getByRole("button", { name: "Menyu", exact: true })).toBeVisible();
+  await expect(page.locator("#splash")).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem("samarqand-staff-tg"))).toBe(String(id));
+});
+
+test("T-366: xodimlikdan chiqarilgan odam panelda qolib ketmaydi, Mini App'ga qaytadi", async ({ page }) => {
+  await page.goto("http://127.0.0.1:5191/admin/login");
+  await page.evaluate(() => localStorage.setItem("samarqand-staff-tg", "1"));
+  await page.route("http://127.0.0.1:5191/", (r) =>
+    r.fulfill({ contentType: "text/html", body: "<p>ilova</p>" }),
+  );
+  await page.goto("http://127.0.0.1:5191/admin/login?x#tg=user%3D%257B%257D%26hash%3Dabc");
+  await expect(page.getByText("ilova")).toBeVisible();
+  expect(page.url()).toContain("#tgWebAppData=");
+  expect(await page.evaluate(() => localStorage.getItem("samarqand-staff-tg"))).toBeNull();
+});
