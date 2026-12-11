@@ -31,6 +31,34 @@
       );
     </script>
     <script>
+      // T-366: shu telefonda panelga kirgan xodim (STAFF_TG_KEY) Mini App'ni kutmaydi, darhol panelga o'tadi: logotip ikki
+      // xil fonda ikki marta chizilmaydi. Telegram skripti bu yo'lda yuklanmaydi, shuning uchun oynani ochish va pastga
+      // surganda yig'ilmaslik to'g'ridan-to'g'ri so'raladi. Huquqni panelga kirishda server tekshiradi.
+      try {
+        var tgData = new URLSearchParams(location.hash.slice(1)).get("tgWebAppData");
+        var tgUser = JSON.parse(new URLSearchParams(tgData || "").get("user") || "{}");
+        if (tgUser.id && localStorage.getItem("samarqand-staff-tg") === String(tgUser.id)) {
+          window.__toAdmin = true;
+          var tell = function (type, data) {
+            if (window.TelegramWebviewProxy)
+              window.TelegramWebviewProxy.postEvent(type, JSON.stringify(data));
+            else if (window.parent !== window)
+              window.parent.postMessage(
+                JSON.stringify({ eventType: type, eventData: data }),
+                "https://web.telegram.org",
+              );
+          };
+          tell("web_app_ready", "");
+          tell("web_app_expand", "");
+          tell("web_app_setup_swipe_behavior", { allow_vertical_swipe: false });
+          document.documentElement.style.visibility = "hidden";
+          location.replace("/admin/login#tg=" + encodeURIComponent(tgData));
+        }
+      } catch (_) {
+        // belgi o'qilmadi: odatdagi yo'l
+      }
+    </script>
+    <script>
       // T-365: yuklanish ekrani Telegram mavzusida: ranglar manzilda (#tgWebAppThemeParams) keladi, telegram.org skripti
       // kutilmaydi. Keyin to'liq mavzuni telegram.ts qo'yadi. colorScheme hisobi Telegram'niki bilan bir xil
       try {
@@ -57,7 +85,7 @@
       // o'zi tekshiradi. Javobni lib/early-login.ts oladi; bu so'rov yetmasa ilova odatdagidek qayta kiradi.
       try {
         var initData = new URLSearchParams(location.hash.slice(1)).get("tgWebAppData");
-        if (initData) {
+        if (initData && !window.__toAdmin) {
           var early = fetch("/api/auth/telegram", {
             method: "POST",
             headers: { "Content-Type": "application/json" },

@@ -23,8 +23,9 @@
   .tap {
     @apply transition active:scale-[0.98] active:opacity-80;
   }
+  /* T-366: qimirlamaydi: yuklanish animatsiyasi bitta, chizilayotgan logotip (ui-tokens/splash.css) */
   .skeleton {
-    @apply animate-pulse rounded-lg bg-hint/20;
+    @apply rounded-lg bg-hint/20;
   }
 }
 

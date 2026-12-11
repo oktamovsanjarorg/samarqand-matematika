@@ -53,52 +53,35 @@ html {
   animation: splash-late 0.3s 8s forwards;
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* T-366: bir marta chiziladi va to'liq holda turadi: qayta-qayta boshlanmaydi */
   #splash:not(.done) path {
     stroke-dasharray: 1;
-    animation: splash-draw 2.8s cubic-bezier(0.5, 0, 0.3, 1) infinite both;
+    animation: splash-draw 0.9s cubic-bezier(0.5, 0, 0.3, 1) both;
   }
   #splash:not(.done) path:nth-child(n + 4) {
-    animation-delay: 0.12s;
+    animation-delay: 0.06s;
   }
   #splash:not(.done) path:nth-child(n + 8) {
-    animation-delay: 0.24s;
+    animation-delay: 0.12s;
   }
   #splash:not(.done) .fill {
-    animation-name: splash-fill;
-    animation-delay: 0s;
+    animation: splash-fill 0.3s 0.7s both;
   }
 }
-/* Chiziladi, turadi, o'chadi va qaytadan */
 @keyframes splash-draw {
-  0% {
+  from {
     stroke-dashoffset: 1;
   }
-  38%,
-  80% {
+  to {
     stroke-dashoffset: 0;
-    opacity: 1;
-  }
-  92% {
-    stroke-dashoffset: 0;
-    opacity: 0;
-  }
-  100% {
-    stroke-dashoffset: 1;
-    opacity: 0;
   }
 }
 @keyframes splash-fill {
-  0%,
-  22% {
+  from {
     opacity: 0;
   }
-  40%,
-  80% {
+  to {
     opacity: 1;
-  }
-  92%,
-  100% {
-    opacity: 0;
   }
 }
 @keyframes splash-late {
