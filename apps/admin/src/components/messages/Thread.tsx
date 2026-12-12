@@ -71,29 +71,61 @@ function Header({ t }: { t: ThreadView }) {
   );
 }
 
+const FAILED: Record<NonNullable<MessageView["kind"]>, string> = {
+  text: "botga yetmadi, ilovada koʻrinadi · ",
+  bot: "Telegramʼga yetmadi · ",
+  event: "",
+};
+
 /** Pufak va vaqt rangi: kiruvchi, chiquvchi yoki yetmagan */
 function tones(out: boolean, failed: boolean): [string, string] {
   if (failed) return ["bg-danger/10 ring-1 ring-danger/30", "text-danger"];
   return out ? ["bg-chat-out", "text-chat-meta"] : ["bg-chat-in", "text-hint"];
 }
 
+/** Pufak ostidagi vaqt, ✓✓ yoki "yetmadi" */
+function Meta({ m, failed, tone }: { m: MessageView; failed: boolean; tone: string }) {
+  return (
+    <p className={`-mb-0.5 mt-0.5 flex items-center justify-end gap-1 text-[11px] ${tone}`}>
+      {failed && FAILED[m.kind ?? "text"]}
+      {messageTime(m.createdAt)}
+      {m.direction === "OUT" && !failed && <CheckCheck size={14} aria-label="yetkazildi" />}
+    </p>
+  );
+}
+
 function Bubble({ m }: { m: MessageView }) {
   const out = m.direction === "OUT";
   const failed = out && !m.delivered;
+  const bot = m.kind === "bot";
   const [tone, meta] = tones(out, failed);
   return (
     <li className={`flex px-3 ${out ? "justify-end" : "justify-start"}`}>
       <div
         className={`max-w-[min(85%,560px)] rounded-2xl px-3 pb-1.5 pt-1.5 text-text shadow-sm ${tone} ${out ? "rounded-br-md" : "rounded-bl-md"}`}
       >
-        {out && m.author && <p className="mb-0.5 text-xs font-semibold text-chat-meta">{m.author}</p>}
-        <p className="whitespace-pre-wrap break-words text-[15px] leading-snug">{m.text}</p>
-        <p className={`-mb-0.5 mt-0.5 flex items-center justify-end gap-1 text-[11px] ${meta}`}>
-          {failed && "botga yetmadi, ilovada koʻrinadi · "}
-          {messageTime(m.createdAt)}
-          {out && !failed && <CheckCheck size={14} aria-label="yetkazildi" />}
+        {out && (m.author || bot) && (
+          <p className="mb-0.5 text-xs font-semibold text-chat-meta">{bot ? "🤖 Bot" : m.author}</p>
+        )}
+        <p className={`whitespace-pre-wrap break-words leading-snug ${bot ? "text-sm" : "text-[15px]"}`}>
+          {m.text}
         </p>
+        <Meta m={m} failed={failed} tone={meta} />
       </div>
+    </li>
+  );
+}
+
+/** T-382: ilovadagi ish (test, chek, ota-ona ulanishi): Telegram "xizmat xabari" kabi markazda */
+function Service({ m }: { m: MessageView }) {
+  return (
+    <li className="flex justify-center px-6">
+      <span
+        className={`max-w-full rounded-2xl px-3 py-1 text-center text-[13px] leading-snug text-white ${m.problem ? "bg-danger" : "bg-text/50"}`}
+      >
+        {m.text}{" "}
+        <span className="whitespace-nowrap text-[11px] text-white/85">· {messageTime(m.createdAt)}</span>
+      </span>
     </li>
   );
 }
@@ -114,9 +146,10 @@ function Messages({ list }: { list: MessageView[] }) {
       className="chat-wall min-h-0 flex-1 overflow-y-auto py-3"
       data-testid="messages"
     >
-      {list.length === 0 && (
+      {/* Bot xabarlari va ilovadagi ishlar bo'lsa ham: odam bilan yozishma hali yo'q */}
+      {!list.some((m) => (m.kind ?? "text") === "text") && (
         <p className="mx-auto w-fit rounded-full bg-text/25 px-4 py-1.5 text-center text-sm text-white">
-          Hali xabar yoʻq. Yozganingiz bot orqali boradi.
+          Hali yozishma yoʻq. Yozganingiz bot orqali boradi.
         </p>
       )}
       <ul className="space-y-1.5">
@@ -132,7 +165,7 @@ function Messages({ list }: { list: MessageView[] }) {
                   </span>
                 </li>
               )}
-              <Bubble m={m} />
+              {m.kind === "event" ? <Service m={m} /> : <Bubble m={m} />}
             </Fragment>
           );
         })}

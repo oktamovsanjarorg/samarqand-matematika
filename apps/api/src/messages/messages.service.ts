@@ -31,8 +31,9 @@ export class MessagesService {
 
   /** O'z suhbati, eskisi birinchi. Javob yozgan xodimning ismi ko'rsatilmaydi */
   async mine(userId: string): Promise<MessageView[]> {
+    // T-382: bot xabarlari o'quvchiga suhbatda takrorlanmaydi: ular Telegram'da allaqachon bor
     const rows = await this.prisma.directMessage.findMany({
-      where: { userId },
+      where: { userId, bot: false },
       orderBy: { createdAt: "desc" },
       take: THREAD_LIMIT,
     });

@@ -89,6 +89,34 @@ describe("ustoz bilan yozishma (T-358)", () => {
     expect((await list("?filter=problems")).map((r) => r.userId)).not.toContain(lost.id);
   });
 
+  it("T-382: bot xabarlari va ilovadagi ishlar suhbatda; o'quvchining o'ziga bot xabari takrorlanmaydi", async () => {
+    const s = await f.student();
+    await f.call("POST", "/me/name", s.headers, { fullName: "Faol Oquvchi" });
+    expect((await f.call("POST", `/admin/students/${s.id}/accept`, f.teacher)).statusCode).toBe(200);
+    const plan = await f.prisma.plan.create({
+      data: { name: "T-382 tarif", priceUzs: 100_000, durationDays: 30 },
+    });
+    const pay = await f.prisma.payment.create({
+      data: { userId: s.id, planId: plan.id, amountUzs: 100_000, status: "REJECTED", reviewedAt: new Date() },
+    });
+    try {
+      const t = await thread(s.id);
+      const bot = t.messages.find((m) => m.kind === "bot");
+      expect(bot).toMatchObject({ direction: "OUT", delivered: true });
+      expect(bot?.text).not.toContain("<");
+      expect(t.messages.some((m) => m.kind === "event" && m.text.includes("Toʻlov cheki"))).toBe(true);
+      expect(t.messages.find((m) => m.id === `ev:pr:${pay.id}`)?.problem).toBe(true);
+      expect(t.waiting).toBe(0);
+      // Yozmagan, lekin ilovada faol: ro'yxatda bor
+      const row = (await list()).find((r) => r.userId === s.id);
+      expect(row?.lastKind).toBe("event");
+      expect((await mine(s.headers)).some((m) => m.text === bot?.text)).toBe(false);
+    } finally {
+      await f.prisma.payment.delete({ where: { id: pay.id } });
+      await f.prisma.plan.delete({ where: { id: plan.id } });
+    }
+  });
+
   it("ota-ona farzandi ismi bilan topiladi; 'Javob shart emas' navbatdan chiqaradi", async () => {
     const child = await f.student();
     const name = `Yozishma ${Date.now()}`;
@@ -146,7 +174,10 @@ describe("ustoz bilan yozishma (T-358)", () => {
     const rows = (await f.call("GET", "/admin/trash", f.teacher)).json() as TrashRow[];
     expect(rows.some((r) => r.id === item.id)).toBe(true);
     await f.call("POST", `/admin/trash/${item.id}/restore`, f.teacher);
-    expect((await thread(s.id)).messages.map((m) => m.text)).toEqual(["Saqlansin", "Javob"]);
+    expect((await thread(s.id)).messages.filter((m) => m.kind === "text").map((m) => m.text)).toEqual([
+      "Saqlansin",
+      "Javob",
+    ]);
   });
 
   it("ruxsat yo'q: boshqa rollar, STUDENTS huquqisiz yordamchi, ko'rish rejimi, kalitsiz va bloklangan", async () => {
