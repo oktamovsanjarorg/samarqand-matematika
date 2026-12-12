@@ -33,8 +33,15 @@ export class AdminMessagesService {
     const user: Prisma.UserWhereInput = q?.trim()
       ? { OR: [person, { children: { some: { status: "APPROVED", student: { user: person } } } }] }
       : {};
+    const failed = await this.failed();
+    const only =
+      filter === "waiting"
+        ? { messages: { some: WAITING } }
+        : filter === "problems"
+          ? { id: { in: [...failed] } }
+          : {};
     const last = await this.prisma.directMessage.findMany({
-      where: { user: { ...user, ...(filter === "waiting" ? { messages: { some: WAITING } } : {}) } },
+      where: { user: { ...user, ...only } },
       orderBy: { createdAt: "desc" },
       distinct: ["userId"],
       take: LIST_LIMIT,
@@ -61,10 +68,22 @@ export class AdminMessagesService {
             lastAt: m.createdAt.toISOString(),
             lastDirection: m.direction,
             waiting: count.get(m.userId) ?? 0,
+            problem: failed.has(m.userId),
           },
         ];
       })
       .sort((a, b) => Number(b.waiting > 0) - Number(a.waiting > 0));
+  }
+
+  /** T-380: oxirgi javobi Telegram'ga yetmaganlar (botni bloklagan): "Muammolar" filtri va qizil belgi */
+  private async failed(): Promise<Set<string>> {
+    const last = await this.prisma.directMessage.findMany({
+      where: { direction: "OUT" },
+      orderBy: { createdAt: "desc" },
+      distinct: ["userId"],
+      select: { userId: true, delivered: true },
+    });
+    return new Set(last.flatMap((m) => (m.delivered ? [] : [m.userId])));
   }
 
   async thread(userId: string): Promise<ThreadView> {
