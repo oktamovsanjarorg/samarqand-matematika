@@ -19,6 +19,9 @@ export default {
         success: c("success"),
         brand: { DEFAULT: c("brand"), soft: "rgb(var(--c-brand) / var(--brand-soft-alpha))" },
         accent: c("accent"),
+        // T-380: Xabarlar (Telegram kabi)
+        chat: { wall: c("chat-wall"), in: c("chat-in"), out: c("chat-out"), meta: c("chat-meta") },
+        av: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((i) => [i, c(`av-${i}`)])),
       },
       // Matn rangi alohida: tungi rejimda brend fon (oq matn ostida) to'q, brend matn (to'q fonda) och bo'lishi kerak.
       // Bitta rang ikkalasida 4.5:1 bera olmaydi (T-071)

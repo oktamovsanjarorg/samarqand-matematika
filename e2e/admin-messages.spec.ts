@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import {
   adminHeaders,
   adminNav,
@@ -13,15 +13,9 @@ import { violations } from "./axe";
 const API = "http://127.0.0.1:4300/api";
 const stamp = () => [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
 
-test("T-359, BR-X03: ustoz xabarni ko'radi, javob yozadi, suhbat navbatdan chiqadi", async ({
-  page,
-  request,
-}) => {
-  const name = `Yozishma ${stamp()}`;
-  const s = await createStudent(request, { fullName: name, phone: "998901112251" });
-  await apiPost(request, "/me/messages", s.headers, { text: "Assalomu alaykum, ertaga dars soat nechada?" });
-  // Ota-ona botga yozadi (BR-X01)
-  const parent = await requestParentLink(request, s.tg, "998901112252");
+/** Tasdiqlangan ota-ona botga yozadi (BR-X01) */
+async function parentWrites(request: APIRequestContext, tg: number, name: string) {
+  const parent = await requestParentLink(request, tg, "998901112252");
   const h = await adminHeaders(request);
   const links = (await (
     await request.get(`${API}/admin/parent-links?status=PENDING`, { headers: h })
@@ -40,6 +34,27 @@ test("T-359, BR-X03: ustoz xabarni ko'radi, javob yozadi, suhbat navbatdan chiqa
     data: { from: parent, text: "Farzandim bugun kasal, darsga bormaydi" },
   });
   expect(await sent.json()).toEqual({ status: "sent" });
+}
+
+/** T-380: Telegram kabi: o'quvchi sahifasiga tugma; tungi rejimda ham o'qiladi */
+async function checkDark(page: Page) {
+  await expect(page.getByRole("link", { name: "Oʻquvchi sahifasi" })).toBeVisible();
+  await page.evaluate(() => document.documentElement.setAttribute("data-scheme", "dark"));
+  // Rang o'tishi (transition) tugasin
+  await page.waitForTimeout(600);
+  expect(await violations(page, "/messages tungi")).toEqual([]);
+  await page.screenshot({ path: "e2e/.results/admin-messages-dark.png" });
+  await page.evaluate(() => document.documentElement.setAttribute("data-scheme", "light"));
+}
+
+test("T-359, BR-X03: ustoz xabarni ko'radi, javob yozadi, suhbat navbatdan chiqadi", async ({
+  page,
+  request,
+}) => {
+  const name = `Yozishma ${stamp()}`;
+  const s = await createStudent(request, { fullName: name, phone: "998901112251" });
+  await apiPost(request, "/me/messages", s.headers, { text: "Assalomu alaykum, ertaga dars soat nechada?" });
+  await parentWrites(request, s.tg, name);
 
   await loginAdmin(page, request);
   await expect(page.getByTestId("todo").filter({ hasText: "Javob kutayotgan xabarlar" })).toBeVisible();
@@ -76,6 +91,7 @@ test("T-359, BR-X03: ustoz xabarni ko'radi, javob yozadi, suhbat navbatdan chiqa
   await rows.click();
   await expect(log).toContainText("Farzandim bugun kasal");
   await page.screenshot({ path: "e2e/.results/admin-messages-desktop.png" });
+  await checkDark(page);
   await page.getByRole("button", { name: "Javob shart emas" }).click();
   await expect(rows).toHaveCount(0);
 });

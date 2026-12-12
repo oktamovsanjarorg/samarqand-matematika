@@ -140,7 +140,14 @@ export function AdminLayout({ session, onLogout }: { session: Session; onLogout:
         <MobileMenu session={session} groups={groups} onLogout={onLogout} onClose={() => setOpen(false)} />
       )}
       {/* Pastki panel ostida qolmasin: telefonda pastdan joy */}
-      <main className="mx-auto w-full max-w-5xl min-w-0 flex-1 p-4 pb-24 lg:p-8">
+      {/* T-380: Xabarlar Telegram kabi butun ekranda: chetdan bo'sh joysiz */}
+      <main
+        className={
+          pathname.startsWith("/messages")
+            ? "w-full min-w-0 flex-1"
+            : "mx-auto w-full max-w-5xl min-w-0 flex-1 p-4 pb-24 lg:p-8"
+        }
+      >
         {/* T-132: lazy sahifa yuklanguncha menyu joyida qoladi */}
         <PageBoundary resetKey={pathname}>
           <Suspense fallback={<SkeletonList rows={3} />}>

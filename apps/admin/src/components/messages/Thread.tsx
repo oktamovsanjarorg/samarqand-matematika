@@ -1,22 +1,24 @@
-import { byDay, messageTime, type MessageView, type ThreadView } from "@samarqand/shared";
-import { ArrowLeft, Phone } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { messageDay, messageTime, type MessageView, type ThreadView } from "@samarqand/shared";
+import { ArrowLeft, Check, CheckCheck, Phone, UserRound } from "lucide-react";
+import { Fragment, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useThread, useThreadActions } from "../../lib/messages";
 import { StudentLink } from "../BackNav";
-import { Button, ErrorState, SkeletonList } from "../ui";
+import { ErrorState, SkeletonList } from "../ui";
 import { Composer } from "./Composer";
+import { TgAvatar } from "./tg";
+
+const icon = "tap grid h-10 w-10 shrink-0 place-items-center rounded-full text-hint hover:bg-hint/10";
 
 function Who({ t }: { t: ThreadView }) {
-  if (t.role === "STUDENT") return <>{t.students[0]?.groupName ?? "Guruhsiz"}</>;
+  if (t.role === "STUDENT") return <>oʻquvchi · {t.students[0]?.groupName ?? "guruhsiz"}</>;
   return (
     <>
-      Ota-ona
+      ota-ona
       {t.students.map((s) => (
         <span key={s.userId}>
           {" · "}
           <StudentLink id={s.userId}>{s.name}</StudentLink>
-          {s.groupName && ` (${s.groupName})`}
         </span>
       ))}
     </>
@@ -25,120 +27,135 @@ function Who({ t }: { t: ThreadView }) {
 
 function Header({ t }: { t: ThreadView }) {
   const { handled } = useThreadActions(t.userId);
+  const student = t.students[0];
   return (
-    <header className="space-y-2 border-b border-hint/15 p-3">
-      <div className="flex items-center gap-2">
-        <Link
-          to="/messages"
-          aria-label="Suhbatlar roʻyxati"
-          className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-link lg:hidden"
-        >
-          <ArrowLeft size={20} />
-        </Link>
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate font-extrabold">
-            {t.role === "STUDENT" ? <StudentLink id={t.userId}>{t.name}</StudentLink> : t.name}
-          </h2>
-          <p className="text-sm text-hint">
-            <Who t={t} />
-          </p>
-        </div>
-        {t.phone && (
-          <a
-            href={`tel:${t.phone}`}
-            aria-label={`Qoʻngʻiroq: ${t.phone}`}
-            title={t.phone}
-            className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-link"
-          >
-            <Phone size={20} />
-          </a>
-        )}
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-hint/15 bg-section px-2 sm:gap-3 sm:px-4">
+      <Link to="/messages" aria-label="Suhbatlar roʻyxati" className={`${icon} lg:hidden`}>
+        <ArrowLeft size={20} />
+      </Link>
+      <TgAvatar id={t.userId} name={t.name} size={40} />
+      <div className="min-w-0 flex-1">
+        <h2 className="truncate font-semibold leading-tight">{t.name}</h2>
+        <p className="truncate text-[13px] text-hint">
+          <Who t={t} />
+        </p>
       </div>
       {t.waiting > 0 && (
-        <Button
-          variant="secondary"
-          className="w-full lg:w-auto"
-          busy={handled.isPending}
+        <button
+          type="button"
           onClick={() => handled.mutate()}
+          disabled={handled.isPending}
+          aria-label="Javob shart emas"
+          title="Javob shart emas"
+          className="tap flex h-9 shrink-0 items-center gap-1 rounded-full px-3 text-sm font-semibold text-hint hover:bg-hint/10"
         >
-          Javob shart emas
-        </Button>
+          <Check size={16} aria-hidden="true" /> <span className="hidden sm:inline">Javob shart emas</span>
+        </button>
       )}
-      {handled.error && <p className="text-sm text-danger">{handled.error.message}</p>}
+      {t.phone && (
+        <a href={`tel:${t.phone}`} aria-label={`Qoʻngʻiroq: ${t.phone}`} title={t.phone} className={icon}>
+          <Phone size={19} />
+        </a>
+      )}
+      {student && (
+        <Link
+          to={`/students/${student.userId}`}
+          aria-label="Oʻquvchi sahifasi"
+          title="Oʻquvchi sahifasi"
+          className={icon}
+        >
+          <UserRound size={19} />
+        </Link>
+      )}
     </header>
   );
 }
 
+/** Pufak va vaqt rangi: kiruvchi, chiquvchi yoki yetmagan */
+function tones(out: boolean, failed: boolean): [string, string] {
+  if (failed) return ["bg-danger/10 ring-1 ring-danger/30", "text-danger"];
+  return out ? ["bg-chat-out", "text-chat-meta"] : ["bg-chat-in", "text-hint"];
+}
+
 function Bubble({ m }: { m: MessageView }) {
   const out = m.direction === "OUT";
+  const failed = out && !m.delivered;
+  const [tone, meta] = tones(out, failed);
   return (
-    <li className={`flex flex-col gap-0.5 ${out ? "items-end" : "items-start"}`}>
-      <p
-        className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 ${out ? "rounded-br-md bg-brand text-white" : "rounded-bl-md bg-hint/10"}`}
+    <li className={`flex px-3 ${out ? "justify-end" : "justify-start"}`}>
+      <div
+        className={`max-w-[min(85%,560px)] rounded-2xl px-3 pb-1.5 pt-1.5 text-text shadow-sm ${tone} ${out ? "rounded-br-md" : "rounded-bl-md"}`}
       >
-        {m.text}
-      </p>
-      <p className="text-xs text-hint">
-        {out && m.author && `${m.author} · `}
-        {messageTime(m.createdAt)}
-        {out && !m.delivered && <span className="text-danger"> · botga yetmadi, ilovada koʻrinadi</span>}
-      </p>
+        {out && m.author && <p className="mb-0.5 text-xs font-semibold text-chat-meta">{m.author}</p>}
+        <p className="whitespace-pre-wrap break-words text-[15px] leading-snug">{m.text}</p>
+        <p className={`-mb-0.5 mt-0.5 flex items-center justify-end gap-1 text-[11px] ${meta}`}>
+          {failed && "botga yetmadi, ilovada koʻrinadi · "}
+          {messageTime(m.createdAt)}
+          {out && !failed && <CheckCheck size={14} aria-label="yetkazildi" />}
+        </p>
+      </div>
     </li>
   );
 }
 
 function Messages({ list }: { list: MessageView[] }) {
-  const box = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLDivElement>(null);
   const lastId = list.at(-1)?.id;
-  // Ochilganda va yangi xabarda oxiriga; fon yangilanishida o'zgarish bo'lmasa joyida qoladi
+  // Ochilganda va yangi xabarda oxiriga; jingalak qavs: scrollIntoView qiymat qaytarsa tozalash deb olinmasin
   useEffect(() => {
-    if (box.current) box.current.scrollTop = box.current.scrollHeight;
+    end.current?.scrollIntoView({ block: "end" });
   }, [lastId]);
+  const now = Date.now();
   return (
     <div
-      ref={box}
       tabIndex={0}
       role="log"
       aria-label="Xabarlar"
-      className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3"
+      className="chat-wall min-h-0 flex-1 overflow-y-auto py-3"
       data-testid="messages"
     >
       {list.length === 0 && (
-        <p className="py-10 text-center text-sm text-hint">
-          Hali xabar yoʻq. Yozganingiz bot orqali boradi va ilovada ham koʻrinadi.
+        <p className="mx-auto w-fit rounded-full bg-text/25 px-4 py-1.5 text-center text-sm text-white">
+          Hali xabar yoʻq. Yozganingiz bot orqali boradi.
         </p>
       )}
-      {byDay(list, Date.now()).map((d) => (
-        <section key={d.day} aria-label={d.day} className="space-y-2">
-          <p className="text-center text-xs font-semibold text-hint">{d.day}</p>
-          <ul className="space-y-2">
-            {d.items.map((m) => (
-              <Bubble key={m.id} m={m} />
-            ))}
-          </ul>
-        </section>
-      ))}
+      <ul className="space-y-1.5">
+        {list.map((m, i) => {
+          const day = messageDay(m.createdAt, now);
+          const prev = list[i - 1];
+          return (
+            <Fragment key={m.id}>
+              {(!prev || messageDay(prev.createdAt, now) !== day) && (
+                <li className="flex justify-center py-2">
+                  <span className="rounded-full bg-text/40 px-3 py-0.5 text-[13px] font-medium text-white">
+                    {day}
+                  </span>
+                </li>
+              )}
+              <Bubble m={m} />
+            </Fragment>
+          );
+        })}
+      </ul>
+      <div ref={end} />
     </div>
   );
 }
 
-/** Bitta suhbat (T-359). Telefonda butun ekran: tepa va pastki panel orasida */
+/** Bitta suhbat (T-359, T-380): Telegram kabi, ustoz go'yo botning o'zi */
 export function Thread({ userId }: { userId: string }) {
   const q = useThread(userId);
   if (q.isPending) return <SkeletonList />;
   if (!q.data) return <ErrorState message={q.error.message} onRetry={() => q.refetch()} />;
   const t = q.data;
   return (
-    <section
-      aria-label={`Suhbat: ${t.name}`}
-      className="card flex h-[calc(100dvh-10rem)] min-h-80 flex-col p-0 lg:h-full"
-    >
+    <section aria-label={`Suhbat: ${t.name}`} className="flex h-full min-h-0 flex-col">
       <Header t={t} />
       <Messages list={t.messages} />
       {t.reachable ? (
         <Composer userId={userId} />
       ) : (
-        <p className="border-t border-hint/15 p-3 text-sm text-hint">
+        <p className="shrink-0 border-t border-hint/15 bg-section px-4 py-3 text-center text-sm text-hint">
           Bu odam botga kirmagan yoki bloklangan: xabar yozib boʻlmaydi.
         </p>
       )}

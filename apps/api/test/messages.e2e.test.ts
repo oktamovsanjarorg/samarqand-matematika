@@ -74,6 +74,21 @@ describe("ustoz bilan yozishma (T-358)", () => {
     expect((await list()).some((r) => r.userId === s.id)).toBe(true);
   });
 
+  it("T-380: oxirgi javobi Telegram'ga yetmagan suhbat Muammolar filtrida, keyingi yetkazilgan javob tozalaydi", async () => {
+    const [ok, lost] = [await f.student(), await f.student()];
+    for (const s of [ok, lost]) await f.call("POST", `/admin/messages/${s.id}`, f.teacher, { text: "Salom" });
+    // Bot bloklangan holat: Telegram rad etgan javob
+    await f.prisma.directMessage.create({
+      data: { userId: lost.id, direction: "OUT", text: "Yetmadi", delivered: false },
+    });
+    const problems = (await list("?filter=problems")).map((r) => r.userId);
+    expect(problems).toContain(lost.id);
+    expect(problems).not.toContain(ok.id);
+    expect((await list()).find((r) => r.userId === lost.id)?.problem).toBe(true);
+    await f.call("POST", `/admin/messages/${lost.id}`, f.teacher, { text: "Yana" });
+    expect((await list("?filter=problems")).map((r) => r.userId)).not.toContain(lost.id);
+  });
+
   it("ota-ona farzandi ismi bilan topiladi; 'Javob shart emas' navbatdan chiqaradi", async () => {
     const child = await f.student();
     const name = `Yozishma ${Date.now()}`;

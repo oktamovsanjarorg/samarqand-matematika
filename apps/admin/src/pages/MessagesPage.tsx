@@ -1,27 +1,31 @@
+import { MessageCircle } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { Thread } from "../components/messages/Thread";
 import { ThreadList } from "../components/messages/ThreadList";
-import { PageTitle } from "../components/ui";
 
 /**
- * O'quvchi va ota-onalar bilan yozishma (T-359, BR-X01..X03). Kompyuterda ro'yxat chapda, suhbat o'ngda;
- * telefonda avval ro'yxat, suhbat alohida ochiladi.
+ * O'quvchi va ota-onalar bilan yozishma (T-359, T-380, BR-X01..X03), Telegram kabi (ona tili loyihasidagidek):
+ * chapda suhbatlar, o'ngda chat; telefonda ro'yxat → chat. Sahifa butun ekranni egallaydi
  */
 export function MessagesPage() {
   const { userId } = useParams();
   return (
-    <div className="flex flex-col gap-4 lg:h-[calc(100dvh-4rem)]">
-      <div className={userId ? "hidden lg:block" : ""}>
-        <PageTitle title="Xabarlar" />
-      </div>
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
-        <div className={`min-h-0 ${userId ? "hidden lg:block" : ""}`}>
-          <ThreadList activeId={userId} />
-        </div>
+    <div className="flex h-[calc(100dvh-61px-3.5rem-env(safe-area-inset-bottom))] min-h-0 lg:h-dvh">
+      <h1 className="sr-only">Xabarlar</h1>
+      <aside
+        className={`min-h-0 w-full border-hint/15 lg:block lg:w-[360px] lg:shrink-0 lg:border-r ${userId ? "hidden" : "block"}`}
+      >
+        <ThreadList activeId={userId} />
+      </aside>
+      <div className={`min-h-0 min-w-0 flex-1 ${userId ? "block" : "hidden lg:block"}`}>
         {userId ? (
           <Thread key={userId} userId={userId} />
         ) : (
-          <p className="hidden items-center justify-center text-hint lg:flex">Suhbatni tanlang</p>
+          <div className="chat-wall grid h-full place-items-center">
+            <span className="flex items-center gap-2 rounded-full bg-text/40 px-4 py-1.5 text-sm text-white">
+              <MessageCircle size={16} aria-hidden="true" /> Suhbatni tanlang
+            </span>
+          </div>
         )}
       </div>
     </div>

@@ -24,6 +24,19 @@
   --c-success-fill: 19 115 51;
   --c-accent-fill: 138 94 12;
   --brand-soft-alpha: 0.08;
+  /* T-380: Xabarlar Telegram kabi: fon, kiruvchi va chiquvchi pufak, pufakdagi vaqt (pufak ustida 4.5+) */
+  --c-chat-wall: 201 217 191; /* #C9D9BF */
+  --c-chat-in: 255 255 255;
+  --c-chat-out: 225 248 205; /* #E1F8CD */
+  --c-chat-meta: 46 110 50; /* #2E6E32: #E1F8CD ustida 5.4 */
+  /* Avatar ranglari (ism bo'yicha), oq harf bilan 4.5+ */
+  --c-av-0: 176 58 66;
+  --c-av-1: 160 82 16;
+  --c-av-2: 104 76 182;
+  --c-av-3: 38 118 52;
+  --c-av-4: 22 112 116;
+  --c-av-5: 30 98 158;
+  --c-av-6: 168 50 108;
 }
 
 /* Tungi rejim (T-071, WCAG AA 4.5:1, axe bilan tekshiriladi): brend fon va brend matn alohida */
@@ -45,6 +58,28 @@
   --c-success-fill: 22 128 61; /* #16803D */
   --c-accent-fill: 154 106 20; /* #9A6A14 */
   --brand-soft-alpha: 0.18;
+  --c-chat-wall: 14 22 33;
+  --c-chat-in: 24 37 51; /* #182533 */
+  --c-chat-out: 43 82 120; /* #2B5278 */
+  --c-chat-meta: 190 214 238; /* #2B5278 ustida 5.6 */
+}
+
+/* T-380: Telegram fon naqshi (Xabarlar) */
+.chat-wall {
+  background-color: rgb(var(--c-chat-wall));
+  background-image:
+    radial-gradient(circle at 20% 30%, rgb(255 255 255 / 0.18) 0 2px, transparent 3px),
+    radial-gradient(circle at 70% 80%, rgb(255 255 255 / 0.14) 0 2px, transparent 3px),
+    radial-gradient(circle at 45% 60%, rgb(0 0 0 / 0.035) 0 3px, transparent 4px);
+  background-size:
+    46px 46px,
+    62px 62px,
+    38px 38px;
+}
+[data-scheme="dark"] .chat-wall {
+  background-image:
+    radial-gradient(circle at 20% 30%, rgb(255 255 255 / 0.04) 0 2px, transparent 3px),
+    radial-gradient(circle at 70% 80%, rgb(255 255 255 / 0.03) 0 2px, transparent 3px);
 }
 
 /* T-356: iPhone 16px dan kichik maydonga bosilganda sahifani kattalashtiradi. Barmoqli qurilmada hamma maydon 16px */
