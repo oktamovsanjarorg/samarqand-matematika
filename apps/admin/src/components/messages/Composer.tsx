@@ -2,7 +2,6 @@ import { MESSAGE_MAX } from "@samarqand/shared";
 import { Send } from "lucide-react";
 import { useLocalDraft } from "../../lib/draft";
 import { useThreadActions } from "../../lib/messages";
-import { Button } from "../ui";
 
 /** Javob maydoni: Enter yuboradi, Shift+Enter yangi qator. Yuborilmagan matn shu suhbatda saqlanadi */
 export function Composer({ userId }: { userId: string }) {
@@ -16,7 +15,7 @@ export function Composer({ userId }: { userId: string }) {
   };
   return (
     <form
-      className="space-y-1 border-t border-hint/15 p-3"
+      className="shrink-0 space-y-1 border-t border-hint/15 bg-section px-2 py-2 sm:px-4"
       onSubmit={(e) => {
         e.preventDefault();
         send();
@@ -30,8 +29,8 @@ export function Composer({ userId }: { userId: string }) {
       <div className="flex items-end gap-2">
         <textarea
           aria-label="Javob matni"
-          placeholder="Javob yozing"
-          rows={2}
+          placeholder="Xabar yozing…"
+          rows={Math.min(6, Math.max(1, draft.value.split("\n").length))}
           maxLength={MESSAGE_MAX}
           value={draft.value}
           onChange={(e) => draft.set(e.target.value)}
@@ -42,11 +41,16 @@ export function Composer({ userId }: { userId: string }) {
             e.preventDefault();
             send();
           }}
-          className="min-h-11 flex-1 resize-none rounded-xl border border-hint/25 bg-section px-3 py-2"
+          className="max-h-40 min-h-11 flex-1 resize-none rounded-2xl bg-hint/10 px-4 py-2.5 outline-none placeholder:text-hint"
         />
-        <Button type="submit" aria-label="Yuborish" busy={reply.isPending} disabled={!draft.value.trim()}>
-          <Send size={16} aria-hidden="true" />
-        </Button>
+        <button
+          type="submit"
+          aria-label="Yuborish"
+          disabled={!draft.value.trim() || reply.isPending}
+          className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand text-white disabled:opacity-40"
+        >
+          <Send size={19} aria-hidden="true" />
+        </button>
       </div>
     </form>
   );

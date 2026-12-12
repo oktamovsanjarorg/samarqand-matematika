@@ -45,6 +45,8 @@ export interface ThreadRow extends ThreadPerson {
   lastDirection: "IN" | "OUT";
   /** Javob kutayotgan xabarlar soni */
   waiting: number;
+  /** T-380: oxirgi javobimiz Telegram'ga yetmagan (botni bloklagan yoki o'chirgan) */
+  problem: boolean;
 }
 export interface ThreadView extends ThreadPerson {
   phone: string | null;
@@ -53,5 +55,5 @@ export interface ThreadView extends ThreadPerson {
   waiting: number;
   messages: MessageView[];
 }
-export const THREAD_FILTERS = ["waiting", "all"] as const;
+export const THREAD_FILTERS = ["waiting", "all", "problems"] as const;
 export type ThreadFilter = (typeof THREAD_FILTERS)[number];
