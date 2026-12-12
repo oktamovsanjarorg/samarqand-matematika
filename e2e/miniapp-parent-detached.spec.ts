@@ -28,12 +28,14 @@ test("BR-S09, T-372: ilova ochiq turganda ajratilgan ota-onada bo'sh kabinet qol
 
   // Ota-ona ilovani yopmagan. Bir daqiqadan keyin (ma'lumot yangilanadigan vaqt) sahifalar orasida yuradi
   await page.clock.fastForward(61_000);
-  await page.getByRole("link", { name: "Ustozga yozish" }).click();
-  // Qayta kirish shu sahifaning o'zida ham boshlanishi mumkin: unda "Asosiy" tugmasi endi yo'q
-  const home = page.getByRole("link", { name: "Asosiy" });
+  // Ilova o'zi qayta kirishi istalgan payt boshlanadi: menyu tugmalari yo'qolgan bo'lsa bosilmaydi
   const start = page.getByPlaceholder("Masalan: Aziz Karimov");
-  await expect(home.or(start)).toBeVisible();
-  if (!(await start.isVisible())) await home.click({ timeout: 3000 }).catch(() => undefined);
+  for (const tab of ["Ustozga yozish", "Asosiy"])
+    if (!(await start.isVisible()))
+      await page
+        .getByRole("link", { name: tab })
+        .click({ timeout: 3000 })
+        .catch(() => undefined);
   await expect(start).toBeVisible();
   await expect(page.getByText("Ota-onamisiz?")).toBeVisible();
   await expect(page.getByText(name)).toHaveCount(0);

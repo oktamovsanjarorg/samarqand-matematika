@@ -6,7 +6,7 @@ import { openAsTelegram } from "./telegram";
 const API = "http://127.0.0.1:4300/api";
 const letters = () => [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
 
-test("T-379, BR-S01: qabul qilingan oʻquvchi ismini Profilda oʻzi tuzatadi, ustoz kartada tuzatadi", async ({
+test("T-379, T-381, BR-S01: qabul qilingan oʻquvchi ismini Profilda oʻzi tuzatadi, ustoz kartada tuzatadi", async ({
   page,
   request,
 }) => {
@@ -34,8 +34,8 @@ test("T-379, BR-S01: qabul qilingan oʻquvchi ismini Profilda oʻzi tuzatadi, us
   await expect(form).toHaveCount(0);
   await expect(page.getByText(`Ismli Yangi${stamp}`)).toBeVisible();
 
-  // Ustoz: kartada yangi ism; Sozlamalar → Ism-familiya → Tahrirlash
-  await loginAdmin(page, request, `students/${row?.id}?tab=settings`);
+  // Ustoz: kartada yangi ism; ism yonidagi qalam (T-381), Sozlamalar → Ism-familiya ham bor
+  await loginAdmin(page, request, `students/${row?.id}`);
   await expect(page.getByTestId("student").getByRole("heading")).toHaveText(`Ismli Yangi${stamp}`);
   await page.getByRole("button", { name: "Ismni tahrirlash" }).click();
   const edit = page.getByTestId("name-edit");
