@@ -1,4 +1,5 @@
 import { GraduationCap, UsersRound } from "lucide-react";
+import { usePermissions } from "../../lib/permissions";
 import { useStaffView } from "../../lib/staff-view";
 
 const VIEWS = [
@@ -9,13 +10,16 @@ const VIEWS = [
 /** T-351, T-373: ilovani o'quvchi yoki ota-ona ko'zi bilan ochish: menyu ostidagi ixcham qator */
 export function ViewSwitch({ compact = false }: { compact?: boolean }) {
   const open = useStaffView();
+  // T-378: ota-ona ko'rinishi faqat o'quvchini tanlay oladigan xodimga: aks holda bo'sh kabinet chiqardi
+  const pick = usePermissions().includes("STUDENTS");
+  const views = VIEWS.filter((v) => v.view === "STUDENT" || pick);
   return (
     <div
       role="group"
       aria-label="Ilovani koʻrish"
       className={compact ? "flex flex-col items-center gap-0.5" : "flex items-center gap-0.5"}
     >
-      {VIEWS.map(({ view, label, Icon }) => (
+      {views.map(({ view, label, Icon }) => (
         <button
           key={view}
           type="button"

@@ -2,6 +2,7 @@ import type { ChildView } from "@samarqand/shared";
 import { CheckCircle2, ChevronDown, ChevronRight, Clock, UserPlus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useChildren } from "../../lib/parent";
+import { useAuth } from "../../store/auth";
 
 function ChildRow({ c }: { c: ChildView }) {
   const ok = c.status === "APPROVED";
@@ -70,6 +71,8 @@ function AddChild({ open }: { open: boolean }) {
 export function ParentProfile() {
   const q = useChildren();
   const children = q.data ?? [];
+  // T-378: xodim farzand ulamaydi: bo'sh bo'lsa "ulanmagan" emas, tanlash yo'li
+  const staff = useAuth((st) => !!st.user?.staffView);
   return (
     <>
       <section className="card pb-1" data-testid="parent-children">
@@ -83,9 +86,11 @@ export function ParentProfile() {
             ))}
           </ul>
         ) : (
-          <p className="pb-3 text-sm text-hint">Hali ulanmagan</p>
+          <p className="pb-3 text-sm text-hint">
+            {staff ? "Oʻquvchini Asosiy sahifada tanlang" : "Hali ulanmagan"}
+          </p>
         )}
-        {!q.isPending && <AddChild open={!children.length} />}
+        {!q.isPending && !staff && <AddChild open={!children.length} />}
       </section>
       <section className="card space-y-2" data-testid="parent-notices">
         <h2 className="text-lg font-extrabold">Botdan keladigan xabarlar</h2>

@@ -137,10 +137,12 @@ const NotLinked = () => (
 export function ParentHome() {
   const [, setParams] = useSearchParams();
   const pick = useAuth((s) => !!s.user?.staffView?.pick);
+  // T-378: xodimga "Farzand ulanmagan" hech qachon chiqmaydi: u farzand ulamaydi, o'quvchini tanlaydi
+  const staff = useAuth((s) => !!s.user?.staffView);
   return (
     <div className="space-y-5">
       {pick && <PreviewSearch onPicked={(child) => setParams({ child }, { replace: true })} />}
-      <Children empty={pick ? null : <NotLinked />} />
+      <Children empty={staff ? null : <NotLinked />} />
     </div>
   );
 }

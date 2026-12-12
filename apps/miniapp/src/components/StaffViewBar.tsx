@@ -46,7 +46,7 @@ export function StaffViewBar() {
             window.location.replace(adminHomeUrl());
           }}
         />
-        {VIEWS.map((v) => (
+        {VIEWS.filter((v) => v.view === "STUDENT" || user.staffView?.pick).map((v) => (
           <Choice key={v.view} label={v.label} on={v.view === now} onClick={() => go(v.view)} />
         ))}
       </div>
