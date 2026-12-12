@@ -29,6 +29,13 @@ export interface MessageView {
   /** OUT: Telegram'ga yetdimi (bot bloklangan bo'lsa false; ilovada baribir ko'rinadi) */
   delivered: boolean;
   createdAt: string;
+  /**
+   * T-382 (faqat xodimga): text: odam yoki xodim yozgani; bot: bot avtomatik yuborgani;
+   * event: ilovadagi ish (test, to'lov, ota-ona ulanishi) bazadagi tarixdan
+   */
+  kind?: "text" | "bot" | "event";
+  /** event: e'tibor kerak (rad etilgan to'lov va h.k.) */
+  problem?: boolean;
 }
 
 export type ThreadRole = "STUDENT" | "PARENT";
@@ -47,6 +54,8 @@ export interface ThreadRow extends ThreadPerson {
   waiting: number;
   /** T-380: oxirgi javobimiz Telegram'ga yetmagan (botni bloklagan yoki o'chirgan) */
   problem: boolean;
+  /** T-382: oxirgisi bot xabari yoki ilovadagi ish (yozishma emas) */
+  lastKind: "text" | "bot" | "event";
 }
 export interface ThreadView extends ThreadPerson {
   phone: string | null;

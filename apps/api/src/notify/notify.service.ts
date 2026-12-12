@@ -12,6 +12,7 @@ import { noteHtml, noteRich, type Note } from "./note";
 import type { PostMessage } from "./post-sender";
 import { richCard } from "./rich-card";
 import { widgetCardHtml, type WidgetCard } from "./widget-card";
+import { logBot } from "./bot-log";
 
 /** Telegram HTML uchun: foydalanuvchi kiritgan matn teg bo'lib ketmasin */
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -87,20 +88,23 @@ export class NotifyService {
   async cardToUser(userId: string, card: WidgetCard, html: string, button?: LinkButton): Promise<boolean> {
     const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { telegramId: true } });
     if (!u?.telegramId) return false;
+    const ok = await this.sendCard(u.telegramId, card, html, button);
+    await logBot(this.prisma, userId, html, ok);
+    return ok;
+  }
+
+  private async sendCard(chatId: bigint, card: WidgetCard, html: string, button?: LinkButton) {
     if (this.env.TELEGRAM_WIDGETS === "on") {
-      const ok = await this.transport.sendWidget(u.telegramId, {
+      const ok = await this.transport.sendWidget(chatId, {
         html: widgetCardHtml(card),
         caption: html,
         button,
       });
       if (ok) return true;
     }
-    if (
-      this.env.TELEGRAM_RICH === "on" &&
-      (await this.transport.sendRich(u.telegramId, richCard(card), button))
-    )
+    if (this.env.TELEGRAM_RICH === "on" && (await this.transport.sendRich(chatId, richCard(card), button)))
       return true;
-    return this.transport.send(u.telegramId, html, button);
+    return this.transport.send(chatId, html, button);
   }
 
   /** T-307: xodimning o'ziga (masalan /yangi kartalari) boy xabar, rad etilsa oddiy matn */
@@ -150,14 +154,34 @@ export class NotifyService {
     return u?.telegramId ? this.transport.sendPhoto(u.telegramId, jpeg, caption) : false;
   }
 
-  /** true: Telegram qabul qildi (bot bloklangan, foydalanuvchi yo'q yoki hali Telegram'ga ulanmagan bo'lsa false) */
+  /**
+   * true: Telegram qabul qildi (bot bloklangan, foydalanuvchi yo'q yoki hali Telegram'ga ulanmagan bo'lsa false).
+   * T-382: o'quvchi yoki ota-onaga ketgani "Xabarlar"dagi suhbatga bot xabari bo'lib yoziladi
+   */
   async toUser(
     userId: string,
     html: string,
     button?: LinkButton,
     choices?: ChoiceButton[][],
   ): Promise<boolean> {
+    const ok = await this.sendRaw(userId, html, button, choices);
+    if (ok !== null) await logBot(this.prisma, userId, html + (button ? `\n[${button.text}]` : ""), ok);
+    return ok ?? false;
+  }
+
+  /** Xodim javobi (T-358): suhbatga o'zi yoziladi, bot xabari bo'lib takrorlanmaydi */
+  async replyToUser(userId: string, html: string, button?: LinkButton): Promise<boolean> {
+    return (await this.sendRaw(userId, html, button)) ?? false;
+  }
+
+  /** null: Telegram'ga ulanmagan (yuborilmadi) */
+  private async sendRaw(
+    userId: string,
+    html: string,
+    button?: LinkButton,
+    choices?: ChoiceButton[][],
+  ): Promise<boolean | null> {
     const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { telegramId: true } });
-    return u?.telegramId ? this.transport.send(u.telegramId, html, button, choices) : false;
+    return u?.telegramId ? this.transport.send(u.telegramId, html, button, choices) : null;
   }
 }

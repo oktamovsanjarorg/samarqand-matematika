@@ -892,6 +892,8 @@ model DirectMessage {
   author    User?            @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: SetNull)
   /// OUT: Telegram'ga yetdimi
   delivered Boolean          @default(true)
+  /// T-382: bot nomidan avtomatik xabar (xodim yozmagan): faqat xodimga ko'rinadi
+  bot       Boolean          @default(false)
   /// IN: xodim javob bergan yoki "Javob shart emas" degan payt; null: javob kutmoqda
   handledAt DateTime?        @db.Timestamptz
   createdAt DateTime         @default(now()) @db.Timestamptz

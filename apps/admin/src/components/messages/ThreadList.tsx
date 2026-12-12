@@ -62,7 +62,7 @@ function Row({ t, active }: { t: ThreadRow; active: boolean }) {
           </span>
           <span className="mt-0.5 flex items-center justify-between gap-2">
             <span className={`truncate text-sm ${t.waiting && !active ? "font-semibold text-text" : soft}`}>
-              {t.lastDirection === "OUT" && "Siz: "}
+              {t.lastDirection === "OUT" && t.lastKind === "text" && "Siz: "}
               {t.lastText}
             </span>
             <Badges t={t} on={active} />

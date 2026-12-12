@@ -96,7 +96,10 @@ test("T-359, BR-X03: ustoz xabarni ko'radi, javob yozadi, suhbat navbatdan chiqa
   await expect(rows).toHaveCount(0);
 });
 
-test("T-359: o'quvchi sahifasidan yangi suhbat boshlanadi", async ({ page, request }) => {
+test("T-359, T-382: o'quvchi sahifasidan yangi suhbat; bot xabari va ilovadagi ishlar ko'rinadi", async ({
+  page,
+  request,
+}) => {
   const name = `Boshlash ${stamp()}`;
   await createStudent(request, { fullName: name, phone: "998901112253" });
   const h = await adminHeaders(request);
@@ -104,9 +107,15 @@ test("T-359: o'quvchi sahifasidan yangi suhbat boshlanadi", async ({ page, reque
     headers: h,
   });
   const [row] = (await res.json()) as { id: string }[];
+  await apiPost(request, `/admin/students/${row?.id}/accept`, h, {});
   await loginAdmin(page, request, `students/${row?.id}`);
   await page.getByRole("link", { name: "Xabar yozish" }).click();
-  await expect(page.getByTestId("messages")).toContainText("Hali xabar yoʻq");
+  // T-382: bot yuborgani va ilovadagi ishlar ham shu suhbatda
+  const log = page.getByTestId("messages");
+  await expect(log).toContainText("Hali yozishma yoʻq");
+  await expect(log).toContainText("🤖 Bot");
+  await expect(log).toContainText("Botga kirdi");
+  await page.screenshot({ path: "e2e/.results/admin-messages-activity.png" });
   await page.getByLabel("Javob matni").fill("Ertaga darsga keling");
   await page.getByRole("button", { name: "Yuborish" }).click();
   await expect(page.getByTestId("messages")).toContainText("Ertaga darsga keling");
