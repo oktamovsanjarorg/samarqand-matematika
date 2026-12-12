@@ -3,6 +3,7 @@ import {
   STAFF_ROLES,
   type MessageView,
   type ThreadFilter,
+  type ThreadPerson,
   type ThreadRow,
   type ThreadView,
 } from "@samarqand/shared";
@@ -13,7 +14,7 @@ import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { THREAD_LIMIT } from "./messages.service";
 import { activityFor } from "./activity";
-import { threadList, WAITING } from "./thread-list";
+import { findPeople, threadList, WAITING } from "./thread-list";
 import { PEOPLE_SELECT, toPerson } from "./people";
 
 /** T-382: yozishma va ilovadagi ishlar bitta tasmada; yozishmaning eng eskisidan oldingi faollik ko'rsatilmaydi */
@@ -39,6 +40,10 @@ export class AdminMessagesService {
 
   list(filter: ThreadFilter, q?: string): Promise<ThreadRow[]> {
     return threadList(this.prisma, filter, q);
+  }
+
+  people(q: string): Promise<ThreadPerson[]> {
+    return findPeople(this.prisma, q);
   }
 
   async thread(userId: string): Promise<ThreadView> {

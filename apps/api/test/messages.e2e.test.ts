@@ -117,6 +117,23 @@ describe("ustoz bilan yozishma (T-358)", () => {
     }
   });
 
+  it("T-383: Yangi xabar: botdagi o'quvchi va ota-ona topiladi, bloklangan va xodim yo'q", async () => {
+    const s = await f.student();
+    await f.call("POST", "/me/name", s.headers, { fullName: "Yangisuhbat Topiladi" });
+    const p = await parentOf(s.id);
+    const found = (
+      await f.call("GET", "/admin/messages/people?q=yangisuhbat", f.teacher)
+    ).json() as ThreadRow[];
+    expect(found.map((r) => r.userId).sort()).toEqual([s.id, p.id].sort());
+    expect(found.find((r) => r.userId === p.id)?.role).toBe("PARENT");
+    expect((await f.call("GET", "/admin/messages/people?q=y", f.teacher)).json()).toEqual([]);
+    await f.prisma.user.update({ where: { id: s.id }, data: { isBlocked: true } });
+    const after = (
+      await f.call("GET", "/admin/messages/people?q=yangisuhbat", f.teacher)
+    ).json() as ThreadRow[];
+    expect(after.map((r) => r.userId)).toEqual([p.id]);
+  });
+
   it("ota-ona farzandi ismi bilan topiladi; 'Javob shart emas' navbatdan chiqaradi", async () => {
     const child = await f.student();
     const name = `Yozishma ${Date.now()}`;
@@ -184,6 +201,7 @@ describe("ustoz bilan yozishma (T-358)", () => {
     const s = await f.student();
     for (const [method, url] of [
       ["GET", "/admin/messages"],
+      ["GET", "/admin/messages/people?q=ab"],
       ["GET", `/admin/messages/${s.id}`],
       ["POST", `/admin/messages/${s.id}`],
       ["POST", `/admin/messages/${s.id}/handled`],

@@ -1,9 +1,10 @@
 import type { ThreadFilter, ThreadRow } from "@samarqand/shared";
-import { Search, X } from "lucide-react";
+import { PenSquare, Search, X } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { Link } from "react-router-dom";
 import { useThreads } from "../../lib/messages";
 import { ErrorState, SkeletonList } from "../ui";
+import { NewChat } from "./NewChat";
 import { listTime, TgAvatar } from "./tg";
 
 /** Kimligi: ota-onada farzandlari, o'quvchida guruhi */
@@ -81,16 +82,36 @@ function empty(filter: ThreadFilter, q: string) {
   return "Xabarlar hali yoʻq. Oʻzingiz boshlash uchun oʻquvchi sahifasida «Xabar yozish»ni bosing";
 }
 
+function Filters({ value, onChange }: { value: ThreadFilter; onChange: (f: ThreadFilter) => void }) {
+  return (
+    <div className="flex gap-1 overflow-x-auto border-b border-hint/15 px-3">
+      {FILTERS.map(([k, label]) => (
+        <button
+          key={k}
+          type="button"
+          aria-pressed={value === k}
+          onClick={() => onChange(k)}
+          className={`shrink-0 border-b-2 px-2.5 pb-2 pt-1 text-sm font-semibold ${value === k ? "border-brand text-brand" : "border-transparent text-hint"}`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Chap panel (T-359, T-380): suhbatlar Telegram kabi; javob kutayotganlar birinchi */
 export function ThreadList({ activeId }: { activeId?: string }) {
   const [filter, setFilter] = useState<ThreadFilter>("all");
   const [text, setText] = useState("");
   const q = useDeferredValue(text.trim());
   const list = useThreads(filter, q);
+  const [compose, setCompose] = useState(false);
+  if (compose) return <NewChat onClose={() => setCompose(false)} />;
   return (
     <div className="flex h-full min-h-0 flex-col bg-section">
-      <div className="px-3 pb-2 pt-3">
-        <label className="flex h-10 items-center gap-2 rounded-full bg-hint/10 px-3.5 text-hint">
+      <div className="flex items-center gap-2 px-3 pb-2 pt-3">
+        <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-hint/10 px-3.5 text-hint">
           <Search size={17} aria-hidden="true" />
           <input
             value={text}
@@ -105,20 +126,17 @@ export function ThreadList({ activeId }: { activeId?: string }) {
             </button>
           )}
         </label>
+        <button
+          type="button"
+          onClick={() => setCompose(true)}
+          aria-label="Yangi xabar"
+          title="Yangi xabar"
+          className="tap grid h-10 w-10 shrink-0 place-items-center rounded-full text-brand hover:bg-hint/10"
+        >
+          <PenSquare size={20} />
+        </button>
       </div>
-      <div className="flex gap-1 overflow-x-auto border-b border-hint/15 px-3">
-        {FILTERS.map(([k, label]) => (
-          <button
-            key={k}
-            type="button"
-            aria-pressed={filter === k}
-            onClick={() => setFilter(k)}
-            className={`shrink-0 border-b-2 px-2.5 pb-2 pt-1 text-sm font-semibold ${filter === k ? "border-brand text-brand" : "border-transparent text-hint"}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Filters value={filter} onChange={setFilter} />
       {list.isPending && <SkeletonList />}
       {list.isError && <ErrorState message={list.error.message} onRetry={() => list.refetch()} />}
       {list.data?.length === 0 && <p className="p-6 text-center text-sm text-hint">{empty(filter, q)}</p>}
