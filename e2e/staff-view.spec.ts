@@ -46,6 +46,14 @@ test("BR-A07, T-351: ustoz Telegramʼda oʻquvchi va ota-ona koʻrinishiga oʻta
   await page.evaluate(() => Object.assign(window, { sameDocument: true }));
   await bar.getByRole("button", { name: "Ota-ona" }).click();
   await expect(nav.getByRole("link")).toHaveText(["Asosiy", "Ustozga yozish", "Profil"]);
+  // T-378 (BR-S05): xodimga "Farzand ulanmagan" va farzand ulash yo'riqnomasi chiqmaydi
+  await expect(page.getByText("Farzand ulanmagan")).toHaveCount(0);
+  await nav.getByRole("link", { name: "Profil" }).click();
+  await expect(page.getByTestId("parent-children")).toContainText("Oʻquvchini Asosiy sahifada tanlang");
+  await expect(page.getByTestId("parent-add")).toHaveCount(0);
+  await expect(page.getByText("ulanmagan")).toHaveCount(0);
+  await page.screenshot({ path: "e2e/.results/staff-view-parent-profile.png" });
+  await nav.getByRole("link", { name: "Asosiy" }).click();
 
   // Istalgan o'quvchi shu yerning o'zida tanlanadi; boshqa ko'rinishga o'tib qaytsa ham joyida
   const search = page.getByRole("textbox", { name: "Oʻquvchini qidirish" });
@@ -107,4 +115,30 @@ test("BR-A07: oʻquvchida almashtirish paneli yoʻq, soxta koʻrinish tokeni hec
     page.getByRole("navigation", { name: "Pastki menyu" }).getByRole("link", { name: "Darslar" }),
   ).toBeVisible();
   await expect(page.getByTestId("staff-view")).toHaveCount(0);
+});
+
+test("T-378, BR-A07: oʻquvchilarni koʻra olmaydigan yordamchiga ota-ona koʻrinishi taklif qilinmaydi", async ({
+  page,
+}) => {
+  const tg = newTgId();
+  const prisma = new PrismaClient();
+  const u = await prisma.user.create({
+    data: { telegramId: BigInt(tg), firstName: "Yordamchi", role: "ASSISTANT", permissions: ["GROUPS"] },
+  });
+  try {
+    await openAsTelegram(page, { id: tg, first_name: "Yordamchi" });
+    await expect(page).toHaveURL(ADMIN);
+    const menu = await openMenu(page);
+    const views = menu.getByRole("group", { name: "Ilovani koʻrish" });
+    await expect(views.getByRole("button")).toHaveText(["Oʻquvchi"]);
+    await views.getByRole("button", { name: "Oʻquvchi" }).click();
+    await expect(page).toHaveURL(MINIAPP);
+    await expect(page.getByRole("group", { name: "Koʻrinish" }).getByRole("button")).toHaveText([
+      "Admin",
+      "Oʻquvchi",
+    ]);
+  } finally {
+    await prisma.user.delete({ where: { id: u.id } }).catch(() => undefined);
+    await prisma.$disconnect();
+  }
 });
