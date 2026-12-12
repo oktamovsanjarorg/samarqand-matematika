@@ -167,6 +167,8 @@ jobs:
       ((needs.verified.result == 'success' && needs.verified.outputs.skip == 'true') ||
       (needs.check.result == 'success' && needs.e2e.result == 'success')) }}
     runs-on: ubuntu-latest
+    # Deploy kalitlari faqat shu muhitda; muhit faqat himoyalangan branch'ga (main) ruxsat beradi
+    environment: production
     timeout-minutes: 20
     concurrency:
       group: deploy-production
