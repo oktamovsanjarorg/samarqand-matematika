@@ -38,7 +38,7 @@ function NameStep() {
         <p className="text-sm text-danger">{parsed.error.issues[0]?.message}</p>
       )}
       <p className="text-xs text-hint">
-        Ustoz sizni shu ism bilan koʻradi. Qabul qilingandan keyin ismni faqat ustoz oʻzgartiradi.
+        Ustoz sizni shu ism bilan koʻradi. Keyin Profilda oʻzgartirsa boʻladi.
       </p>
       <ParentHint />
       <button type="submit" className={btn} disabled={!parsed.success || save.isPending}>

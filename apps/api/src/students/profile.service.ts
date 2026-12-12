@@ -1,6 +1,5 @@
-import { ConflictException, ForbiddenException, Injectable } from "@nestjs/common";
+import { ForbiddenException, Injectable } from "@nestjs/common";
 import {
-  ERROR_CODES,
   STAFF_ROLES,
   type MyProfile,
   type PhoneMatchAnswer,
@@ -9,7 +8,8 @@ import {
 } from "@samarqand/shared";
 import { AccessService } from "../access/access.service";
 import { isFullAccess } from "../access/access-rules";
-import { newStudentNote } from "../notify/messages";
+import { AuditService } from "../audit/audit.service";
+import { newStudentNote, studentRenamedNote } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { StudentMergeService } from "./student-merge.service";
@@ -28,6 +28,7 @@ export class ProfileService {
     private readonly notify: NotifyService,
     private readonly match: PhoneMatchService,
     private readonly picker: StudentPickService,
+    private readonly audit: AuditService,
     private readonly merger: StudentMergeService,
   ) {}
 
@@ -74,18 +75,20 @@ export class ProfileService {
     };
   }
 
-  /** BR-S01: ismni o'quvchi o'zi kiritadi, ustoz qabul qilgandan keyin faqat ustoz o'zgartiradi */
+  /**
+   * BR-S01: ismni o'quvchi o'zi kiritadi va keyin ham o'zi tuzata oladi (T-379, ona tili loyihasidagidek).
+   * Qabul qilingandan keyin o'zgarsa, ustozga "eski → yangi" xabari boradi: kim kimga aylanganini bilsin
+   */
   async setName(userId: string, role: RoleName, fullName: string): Promise<MyProfile> {
     if (role !== "STUDENT") throw new ForbiddenException("Faqat oʻquvchi uchun");
     const p = await this.prisma.studentProfile.findUnique({
       where: { userId },
-      select: { acceptedAt: true },
+      select: { acceptedAt: true, fullName: true },
     });
-    if (p?.acceptedAt)
-      throw new ConflictException({
-        code: ERROR_CODES.NAME_LOCKED,
-        message: "Ismni oʻzgartirish uchun ustozga yozing",
-      });
+    if (p?.acceptedAt) {
+      if (p.fullName !== fullName) await this.renameAccepted(userId, p.fullName, fullName);
+      return this.my(userId, role);
+    }
     await this.prisma.studentProfile.upsert({
       where: { userId },
       update: { fullName },
@@ -137,6 +140,23 @@ export class ProfileService {
   }
 
   /** Ism ham, telefon ham bo'lgach ustozga bir marta xabar boradi (BR-S04) */
+  private async renameAccepted(userId: string, before: string | null, after: string): Promise<void> {
+    await this.prisma.studentProfile.update({ where: { userId }, data: { fullName: after } });
+    // Ism shaxsiy ma'lumot: auditga faqat maydon nomi yoziladi (BR-S01)
+    await this.audit.log({
+      actorId: userId,
+      action: "student.self_rename",
+      entity: "User",
+      entityId: userId,
+      data: { fields: ["fullName"] },
+    });
+    await this.notify.toStaff(
+      studentRenamedNote(before, after),
+      this.notify.adminButton("Oʻquvchini ochish", `students/${userId}`),
+      { perm: "STUDENTS" },
+    );
+  }
+
   private async announce(userId: string): Promise<void> {
     const u = await this.prisma.user.findUnique({
       where: { id: userId },
