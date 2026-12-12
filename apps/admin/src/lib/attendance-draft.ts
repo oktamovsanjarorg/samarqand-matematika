@@ -41,7 +41,10 @@ export function draftChanges(
 ): { marks: (Mark & { since: string | null })[]; removed: string[] } {
   const saved = initialDraft(sheet);
   const seen = new Map(sheet.rows.map((r) => [r.userId, r.updatedAt]));
+  // T-377: qoralamada qolgan, endi varaqda yo'q o'quvchi (guruhdan chiqarilgan yoki boshqa guruhga o'tgan)
+  // yuborilmaydi: aks holda butun saqlash "bu kuni guruhda emas" bilan rad etiladi
   const marks = Object.entries(draft)
+    .filter(([id]) => seen.has(id))
     .map(([id, m]) => toMark(id, m))
     .filter((m) => {
       const s = saved[m.userId];
