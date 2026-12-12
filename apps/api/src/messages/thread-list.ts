@@ -1,5 +1,5 @@
 import type { Prisma } from "@samarqand/db";
-import { STAFF_ROLES, type ThreadFilter, type ThreadRow } from "@samarqand/shared";
+import { STAFF_ROLES, type ThreadFilter, type ThreadPerson, type ThreadRow } from "@samarqand/shared";
 import type { PrismaService } from "../prisma/prisma.service";
 import { searchWhere } from "../students/admin-students.service";
 import { recentActivity } from "./activity";
@@ -37,6 +37,23 @@ async function lastMessages(prisma: PrismaService, ids: string[]) {
   for (const m of human)
     out.set(m.userId, { text: m.text, at: m.createdAt, direction: m.direction, kind: "text" });
   return out;
+}
+
+/** T-383: "Yangi xabar": botga kirgan, bloklanmagan o'quvchi yoki ota-ona (ism, telefon, farzand ismi) */
+export async function findPeople(prisma: PrismaService, q: string): Promise<ThreadPerson[]> {
+  if (q.trim().length < 2) return [];
+  const rows = await prisma.user.findMany({
+    where: {
+      role: { in: ["STUDENT", "PARENT"] },
+      isBlocked: false,
+      telegramId: { not: null },
+      ...whoMatches(q),
+    },
+    select: PEOPLE_SELECT,
+    orderBy: { createdAt: "asc" },
+    take: 20,
+  });
+  return rows.map(toPerson);
 }
 
 /** Ism yoki telefon; ota-ona farzandi ismi bilan ham */

@@ -47,6 +47,12 @@ export class AdminMessagesController {
     return this.messages.list(f, q);
   }
 
+  /** T-383: "Yangi xabar": botdagi o'quvchi yoki ota-onani qidirish */
+  @Get("people")
+  people(@Query("q") q?: string) {
+    return this.messages.people(q ?? "");
+  }
+
   @Get(":userId")
   thread(@Param("userId") userId: string) {
     return this.messages.thread(userId);

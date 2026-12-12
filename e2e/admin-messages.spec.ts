@@ -120,3 +120,20 @@ test("T-359, T-382: o'quvchi sahifasidan yangi suhbat; bot xabari va ilovadagi i
   await page.getByRole("button", { name: "Yuborish" }).click();
   await expect(page.getByTestId("messages")).toContainText("Ertaga darsga keling");
 });
+
+test("T-383: Yangi xabar: botdagi oʻquvchini topib suhbat ochiladi", async ({ page, request }) => {
+  const name = `Yangisi ${stamp()}`;
+  await createStudent(request, { fullName: name, phone: "998901112383" });
+  await loginAdmin(page, request, "messages");
+  await page.getByRole("button", { name: "Yangi xabar" }).click();
+  const box = page.getByTestId("new-chat");
+  await box.getByLabel("Kimga").fill(name);
+  await expect(box.getByRole("link", { name: new RegExp(name) })).toBeVisible();
+  expect(await violations(page, "yangi xabar")).toEqual([]);
+  await page.screenshot({ path: "e2e/.results/admin-messages-new.png" });
+  await box.getByRole("link", { name: new RegExp(name) }).click();
+  await expect(page.getByRole("region", { name: `Suhbat: ${name}` })).toBeVisible();
+  await page.getByLabel("Javob matni").fill("Salom, darsga keling");
+  await page.getByRole("button", { name: "Yuborish" }).click();
+  await expect(page.getByTestId("messages")).toContainText("Salom, darsga keling");
+});
