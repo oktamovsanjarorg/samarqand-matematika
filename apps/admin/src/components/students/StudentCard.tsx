@@ -1,11 +1,13 @@
 import type { AdminStudentRow } from "@samarqand/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { MessageCircle, Phone } from "lucide-react";
+import { MessageCircle, Pencil, Phone } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { formatDate } from "../../lib/labels";
 import { api } from "../../lib/api";
 import { GroupLink } from "../BackNav";
 import { Badge, Button, initials } from "../ui";
+import { NameForm } from "./NameEdit";
 
 function Meta({ s }: { s: AdminStudentRow }) {
   return (
@@ -52,6 +54,7 @@ function Badges({ s }: { s: AdminStudentRow }) {
  */
 export function StudentCard({ s }: { s: AdminStudentRow }) {
   const qc = useQueryClient();
+  const [renaming, setRenaming] = useState(false);
   const accept = useMutation({
     mutationFn: () => api.post(`/admin/students/${s.id}/accept`),
     onSuccess: () =>
@@ -70,11 +73,24 @@ export function StudentCard({ s }: { s: AdminStudentRow }) {
           {initials(s.fullName ?? s.telegramName)}
         </span>
         <div className="min-w-0 flex-1">
-          <h1 className="break-words text-xl font-extrabold">{s.fullName ?? s.telegramName}</h1>
+          <div className="flex items-start gap-1">
+            <h1 className="min-w-0 break-words text-xl font-extrabold">{s.fullName ?? s.telegramName}</h1>
+            {/* T-381: ism yonida: ustoz qidirib yurmasin */}
+            <button
+              type="button"
+              onClick={() => setRenaming(true)}
+              aria-label="Ismni tahrirlash"
+              title="Ismni tahrirlash"
+              className="tap -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-hint hover:bg-hint/10"
+            >
+              <Pencil size={16} />
+            </button>
+          </div>
           <Meta s={s} />
           <Badges s={s} />
         </div>
       </div>
+      {renaming && <NameForm s={s} onClose={() => setRenaming(false)} />}
       {s.linked && !s.blocked && (
         <Link
           to={`/messages/${s.id}`}

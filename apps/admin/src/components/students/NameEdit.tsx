@@ -8,8 +8,22 @@ import { field } from "./ManualFields";
 
 /** T-379 (BR-S01): ustoz yoki yordamchi o'quvchi ism-familiyasini tuzatadi; o'quvchi ham Profilda o'zi tuzata oladi */
 export function NameEdit({ s }: { s: AdminStudentRow }) {
+  const [open, setOpen] = useState(false);
+  if (open) return <NameForm s={s} onClose={() => setOpen(false)} />;
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+      <span className="font-semibold">{s.fullName ?? "Ism yozilmagan"}</span>
+      <Button variant="ghost" onClick={() => setOpen(true)} aria-label="Ism-familiyani tahrirlash">
+        <Pencil size={14} /> Tahrirlash
+      </Button>
+    </div>
+  );
+}
+
+/** T-381: kartaning tepasidan ham ochiladi (ism yonidagi qalam) */
+export function NameForm({ s, onClose }: { s: AdminStudentRow; onClose: () => void }) {
   const qc = useQueryClient();
-  const [value, setValue] = useState<string | null>(null);
+  const [value, setValue] = useState(s.fullName ?? "");
   const save = useMutation({
     mutationFn: (v: string) => api.patch(`/admin/students/${s.id}`, { fullName: v }),
     onSuccess: async () => {
@@ -17,22 +31,13 @@ export function NameEdit({ s }: { s: AdminStudentRow }) {
         qc.invalidateQueries({ queryKey: ["students"] }),
         qc.invalidateQueries({ queryKey: ["student", s.id] }),
       ]);
-      setValue(null);
+      onClose();
     },
   });
-  if (value === null)
-    return (
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        <span className="font-semibold">{s.fullName ?? "Ism yozilmagan"}</span>
-        <Button variant="ghost" onClick={() => setValue(s.fullName ?? "")} aria-label="Ismni tahrirlash">
-          <Pencil size={14} /> Tahrirlash
-        </Button>
-      </div>
-    );
   const parsed = fullName.safeParse(value);
   return (
     <form
-      className="w-full space-y-3 rounded-xl border border-hint/20 p-3"
+      className="relative w-full space-y-3 rounded-xl border border-hint/20 bg-section p-3"
       data-testid="name-edit"
       onSubmit={(e) => {
         e.preventDefault();
@@ -42,6 +47,7 @@ export function NameEdit({ s }: { s: AdminStudentRow }) {
       <label className="block space-y-1 text-sm font-semibold">
         <span>Ism va familiya</span>
         <input
+          autoFocus
           value={value}
           onChange={(e) => setValue(e.target.value)}
           maxLength={80}
@@ -55,7 +61,7 @@ export function NameEdit({ s }: { s: AdminStudentRow }) {
         <Button type="submit" busy={save.isPending} disabled={!parsed.success}>
           Saqlash
         </Button>
-        <Button variant="ghost" onClick={() => setValue(null)}>
+        <Button variant="ghost" onClick={onClose}>
           Bekor qilish
         </Button>
       </div>
