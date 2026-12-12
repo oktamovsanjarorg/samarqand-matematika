@@ -64,3 +64,38 @@ test("T-243, BR-G02: qoralama yo'qolmaydi, 'Saqlandi' faqat o'zgarish qolmaganda
   await expect(radio(first, "Keldi")).toHaveAttribute("aria-checked", "false");
   await expect(save).toBeDisabled();
 });
+
+test("T-377, BR-G02: qoralamadan keyin guruhdan chiqarilgan o'quvchi saqlashni to'xtatmaydi", async ({
+  page,
+  request,
+}) => {
+  const admin = await adminHeaders(request);
+  const stamp = [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
+  const names = [`Qolgan Chiqqan${stamp}`, `Ketgan Chiqqan${stamp}`] as const;
+  for (const fullName of names) await createStudent(request, { fullName });
+  const found = await request.get(`${API}/admin/students?filter=all&q=Chiqqan${stamp}`, { headers: admin });
+  const rows = (await found.json()) as { id: string; fullName: string }[];
+  const g = await apiPost<{ id: string }>(request, "/admin/groups", admin, {
+    name: `${E2E_PREFIX}Chiqqan ${stamp}`,
+  });
+  await apiPost(request, `/admin/groups/${g.id}/students`, admin, { userIds: rows.map((r) => r.id) });
+
+  await loginAdmin(page, request, `attendance?group=${g.id}`);
+  const sheet = page.getByTestId("attendance");
+  await sheet.getByRole("button", { name: "Qolganlar keldi" }).click();
+  await expect(sheet.getByTestId("attendance-dirty")).toBeVisible();
+  // Saqlamasdan turib boshqa xodim bittasini guruhdan chiqaradi; qoralama brauzerda qolgan
+  const gone = rows.find((r) => r.fullName === names[1]);
+  const del = await request.delete(`${API}/admin/groups/${g.id}/students/${gone?.id}`, { headers: admin });
+  expect(del.ok()).toBe(true);
+  await page.reload();
+  await expect(sheet.getByRole("radiogroup", { name: names[1], exact: true })).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Saqlash" }).click();
+  await expect(sheet).toContainText("Saqlandi. Oʻquvchilarga");
+  await expect(sheet.getByTestId("attendance-dirty")).toHaveCount(0);
+  await expect(sheet).not.toContainText("guruhda emas");
+  await page.screenshot({ path: "e2e/.results/admin-attendance-left.png", fullPage: true });
+  await expect(
+    sheet.getByRole("radiogroup", { name: names[0], exact: true }).getByRole("radio", { name: "Keldi" }),
+  ).toHaveAttribute("aria-checked", "true");
+});

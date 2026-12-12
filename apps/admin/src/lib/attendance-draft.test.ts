@@ -56,4 +56,9 @@ describe("davomat qoralamasi (T-243, BR-G02)", () => {
       removed: ["b"],
     });
   });
+
+  it("T-377: varaqda endi yo'q o'quvchining qoralamadagi belgisi yuborilmaydi", () => {
+    const d = { ...initialDraft(sheet), gone: { status: "PRESENT" as const, homework: null, note: "" } };
+    expect(draftChanges(sheet, d)).toEqual({ marks: [], removed: [] });
+  });
 });
