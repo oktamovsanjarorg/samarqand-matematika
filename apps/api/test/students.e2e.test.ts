@@ -95,7 +95,7 @@ describe("Admin: o'quvchilar", () => {
     ).toBe(403);
   });
 
-  it("BR-S03: yangilar ro'yxati, qabul qilish, keyin ism qulflanadi (BR-S01)", async () => {
+  it("BR-S03: yangilar ro'yxati, qabul qilish; keyin ismni o'quvchi ham, ustoz ham tuzatadi (BR-S01, T-379)", async () => {
     const s = await newStudent();
     await call("POST", "/me/name", s.headers, { fullName: "Bahrom Qodirov" });
     const fresh = (await call("GET", "/admin/students?filter=new&q=bahrom", teacher)).json();
@@ -106,9 +106,14 @@ describe("Admin: o'quvchilar", () => {
     const after = (await call("GET", "/admin/students?filter=new", teacher)).json();
     expect(after.map((r: { id: string }) => r.id)).not.toContain(s.id);
 
-    const res = await call("POST", "/me/name", s.headers, { fullName: "Boshqa Ism" });
-    expect(res.statusCode).toBe(409);
-    expect(res.json().code).toBe("NAME_LOCKED");
+    const res = await call("POST", "/me/name", s.headers, { fullName: "Bahrom Qodirovich" });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().fullName).toBe("Bahrom Qodirovich");
+    const self = await prisma.auditLog.findMany({ where: { entityId: s.id, action: "student.self_rename" } });
+    expect(self).toHaveLength(1);
+    // Xuddi shu ism qayta yuborilsa hech narsa yozilmaydi
+    await call("POST", "/me/name", s.headers, { fullName: "Bahrom Qodirovich" });
+    expect(await prisma.auditLog.count({ where: { entityId: s.id, action: "student.self_rename" } })).toBe(1);
     const renamed = await call("PATCH", `/admin/students/${s.id}`, teacher, { fullName: "Bahrom Qodiriy" });
     expect(renamed.json().fullName).toBe("Bahrom Qodiriy");
     const logs = await prisma.auditLog.findMany({ where: { entityId: s.id } });

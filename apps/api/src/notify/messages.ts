@@ -325,6 +325,14 @@ export function dailyDigestNote(t: AdminDashboard["todo"]): Note | null {
   return { title: "☀️ Bugungi ishlar", rows: todo, warnings };
 }
 
+/** Xodimlarga: qabul qilingan o'quvchi ismini o'zi o'zgartirdi (T-379, BR-S01) */
+export const studentRenamedNote = (before: string | null, after: string): Note => ({
+  title: "✏️ Oʻquvchi ismini oʻzgartirdi",
+  subject: after,
+  ...(before ? { rows: [["Oldingi ism", before]] satisfies [string, string][] } : {}),
+  hint: "Notoʻgʻri boʻlsa, oʻquvchi kartasida Sozlamalar → Ism-familiya.",
+});
+
 /** Ustozga: taklif havolasi orqali yangi yordamchi (T-155) */
 export const staffJoinedNote = (name: string): Note => ({
   title: "🧑‍🏫 Yangi yordamchi",

@@ -2,6 +2,7 @@ import { ROLE_LABELS } from "@samarqand/shared";
 import { ParentProfile } from "../components/parent/ParentProfile";
 import { ProgressSection } from "../components/home/progress/ProgressSection";
 import { LinkList, STUDENT_LINKS } from "../components/profile/HistoryLinks";
+import { NameEditor } from "../components/profile/NameEditor";
 import { SchoolCard } from "../components/profile/SchoolCard";
 import { useProfile, useSchool } from "../lib/me";
 import { useAuth } from "../store/auth";
@@ -24,6 +25,10 @@ export function ProfilePage() {
           <p className="text-sm text-white/90">{ROLE_LABELS[user.role]}</p>
         </div>
       </div>
+      {/* Xodim ko'rinishida emas: u o'quvchining ismini panelda o'zgartiradi */}
+      {user.role === "STUDENT" && !user.staffView && profile.data?.fullName && (
+        <NameEditor name={profile.data.fullName} />
+      )}
       {school && <SchoolCard s={school} />}
       {user.role === "STUDENT" && <ProgressSection />}
       {user.role === "STUDENT" && <LinkList links={STUDENT_LINKS} label="Ustoz va obuna" />}
