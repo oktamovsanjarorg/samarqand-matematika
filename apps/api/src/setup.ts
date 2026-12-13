@@ -1,4 +1,5 @@
 import rateLimit from "@fastify/rate-limit";
+import { HttpException, HttpStatus } from "@nestjs/common";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import {
   DOCX_TYPE,
@@ -37,14 +38,19 @@ export async function configureApp(
   // Bitta IP'dan daqiqasiga RATE_LIMIT_PER_MIN so'rov, kirish (auth) uchun RATE_LIMIT_AUTH_PER_MIN (maktab Wi-Fi'da butun sinf bitta IP'da).
   // Haqiqiy IP proxy'dan X-Real-IP orqali keladi.
   const { authPerMinute: auth, perMinute } = opts;
+  const isAuth = (req: FastifyRequest) => req.url.startsWith("/api/auth/");
   await app.register(rateLimit as never, {
     timeWindow: "1 minute",
-    max: (req: FastifyRequest) => (req.url.startsWith("/api/auth/") ? auth : perMinute),
-    keyGenerator: (req: FastifyRequest) => String(req.headers["x-real-ip"] ?? req.ip),
+    max: (req: FastifyRequest) => (isAuth(req) ? auth : perMinute),
+    // Kirishning hisobi alohida: oddiy so'rovlar kirish limitini yemaydi
+    keyGenerator: (req: FastifyRequest) =>
+      `${isAuth(req) ? "auth:" : ""}${String(req.headers["x-real-ip"] ?? req.ip)}`,
     allowList: (req: FastifyRequest) => req.url === "/api/health",
-    errorResponseBuilder: () => ({
-      statusCode: 429,
-      message: "Juda koʻp soʻrov. Bir daqiqadan keyin qayta urinib koʻring.",
-    }),
+    // HttpException bo'lishi shart: oddiy obyektni xato filtri 500 deb beradi va dasturchiga xabar yuboradi
+    errorResponseBuilder: () =>
+      new HttpException(
+        "Juda koʻp soʻrov. Bir daqiqadan keyin qayta urinib koʻring.",
+        HttpStatus.TOO_MANY_REQUESTS,
+      ),
   });
 }

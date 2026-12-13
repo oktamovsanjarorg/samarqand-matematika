@@ -137,7 +137,10 @@ export const testAgent = {
   },
 };
 
-export async function createApp(extraControllers: Type[] = []) {
+export async function createApp(
+  extraControllers: Type[] = [],
+  limits: Parameters<typeof configureApp>[1] = { rateLimit: false },
+) {
   const env = loadEnv({
     ...process.env,
     BOT_TOKEN,
@@ -163,7 +166,7 @@ export async function createApp(extraControllers: Type[] = []) {
     .useValue(testAgent)
     .compile();
   const app = mod.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
-  await configureApp(app, { rateLimit: false });
+  await configureApp(app, limits);
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
   return app;
