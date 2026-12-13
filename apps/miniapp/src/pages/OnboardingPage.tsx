@@ -2,7 +2,7 @@ import { fullName, type MyProfile } from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Phone } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { post } from "../lib/api";
+import { api, post } from "../lib/api";
 import { tg } from "../lib/telegram";
 import { MatchStep } from "./onboarding/MatchStep";
 import { ParentHint } from "./onboarding/ParentHint";
@@ -52,8 +52,14 @@ function NameStep() {
 /** Raqam bot orqali keladi (BR-S02): bosilgandan keyin profil raqam saqlanguncha qayta so'raladi */
 function PhoneStep() {
   const [asked, setAsked] = useState(false);
-  useQuery({ queryKey: ["profile"], enabled: asked, refetchInterval: 2000 });
-  const supported = !!tg?.requestContact;
+  useQuery({
+    queryKey: ["profile"],
+    queryFn: () => api<MyProfile>("/me/profile"),
+    enabled: asked,
+    refetchInterval: 2000,
+  });
+  // Eski mijozda ham metod bor, lekin chaqirilsa xato beradi: versiya tekshiriladi (Bot API 6.9+)
+  const supported = !!tg?.requestContact && !!tg.isVersionAtLeast?.("6.9");
   const ask = () => {
     tg?.requestContact?.(() => setAsked(true));
     setAsked(true);
