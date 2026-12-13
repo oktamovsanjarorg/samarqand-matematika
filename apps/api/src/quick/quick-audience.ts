@@ -3,6 +3,8 @@ import { STAFF_ROLES, type RoleName } from "@samarqand/shared";
 import { AccessService } from "../access/access.service";
 import { esc, NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
+import type { RegradeChange } from "./quick-regrade";
+import { resultOpen } from "./quick-views";
 
 const fmt = (d: Date) =>
   d.toLocaleString("uz-UZ", {
@@ -12,6 +14,14 @@ const fmt = (d: Date) =>
     hour: "2-digit",
     minute: "2-digit",
   });
+
+const num = (n: number) => String(n).replace(".", ",");
+
+/** "Ball: 0 → 1 (7 dan)"; maksimal ball ham o'zgargan bo'lsa ikkalasi yoziladi */
+function scoreLine({ before, after }: RegradeChange): string {
+  const was = before.maxScore === after.maxScore ? "" : ` (${num(before.maxScore)} dan)`;
+  return `Ball: ${num(before.score)}${was} → <b>${num(after.score)}</b> (${num(after.maxScore)} dan)`;
+}
 
 /** Kimga ochiladi (BR-QT05): tanlangan guruh a'zolari (bo'sh = hamma), to'liq kirishi borlar */
 @Injectable()
@@ -63,6 +73,31 @@ export class QuickAudience {
     if (t.closesAt) lines.push(`Yopiladi: ${fmt(t.closesAt)}`);
     const open = this.notify.appButton("Testni ochish", `quick/${testId}`);
     const sent = await Promise.all(ids.map((u) => this.notify.toUser(u, lines.join("\n"), open)));
+    return sent.filter(Boolean).length;
+  }
+
+  /**
+   * BR-QT03: kalit yoki bo'lim tuzatilib balli o'zgargan o'quvchiga "natija yangilandi" (T-341).
+   * Natija hali yopiq bo'lsa (BR-QT01) yoki test endi unga ochiq bo'lmasa xabar bormaydi.
+   */
+  async regraded(testId: string, changes: RegradeChange[]): Promise<number> {
+    if (!changes.length) return 0;
+    const t = await this.prisma.quickTest.findUniqueOrThrow({ where: { id: testId } });
+    if (!resultOpen(t, new Date())) return 0;
+    const audience = new Set(await this.studentIds(t.groupIds));
+    const open = this.notify.appButton("Natijani koʻrish", `quick/${testId}`);
+    const sent = await Promise.all(
+      changes
+        .filter((c) => audience.has(c.userId))
+        .map((c) => {
+          const lines = [
+            `🔄 Natijangiz yangilandi: <b>${esc(t.title)}</b>`,
+            "Ustoz testni tuzatdi, javoblaringiz qayta tekshirildi.",
+            scoreLine(c),
+          ];
+          return this.notify.toUser(c.userId, lines.join("\n"), open);
+        }),
+    );
     return sent.filter(Boolean).length;
   }
 }

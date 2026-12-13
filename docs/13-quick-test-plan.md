@@ -1,6 +1,6 @@
 # 13: Tez test (utest tajribasidan reja)
 
-> Holat (2026-12-09): T-332…T-339 bajarildi — admin "Testlar" bo'limi va Mini App "Testlar". Qolgani: T-340 (Rasch, Excel), T-341 (xabar), T-342, T-343. Vazifalar `09-tasks.md` 8-bosqichda.
+> Holat (2026-12-09): T-332…T-339 bajarildi — admin "Testlar" bo'limi va Mini App "Testlar". T-341 ham bajarildi (2026-12-13). Qolgani: T-340 (Rasch, Excel), T-342, T-343. Vazifalar `09-tasks.md` 8-bosqichda.
 > Manba: `~/projects/utest` (Utestappbot): `docs/01-DOMEN-VA-BAHOLASH.md`, `docs/04-UX-OQIMLAR.md` §2–3, §6.
 
 ## 1. Nima uchun
