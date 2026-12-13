@@ -44,7 +44,11 @@ export const offlineImportInput = offlinePreviewInput.extend({
 export type OfflineImportInput = z.infer<typeof offlineImportInput>;
 
 export const offlineSectionsBody = z.object({ sections: offlineSections });
-export const offlineMatchBody = z.object({ userId: z.string().min(1).nullable() });
+/** T-388: swap — o'quvchi shu testda boshqa qatorda bo'lsa, ikki qator o'quvchilari almashadi */
+export const offlineMatchBody = z.object({
+  userId: z.string().min(1).nullable(),
+  swap: z.boolean().optional(),
+});
 
 export type OfflineMatchBy = "phone" | "name";
 

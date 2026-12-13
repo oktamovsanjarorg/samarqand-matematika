@@ -1,9 +1,27 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { adminHeaders, apiPost, createStudent, loginAdmin } from "./api";
 import { E2E_PREFIX } from "./telegram";
 
 /** Ismda raqam bo'lmaydi: vaqt belgisini harflarga aylantiramiz */
 const tag = () => [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
+
+/** T-388: yuborilgan natijani boshqa o'quvchiga o'tkazish; band bo'lsa egalarini almashtirish */
+async function moveSentResult(page: Page, t: string) {
+  // hasText satri katta-kichik harfni farqlamaydi; almashgandan keyin "Ismli" boshqa qatorda ham chiqadi
+  const ismli = page.getByTestId("offline-row").filter({ hasText: new RegExp(`ismli oquvchi${t}`) });
+  await ismli.getByRole("button", { name: `ismli oquvchi${t}: boshqasiga` }).click();
+  await expect(ismli).toContainText("Natija yuborilgan");
+  await ismli.getByLabel(`ismli oquvchi${t}: oʻquvchi`).fill(`Qolgan Oquvchi${t}`);
+  await ismli.getByRole("button", { name: new RegExp(`Qolgan Oquvchi${t}`) }).click();
+  await expect(ismli).toContainText(`(«Q. Oquvchi${t}») biriktirilgan`);
+  await ismli.getByRole("button", { name: "Almashtirish" }).click();
+  await expect(ismli.getByRole("button", { name: `ismli oquvchi${t}: boshqasiga` })).toBeVisible();
+  await expect(ismli).toContainText(`Qolgan Oquvchi${t}`);
+  await expect(page.getByTestId("offline-row").filter({ hasText: `Q. Oquvchi${t}` })).toContainText(
+    `Ismli Oquvchi${t}`,
+  );
+  await expect(page.getByText("3/3 moslangan")).toBeVisible();
+}
 
 test("T-181, T-264, BR-G04: ustoz Q1..Qn jadvalini yuklaydi, tekshiradi, saqlaydi, biriktiradi va e'lon qiladi", async ({
   page,
@@ -63,6 +81,8 @@ test("T-181, T-264, BR-G04: ustoz Q1..Qn jadvalini yuklaydi, tekshiradi, saqlayd
   await expect(page.getByTestId("offline-unpublished")).toBeHidden();
   await expect(page.getByRole("button", { name: "Xabar yuborish" })).toBeDisabled();
   await page.screenshot({ path: "e2e/.results/admin-offline-test.png", fullPage: true });
+
+  await moveSentResult(page, t);
 });
 
 test("T-181: tanilmagan fayl saqlanmaydi, sababi ko'rinadi", async ({ page, request }) => {

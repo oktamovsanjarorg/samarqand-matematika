@@ -251,3 +251,81 @@ describe("offline test (T-181, BR-G04, BR-M05)", () => {
     expect((await f.call("GET", "/me/offline-results/x", f.teacher)).statusCode).toBe(403);
   });
 });
+
+describe("T-388 natijani boshqa oʻquvchiga oʻtkazish (yuborilgandan keyin ham)", () => {
+  it("bir bosishda oʻtkazish; band boʻlsa RESULT_TAKEN, swap bilan almashadi; yuborilgan boʻlsa tuzatish va natija", async () => {
+    const tag = unique();
+    const [a, b, c, d] = [await f.student(), await f.student(), await f.student(), await f.student()];
+    await f.prisma.studentProfile.update({ where: { userId: a.id }, data: { fullName: `Anvar D${tag}` } });
+    await f.prisma.studentProfile.update({ where: { userId: b.id }, data: { fullName: `Bekzod D${tag}` } });
+    const parentA = await parentOf(a);
+    // 3-qator: ID boshqa birovniki — markazda yo'q ism
+    const csv = omr([
+      [`Anvar D${tag}`, "cccc"],
+      [`Bekzod D${tag}`, "cwcb"],
+      [`Juraqulov X${tag}`, "wwbc"],
+    ]);
+    const t = (
+      await f.call("POST", "/admin/offline-tests", f.teacher, {
+        title: `Qayta ${tag}`,
+        date: "2026-12-10",
+        csv,
+        sections: [{ title: "Algebra", questions: [1, 2, 3, 4] }],
+      })
+    ).json() as AdminOfflineTestDetail;
+    testIds.push(t.id);
+    const rowOf = (name: string) => t.rows.find((r) => r.name.includes(name))!;
+    const [rowA, rowB, rowX] = [rowOf("Anvar"), rowOf("Bekzod"), rowOf("Juraqulov")];
+    const patch = (rowId: string, body: object) =>
+      f.call("PATCH", `/admin/offline-tests/${t.id}/results/${rowId}`, f.teacher, body);
+
+    // Yuborilmagan qatorni bog'lash: xabar ketmaydi (avvalgidek)
+    const quiet = sentMessages.length;
+    expect((await patch(rowX.id, { userId: d.id })).statusCode).toBe(200);
+    expect(sentMessages.length).toBe(quiet);
+
+    expect((await f.call("POST", `/admin/offline-tests/${t.id}/publish`, f.teacher)).json()).toMatchObject({
+      students: 3,
+    });
+
+    // 1) Anvar qatori aslida C niki: ajratmasdan bir bosishda o'tkaziladi
+    const before = sentMessages.length;
+    const moved = (await patch(rowA.id, { userId: c.id })).json() as AdminOfflineTestDetail;
+    expect(moved.rows.find((r) => r.id === rowA.id)?.userId).toBe(c.id);
+    const after = sentMessages.slice(before);
+    const to = (u: { telegramId: bigint }) =>
+      after.filter((m) => m.chatId === u.telegramId).map((m) => m.html);
+    expect(to(a)).toEqual([expect.stringContaining("xato biriktirilgan")]);
+    expect(to(parentA)).toEqual([expect.stringContaining("xato biriktirilgan")]);
+    expect(to(c)).toEqual([expect.stringContaining(`Qayta ${tag}`)]);
+    expect(to(c)[0]).not.toContain("xato");
+    // Boshqa qatorlarga qayta xabar ketmadi
+    expect(to(b)).toEqual([]);
+    expect(to(d)).toEqual([]);
+    const log = await f.prisma.auditLog.findFirst({
+      where: { action: "offline.match", entityId: t.id },
+      orderBy: { createdAt: "desc" },
+    });
+    expect(log?.data).toMatchObject({ resultId: rowA.id, userId: c.id, prev: a.id });
+
+    // 2) C endi B qatoriga: B shu testda bor — swap'siz rad, swap bilan almashadi
+    const taken = await patch(rowB.id, { userId: c.id });
+    expect(taken.statusCode).toBe(400);
+    expect(taken.json()).toMatchObject({ code: "RESULT_TAKEN" });
+    const mark = sentMessages.length;
+    const swapped = (await patch(rowB.id, { userId: c.id, swap: true })).json() as AdminOfflineTestDetail;
+    const owner = (id: string) => swapped.rows.find((r) => r.id === id)?.userId;
+    expect([owner(rowA.id), owner(rowB.id)]).toEqual([b.id, c.id]);
+    expect(swapped.matched).toBe(3);
+    const sw = sentMessages.slice(mark);
+    const got = (u: { telegramId: bigint }) => sw.filter((m) => m.chatId === u.telegramId).map((m) => m.html);
+    // Ikkalasiga ham: tuzatish + to'g'ri natija
+    for (const u of [b, c]) {
+      expect(got(u)).toHaveLength(2);
+      expect(got(u)[0]).toContain("xato biriktirilgan");
+    }
+    // O'quvchi ilovasida: endi o'z qatori (ball shu qatorniki)
+    const mine = (await f.call("GET", "/me/offline-results", b.headers)).json() as StudentOfflineResult[];
+    expect(mine.find((r) => r.title === `Qayta ${tag}`)?.correct).toBe(4);
+  });
+});

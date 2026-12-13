@@ -230,6 +230,14 @@ const offlineLine = (r: OfflineMsg) =>
 export const offlineResultText = (title: string, r: OfflineMsg) =>
   `📝 Offline test <b>${esc(title)}</b> natijasi: ${offlineLine(r)}.\nFan boʻlimlari va har savol ilovada.`;
 
+/** T-388: natija boshqa o'quvchiniki edi — avvalgi xabar bekor (o'quvchiga) */
+export const offlineResultRetracted = (title: string) =>
+  `↩️ Offline test <b>${esc(title)}</b> natijasi sizga xato biriktirilgan edi, u boshqa oʻquvchiniki. Oldingi xabarni eʼtiborsiz qoldiring.`;
+
+/** T-388: ota-onaga — farzandga xato biriktirilgan natija bekor */
+export const offlineParentRetracted = (child: string, title: string) =>
+  `↩️ <b>${esc(child)}</b> uchun yuborilgan offline test <b>${esc(title)}</b> natijasi xato biriktirilgan edi, u boshqa oʻquvchiniki. Oldingi xabarni eʼtiborsiz qoldiring.`;
+
 /** Ota-onaga: farzandning offline test natijasi (T-181) */
 export const offlineParentReport = (child: string, title: string, r: OfflineMsg) =>
   `📝 <b>${esc(child)}</b> «${esc(title)}» testida <b>${r.scaleMax} balldan ${r.score} ball</b> oldi${r.grade ? `, darajasi <b>${esc(r.grade)}</b>` : ""}. ${r.participants} kishi ichida ${r.place}-oʻrinda.`;

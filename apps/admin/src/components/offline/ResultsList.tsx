@@ -80,6 +80,7 @@ export function ResultsList({ t }: { t: AdminOfflineTestDetail }) {
                 userName={r.userName}
                 userId={r.userId}
                 rowName={r.name}
+                notifiedAt={r.notifiedAt}
               />
             </div>
             {open === r.id && <ResultCard t={t} r={r} />}
