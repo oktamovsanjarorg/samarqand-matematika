@@ -43,7 +43,7 @@ test("T-365: tungi mavzuda yuklanish ekrani ham to'q fonda; erta kirish yetmasa 
     scriptDelayMs: 1500,
   });
   const splash = page.locator("#splash");
-  await expect(splash).toHaveCSS("background-color", "rgb(35, 46, 60)");
+  await expect(splash).toHaveCSS("background-color", "rgb(17, 20, 24)");
   await page.waitForTimeout(1100);
   await page.screenshot({ path: "e2e/.results/splash-dark.png" });
   // Yangi odam: onboarding ochiladi

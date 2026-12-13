@@ -119,8 +119,8 @@ test("T-367, T-369: tungi mavzuda panel ham tungi: logotip shu fonda davom etadi
   });
   await expect(page).toHaveURL(/5191\/admin\/login/);
   const splash = page.locator("#splash");
-  // DARK_THEME.secondary_bg_color: Mini App'dagi bilan bir xil
-  await expect(splash).toHaveCSS("background-color", "rgb(35, 46, 60)");
+  // Fon Telegram mavzusidan olinmaydi: tokens.css tungi --c-surface
+  await expect(splash).toHaveCSS("background-color", "rgb(17, 20, 24)");
   const delay = await splash
     .locator("path")
     .first()
@@ -131,7 +131,7 @@ test("T-367, T-369: tungi mavzuda panel ham tungi: logotip shu fonda davom etadi
   await expect(splash).toBeHidden();
   // T-369: panel ham Telegram rejimida qoladi, axe tungi ranglarda ham toza
   await expect(page.locator("html")).toHaveAttribute("data-scheme", "dark");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(35, 46, 60)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(17, 20, 24)");
   await page.screenshot({ path: "e2e/.results/admin-dark.png" });
   expect(await violations(page, "admin-dark")).toEqual([]);
   // Keyingi safar bot havolasi bilan ochilsa ham tungi
@@ -140,8 +140,8 @@ test("T-367, T-369: tungi mavzuda panel ham tungi: logotip shu fonda davom etadi
 });
 
 for (const [theme, bg] of [
-  ["dark", "rgb(35, 46, 60)"],
-  ["light", "rgb(239, 239, 244)"],
+  ["dark", "rgb(17, 20, 24)"],
+  ["light", "rgb(243, 244, 246)"],
 ] as const)
   test(`T-370: xodim Telegram'da panelni bitta sahifa bilan ochadi, boshidan oxirigacha bitta fonda (${theme})`, async ({
     page,

@@ -6,7 +6,7 @@ export function CashBox({ plans }: { plans: PlanView[] }) {
   return (
     <section className="card space-y-2" data-testid="cash">
       <h2 className="flex items-center gap-2 font-bold">
-        <Banknote size={20} className="text-success" /> Naqd toʻlash
+        <Banknote size={20} className="text-brand-text" /> Naqd toʻlash
       </h2>
       <p className="text-[15px]">
         Pulni darsda ustozga bering. Ustoz qayd etgach obuna shu yerda ochiladi va bot orqali xabar keladi.

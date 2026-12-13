@@ -36,7 +36,7 @@ function Section(p: { title: string; to?: string; testId?: string; children: Rea
 function FirstStep() {
   return (
     <Link to="/lessons" className="tap card flex items-center gap-3" data-testid="first-step">
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-success/10 text-success">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-text">
         <BookOpen size={22} aria-hidden />
       </span>
       <span className="min-w-0 flex-1">

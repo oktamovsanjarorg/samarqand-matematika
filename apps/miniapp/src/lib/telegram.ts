@@ -1,5 +1,3 @@
-import { THEME_VARS, themeOverrides, type ThemeKey } from "./theme";
-
 /** telegram-web-app.js beradigan window.Telegram.WebApp ustidan yupqa, tiplangan qatlam */
 
 interface TgWebApp {
@@ -8,7 +6,6 @@ interface TgWebApp {
   platform?: string;
   version?: string;
   colorScheme: "light" | "dark";
-  themeParams: Partial<Record<ThemeKey, string>>;
   ready(): void;
   expand(): void;
   /** Bot API 7.7+: pastga surganda Telegram oynani yig'maydi (pastki menyu sakramaydi) */
@@ -37,15 +34,20 @@ export const tg: TgWebApp | undefined = window.Telegram?.WebApp;
 /** Telegram ichida ochilganmi (initData bo'sh bo'lmasa) */
 export const isInTelegram = Boolean(tg?.initData);
 
-/** Telegram bergan ranglar CSS o'zgaruvchilariga yoziladi; bermagani tokens.css'dagi qiymatda qoladi */
+/**
+ * Ilova ranglari ilovaniki, o'quvchining Telegram mavzusidan olinmaydi (ui-tokens/tokens.css). Telegram'dan faqat
+ * kunduzgi/tungi rejim olinadi. Telegram paneli ilova foniga ulanib ketishi uchun page tokens.css'dagi --c-surface bilan
+ * bir xil bo'lishi shart.
+ */
+const CHROME = { light: "#f3f4f6", dark: "#111418" } as const;
+
 function applyTheme() {
-  const set = themeOverrides(tg?.themeParams ?? {});
-  const root = document.documentElement;
-  root.dataset.scheme = tg?.colorScheme ?? "light";
-  for (const key of Object.keys(THEME_VARS) as ThemeKey[]) {
-    const rgb = set[key];
-    if (rgb) root.style.setProperty(THEME_VARS[key], rgb);
-    else root.style.removeProperty(THEME_VARS[key]);
+  const scheme = tg?.colorScheme === "dark" ? "dark" : "light";
+  document.documentElement.dataset.scheme = scheme;
+  // Tepa panelga aniq rang berish 6.9 dan; eskisida Telegram mavzusidagi rang qoladi
+  if (tg?.isVersionAtLeast?.("6.1")) {
+    tg.setHeaderColor(tg.isVersionAtLeast("6.9") ? CHROME[scheme] : "secondary_bg_color");
+    tg.setBackgroundColor(CHROME[scheme]);
   }
 }
 
@@ -55,10 +57,6 @@ export function initTelegram() {
   tg.ready();
   tg.expand();
   if (tg.isVersionAtLeast?.("7.7")) tg.disableVerticalSwipes?.();
-  if (tg.isVersionAtLeast?.("6.1")) {
-    tg.setHeaderColor("secondary_bg_color");
-    tg.setBackgroundColor("secondary_bg_color");
-  }
   tg.onEvent("themeChanged", applyTheme);
 }
 

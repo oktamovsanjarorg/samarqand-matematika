@@ -5,10 +5,10 @@
 module.exports = {
   WIDGET_COLORS: {
     bg: "#FFFFFF",
-    surface: "#F5F3EE",
+    surface: "#F3F4F6",
     text: "#111827",
-    hint: "#62605C",
-    brand: "#143F63",
+    hint: "#5F6672",
+    brand: "#154276",
     success: "#137333",
     danger: "#B91C1C",
     accent: "#8A5E0C",
