@@ -1,6 +1,7 @@
 import type { AdminGroupRow, AttendanceSheet } from "@samarqand/shared";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { AttendanceService } from "../src/groups/attendance.service";
+import { NotifyService } from "../src/notify/notify.service";
 import { weeklyFixture } from "./weekly-fixture";
 
 let f: Awaited<ReturnType<typeof weeklyFixture>>;
@@ -66,6 +67,27 @@ describe("davomatni bir vaqtda belgilash (T-253, BR-G02)", () => {
     await settle();
     expect(f.messagesTo(students[0]!.telegramId)).toHaveLength(1);
     const res = await put(g, [{ userId: a, status: "LATE", since: seenAt(saved, a) }]);
+    expect(res.statusCode).toBe(200);
+  });
+
+  it("T-253: xabar yuborilayotganda belgi yana o'zgarsa, yangi updatedAt eskisiga qaytmaydi (yolg'on 409 yo'q)", async () => {
+    const { g, students } = await groupOf(1);
+    const a = students[0]!.id;
+    const notify = f.app.get(NotifyService);
+    const original = notify.toUser.bind(notify);
+    let release = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    const spy = vi.spyOn(notify, "toUser").mockImplementationOnce(async (...args) => {
+      await gate;
+      return original(...args);
+    });
+    await put(g, [{ userId: a, status: "ABSENT" }]);
+    // Birinchi xabar hali ketmagan: shu orada boshqa xodim belgini o'zgartirdi
+    const later = (await put(g, [{ userId: a, status: "PRESENT" }])).json() as AttendanceSheet;
+    release();
+    await settle();
+    spy.mockRestore();
+    const res = await put(g, [{ userId: a, status: "LATE", since: seenAt(later, a) }]);
     expect(res.statusCode).toBe(200);
   });
 

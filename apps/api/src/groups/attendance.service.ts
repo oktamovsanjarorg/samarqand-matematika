@@ -245,9 +245,11 @@ export class AttendanceService implements BeforeApplicationShutdown {
           ),
         ),
       ]);
-      await this.prisma.attendance.update({
-        where: { id: r.id },
-        // T-253: xabar qayd etilishi belgini "o'zgartirmaydi": updatedAt saqlanadi (aks holda yolg'on 409)
+      // T-253: xabar qayd etilishi belgini "o'zgartirmaydi": updatedAt saqlanadi (aks holda yolg'on 409).
+      // Xabar yuborilayotganda belgi yana o'zgargan bo'lsa — yozilmaydi: aks holda yangi updatedAt eskisiga
+      // qaytib, keyingi saqlash yolg'on 409 olardi; yangi belgi uchun xabar o'z saqlanishida ketadi.
+      await this.prisma.attendance.updateMany({
+        where: { id: r.id, updatedAt: r.updatedAt },
         data: {
           notifiedStatus: r.status,
           notifiedHomework: r.homework,
