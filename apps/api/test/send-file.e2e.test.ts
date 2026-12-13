@@ -10,6 +10,7 @@ afterAll(() => f.cleanup());
 
 const XLSX = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.alloc(200)]);
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(50)]);
+const PDF = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(80)]);
 const send = (headers: Record<string, string>, name: string, body: Buffer) =>
   f.app.inject({
     method: "POST",
@@ -37,6 +38,20 @@ describe("T-309 yuklab olingan fayl Telegram'ga", () => {
         caption: "📎 Algebra Top 10.png",
       },
     ]);
+  });
+
+  it("T-389: natija PDF qilib ham yuboriladi", async () => {
+    const before = sentDocuments.length;
+    expect((await send(f.teacher, "Algebraik kasr 2026-12-13.pdf", PDF)).statusCode).toBe(204);
+    expect(sentDocuments.slice(before)).toEqual([
+      {
+        chatId: f.teacherTg,
+        name: "Algebraik kasr 2026-12-13.pdf",
+        bytes: PDF.length,
+        caption: "📎 Algebraik kasr 2026-12-13.pdf",
+      },
+    ]);
+    expect((await send(f.teacher, "soxta.pdf", XLSX)).statusCode).toBe(400);
   });
 
   it("nomi yoki turi to'g'ri kelmasa 400: kengaytma baytlarga mos bo'lishi kerak", async () => {

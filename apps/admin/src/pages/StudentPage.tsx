@@ -11,6 +11,9 @@ import { MocksSection, WeeklySection } from "../components/students/HistorySecti
 import { StudentCard } from "../components/students/StudentCard";
 import { EmptyState, ErrorState, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
+import { downloadTable } from "../lib/download";
+import { studentResultRows } from "../lib/results-export";
+import { ExportButton } from "../components/ExportButton";
 import { BackFrom, BackLink } from "../components/BackNav";
 
 function Results({ c }: { c: AdminStudentCard }) {
@@ -21,8 +24,12 @@ function Results({ c }: { c: AdminStudentCard }) {
         hint="Haftalik test, mock yoki offline test topshirgach shu yerda chiqadi"
       />
     );
+  const name = c.student.fullName ?? c.student.telegramName;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
+      <div className="flex justify-end lg:col-span-2">
+        <ExportButton onExport={(f) => downloadTable(f, `${name} natijalari`, studentResultRows(c))} />
+      </div>
       <WeeklySection c={c} />
       <MocksSection c={c} />
       <OfflineSection c={c} />

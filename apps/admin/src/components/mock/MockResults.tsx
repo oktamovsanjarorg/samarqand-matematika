@@ -1,7 +1,7 @@
 import { awayLabel, type AdminMockResults } from "@samarqand/shared";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
-import { csvTime, downloadExcel } from "../../lib/download";
+import { csvTime, downloadTable, type ExportFormat } from "../../lib/download";
 import { formatDate } from "../../lib/labels";
 import { ExportButton } from "../ExportButton";
 import { Badge } from "../ui";
@@ -68,8 +68,8 @@ export function MockResults({ id, title }: { id: string; title: string }) {
   });
   const d = r.data;
   if (!d) return null;
-  const exportCsv = () =>
-    downloadExcel(title, [
+  const exportCsv = (format: ExportFormat) =>
+    downloadTable(format, title, [
       ["#", "Oʻquvchi", "Topshirgan", "Ball", "Daraja", "Xom ball", ...d.sectionTitles],
       ...d.rows.map((x, i) => [
         i + 1,
@@ -86,7 +86,7 @@ export function MockResults({ id, title }: { id: string; title: string }) {
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="min-w-0 flex-1 font-bold">Natijalar · topshirgan: {d.submitted}</h2>
         <Badge tone={METHOD[d.method].tone}>{METHOD[d.method].label}</Badge>
-        {d.rows.length > 0 && <ExportButton onClick={exportCsv} />}
+        {d.rows.length > 0 && <ExportButton onExport={exportCsv} />}
       </div>
       {d.rows.length === 0 && <p className="text-sm text-hint">Hali hech kim boshlamagan</p>}
       <ResultsTable d={d} />

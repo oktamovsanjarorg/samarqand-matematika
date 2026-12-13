@@ -2,7 +2,7 @@ import { ATTENDANCE_STATUSES, type AttendanceMonth, type AttendanceStatus } from
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../lib/api";
-import { downloadExcel } from "../../lib/download";
+import { downloadTable, type ExportFormat } from "../../lib/download";
 import { ATTENDANCE_LABELS, tashkentToday } from "../../lib/groups";
 import { ExportButton } from "../ExportButton";
 import { StudentLink } from "../BackNav";
@@ -17,8 +17,8 @@ const TONE: Record<AttendanceStatus, string> = {
 const day = (date: string) => date.slice(8);
 const human = (date: string) => date.split("-").reverse().slice(0, 2).join(".");
 
-function exportCsv(groupName: string, m: AttendanceMonth) {
-  downloadExcel(`${groupName} davomat ${m.month}`, [
+function exportCsv(groupName: string, m: AttendanceMonth, format: ExportFormat) {
+  downloadTable(format, `${groupName} davomat ${m.month}`, [
     ["Oʻquvchi", ...m.dates.map(human), ...ATTENDANCE_STATUSES.map((s) => ATTENDANCE_LABELS[s])],
     ...m.rows.map((r) => [
       r.left ? `${r.name} (guruhdan chiqqan)` : r.name,
@@ -108,7 +108,7 @@ export function AttendanceMonthReport(p: { groupId: string; groupName: string; m
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-bold">Oylik davomat</h2>
         <div className="flex items-center gap-1">
-          {m && m.dates.length > 0 && <ExportButton onClick={() => exportCsv(groupName, m)} />}
+          {m && m.dates.length > 0 && <ExportButton onExport={(f) => exportCsv(groupName, m, f)} />}
           {!p.month && (
             <input
               type="month"

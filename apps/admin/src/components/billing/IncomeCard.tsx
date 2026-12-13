@@ -2,14 +2,14 @@ import { formatSum, type IncomeMonth } from "@samarqand/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../lib/api";
-import { csvTime, downloadExcel } from "../../lib/download";
+import { csvTime, downloadTable, type ExportFormat } from "../../lib/download";
 import { tashkentToday } from "../../lib/groups";
 import { ExportButton } from "../ExportButton";
 
 const METHOD = { CARD: "Karta (chek)", CASH: "Naqd" } as const;
 
-const exportCsv = (m: IncomeMonth) =>
-  downloadExcel(`Tushum ${m.month}`, [
+const exportCsv = (m: IncomeMonth, format: ExportFormat) =>
+  downloadTable(format, `Tushum ${m.month}`, [
     ["Tasdiqlangan", "Oʻquvchi", "Tarif", "Usul", "Summa, soʻm"],
     ...m.rows.map((r) => [csvTime(r.approvedAt), r.student, r.plan, METHOD[r.method], r.amountUzs]),
     [null, null, null, "Jami", m.sumUzs],
@@ -30,7 +30,7 @@ export function IncomeCard() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-bold">Oylik tushum</h2>
         <div className="flex items-center gap-1">
-          {m && m.count > 0 && <ExportButton onClick={() => exportCsv(m)} />}
+          {m && m.count > 0 && <ExportButton onExport={(f) => exportCsv(m, f)} />}
           <input
             type="month"
             value={month}

@@ -139,7 +139,7 @@ function Body({ t }: { t: AdminQuickTestDetail }) {
       {tab === "key" && <KeyEditor key={`${t.questionCount}:${JSON.stringify(t.sections)}`} t={t} />}
       {tab === "file" && <PagesEditor t={t} />}
       {tab === "settings" && <Settings t={t} />}
-      {tab === "results" && <QuickResults id={t.id} />}
+      {tab === "results" && <QuickResults id={t.id} title={t.title} />}
     </>
   );
 }

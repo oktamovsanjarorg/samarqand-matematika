@@ -1,9 +1,9 @@
 import { sectionScores, type AdminOfflineTestDetail } from "@samarqand/shared";
-import { Printer } from "lucide-react";
+import { FileDown, Printer } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { ErrorState, SkeletonList } from "../components/ui";
 import { fmtScore, useOfflineTest } from "../lib/offline";
-import { offlineIntro } from "../lib/offline-export";
+import { exportOffline, offlineIntro } from "../lib/offline-export";
 
 const th = "border border-hint/30 bg-brand/10 px-1.5 py-1 text-left font-bold";
 const td = "border border-hint/30 px-1.5 py-1 tabular-nums";
@@ -50,7 +50,7 @@ function Table({ t }: { t: AdminOfflineTestDetail }) {
 }
 
 /**
- * T-286 (ustoz so'rovi 3): offline test natijasi chop etish uchun (A4). "Chop etish / PDF" bosilsa brauzer
+ * T-286 (ustoz so'rovi 3): offline test natijasi chop etish uchun (A4). "Chop etish" bosilsa brauzer
  * oynasi ochiladi, u yerda "PDF sifatida saqlash" tanlanadi. Menyu va tugmalar qog'ozga chiqmaydi
  */
 export function OfflinePrintPage() {
@@ -75,13 +75,23 @@ export function OfflinePrintPage() {
             </p>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="tap inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-bold text-white print:hidden"
-        >
-          <Printer size={16} /> Chop etish / PDF
-        </button>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="tap inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-bold text-white print:hidden"
+          >
+            <Printer size={16} /> Chop etish
+          </button>
+          {/* T-389: Telegram ichida chop etish oynasi ochilmaydi: PDF yasaladi va botga ham yuboriladi */}
+          <button
+            type="button"
+            onClick={() => exportOffline(t.data, "pdf")}
+            className="tap inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-brand px-4 text-sm font-bold text-brand print:hidden"
+          >
+            <FileDown size={16} /> PDF yuklab olish
+          </button>
+        </div>
       </div>
       <div className="overflow-x-auto print:overflow-visible">
         <Table t={t.data} />

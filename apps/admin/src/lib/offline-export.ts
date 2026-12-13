@@ -1,5 +1,5 @@
 import { sectionScores, type AdminOfflineTestDetail, type CsvCell } from "@samarqand/shared";
-import { csvPhone, downloadExcel } from "./download";
+import { csvPhone, downloadTable, type ExportFormat } from "./download";
 
 const MARK: Record<string, string> = { c: "+", w: "−" };
 const round = (x: number) => Math.round(x * 10) / 10;
@@ -62,5 +62,41 @@ export function offlineIntro(t: AdminOfflineTestDetail): string[] {
   ];
 }
 
-export const exportOffline = (t: AdminOfflineTestDetail) =>
-  downloadExcel(`${t.title} ${t.date}`, offlineRows(t), offlineIntro(t));
+/**
+ * T-389: PDF uchun qisqa jadval (chop etish sahifasidagi ustunlar): o'rin, ism, to'g'ri/xato/bo'sh, foiz, ball,
+ * daraja, har fan bo'limida to'g'ri/jami. Har savol ustuni qog'ozga sig'maydi, u Excel'da
+ */
+export function offlinePdfRows(t: AdminOfflineTestDetail): CsvCell[][] {
+  const w = t.rasch.items.map((i) => i.w);
+  const head = [
+    "№",
+    "Ism",
+    "Toʻgʻri",
+    "Xato",
+    "Boʻsh",
+    "Foiz",
+    "Ball",
+    "Daraja",
+    ...t.sections.map((s) => s.title),
+  ];
+  const body = t.rows.map((r) => [
+    r.rank,
+    r.userName ?? r.name,
+    r.correct,
+    r.wrong,
+    r.blank,
+    `${fmt(r.percent)}%`,
+    round(r.score),
+    r.grade,
+    ...sectionScores(t.sections, r.answers, r.score, w).map((s) => `${s.correct}/${s.max}`),
+  ]);
+  return [head, ...body];
+}
+
+export const exportOffline = (t: AdminOfflineTestDetail, format: ExportFormat = "xlsx") =>
+  downloadTable(
+    format,
+    `${t.title} ${t.date}`,
+    format === "pdf" ? offlinePdfRows(t) : offlineRows(t),
+    offlineIntro(t),
+  );
