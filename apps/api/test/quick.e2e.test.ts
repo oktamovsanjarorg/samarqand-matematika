@@ -158,6 +158,22 @@ describe("Tez test (T-334, T-338)", () => {
     expect(res.items[1]).toMatchObject({ q: 2, correctPct: 100 });
   });
 
+  it("BR-QT02: bir vaqtda kelgan javoblar yo'qolmaydi, topshirilgach yozilmaydi", async () => {
+    const id = await quickTest();
+    const s = await f.student();
+    const a = (await f.call("POST", `/quick-tests/${id}/start`, s.headers)).json() as QuickAttemptView;
+    const save = (q: number, value: string | null) =>
+      f.call("PUT", `/quick-attempts/${a.id}/answers/${q}`, s.headers, { value });
+    const values = ["a", "b", "c", "12", "3/4"];
+    const saved = await Promise.all(values.map((v, i) => save(i + 1, v)));
+    expect(saved.map((r) => r.statusCode)).toEqual([204, 204, 204, 204, 204]);
+    await Promise.all([save(1, null), save(2, "d")]);
+    const view = (await f.call("GET", `/quick-attempts/${a.id}`, s.headers)).json() as QuickAttemptView;
+    expect(view.answers).toEqual({ "2": "d", "3": "c", "4": "12", "5": "3/4" });
+    await f.call("POST", `/quick-attempts/${a.id}/submit`, s.headers);
+    expect((await save(1, "a")).statusCode).toBe(409);
+  });
+
   describe("T-341: kalit tuzatilgach o'quvchiga xabar", () => {
     type Student = Awaited<ReturnType<typeof f.student>>;
     const updates = (s: Student) =>

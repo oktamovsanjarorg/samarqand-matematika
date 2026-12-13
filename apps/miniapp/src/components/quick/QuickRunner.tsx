@@ -59,9 +59,10 @@ function Submit(p: { blank: number; busy: boolean; onSubmit: () => void }) {
 }
 
 /** Yechish ekrani: fayl, javob varaqasi, tez kiritish; vaqt va saqlanish holati tepada (T-338) */
-export function QuickRunner({ v, onDone }: { v: QuickAttemptView; onDone: () => void }) {
+export function QuickRunner(props: { v: QuickAttemptView; skew: number; onDone: () => void }) {
+  const { v, skew, onDone } = props;
   const [mode, setMode] = useState<Mode>(v.pageCount ? "file" : "sheet");
-  const a = useAnswers(v.id, v.answers);
+  const a = useAnswers(v.id, v.answers, onDone);
   const total = questionsOf(v.sections).length;
   const filled = Object.values(a.answers).filter(Boolean).length;
   const submit = useMutation({
@@ -80,7 +81,7 @@ export function QuickRunner({ v, onDone }: { v: QuickAttemptView; onDone: () => 
             {filled}/{total}
           </span>
         </div>
-        {v.deadlineAt && <Countdown deadline={v.deadlineAt} onExpire={onDone} />}
+        {v.deadlineAt && <Countdown deadline={v.deadlineAt} skew={skew} onExpire={() => submit.mutate()} />}
         <div className="flex gap-1 rounded-xl bg-hint/10 p-1" role="tablist">
           {MODES.map((m) => (
             <button

@@ -42,9 +42,13 @@ export async function openAsTelegram(
   user: TgUser,
   path = "/",
   /** scriptDelayMs (T-365): haqiqiy Telegram'dagidek initData va mavzu manzilda (#) ham bor, skript shuncha kechikadi */
-  opts: Theme | { theme?: Theme; scriptDelayMs: number } = "light",
+  opts: Theme | { theme?: Theme; scriptDelayMs?: number; oldClient?: boolean } = "light",
 ) {
-  const { theme = "light", scriptDelayMs = null } = typeof opts === "string" ? { theme: opts } : opts;
+  const {
+    theme = "light",
+    scriptDelayMs = null,
+    oldClient = false,
+  } = typeof opts === "string" ? { theme: opts } : opts;
   const initData = signInitData(
     { auth_date: String(Math.floor(Date.now() / 1000)), user: JSON.stringify(user) },
     botToken(),
@@ -54,7 +58,7 @@ export async function openAsTelegram(
     themeParams: ${JSON.stringify(theme === "dark" ? DARK_THEME : {})},
     ready() {}, expand() {}, setHeaderColor() {}, setBackgroundColor() {},
     disableVerticalSwipes() { window.__swipesOff = true; },
-    isVersionAtLeast() { return true; }, onEvent() {},
+    isVersionAtLeast() { return ${!oldClient}; }, onEvent() {},
     BackButton: { show() {}, hide() {}, onClick() {}, offClick() {} },
     requestContact(cb) { window.__contactRequested = true; if (cb) cb(true); },
     openLink(url) { window.__openedLink = url; },

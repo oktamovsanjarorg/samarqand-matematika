@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
-import type { Prisma, QuickAttempt, QuickTest } from "@samarqand/db";
+import type { QuickAttempt, QuickTest } from "@samarqand/db";
 import {
   QUICK_MAX_QUESTIONS,
   type QuickAttemptView,
@@ -108,28 +108,47 @@ export class QuickService {
   /** Muddati o'tgan urinish o'zi topshiriladi (yozilgan javoblar bilan) */
   private async closeIfExpired(a: QuickAttempt): Promise<boolean> {
     if (a.submittedAt || !a.deadlineAt || Date.now() < a.deadlineAt.getTime() + GRACE_MS) return false;
-    await this.regrade.attempt(a.id, a.deadlineAt);
+    await this.finish(a.id, a.deadlineAt);
     return true;
+  }
+
+  /**
+   * Avval topshirilgan deb belgilanadi, keyin shu tranzaksiyada baholanadi: parallel javob yozuvi
+   * kutib turadi va rad etiladi, ball yozilgan javoblarga mos qoladi.
+   */
+  private async finish(id: string, submittedAt: Date): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.quickAttempt.updateMany({
+        where: { id, submittedAt: null },
+        data: { submittedAt },
+      });
+      if (count) await this.regrade.attempt(id, tx);
+    });
   }
 
   async save(userId: string, attemptId: string, q: number, value: string | null): Promise<void> {
     const a = await this.own(userId, attemptId);
     if (!Number.isInteger(q) || q < 1 || q > Math.min(a.test.questionCount, QUICK_MAX_QUESTIONS))
       throw new NotFoundException("Savol topilmadi");
-    if (a.submittedAt || (await this.closeIfExpired(a)))
+    if (a.submittedAt || (await this.closeIfExpired(a)) || !(await this.write(a.id, String(q), value)))
       throw new ConflictException("Test topshirilgan, javob oʻzgarmaydi");
-    const key = String(q);
-    const rest = Object.entries(asAnswers(a.answers)).filter(([k]) => k !== key);
-    const answers = Object.fromEntries(value ? [...rest, [key, value]] : rest);
-    await this.prisma.quickAttempt.update({
-      where: { id: a.id },
-      data: { answers: answers as Prisma.InputJsonValue },
-    });
+  }
+
+  /** Bitta savol javobi bazada atomik yoziladi: parallel so'rovlar bir-birini o'chirmaydi (BR-QT02) */
+  private async write(id: string, key: string, value: string | null): Promise<boolean> {
+    const rows = value
+      ? await this.prisma.$executeRaw`
+          UPDATE "QuickAttempt" SET "answers" = "answers" || jsonb_build_object(${key}::text, ${value}::text)
+          WHERE "id" = ${id} AND "submittedAt" IS NULL`
+      : await this.prisma.$executeRaw`
+          UPDATE "QuickAttempt" SET "answers" = "answers" - ${key}::text
+          WHERE "id" = ${id} AND "submittedAt" IS NULL`;
+    return rows > 0;
   }
 
   async submit(userId: string, attemptId: string): Promise<{ id: string }> {
     const a = await this.own(userId, attemptId);
-    if (!a.submittedAt && !(await this.closeIfExpired(a))) await this.regrade.attempt(a.id, new Date());
+    if (!a.submittedAt && !(await this.closeIfExpired(a))) await this.finish(a.id, new Date());
     return { id: a.id };
   }
 
