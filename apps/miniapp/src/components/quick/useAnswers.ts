@@ -1,55 +1,59 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { answerQueue, type SaveState } from "../../lib/answer-queue";
 import { put } from "../../lib/api";
+import { RETRY_DELAY } from "../../lib/attempt";
 
-export type SaveState = "saved" | "saving" | "error";
+export type { SaveState };
 
-/** Javoblar: darhol ekranda, serverga ketma-ket; matnli javob yozib bo'lingach (600 ms) */
+/** Javoblar: darhol ekranda, serverga navbat bilan; matnli javob yozib bo'lingach (600 ms) */
 export function useAnswers(attemptId: string, initial: Record<string, string>) {
   const [answers, setAnswers] = useState(initial);
   const [state, setState] = useState<SaveState>("saved");
-  const pending = useRef(0);
-  const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
-
-  const send = useCallback(
-    async (q: number, value: string) => {
-      pending.current++;
-      setState("saving");
-      try {
-        await put(`/quick-attempts/${attemptId}/answers/${q}`, { value: value || null });
-        pending.current--;
-        if (!pending.current) setState("saved");
-      } catch {
-        pending.current--;
-        setState("error");
-      }
-    },
-    [attemptId],
+  const typing = useRef(new Map<number, { timer: ReturnType<typeof setTimeout>; value: string }>());
+  const [queue] = useState(() =>
+    answerQueue(
+      (q, value) => put(`/quick-attempts/${attemptId}/answers/${q}`, { value: value || null }),
+      (s) => setState(s === "saved" && typing.current.size ? "saving" : s),
+    ),
   );
 
   const set = useCallback(
     (q: number, value: string, delay = 0) => {
       setAnswers((a) => ({ ...a, [String(q)]: value }));
-      clearTimeout(timers.current.get(q));
-      if (!delay) return void send(q, value);
-      timers.current.set(
-        q,
-        setTimeout(() => void send(q, value), delay),
-      );
+      clearTimeout(typing.current.get(q)?.timer);
+      typing.current.delete(q);
+      if (!delay) return queue.push(q, value);
+      const timer = setTimeout(() => {
+        typing.current.delete(q);
+        queue.push(q, value);
+      }, delay);
+      typing.current.set(q, { timer, value });
       setState("saving");
     },
-    [send],
+    [queue],
   );
 
-  /** Topshirishdan oldin kutilayotgan matnli javoblar darhol yuboriladi */
+  /** Topshirishdan oldin yozilayotgan va yetmagan javoblar yuboriladi */
   const flush = useCallback(async () => {
-    const waits: Promise<void>[] = [];
-    timers.current.forEach((t, q) => {
-      clearTimeout(t);
-      waits.push(send(q, answers[String(q)] ?? ""));
+    typing.current.forEach(({ timer, value }, q) => {
+      clearTimeout(timer);
+      queue.push(q, value);
     });
-    timers.current.clear();
-    await Promise.all(waits);
-  }, [answers, send]);
+    typing.current.clear();
+    await queue.flush();
+  }, [queue]);
+
+  // T-150: yetmagan javob internet qaytganda yoki har 5 soniyada qayta yuboriladi
+  useEffect(() => {
+    if (state !== "error") return;
+    const retry = () => void queue.flush().catch(() => undefined);
+    const id = setInterval(retry, RETRY_DELAY);
+    window.addEventListener("online", retry);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("online", retry);
+    };
+  }, [state, queue]);
 
   return { answers, set, state, flush };
 }

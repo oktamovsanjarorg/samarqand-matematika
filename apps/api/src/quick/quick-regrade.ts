@@ -16,8 +16,11 @@ export interface RegradeChange {
 export class QuickRegrade {
   constructor(private readonly prisma: PrismaService) {}
 
-  async attempt(attemptId: string, submittedAt?: Date): Promise<RegradeChange["after"]> {
-    const a = await this.prisma.quickAttempt.findUniqueOrThrow({
+  async attempt(
+    attemptId: string,
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<RegradeChange["after"]> {
+    const a = await db.quickAttempt.findUniqueOrThrow({
       where: { id: attemptId },
       include: {
         test: { select: { sections: true, answerKey: true, questionCount: true, keyVersion: true } },
@@ -28,10 +31,9 @@ export class QuickRegrade {
       asKey(a.test.answerKey, a.test.questionCount),
       asAnswers(a.answers),
     );
-    await this.prisma.quickAttempt.update({
+    await db.quickAttempt.update({
       where: { id: attemptId },
       data: {
-        ...(submittedAt ? { submittedAt } : {}),
         score: g.score,
         maxScore: g.maxScore,
         correct: g.correct,
