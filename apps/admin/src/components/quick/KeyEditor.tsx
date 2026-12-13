@@ -206,7 +206,10 @@ export function KeyEditor({ t }: { t: AdminQuickTestDetail }) {
         {save.isSuccess && !dirty && <span className="text-sm text-success">Saqlandi</span>}
       </div>
       {t.submitted > 0 && dirty && (
-        <p className="text-sm text-hint">Saqlansa {t.submitted} ta topshirilgan ish qayta baholanadi.</p>
+        <p className="text-sm text-hint">
+          Saqlansa {t.submitted} ta topshirilgan ish qayta baholanadi. Balli oʻzgargan oʻquvchiga natijasi
+          ochiq boʻlsa bot xabar yuboradi, shuning uchun hamma tuzatishni birga saqlang.
+        </p>
       )}
       {save.error && <p className="text-sm text-danger">{save.error.message}</p>}
       {t.sections.some((s) => s.type === "numeric" || s.type === "expression") && <MathKeyboard />}

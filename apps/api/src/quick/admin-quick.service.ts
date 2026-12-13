@@ -106,16 +106,37 @@ export class AdminQuickService {
     return { id: t.id };
   }
 
-  /** Savollar soni yoki bo'limlar o'zgarsa kalit moslanadi va topshirilganlar qayta baholanadi */
+  /** BR-QT03: topshirilganlar qayta baholanadi, balli o'zgargan o'quvchiga xabar boradi (T-341) */
+  private async regradeAll(t: Row): Promise<void> {
+    if (!t._count.attempts) return;
+    await this.audience.regraded(t.id, await this.regrade.test(t.id));
+  }
+
+  /** BR-QT03: savollar soni yoki bo'limlar o'zgarsa kalit moslanadi, versiya oshadi, eski kalit auditda qoladi */
   async update(actorId: string, id: string, input: QuickTestInput): Promise<AdminQuickTestDetail> {
     const t = await this.row(id);
     const key = asKey(t.answerKey, input.questionCount);
+    const prevSections = asSections(t.sections);
+    const rescored =
+      t.questionCount !== input.questionCount ||
+      JSON.stringify(prevSections) !== JSON.stringify(input.sections);
     await this.prisma.quickTest.update({
       where: { id },
-      data: { ...toData(input), answerKey: key as unknown as Prisma.InputJsonValue },
+      data: {
+        ...toData(input),
+        answerKey: key as unknown as Prisma.InputJsonValue,
+        ...(rescored ? { keyVersion: { increment: 1 } } : {}),
+      },
     });
-    if (t._count.attempts) await this.regrade.test(id);
-    await this.audit.log({ actorId, action: "quick.update", entity: "QuickTest", entityId: id, data: {} });
+    const prev = { prev: asKey(t.answerKey, t.questionCount), prevSections, version: t.keyVersion + 1 };
+    await this.audit.log({
+      actorId,
+      action: "quick.update",
+      entity: "QuickTest",
+      entityId: id,
+      data: (rescored ? prev : {}) as unknown as Prisma.InputJsonValue,
+    });
+    if (rescored) await this.regradeAll(t);
     return this.get(id);
   }
 
@@ -137,7 +158,7 @@ export class AdminQuickService {
       entityId: id,
       data: { prev, version: t.keyVersion + 1 } as unknown as Prisma.InputJsonValue,
     });
-    if (t._count.attempts) await this.regrade.test(id);
+    await this.regradeAll(t);
     return this.get(id);
   }
 
