@@ -15,6 +15,9 @@ import { SkeletonList } from "./ui";
 import { BackFrom } from "./BackNav";
 import { Notice } from "./Notice";
 
+/** Bo'lim: manzilning birinchi qismi ("/students/123" → "students") */
+const section = (pathname: string) => pathname.split("/")[1] ?? "";
+
 function Brand() {
   return (
     <div className="flex min-w-0 items-center gap-2.5">
@@ -151,9 +154,10 @@ export function AdminLayout({ session, onLogout }: { session: Session; onLogout:
         }
       >
         {/* T-132: lazy sahifa yuklanguncha menyu joyida qoladi. key: React Router o'tishni startTransition bilan
-            qiladi, shunda eski sahifa yangi bo'lak yuklanguncha qotib turardi; yangi chegara skeletni darhol ko'rsatadi */}
+            qiladi, shunda eski sahifa yangi bo'lak yuklanguncha qotib turardi; yangi chegara skeletni darhol ko'rsatadi.
+            Kalit bo'lim (/ai, /students): bo'lim ichidagi tablar (/ai/chats) qayta yaratilmaydi, holati saqlanadi */}
         <PageBoundary resetKey={pathname}>
-          <Suspense key={pathname} fallback={<SkeletonList rows={3} />}>
+          <Suspense key={section(pathname)} fallback={<SkeletonList rows={3} />}>
             <BackFrom label={sectionLabel(pathname)}>
               <Outlet />
             </BackFrom>
