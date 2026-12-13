@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { Logger } from "@nestjs/common";
+import { describe, expect, it, vi } from "vitest";
 import { AiHealth } from "../src/ai/ai-health";
 import { parseBalance } from "../src/ai/deepseek-balance";
 import type { Env } from "../src/config/env";
@@ -36,18 +37,21 @@ describe("AI hisobi kuzatuvi (T-268)", () => {
     expect(sent).toHaveLength(2);
   });
 
-  it("qoldiq 2 dollardan kam bo'lsa kuniga bir marta; ko'paysa keyingi kamayishda yana", async () => {
+  it("qoldiq 2 dollardan kam: Telegram'ga xabar yo'q, faqat log (kuniga bir marta)", async () => {
     const { sent, watch } = setup();
+    const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     const at = (h: number) => new Date(Date.UTC(2026, 11, 5, h));
     expect(await watch.check(at(1), () => Promise.resolve(5))).toBe(false);
     expect(await watch.check(at(2), () => Promise.resolve(1.5))).toBe(true);
-    expect(sent.at(-1)?.html).toBe(lowBalanceText(1.5));
-    expect(sent.at(-1)?.html).toContain("1.50 dollar qoldi");
+    expect(warn).toHaveBeenLastCalledWith(expect.stringContaining("1.50 dollar qoldi"));
+    expect(lowBalanceText(1.5)).toContain("1.50 dollar qoldi");
     expect(await watch.check(at(3), () => Promise.resolve(1.2))).toBe(false);
     expect(await watch.check(at(4), () => Promise.resolve(null))).toBe(false);
     expect(await watch.check(at(5), () => Promise.resolve(10))).toBe(false);
     expect(await watch.check(at(6), () => Promise.resolve(0.4))).toBe(true);
-    expect(sent).toHaveLength(2);
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(sent).toEqual([]);
+    warn.mockRestore();
   });
 
   it("DeepSeek /user/balance javobi: USD qatori, tushunilmasa null", () => {
