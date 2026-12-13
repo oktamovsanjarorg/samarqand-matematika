@@ -10,6 +10,7 @@ import { SideNav } from "./layout/SideNav";
 import { UserRow } from "./layout/UserRow";
 import { ViewSwitch } from "./layout/ViewSwitch";
 import { PageBoundary } from "./PageBoundary";
+import { prefetchTabs } from "../pages/tab-chunks";
 import { SkeletonList } from "./ui";
 import { BackFrom } from "./BackNav";
 import { Notice } from "./Notice";
@@ -119,6 +120,7 @@ export function AdminLayout({ session, onLogout }: { session: Session; onLogout:
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
+  useEffect(prefetchTabs, []);
   return (
     <div className="min-h-screen lg:flex">
       <DesktopSide session={session} groups={groups} onLogout={onLogout} />
@@ -148,9 +150,10 @@ export function AdminLayout({ session, onLogout }: { session: Session; onLogout:
             : "mx-auto w-full max-w-5xl min-w-0 flex-1 p-4 pb-24 lg:p-8"
         }
       >
-        {/* T-132: lazy sahifa yuklanguncha menyu joyida qoladi */}
+        {/* T-132: lazy sahifa yuklanguncha menyu joyida qoladi. key: React Router o'tishni startTransition bilan
+            qiladi, shunda eski sahifa yangi bo'lak yuklanguncha qotib turardi; yangi chegara skeletni darhol ko'rsatadi */}
         <PageBoundary resetKey={pathname}>
-          <Suspense fallback={<SkeletonList rows={3} />}>
+          <Suspense key={pathname} fallback={<SkeletonList rows={3} />}>
             <BackFrom label={sectionLabel(pathname)}>
               <Outlet />
             </BackFrom>
