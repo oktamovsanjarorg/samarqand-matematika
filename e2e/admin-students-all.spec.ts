@@ -34,9 +34,50 @@ test("T-298: «Hammasi»da /start bosgan va ota-ona ham koʻrinadi; «Toʻlagan�
   const parent = page.locator('[data-role="parent"]');
   await expect(parent).toContainText("ota-ona");
   await expect(parent).toContainText(`Farzandi: ${child}`);
-  await expect(page.getByText(/ta ota-ona/)).toBeVisible();
+  await expect(page.getByRole("group", { name: "Kimlar koʻrinadi" }).getByText("Ota-onalar")).toBeVisible();
   await page.screenshot({ path: "e2e/.results/admin-students-all.png", fullPage: true });
 
   await page.getByRole("tab", { name: "Toʻlagan" }).click();
   await expect(page.locator('[data-role="parent"]')).toHaveCount(0);
+});
+
+test("T-387: «Bot foydalanuvchilar»: bir bosishda faqat ota-onalar yoki faqat oʻquvchilar; URL'da saqlanadi", async ({
+  page,
+  request,
+}) => {
+  const tag = letters();
+  const child = `Farzand Ikki${tag}`;
+  const s = await createStudent(request, { fullName: child });
+  const parentPhone = `99894${String(Date.now()).slice(-7)}`;
+  await requestParentLink(request, s.tg, parentPhone);
+
+  await loginAdmin(page, request, "students");
+  await expect(page.getByRole("heading", { level: 1, name: "Bot foydalanuvchilar" })).toBeVisible();
+  const who = page.getByRole("group", { name: "Kimlar koʻrinadi" });
+  const parents = page.locator('[data-role="parent"]');
+  // Ota-ona qatori ham data-testid="student" va "Farzandi: …" matnini oladi: faqat o'quvchi qatorlari
+  const studentRow = page
+    .locator('[data-testid="student"]:not([data-role="parent"])')
+    .filter({ hasText: child });
+
+  await who.getByRole("button", { name: /^Ota-onalar/ }).click();
+  await expect(page).toHaveURL(/who=parents/);
+  await expect(parents.first()).toBeVisible();
+  await expect(studentRow).toHaveCount(0);
+  // Qidiruv bilan birga ishlaydi; sahifa qayta ochilsa ham tanlov qoladi
+  await page.getByPlaceholder("Ism, username yoki telefon").fill(parentPhone.slice(-7));
+  await expect(parents).toHaveCount(1);
+  await page.reload();
+  await expect(who.getByRole("button", { name: /^Ota-onalar/ })).toHaveAttribute("aria-pressed", "true");
+  await page.screenshot({ path: "e2e/.results/admin-students-parents.png", fullPage: true });
+
+  await who.getByRole("button", { name: /^Oʻquvchilar/ }).click();
+  await expect(page).toHaveURL(/who=students/);
+  await page.getByPlaceholder("Ism, username yoki telefon").fill(child);
+  await expect(studentRow).toBeVisible();
+  await expect(parents).toHaveCount(0);
+
+  // To'lov tabi ham URL'da
+  await page.getByRole("tab", { name: "Toʻlamagan" }).click();
+  await expect(page).toHaveURL(/filter=unpaid/);
 });

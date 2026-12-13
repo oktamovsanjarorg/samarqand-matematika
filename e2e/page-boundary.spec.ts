@@ -45,5 +45,5 @@ test("T-135: admin sahifasi yuklanmasa menyu qoladi va xabar chiqadi", async ({ 
 
   await page.unroute(pageModule("StudentsPage"));
   await page.getByRole("button", { name: "Qayta urinish" }).click();
-  await expect(page.getByRole("heading", { name: "Oʻquvchilar" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bot foydalanuvchilar" })).toBeVisible();
 });

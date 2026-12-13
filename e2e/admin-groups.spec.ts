@@ -36,7 +36,7 @@ test("T-054, T-269: ustoz guruh tuzadi, o'quvchini qidirib qo'shadi va chiqaradi
   await expect(page.getByText("Topilganlar shu guruhda")).toBeVisible();
   await page.screenshot({ path: "e2e/.results/admin-group.png", fullPage: true });
 
-  await adminNav(page, "Oʻquvchilar");
+  await adminNav(page, "Bot foydalanuvchilar");
   await page.getByPlaceholder("Ism, username yoki telefon").fill("Guruhli");
   await expect(page.getByTestId("student").filter({ hasText: "Guruhli Oquvchi" }).first()).toContainText(
     name,
@@ -122,7 +122,7 @@ test("T-188, T-261: ustoz guruhni oqibatlarini o'qib o'chiradi va axlat qutisida
   await expect(page).toHaveURL(/\/admin\/groups$/);
   await expect(page.getByTestId("group").filter({ hasText: name })).toHaveCount(0);
 
-  await adminNav(page, "Oʻquvchilar");
+  await adminNav(page, "Bot foydalanuvchilar");
   await page.getByPlaceholder("Ism, username yoki telefon").fill(stamp);
   await expect(page.getByTestId("student").filter({ hasText: student })).toContainText("guruhsiz");
 
@@ -195,7 +195,7 @@ test("T-205: guruhdan o'quvchiga o'tib orqaga qaytish, kartadan guruhga o'tish",
   await expect(page.getByTestId("back-link")).toHaveText("Guruhlar");
 
   await page.goto(`http://127.0.0.1:5191/admin/students/${row?.id}`);
-  await expect(page.getByTestId("back-link")).toHaveText("Oʻquvchilar");
+  await expect(page.getByTestId("back-link")).toHaveText("Bot foydalanuvchilar");
   await page.getByTestId("student").getByRole("link", { name: gName }).click();
   await expect(page).toHaveURL(new RegExp(`/groups/${g.id}$`));
   await expect(page.getByTestId("back-link")).toHaveText(name);

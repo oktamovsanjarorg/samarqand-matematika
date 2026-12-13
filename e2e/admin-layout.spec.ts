@@ -35,8 +35,8 @@ test("T-273: kompyuterda yon panel yig'iladi (faqat belgilar), tanlov qayta ochi
   await expect(nav.getByText("Guruhlar", { exact: true })).toHaveCount(0);
   await page.screenshot({ path: "e2e/.results/admin-desktop-collapsed.png" });
   await page.reload();
-  await nav.getByRole("link", { name: "Oʻquvchilar", exact: true }).click();
+  await nav.getByRole("link", { name: "Bot foydalanuvchilar", exact: true }).click();
   await expect(page).toHaveURL(/\/students/);
   await page.getByRole("button", { name: "Menyuni yoyish" }).click();
-  await expect(nav.getByText("Oʻquvchilar", { exact: true })).toBeVisible();
+  await expect(nav.getByText("Bot foydalanuvchilar", { exact: true })).toBeVisible();
 });

@@ -6,7 +6,15 @@ import { E2E_PREFIX } from "./telegram";
 const API = "http://127.0.0.1:4300/api";
 /** T-368: pastki panelda to'rt ish; AI yordamchi faqat menyuda */
 const ORDER = ["Bosh sahifa", "Oʻquvchilar", "Davomat", "Toʻlovlar"];
-const MENU = ["Bosh sahifa", "Oʻquvchilar", "Xabarlar", "Davomat", "Toʻlovlar", "Testlar", "Offline testlar"];
+const MENU = [
+  "Bosh sahifa",
+  "Bot foydalanuvchilar",
+  "Xabarlar",
+  "Davomat",
+  "Toʻlovlar",
+  "Testlar",
+  "Offline testlar",
+];
 
 /** Havolalar nomi (badge soni aria-hidden, nomga kirmaydi) shu tartibda */
 async function expectOrder(links: Locator, order: string[], count?: number) {

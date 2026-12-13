@@ -38,6 +38,6 @@ test("T-320: oʻquvchilar ism boʻyicha saralanadi, teskari tartib, tanlov URL v
   await sort.selectOption("created");
   await expect(page).toHaveURL(/sort=created\.desc/);
   await adminNav(page, "Guruhlar");
-  await adminNav(page, "Oʻquvchilar");
+  await adminNav(page, "Bot foydalanuvchilar");
   await expect(page.getByRole("combobox", { name: "Saralash" })).toHaveValue("created");
 });

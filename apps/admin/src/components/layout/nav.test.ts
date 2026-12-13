@@ -5,7 +5,7 @@ import { bottomItems, navGroups, sectionLabel } from "./nav";
 describe("T-205 orqaga havolasi: sahifaning bo'limi", () => {
   it("menyudagi eng uzun mos yo'l nomi olinadi", () => {
     expect(sectionLabel("/")).toBe("Bosh sahifa");
-    expect(sectionLabel("/students")).toBe("Oʻquvchilar");
+    expect(sectionLabel("/students")).toBe("Bot foydalanuvchilar");
     expect(sectionLabel("/groups/abc")).toBe("Guruhlar");
     expect(sectionLabel("/ai/chats/x")).toBe("AI yordamchi");
     expect(sectionLabel("/stats")).toBe("Statistika");
@@ -24,7 +24,10 @@ describe("T-209, T-368 menyu tartibi va pastki panel", () => {
     const groups = navGroups("TEACHER", STAFF_PERMISSIONS);
     expect(groups.map((g) => [g.title, labels(g.items)])).toEqual([
       [null, ["Bosh sahifa"]],
-      ["Har kunlik ish", ["Oʻquvchilar", "Xabarlar", "Davomat", "Toʻlovlar", "Testlar", "Offline testlar"]],
+      [
+        "Har kunlik ish",
+        ["Bot foydalanuvchilar", "Xabarlar", "Davomat", "Toʻlovlar", "Testlar", "Offline testlar"],
+      ],
       ["Tahlil", ["Statistika", "AI yordamchi"]],
       ["Boshqaruv", ["Guruhlar", "Axlat qutisi"]],
       ["Boshqa", ["Eʼlon yuborish", "Ota-onalar", "Sozlamalar"]],

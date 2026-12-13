@@ -82,7 +82,7 @@ test("T-053b, T-076, T-112, T-113: ustoz mock natijalarini bo'limlar bo'yicha ko
   expect(closed.ok()).toBe(true);
   await page.reload();
   await expect(results).toContainText("Natijalar · topshirgan: 1");
-  await adminNav(page, "Oʻquvchilar");
+  await adminNav(page, "Bot foydalanuvchilar");
   await page.getByRole("tab", { name: "Hammasi" }).click();
   await page.getByPlaceholder("Ism, username yoki telefon").fill("Natija Mockchi");
   await page.getByTestId("student").first().getByRole("link", { name: "Natija Mockchi" }).click();
