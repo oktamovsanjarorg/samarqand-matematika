@@ -2,6 +2,7 @@ import {
   quickExpected,
   quickSection,
   type QuickKey,
+  type QuickPolicy,
   type QuickSection,
   type QuickWindow,
 } from "@samarqand/shared";
@@ -31,6 +32,13 @@ export function windowOf(t: WindowFacts, now: Date): QuickWindow {
   if (t.opensAt && now < t.opensAt) return "upcoming";
   if (t.closesAt && now >= t.closesAt) return "closed";
   return "open";
+}
+
+/** O'quvchi natijasini hozir ko'ra oladimi (BR-QT01): nashrdagi test va ustoz siyosati */
+export function resultOpen(t: WindowFacts & { showResult: QuickPolicy }, now: Date): boolean {
+  const window = windowOf(t, now);
+  if (window === "draft") return false;
+  return t.showResult === "NOW" || (t.showResult === "AFTER_CLOSE" && window === "closed");
 }
 
 /** Urinish muddati: boshlangandan durationMin va test yopilishidan qaysi biri oldin bo'lsa */

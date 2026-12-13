@@ -158,6 +158,73 @@ describe("Tez test (T-334, T-338)", () => {
     expect(res.items[1]).toMatchObject({ q: 2, correctPct: 100 });
   });
 
+  describe("T-341: kalit tuzatilgach o'quvchiga xabar", () => {
+    type Student = Awaited<ReturnType<typeof f.student>>;
+    const updates = (s: Student) =>
+      f.messagesTo(s.telegramId).filter((m) => m.includes("Natijangiz yangilandi"));
+    /** 2-savolga javob yozib topshiradi (kalitda "b") */
+    const answer2 = async (id: string, value: string) => {
+      const s = await f.student();
+      const a = (await f.call("POST", `/quick-tests/${id}/start`, s.headers)).json() as QuickAttemptView;
+      await f.call("PUT", `/quick-attempts/${a.id}/answers/2`, s.headers, { value });
+      await f.call("POST", `/quick-attempts/${a.id}/submit`, s.headers);
+      return { s, attemptId: a.id };
+    };
+    /** 2-savolda "d" ham qabul qilinadi */
+    const acceptD = async (id: string) => {
+      const t = (await f.call("GET", `/admin/quick-tests/${id}`, f.teacher)).json() as AdminQuickTestDetail;
+      const key = t.key.map((k, i) => (i === 1 ? { t: "choice", v: ["b", "d"] } : k));
+      const res = await f.call("PUT", `/admin/quick-tests/${id}/key`, f.teacher, { key });
+      expect(res.statusCode).toBe(200);
+    };
+
+    it("BR-QT03: faqat balli o'zgarganga, eski va yangi ball bilan, bir marta boradi", async () => {
+      const id = await quickTest();
+      const changed = await answer2(id, "d");
+      const same = await answer2(id, "b");
+      await acceptD(id);
+      expect(updates(changed.s)).toHaveLength(1);
+      expect(updates(changed.s)[0]).toContain("<b>Tez sinov</b>");
+      expect(updates(changed.s)[0]).toContain("Ball: 0 → <b>1</b> (7 dan)");
+      expect(updates(same.s)).toHaveLength(0);
+      // Kalit o'zgarmasa qayta baholash ham, xabar ham yo'q
+      await acceptD(id);
+      expect(updates(changed.s)).toHaveLength(1);
+    });
+
+    it("BR-QT01, BR-QT03: natija hali yopiq bo'lsa yoki test nashrdan olingan bo'lsa xabar bormaydi", async () => {
+      const hidden = await quickTest({ showResult: "AFTER_CLOSE" });
+      const a = await answer2(hidden, "d");
+      await acceptD(hidden);
+      expect(updates(a.s)).toHaveLength(0);
+
+      const draft = await quickTest();
+      const b = await answer2(draft, "d");
+      await f.call("POST", `/admin/quick-tests/${draft}/unpublish`, f.teacher);
+      await acceptD(draft);
+      expect(updates(b.s)).toHaveLength(0);
+      // Xabar ketmasa ham ball yangilangan
+      const row = await f.prisma.quickAttempt.findUniqueOrThrow({ where: { id: b.attemptId } });
+      expect(row.score).toBe(1);
+    });
+
+    it("BR-QT03: bo'lim bali o'zgarsa kalit versiyasi oshadi va xabar boradi, nomi o'zgarsa yo'q", async () => {
+      const id = await quickTest();
+      const { s } = await answer2(id, "b");
+      const t = (await f.call("GET", `/admin/quick-tests/${id}`, f.teacher)).json() as AdminQuickTestDetail;
+      const body = { title: "Yangi nom", questionCount: t.questionCount, sections: t.sections };
+      const renamed = await f.call("PUT", `/admin/quick-tests/${id}`, f.teacher, body);
+      expect(renamed.json()).toMatchObject({ title: "Yangi nom", keyVersion: t.keyVersion });
+      expect(updates(s)).toHaveLength(0);
+
+      const sections = t.sections.map((x, i) => (i === 0 ? { ...x, points: 3 } : x));
+      const upd = await f.call("PUT", `/admin/quick-tests/${id}`, f.teacher, { ...body, sections });
+      expect(upd.json().keyVersion).toBe(t.keyVersion + 1);
+      expect(updates(s)).toHaveLength(1);
+      expect(updates(s)[0]).toContain("Ball: 1 (7 dan) → <b>3</b> (13 dan)");
+    });
+  });
+
   it("BR-QT05: boshqa guruhga ochilgan test ko'rinmaydi; natija yopilgach siyosati", async () => {
     const g = (await f.call("POST", "/admin/groups", f.teacher, { name: "Tez guruh" })).json() as {
       id: string;
