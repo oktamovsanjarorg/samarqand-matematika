@@ -98,3 +98,25 @@ test("T-338, T-339, BR-QT01: o'quvchi faylni ko'radi, tez kiritish va varaqada j
   await expect(page.getByTestId("review-row").first()).toContainText("Toʻgʻrisi: B");
   await page.screenshot({ path: "e2e/.results/miniapp-quick-result.png", fullPage: true });
 });
+
+test("BR-QT02: telefon soati noto'g'ri bo'lsa ham vaqt serverdan olinadi, tugagach o'zi topshiriladi", async ({
+  page,
+  request,
+}) => {
+  const { admin, id } = await seedQuick(request);
+  const s = await createStudent(request, { fullName: "Vaqt Oquvchi", phone: "998901113309" });
+  await grantFree(request, admin, "Vaqt Oquvchi");
+  expect((await request.post(`${API}/admin/quick-tests/${id}/publish`, { headers: admin })).ok()).toBe(true);
+
+  // Telefon soati bir soat oldinda
+  await page.clock.install({ time: Date.now() + 3_600_000 });
+  await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, `/quick/${id}`);
+  await page.getByRole("button", { name: "Boshlash" }).click();
+  await expect(page.getByTestId("countdown")).toContainText(/Qolgan vaqt: (19|20):\d\d/);
+  await page.getByRole("tab", { name: "Javoblar" }).click();
+  await page.getByRole("radio", { name: "1-savol: A" }).click();
+  await expect(page.getByTestId("save-state")).toHaveText("● saqlandi");
+
+  await page.clock.fastForward("21:00");
+  await expect(page.getByTestId("quick-score")).toContainText("1 / 5");
+});

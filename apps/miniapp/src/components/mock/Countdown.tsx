@@ -2,9 +2,11 @@ import { Timer } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { clock } from "../../lib/time";
 
-/** Qolgan vaqt (server muddati bo'yicha). Tugaganda onExpire: server urinishni o'zi topshiradi */
-export function Countdown({ deadline, onExpire }: { deadline: string; onExpire: () => void }) {
-  const end = new Date(deadline).getTime();
+type Props = { deadline: string; onExpire: () => void; skew?: number };
+
+/** Qolgan vaqt (server muddati bo'yicha; skew: server va telefon soati farqi, ms). Tugaganda onExpire */
+export function Countdown({ deadline, onExpire, skew = 0 }: Props) {
+  const end = new Date(deadline).getTime() - skew;
   const [now, setNow] = useState(() => Date.now());
   const left = end - now;
   useEffect(() => {

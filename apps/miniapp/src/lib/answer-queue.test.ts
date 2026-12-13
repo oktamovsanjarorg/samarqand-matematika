@@ -41,4 +41,14 @@ describe("tez test javoblari navbati (T-338, BR-QT02)", () => {
     await q.flush();
     expect(s.sent).toEqual(["1=a"]);
   });
+
+  it("BR-QT02: urinish yopilgan bo'lsa (409) xabar beriladi, javob qayta yuborilmaydi", async () => {
+    let closed = 0;
+    const send = () => Promise.reject(Object.assign(new Error("topshirilgan"), { status: 409 }));
+    const q = answerQueue(send, undefined, () => closed++);
+    q.push(1, "a");
+    await q.flush();
+    expect(closed).toBe(1);
+    expect(q.size()).toBe(0);
+  });
 });

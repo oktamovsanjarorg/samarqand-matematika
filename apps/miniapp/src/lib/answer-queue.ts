@@ -3,9 +3,16 @@ export type SaveState = "saved" | "saving" | "error";
 /** Qayta yuborishdan foyda yo'q: urinish yopilgan, savol yo'q yoki javob noto'g'ri */
 const FINAL = [400, 404, 409];
 
-/** Yakuniy rad javobi yutiladi, tarmoq va server xatosi qayta yuborish uchun tashqariga chiqadi */
-function skipFinal(e: unknown) {
-  if (!FINAL.includes((e as { status?: number }).status ?? 0)) throw e;
+/**
+ * Yakuniy rad javobi yutiladi, tarmoq va server xatosi qayta yuborish uchun tashqariga chiqadi.
+ * 409: urinish serverda yopilgan, ekran "saqlandi" bilan qolmasligi uchun xabar beriladi.
+ */
+function skipFinal(onClosed: () => void) {
+  return (e: unknown) => {
+    const status = (e as { status?: number }).status ?? 0;
+    if (!FINAL.includes(status)) throw e;
+    if (status === 409) onClosed();
+  };
 }
 
 /**
@@ -15,6 +22,7 @@ function skipFinal(e: unknown) {
 export function answerQueue(
   send: (q: number, value: string) => Promise<unknown>,
   onState: (s: SaveState) => void = () => undefined,
+  onClosed: () => void = () => undefined,
 ) {
   const pending = new Map<number, string>();
   let running: Promise<void> | null = null;
@@ -24,7 +32,7 @@ export function answerQueue(
     try {
       for (let next = pending.entries().next(); !next.done; next = pending.entries().next()) {
         const [q, value] = next.value;
-        await send(q, value).catch(skipFinal);
+        await send(q, value).catch(skipFinal(onClosed));
         if (pending.get(q) === value) pending.delete(q);
       }
       onState("saved");

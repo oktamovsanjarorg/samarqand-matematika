@@ -70,6 +70,7 @@ function Attempt({ id }: { id: string }) {
   return (
     <QuickRunner
       v={a.data}
+      skew={Date.parse(a.data.serverNow) - a.dataUpdatedAt}
       onDone={() => {
         void qc.invalidateQueries({ queryKey: ["quick-attempt", id] });
         void qc.invalidateQueries({ queryKey: QUICK_LIST });
