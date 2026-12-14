@@ -25,7 +25,7 @@ test("T-296: tugatilgan guruh roʻyxatda pastda, tanlovlarda chiqmaydi", async (
   await expect(finished.getByTestId("group").filter({ hasText: done })).toContainText("Tugatilgan");
   await page.screenshot({ path: "e2e/.results/admin-groups-finished.png", fullPage: true });
 
-  await adminNav(page, "Oʻquvchilar");
+  await adminNav(page, "Bot foydalanuvchilar");
   const chips = page.getByLabel("Guruhlar");
   await expect(chips).toContainText(live);
   await expect(chips).not.toContainText(done);

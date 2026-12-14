@@ -110,7 +110,7 @@ test("T-199: ustoz huquqlarni tanlab yordamchi qiladi; yordamchi menyusida faqat
   if (await menu.isVisible()) await menu.click();
   const nav = helper.getByRole("navigation", { name: "Boʻlimlar" }).last();
   await expect(nav.getByRole("link", { name: "Toʻlovlar", exact: true })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Oʻquvchilar", exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Bot foydalanuvchilar", exact: true })).toBeVisible();
   for (const hidden of ["Kontent", "Haftalik", "Guruhlar", "Sozlamalar"])
     await expect(nav.getByRole("link", { name: hidden, exact: true })).toHaveCount(0);
   await helper.screenshot({ path: "e2e/.results/admin-assistant-nav.png", fullPage: true });

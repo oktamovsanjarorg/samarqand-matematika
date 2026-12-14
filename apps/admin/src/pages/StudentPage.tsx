@@ -61,7 +61,7 @@ export function StudentPage() {
   };
   return (
     <div className="space-y-4">
-      <BackLink to="/students" label="Oʻquvchilar" />
+      <BackLink to="/students" label="Bot foydalanuvchilar" />
       {card.isPending && <SkeletonList rows={3} />}
       {card.isError && <ErrorState message={card.error.message} onRetry={() => card.refetch()} />}
       {card.data && (

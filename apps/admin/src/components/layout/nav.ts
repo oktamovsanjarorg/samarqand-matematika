@@ -23,6 +23,8 @@ export interface NavItem {
   Icon: LucideIcon;
   /** T-199: yordamchida shu huquq (ro'yxat bo'lsa bittasi) bo'lsa ko'rinadi */
   perm?: Need;
+  /** T-387: telefonning pastki panelida qisqa nom (uzun nom sig'maydi) */
+  short?: string;
 }
 
 type Need = StaffPermission | readonly StaffPermission[];
@@ -76,7 +78,14 @@ const COMMON_GROUPS: NavGroup[] = [
   {
     title: "Har kunlik ish",
     items: [
-      { to: "/students", label: "Oʻquvchilar", Icon: UserRound, perm: "STUDENTS" },
+      // T-387: o'quvchilar va ota-onalar bitta ro'yxatda, ichida "O'quvchilar | Ota-onalar" almashtirgichi
+      {
+        to: "/students",
+        label: "Bot foydalanuvchilar",
+        short: "Oʻquvchilar",
+        Icon: UserRound,
+        perm: "STUDENTS",
+      },
       // T-359: o'quvchi va ota-onalar bilan yozishma
       { to: "/messages", label: "Xabarlar", Icon: MessageCircle, perm: "STUDENTS" },
       // T-209: guruh tanlab davomat qilish uchun alohida bo'lim
@@ -135,5 +144,7 @@ export function sectionLabel(pathname: string): string {
 /** T-209: pastki panel bo'limlari; huquq bo'yicha yashirilganlari tushib qoladi */
 export function bottomItems(groups: NavGroup[]): NavItem[] {
   const items = groups.flatMap((g) => g.items);
-  return BOTTOM_PATHS.flatMap((to) => items.filter((i) => i.to === to));
+  return BOTTOM_PATHS.flatMap((to) => items.filter((i) => i.to === to)).map((i) =>
+    i.short ? { ...i, label: i.short } : i,
+  );
 }

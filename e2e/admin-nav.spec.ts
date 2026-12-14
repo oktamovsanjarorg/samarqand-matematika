@@ -6,7 +6,15 @@ import { E2E_PREFIX } from "./telegram";
 const API = "http://127.0.0.1:4300/api";
 /** T-368: pastki panelda to'rt ish; AI yordamchi faqat menyuda */
 const ORDER = ["Bosh sahifa", "Oʻquvchilar", "Davomat", "Toʻlovlar"];
-const MENU = ["Bosh sahifa", "Oʻquvchilar", "Xabarlar", "Davomat", "Toʻlovlar", "Testlar", "Offline testlar"];
+const MENU = [
+  "Bosh sahifa",
+  "Bot foydalanuvchilar",
+  "Xabarlar",
+  "Davomat",
+  "Toʻlovlar",
+  "Testlar",
+  "Offline testlar",
+];
 
 /** Havolalar nomi (badge soni aria-hidden, nomga kirmaydi) shu tartibda */
 async function expectOrder(links: Locator, order: string[], count?: number) {
@@ -120,5 +128,7 @@ test("pastki panel: bo'lim bo'lagi sekin kelsa ham bosish darhol javob beradi (s
   await nav.getByRole("link", { name: "Oʻquvchilar" }).click();
   // Eski sahifa qotib turmaydi: skelet 0,7 soniya ichida
   await expect(page.getByRole("main").locator('[aria-busy="true"]')).toBeVisible({ timeout: 700 });
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Oʻquvchilar", { timeout: 10_000 });
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Bot foydalanuvchilar", {
+    timeout: 10_000,
+  });
 });
