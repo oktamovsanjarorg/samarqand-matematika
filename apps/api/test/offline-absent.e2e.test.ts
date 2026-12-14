@@ -64,7 +64,9 @@ describe("T-283 offline testga kelmaganlar ota-onasiga ogohlantirish", () => {
     });
     expect(res.json()).toEqual({ students: 1, parents: 1 });
     const msg = f.messagesTo(parent.telegramId).at(-1);
-    expect(msg).toContain(`<b>Kelmadi ${t}</b> 05.12.2026 kungi <b>Haftalik ${t}</b> testiga kelmadi.`);
+    expect(msg).toContain(
+      `<b>Kelmadi ${t}</b> Shanba, 5-dekabr kuni boʻlgan «Haftalik ${t}» testiga kelmadi.`,
+    );
     expect(msg).toContain("Ustoz izohi: Dushanba kuni qayta topshiradi");
 
     const after = (

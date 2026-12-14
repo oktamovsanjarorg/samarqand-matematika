@@ -7,6 +7,7 @@ import {
 } from "@samarqand/shared";
 import { isFullAccess, type AccessFacts } from "../access/access-rules";
 import type { Note } from "./note";
+import { plainDay } from "./plain-date";
 import { esc } from "./notify.service";
 
 /** Ustozga: yangi ota-ona so'rovi (T-307: qisqa, jadval bilan) */
@@ -197,8 +198,8 @@ export const weeklyParentReport = (
   r: { score: number; total: number; place: number; participants: number } | null,
 ) =>
   r
-    ? `📘 <b>${esc(child)}</b>, haftalik test <b>${esc(title)}</b>:\nBall: <b>${r.score}/${r.total}</b> · oʻrin: ${r.place}/${r.participants}`
-    : `📘 <b>${esc(child)}</b> haftalik test <b>${esc(title)}</b>ni topshirmadi: 0 ball.`;
+    ? `📘 <b>${esc(child)}</b> haftalik testda (${esc(title)}) <b>${r.total} balldan ${r.score} ball</b> oldi. ${r.participants} kishi ichida ${r.place}-oʻrinda.`
+    : `📘 <b>${esc(child)}</b> haftalik testni (${esc(title)}) topshirmadi, shuning uchun 0 ball.`;
 
 /** O'quvchiga: mock natijasi (T-053) */
 export const mockResultText = (
@@ -213,7 +214,7 @@ export const mockParentReport = (
   title: string,
   r: { scaled: number; scaleMax: number; grade: string | null; approx: boolean },
 ) =>
-  `🎓 <b>${esc(child)}</b>, mock <b>${esc(title)}</b>: <b>${r.scaled}/${r.scaleMax}</b>${r.grade ? `, daraja <b>${esc(r.grade)}</b>` : ""}${r.approx ? " (taxminiy)" : ""}.`;
+  `🎓 <b>${esc(child)}</b> sinov imtihonida (${esc(title)}) <b>${r.scaleMax} balldan ${r.scaled} ball</b> oldi${r.grade ? `, darajasi <b>${esc(r.grade)}</b>` : ""}.${r.approx ? " Bu taxminiy natija." : ""}`;
 
 type OfflineMsg = {
   score: number;
@@ -231,7 +232,7 @@ export const offlineResultText = (title: string, r: OfflineMsg) =>
 
 /** Ota-onaga: farzandning offline test natijasi (T-181) */
 export const offlineParentReport = (child: string, title: string, r: OfflineMsg) =>
-  `📝 <b>${esc(child)}</b>, offline test <b>${esc(title)}</b>: ${offlineLine(r)}.`;
+  `📝 <b>${esc(child)}</b> «${esc(title)}» testida <b>${r.scaleMax} balldan ${r.score} ball</b> oldi${r.grade ? `, darajasi <b>${esc(r.grade)}</b>` : ""}. ${r.participants} kishi ichida ${r.place}-oʻrinda.`;
 
 /** Ustoz va yordamchiga: bugungi dars o'tdi, davomat olinmagan (T-270) */
 export const attendanceReminderNote = (
@@ -251,7 +252,7 @@ export const attendanceReminderNote = (
 
 /** Ota-onaga: farzand offline testga kelmadi (T-283), ustoz izohi bilan */
 export const offlineAbsentParentText = (child: string, title: string, date: string, note?: string) =>
-  `⚠️ <b>${esc(child)}</b> ${date} kungi <b>${esc(title)}</b> testiga kelmadi.${note ? `\n\nUstoz izohi: ${esc(note)}` : ""}`;
+  `⚠️ <b>${esc(child)}</b> ${plainDay(date)} kuni boʻlgan «${esc(title)}» testiga kelmadi.${note ? `\n\nUstoz izohi: ${esc(note)}` : ""}`;
 
 /** O'quvchiga: ustoz qabul qildi; to'liq kirish uchun nima qolgani aniq yoziladi (T-081) */
 export function acceptedText(f: AccessFacts): string {

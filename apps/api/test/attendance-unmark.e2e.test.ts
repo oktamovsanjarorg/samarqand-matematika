@@ -54,7 +54,7 @@ describe("davomat belgisini olib tashlash (T-243, BR-G02, BR-G03)", () => {
     expect((res.json() as AttendanceSheet).rows[0]).toMatchObject({ userId: a.id, status: null });
     await settle();
     expect(f.messagesTo(p.telegramId)[1]).toMatch(
-      /^✏️ Tuzatish: <b>Bekor Anvar<\/b> .* kungi davomat belgisi bekor qilindi \(Bekor guruh\)\.$/,
+      /^✏️ <b>Bekor Anvar<\/b> haqida .* kuni yuborilgan davomat xabari xato edi, ustoz uni olib tashladi \(Bekor guruh\)\. Eʼtibor bermang\.$/,
     );
     expect(f.messagesTo(a.telegramId)[1]).toContain("davomat belgingiz bekor qilindi");
     expect(await f.prisma.attendance.count({ where: { userId: a.id } })).toBe(0);

@@ -197,7 +197,9 @@ describe("Mock urinishi (T-051b)", () => {
     const sent = f.messagesTo(s.telegramId).filter((t) => t.includes("Sinov mock"));
     expect(sent).toEqual([expect.stringContaining("<b>50/75</b>, daraja <b>C</b>")]);
     expect(f.messagesTo(parent.telegramId).filter((t) => t.includes("Sinov mock"))).toEqual([
-      expect.stringMatching(/mock <b>Sinov mock.*<b>50\/75<\/b>, daraja <b>C<\/b> \(taxminiy\)/),
+      expect.stringMatching(
+        /sinov imtihonida \(Sinov mock.*\) <b>75 balldan 50 ball<\/b> oldi, darajasi <b>C<\/b>\. Bu taxminiy natija\./,
+      ),
     ]);
   });
 
