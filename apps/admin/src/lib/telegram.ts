@@ -4,6 +4,8 @@
  * Joylar --tg-safe-area-inset-top va --tg-content-safe-area-inset-top dan (telegram-web-app.js o'zi qo'yadi).
  * Kompyuter va brauzerda hech narsa o'zgarmaydi.
  */
+import { SECTION, SURFACE } from "@samarqand/ui-tokens/chrome";
+
 interface TgWebApp {
   initData: string;
   platform?: string;
@@ -18,6 +20,8 @@ interface TgWebApp {
   onEvent?(event: "fullscreenChanged", cb: () => void): void;
   setHeaderColor?(color: string): void;
   setBackgroundColor?(color: string): void;
+  /** Bot API 7.10+ */
+  setBottomBarColor?(color: string): void;
 }
 
 declare global {
@@ -26,8 +30,11 @@ declare global {
   }
 }
 
-/** Panel fonlari (ui-tokens/tokens.css): sarlavha --c-section, sahifa --c-surface */
-const CHROME = { header: "#ffffff", background: "#f3f4f6" } as const;
+/**
+ * Panel fonlari (ui-tokens/tokens.css): sarlavha --c-section, sahifa --c-surface (och ko'k). T-392: Telegram mavzusidan
+ * olinmaydi, tungi Telegram'da ham panel atrofida to'q ramka qolmaydi
+ */
+export const CHROME = { header: SECTION, background: SURFACE } as const;
 const PHONES = new Set(["android", "android_x", "ios"]);
 
 /** Telefonda va Bot API 8.0+ bo'lsagina butun ekran so'raladi */
@@ -41,6 +48,7 @@ function paintChrome(tg: TgWebApp) {
   if (!atLeast(tg, "6.9")) return;
   tg.setHeaderColor?.(CHROME.header);
   tg.setBackgroundColor?.(CHROME.background);
+  if (atLeast(tg, "7.10")) tg.setBottomBarColor?.(CHROME.background);
 }
 
 /** Butun ekranda html[data-tg-full]: sarlavha Telegram tugmalari qatoriga, menyu pastki panelga o'tadi */

@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { initTelegram, syncFullscreen, wantsFullscreen } from "./telegram";
+import { CHROME, initTelegram, syncFullscreen, wantsFullscreen } from "./telegram";
 
 const at = (min: string) => (v: string) => Number(v) <= Number(min);
 
@@ -14,6 +15,7 @@ function fake(platform: string, version: string) {
     requestFullscreen: vi.fn(),
     setHeaderColor: vi.fn(),
     setBackgroundColor: vi.fn(),
+    setBottomBarColor: vi.fn(),
   };
 }
 
@@ -52,5 +54,28 @@ describe("T-391 Telegram butun ekran", () => {
     initTelegram(web);
     expect(web.ready).not.toHaveBeenCalled();
     expect(web.requestFullscreen).not.toHaveBeenCalled();
+  });
+});
+
+describe("T-392 panel foni Telegram mavzusidan olinmaydi", () => {
+  it("Telegram oynasi ranglari tokens.css bilan bir xil: sahifa --c-surface (och ko'k), sarlavha --c-section", () => {
+    const css = readFileSync(new URL("../../../../packages/ui-tokens/tokens.css", import.meta.url), "utf8");
+    const hex = (name: string) => {
+      const rgb = new RegExp(`--c-${name}:\\s*(\\d+) (\\d+) (\\d+)`).exec(css)?.slice(1) ?? [];
+      return "#" + rgb.map((n) => Number(n).toString(16).padStart(2, "0")).join("");
+    };
+    expect(CHROME.background).toBe(hex("surface"));
+    expect(CHROME.background).toBe("#e6f0fa");
+    expect(CHROME.header).toBe(hex("section"));
+  });
+
+  it("Telegram'ning orqa va pastki paneli ham och ko'k", () => {
+    vi.stubGlobal("document", { documentElement: { dataset: {} } });
+    const tg = fake("tdesktop", "8.0");
+    initTelegram(tg);
+    expect(tg.setHeaderColor).toHaveBeenCalledWith(CHROME.header);
+    expect(tg.setBackgroundColor).toHaveBeenCalledWith(CHROME.background);
+    expect(tg.setBottomBarColor).toHaveBeenCalledWith(CHROME.background);
+    vi.unstubAllGlobals();
   });
 });

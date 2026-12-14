@@ -9,7 +9,7 @@ Qoidalar `CLAUDE.md` da. Bu hujjatda ishning **qanday** bajarilishi yozilgan.
 3. Qisqa reja tuziladi: fayllar (har biri ≤300 qator), jadvallar, endpoint'lar, ruxsatlar, testlar.
 4. Avval test yoziladi (BR ID nomda), keyin kod. Bug bo'lsa, avval qizil test yoziladi.
 5. `pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build` yashil bo'lishi kerak.
-6. UI bo'lsa: staging'da Telegram ichida kunduzgi va tungi rejim, 360px kenglik tekshiriladi.
+6. UI bo'lsa: staging'da Telegram ichida (kunduzgi va tungi Telegram mavzusida ilova bir xil yorug'), 360px kenglik tekshiriladi.
 7. Hujjat yangilanadi, vazifa ✅ qilinadi, PR ochiladi.
 
 ## 2. Noaniqlikda qaror zinapoyasi

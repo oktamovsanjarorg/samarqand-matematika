@@ -57,26 +57,17 @@ test("T-271: admin sahifalari 4 kenglikda: axe va gorizontal toshish", async ({ 
   mkdirSync(OUT, { recursive: true });
   await loginAdmin(page, request);
   const issues: string[] = [];
-  // T-369: tungi rejim (Telegram): ranglar kenglikka bog'liq emas, telefon va kompyuter yetarli
-  const runs = [
-    ...WIDTHS.map((width) => ({ width, dark: false })),
-    { width: 390, dark: true },
-    { width: 1440, dark: true },
-  ];
-  for (const { width, dark } of runs) {
-    await page.evaluate((on) => {
-      localStorage.setItem("admin.scheme", on ? "dark" : "light");
-    }, dark);
+  // T-392: tungi rejim yo'q, ranglar Telegram mavzusidan olinmaydi
+  for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
     for (const path of PAGES) {
       await page.goto(`http://127.0.0.1:5191/admin${path}`);
       await page.waitForLoadState("networkidle");
-      const name = `${dark ? "dark-" : ""}${width}-${shotName(path.replace("?", "-").replace("=", "-"))}`;
+      const name = `${width}-${shotName(path.replace("?", "-").replace("=", "-"))}`;
       await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
       for (const o of await overflow(page)) issues.push(`${width}px ${path} toshish: ${o}`);
       // axe kenglikka deyarli bog'liq emas: ikki chekka kenglikda yetarli
-      if (dark || width === 320 || width === 1440)
-        issues.push(...(await violations(page, `${dark ? "tungi " : ""}${width}px ${path}`)));
+      if (width === 320 || width === 1440) issues.push(...(await violations(page, `${width}px ${path}`)));
     }
   }
   writeFileSync(

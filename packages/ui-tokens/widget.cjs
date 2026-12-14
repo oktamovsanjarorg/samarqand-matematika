@@ -5,9 +5,9 @@
 module.exports = {
   WIDGET_COLORS: {
     bg: "#FFFFFF",
-    surface: "#F3F4F6",
+    surface: "#E6F0FA",
     text: "#111827",
-    hint: "#5F6672",
+    hint: "#525965",
     brand: "#154276",
     success: "#137333",
     danger: "#B91C1C",

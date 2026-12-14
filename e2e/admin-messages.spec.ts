@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "@playwright/test";
 import {
   adminHeaders,
   adminNav,
@@ -34,17 +34,6 @@ async function parentWrites(request: APIRequestContext, tg: number, name: string
     data: { from: parent, text: "Farzandim bugun kasal, darsga bormaydi" },
   });
   expect(await sent.json()).toEqual({ status: "sent" });
-}
-
-/** T-380: Telegram kabi: o'quvchi sahifasiga tugma; tungi rejimda ham o'qiladi */
-async function checkDark(page: Page) {
-  await expect(page.getByRole("link", { name: "Oʻquvchi sahifasi" })).toBeVisible();
-  await page.evaluate(() => document.documentElement.setAttribute("data-scheme", "dark"));
-  // Rang o'tishi (transition) tugasin
-  await page.waitForTimeout(600);
-  expect(await violations(page, "/messages tungi")).toEqual([]);
-  await page.screenshot({ path: "e2e/.results/admin-messages-dark.png" });
-  await page.evaluate(() => document.documentElement.setAttribute("data-scheme", "light"));
 }
 
 test("T-359, BR-X03: ustoz xabarni ko'radi, javob yozadi, suhbat navbatdan chiqadi", async ({
@@ -91,7 +80,8 @@ test("T-359, BR-X03: ustoz xabarni ko'radi, javob yozadi, suhbat navbatdan chiqa
   await rows.click();
   await expect(log).toContainText("Farzandim bugun kasal");
   await page.screenshot({ path: "e2e/.results/admin-messages-desktop.png" });
-  await checkDark(page);
+  // T-380: Telegram kabi: o'quvchi sahifasiga tugma
+  await expect(page.getByRole("link", { name: "Oʻquvchi sahifasi" })).toBeVisible();
   await page.getByRole("button", { name: "Javob shart emas" }).click();
   await expect(rows).toHaveCount(0);
 });
