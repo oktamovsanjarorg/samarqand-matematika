@@ -10,7 +10,7 @@ export const LOW_BALANCE = 2;
 const DAY = 86_400_000;
 const HOUR_SEC = 3600;
 
-/** Qoldiq xabari: kuniga bir marta, tiklansa yana kamayganda qaytadan */
+/** Qoldiq xabari (faqat log): kuniga bir marta, tiklansa yana kamayganda qaytadan */
 export const lowBalanceText = (usd: number) =>
   [
     `💸 <b>AI hisobida ${usd.toFixed(2)} dollar qoldi</b>`,
@@ -55,17 +55,25 @@ export class AiWatch implements OnModuleInit, OnModuleDestroy {
     return this.ticker.stop();
   }
 
-  /** true: ogohlantirish yuborildi */
+  /**
+   * true: kam qoldiq qayd etildi. Egasi (2026-12-13): qoldiq xabari Telegram'ga kelmasin — faqat logda
+   * (`prod-check logs`/Loki: "AI balansi"). Mablag' tugaganda «AI toʻxtadi» xabari o'zgarmagan.
+   */
   async check(now: Date, fetch: BalanceFetch | null = this.balance): Promise<boolean> {
     const usd = fetch ? await fetch() : null;
     if (usd === null) return false;
+    this.log.log(`AI balansi: ${usd.toFixed(2)} dollar`);
     if (usd >= LOW_BALANCE) {
       this.warnedAt = 0;
       return false;
     }
     if (now.getTime() - this.warnedAt < DAY) return false;
     this.warnedAt = now.getTime();
-    this.alert.ai(`low|${now.toISOString().slice(0, 10)}`, lowBalanceText(usd));
+    this.log.warn(
+      lowBalanceText(usd)
+        .replace(/<\/?b>/g, "")
+        .replace("\n", " "),
+    );
     return true;
   }
 }
