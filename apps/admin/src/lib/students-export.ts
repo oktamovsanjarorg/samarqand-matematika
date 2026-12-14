@@ -1,5 +1,5 @@
 import type { AdminStudentRow, StudentFilter } from "@samarqand/shared";
-import { csvPhone, csvTime, downloadExcel } from "./download";
+import { csvPhone, csvTime, downloadTable, type ExportFormat } from "./download";
 
 const FILE: Record<StudentFilter, string> = {
   new: "Yangi oʻquvchilar",
@@ -10,8 +10,12 @@ const FILE: Record<StudentFilter, string> = {
 };
 
 /** O'quvchilar ro'yxati Excel'ga (T-078): ekrandagi filtr va qidiruv bo'yicha */
-export function exportStudents(rows: AdminStudentRow[], filter: StudentFilter) {
-  downloadExcel(FILE[filter], [
+export function exportStudents(
+  rows: AdminStudentRow[],
+  filter: StudentFilter,
+  format: ExportFormat = "xlsx",
+) {
+  downloadTable(format, FILE[filter], [
     [
       "Ism",
       "Telegram",

@@ -3,6 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Trophy } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../lib/api";
+import { downloadTable } from "../../lib/download";
+import { rankingRows } from "../../lib/results-export";
+import { ExportButton } from "../ExportButton";
 import { fmtScore } from "../../lib/offline";
 import { EmptyState, ErrorState, SkeletonList } from "../ui";
 import { StudentLink } from "../BackNav";
@@ -69,12 +72,25 @@ export function OfflineRanking() {
   });
   return (
     <div className="space-y-3">
-      <Chips
-        label="Davr"
-        items={PERIODS.map((p) => ({ key: p.days as number, label: p.label }))}
-        value={days}
-        onChange={setDays}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Chips
+          label="Davr"
+          items={PERIODS.map((p) => ({ key: p.days as number, label: p.label }))}
+          value={days}
+          onChange={setDays}
+        />
+        {!!q.data?.length && (
+          <ExportButton
+            onExport={(f) =>
+              downloadTable(
+                f,
+                `Offline reyting ${PERIODS.find((p) => p.days === days)?.label ?? ""}`,
+                rankingRows(q.data),
+              )
+            }
+          />
+        )}
+      </div>
       {q.isPending && <SkeletonList rows={4} />}
       {q.isError && <ErrorState message={q.error.message} onRetry={() => q.refetch()} />}
       {q.data?.length === 0 && (

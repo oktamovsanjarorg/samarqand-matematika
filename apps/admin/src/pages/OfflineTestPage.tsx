@@ -1,6 +1,6 @@
 import type { AdminOfflineTestDetail } from "@samarqand/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FileText, Megaphone, Send } from "lucide-react";
+import { Megaphone, Printer, Send } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AbsentNotice } from "../components/offline/AbsentNotice";
@@ -37,14 +37,14 @@ function Actions({ t }: { t: AdminOfflineTestDetail }) {
           <Megaphone size={16} /> Eʼlon qilish
         </Button>
       )}
-      <ExportButton onClick={() => exportOffline(t)} />
+      <ExportButton onExport={(f) => exportOffline(t, f)} />
       <a
         href={`/admin/offline/${t.id}/print`}
         target="_blank"
         rel="noreferrer"
         className="tap inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-link"
       >
-        <FileText size={16} /> PDF
+        <Printer size={16} /> Chop etish
       </a>
       <ConfirmDelete
         label="Testni oʻchirish"

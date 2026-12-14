@@ -1,6 +1,9 @@
 import type { AdminQuickResults, QuickExpected } from "@samarqand/shared";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
+import { downloadTable } from "../../lib/download";
+import { quickRows } from "../../lib/results-export";
+import { ExportButton } from "../ExportButton";
 import { EmptyState, ErrorState, SkeletonList } from "../ui";
 
 const fmt = (n: number | null) => (n === null ? "—" : String(n).replace(".", ","));
@@ -16,7 +19,7 @@ const expectedText = (k: QuickExpected | null) =>
           : k.v;
 
 /** Natijalar va savol tahlili (T-340): qaysi savolni ko'pchilik xato qildi, qaysi javobni tanladi */
-export function QuickResults({ id }: { id: string }) {
+export function QuickResults({ id, title }: { id: string; title: string }) {
   const r = useQuery({
     queryKey: ["quick-results", id],
     queryFn: () => api.get<AdminQuickResults>(`/admin/quick-tests/${id}/results`),
@@ -30,11 +33,14 @@ export function QuickResults({ id }: { id: string }) {
   const hard = [...items].sort((a, b) => a.correctPct - b.correctPct).slice(0, 10);
   return (
     <div className="space-y-4">
-      <p className="text-sm">
-        <b>{done}</b> ta topshirdi{rows.length > done ? `, ${rows.length - done} ta jarayonda` : ""} ·
-        oʻrtacha <b>{fmt(average)}</b>
-        {rows[0]?.maxScore ? ` / ${fmt(rows[0].maxScore)}` : ""}
-      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="min-w-0 flex-1 text-sm">
+          <b>{done}</b> ta topshirdi{rows.length > done ? `, ${rows.length - done} ta jarayonda` : ""} ·
+          oʻrtacha <b>{fmt(average)}</b>
+          {rows[0]?.maxScore ? ` / ${fmt(rows[0].maxScore)}` : ""}
+        </p>
+        <ExportButton onExport={(f) => downloadTable(f, title, quickRows(rows))} />
+      </div>
       <ol className="divide-y divide-hint/15 rounded-xl border border-hint/15" aria-label="Natijalar">
         {rows.map((x) => (
           <li

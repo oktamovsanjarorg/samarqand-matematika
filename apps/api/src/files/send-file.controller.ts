@@ -11,8 +11,13 @@ import { SEND_FILE_MAX_BYTES, SEND_FILE_NAME_RE, SHARE_CARD_ERRORS } from "@sama
 import { CurrentUser, JwtUser, Roles } from "../auth/decorators";
 import { NotifyService } from "../notify/notify.service";
 
-/** Fayl turi nomidan emas, baytlardan ham tekshiriladi: .xlsx zip arxiv (PK..), .png o'z belgisi bilan */
-const MAGIC: Record<string, number[]> = { xlsx: [0x50, 0x4b, 0x03, 0x04], png: [0x89, 0x50, 0x4e, 0x47] };
+/** Fayl turi nomidan emas, baytlardan ham tekshiriladi: .xlsx zip arxiv (PK..), .png va .pdf o'z belgisi bilan */
+const MAGIC: Record<string, number[]> = {
+  xlsx: [0x50, 0x4b, 0x03, 0x04],
+  png: [0x89, 0x50, 0x4e, 0x47],
+  // T-389: "%PDF"
+  pdf: [0x25, 0x50, 0x44, 0x46],
+};
 const matches = (b: Buffer, ext: string) => (MAGIC[ext] ?? [0xff]).every((x, i) => b[i] === x);
 
 /**

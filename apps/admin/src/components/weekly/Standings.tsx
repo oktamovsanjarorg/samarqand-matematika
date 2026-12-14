@@ -2,7 +2,7 @@ import type { WeeklyStanding } from "@samarqand/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
-import { csvTime, downloadExcel } from "../../lib/download";
+import { csvTime, downloadTable, type ExportFormat } from "../../lib/download";
 import { formatDate } from "../../lib/labels";
 import { ExportButton } from "../ExportButton";
 import { StudentLink } from "../BackNav";
@@ -13,8 +13,8 @@ export function Standings({ id, total, title }: { id: string; total: number; tit
     queryKey: ["standings", id],
     queryFn: () => api.get<WeeklyStanding[]>(`/admin/weekly/${id}/standings`),
   });
-  const exportCsv = () =>
-    downloadExcel(title, [
+  const exportCsv = (format: ExportFormat) =>
+    downloadTable(format, title, [
       ["#", "Oʻquvchi", "Topshirgan", "Toʻgʻri javob", "Ball", "Savollar"],
       ...(rows.data ?? []).map((r, i) => [
         i + 1,
@@ -29,7 +29,7 @@ export function Standings({ id, total, title }: { id: string; total: number; tit
     <section className="card space-y-2" data-testid="standings">
       <div className="flex items-center justify-between">
         <h2 className="min-w-0 flex-1 font-bold">Natijalar</h2>
-        {!!rows.data?.length && <ExportButton onClick={exportCsv} />}
+        {!!rows.data?.length && <ExportButton onExport={exportCsv} />}
         <Link to={`/weekly/${id}/review`} className="text-sm font-semibold text-link">
           Tekshirish navbati
         </Link>

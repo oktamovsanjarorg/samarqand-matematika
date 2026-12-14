@@ -169,7 +169,7 @@ export function StudentsPage() {
         </label>
         <SortMenu sort={sort} />
         {!!list.data?.length && (
-          <ExportButton onClick={() => exportStudents(sort.apply(list.data), filter)} />
+          <ExportButton onExport={(f) => exportStudents(sort.apply(list.data), filter, f)} />
         )}
       </div>
       <StudentList

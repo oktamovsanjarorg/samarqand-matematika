@@ -66,7 +66,7 @@ test("T-265, T-286: offline test natijalari Excel'ga va PDF: ball, daraja, fan b
   expect(xlsx.text).toMatch(/Oʻrtacha: [\d,]+ ball \(75 dan, Rasch\) · 1,5 ta toʻgʻri · 50%/);
 
   // T-286: PDF: chop etish sahifasi menyusiz, jadval bilan
-  await expect(page.getByRole("link", { name: "PDF" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Chop etish" })).toHaveAttribute(
     "href",
     `/admin/offline/${t.id}/print`,
   );
@@ -75,7 +75,7 @@ test("T-265, T-286: offline test natijalari Excel'ga va PDF: ball, daraja, fan b
   await expect(table).toContainText("Birinchi Qator");
   await expect(table).toContainText("Algebra");
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Chop etish / PDF" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Chop etish" })).toBeVisible();
   await page.screenshot({ path: "e2e/.results/admin-offline-print.png", fullPage: true });
   // T-369: panel tungi bo'lsa ham qog'oz yorug': oq fon, to'q matn
   await page.evaluate(() => localStorage.setItem("admin.scheme", "dark"));
@@ -84,5 +84,5 @@ test("T-265, T-286: offline test natijalari Excel'ga va PDF: ball, daraja, fan b
   await expect(page.getByRole("main")).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(table.locator("td").first()).toHaveCSS("color", "rgb(17, 24, 39)");
   await page.emulateMedia({ media: "print" });
-  await expect(page.getByRole("button", { name: "Chop etish / PDF" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Chop etish" })).toBeHidden();
 });
