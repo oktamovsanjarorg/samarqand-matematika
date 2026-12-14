@@ -1,11 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { adminHeaders, apiPost, loginAdmin } from "./api";
+import { adminHeaders, apiPost, createStudent, loginAdmin } from "./api";
 import { E2E_PREFIX } from "./telegram";
 
 test("T-300: Davomatda oylik jadval oʻrniga «Davomat statistikasi» havolasi; statistikada shu guruh jadvali", async ({
   page,
   request,
 }) => {
+  // Bo'sh bazada Statistika "Hali oʻquvchi yoʻq" ko'rsatadi: spec oldingi testlar qoldirgan o'quvchiga tayanmasin
+  await createStudent(request, { fullName: "Davstat Oquvchi" });
   const admin = await adminHeaders(request);
   const name = `${E2E_PREFIX}Davstat ${Date.now()}`;
   const { id } = await apiPost<{ id: string }>(request, "/admin/groups", admin, { name, schedule: null });
