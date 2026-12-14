@@ -82,7 +82,7 @@ function MobileMenu(p: { session: Session; groups: NavGroup[]; onLogout: () => v
         className="absolute inset-0 bg-text/40"
         onClick={onClose}
       />
-      <div className="absolute inset-y-0 left-0 flex w-80 max-w-[85vw] flex-col gap-4 bg-section p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-4 shadow-xl">
+      <div className="tg-safe-top absolute inset-y-0 left-0 flex w-80 max-w-[85vw] flex-col gap-4 bg-section p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-4 shadow-xl">
         <div className="flex items-center gap-3">
           <img src="/admin/logo.jpg" alt="" className="h-9 w-9 shrink-0 rounded-lg" />
           <div className="min-w-0 flex-1 leading-tight">
@@ -127,19 +127,22 @@ export function AdminLayout({ session, onLogout }: { session: Session; onLogout:
   return (
     <div className="min-h-screen lg:flex">
       <DesktopSide session={session} groups={groups} onLogout={onLogout} />
-      <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-hint/15 bg-section/95 px-4 py-2 backdrop-blur lg:hidden">
+      {/* T-391: bitta yupqa qator; Telegram butun ekranida Telegram tugmalari qatoriga tushadi (index.css .tg-bar) */}
+      <header className="tg-bar sticky top-0 z-20 flex items-center gap-2 border-b border-hint/15 bg-section/95 px-4 py-1 backdrop-blur lg:hidden">
         {/* T-368: menyu chapdan chiqadi, tugmasi ham chapda */}
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Menyu"
           aria-expanded={open}
-          className="tap -ml-2 flex h-11 w-11 items-center justify-center rounded-xl text-text"
+          className="tg-bar-menu tap -ml-2 flex h-11 w-11 items-center justify-center rounded-xl text-text"
         >
           <Menu size={22} />
         </button>
-        <img src="/admin/logo.jpg" alt="" className="h-9 w-9 rounded-lg" />
-        <p className="min-w-0 flex-1 truncate font-extrabold text-brand">Samarqand matematika</p>
+        <img src="/admin/logo.jpg" alt="" className="tg-bar-logo h-7 w-7 rounded-md" />
+        <p className="tg-bar-title min-w-0 flex-1 truncate text-sm font-extrabold text-brand">
+          Samarqand matematika
+        </p>
       </header>
       {open && (
         <MobileMenu session={session} groups={groups} onLogout={onLogout} onClose={() => setOpen(false)} />
@@ -164,7 +167,7 @@ export function AdminLayout({ session, onLogout }: { session: Session; onLogout:
           </Suspense>
         </PageBoundary>
       </main>
-      <BottomNav groups={groups} />
+      <BottomNav groups={groups} onMenu={() => setOpen(true)} />
       <Notice />
     </div>
   );

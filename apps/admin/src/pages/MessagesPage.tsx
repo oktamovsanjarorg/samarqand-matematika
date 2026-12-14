@@ -10,7 +10,7 @@ import { ThreadList } from "../components/messages/ThreadList";
 export function MessagesPage() {
   const { userId } = useParams();
   return (
-    <div className="flex h-[calc(100dvh-61px-3.5rem-env(safe-area-inset-bottom))] min-h-0 lg:h-dvh">
+    <div className="flex h-[calc(100dvh-var(--top-bar)-3.5rem-env(safe-area-inset-bottom))] min-h-0 lg:h-dvh">
       <h1 className="sr-only">Xabarlar</h1>
       <aside
         className={`min-h-0 w-full border-hint/15 lg:block lg:w-[360px] lg:shrink-0 lg:border-r ${userId ? "hidden" : "block"}`}

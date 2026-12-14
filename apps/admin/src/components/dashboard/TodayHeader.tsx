@@ -53,10 +53,14 @@ const ACTIONS: Action[] = [
 export function TodayHeader({ perms, teacher }: { perms: readonly StaffPermission[]; teacher: boolean }) {
   const actions = ACTIONS.filter((a) => canOpen(a.to, perms) && (teacher || !a.teacherOnly));
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-extrabold">Bugun</h1>
-        <p className="text-sm font-semibold text-hint" data-testid="today-date">
+    <div className="space-y-3">
+      {/* T-391: katta sarlavha o'rniga bitta kichik qator: "Bugun · 14-dekabr, dushanba" */}
+      <div className="flex items-baseline gap-1.5 text-sm">
+        <h1 className="font-extrabold">Bugun</h1>
+        <span aria-hidden="true" className="text-hint">
+          ·
+        </span>
+        <p className="font-semibold text-hint" data-testid="today-date">
           {todayLabel()}
         </p>
       </div>

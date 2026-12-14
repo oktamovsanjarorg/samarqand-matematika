@@ -7,9 +7,11 @@ import { PageBoundary } from "./components/PageBoundary";
 import { SplashGate } from "./components/Splash";
 import { reportUncaught } from "./lib/report-error";
 import { reloadOnStaleChunks } from "./lib/stale-chunks";
+import { initTelegram } from "./lib/telegram";
 
 reloadOnStaleChunks();
 reportUncaught();
+initTelegram();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("#root topilmadi");
