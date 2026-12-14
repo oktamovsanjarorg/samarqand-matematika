@@ -79,12 +79,17 @@ jobs:
       - name: Test
         run: pnpm test
 
-  e2e:
-    name: Browser (Playwright)
+  # E2E 3 ta parallel bo'lakda (har birida o'z Postgres'i): bitta job ~8 daqiqa edi (workers: 1)
+  e2e-shard:
+    name: Browser (Playwright) ${{ matrix.shard }}/3
     needs: [verified]
     if: ${{ !cancelled() && needs.verified.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     services:
       postgres:
         image: postgres:16-alpine
@@ -107,15 +112,25 @@ jobs:
       - run: pnpm --filter @samarqand/db run deploy
       - run: pnpm exec playwright install --with-deps chromium
       - run: sudo apt-get install -y -q --no-install-recommends pandoc
-      - run: pnpm e2e
+      - run: pnpm e2e --shard=${{ matrix.shard }}/3
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             e2e/.report
             e2e/.results
           retention-days: 7
+
+  # Branch himoyasi shu nomni talab qiladi: hamma bo'laklar o'tgandagina yashil
+  e2e:
+    name: Browser (Playwright)
+    needs: [verified, e2e-shard]
+    if: ${{ !cancelled() && needs.verified.outputs.skip != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.e2e-shard.result }}" = success
 
   # Production image'lari GitHub'da quriladi (teg = commit), server faqat tortadi: build serverni band qilmaydi.
   # Tekshiruvlar bilan parallel ketadi. Yiqilsa ham deploy to'xtamaydi: scripts/deploy.sh serverda quradi.
