@@ -15,11 +15,19 @@ test("T-365: skriptlar kelguncha logotip chiziladi, kirish bitta so'rovda oldind
   await openAsTelegram(page, { id: s.tg, first_name: "Splash" }, "/", { scriptDelayMs: 2500 });
   const splash = page.locator("#splash");
   await expect(splash).toBeVisible();
-  // Chiziladi, tayyor rasm emas: chiziq uzunligi vaqt o'tishi bilan o'zgaradi
+  // Chiziladi, tayyor rasm emas: chiziqda 1 → 0 animatsiyasi bor. Vaqtga emas, animatsiyaning o'ziga qaraladi:
+  // sahifa sekin ochilsa 0.9 s animatsiya tekshiruvgacha tugab qolardi (T-365 flaky)
   const line = splash.locator("path").first();
-  const offset = () => line.evaluate((el) => Number.parseFloat(getComputedStyle(el).strokeDashoffset));
-  await expect.poll(offset, { intervals: [30] }).toBeGreaterThan(0.1);
+  const draw = await line.evaluate((el) =>
+    el.getAnimations().map((a) => ({
+      name: (a as CSSAnimation).animationName,
+      duration: Number(a.effect?.getTiming().duration),
+      from: Number.parseFloat(String((a.effect as KeyframeEffect).getKeyframes()[0]?.strokeDashoffset)),
+    })),
+  );
+  expect(draw).toContainEqual({ name: "splash-draw", duration: 900, from: 1 });
   await page.screenshot({ path: "e2e/.results/splash-start.png" });
+  const offset = () => line.evaluate((el) => Number.parseFloat(getComputedStyle(el).strokeDashoffset));
   await expect.poll(offset, { intervals: [30] }).toBe(0);
   await page.screenshot({ path: "e2e/.results/splash-drawing.png" });
   // Kirish telegram.org skriptini kutmadi
