@@ -4,28 +4,6 @@
   var h = new URLSearchParams(location.hash.slice(1));
   var root = document.documentElement;
 
-  function rgb(hex) {
-    if (!/^#[0-9a-f]{6}$/i.test(hex || "")) return null;
-    var n = parseInt(hex.slice(1), 16);
-    return [n >> 16, (n >> 8) & 255, n & 255];
-  }
-
-  /** Telegram panelni to'g'ridan-to'g'ri ochgan: ranglar #tgWebAppThemeParams da. Hisob Telegram'niki bilan bir xil */
-  function fromTelegram() {
-    var theme = JSON.parse(h.get("tgWebAppThemeParams") || "{}");
-    var bg = rgb(theme.bg_color);
-    if (!bg) return null;
-    var dark = Math.sqrt(0.299 * bg[0] * bg[0] + 0.587 * bg[1] * bg[1] + 0.114 * bg[2] * bg[2]) < 120;
-    return dark ? "dark" : "light";
-  }
-
-  /** Mini App panelga o'tkazgan: #scheme=&bg= (apps/miniapp/src/lib/staff.ts) */
-  function fromMiniApp() {
-    var scheme = h.get("scheme");
-    if (scheme !== "dark" && scheme !== "light") return null;
-    return scheme;
-  }
-
   function tell(type, data) {
     if (window.TelegramWebviewProxy) window.TelegramWebviewProxy.postEvent(type, JSON.stringify(data));
     else if (window.parent !== window)
@@ -35,7 +13,7 @@
       );
   }
 
-  /** Telegram oynasi: to'liq balandlik, pastga surganda yig'ilmaydi, tepasi va foni panel bilan bir rangda */
+  /** Telegram oynasi: to'liq balandlik, pastga surganda yig'ilmaydi, tepasi va foni panelning och ko'k fonida */
   function setupWindow() {
     var hex =
       "#" +
@@ -55,18 +33,14 @@
   }
 
   try {
-    // T-369: rejim shu qurilmada eslab qolinadi: sahifa yangilansa yoki bot havolasi bilan ochilsa ham o'sha
-    var now = fromTelegram() || fromMiniApp();
-    if (now) localStorage.setItem("admin.scheme", now);
-    // Fon Telegram mavzusidan olinmaydi (tokens.css): avval saqlangani o'chiriladi
+    // T-392: Telegram mavzusidan hech narsa olinmaydi, tungi rejim yo'q (tokens.css): avval saqlangani o'chiriladi
     localStorage.removeItem("admin.surface");
-    var scheme = localStorage.getItem("admin.scheme");
-    if (scheme === "dark") root.dataset.scheme = "dark";
+    localStorage.removeItem("admin.scheme");
     // T-367: Mini App logotipni chiza boshlagan bo'lsa, shu joydan davom etadi
     var gone = Date.now() - Number(h.get("at"));
     if (gone > 0 && gone < 60000) root.style.setProperty("--splash-skip", -gone + "ms");
     if (h.get("tgWebAppData")) setupWindow();
   } catch {
-    // xotira yopiq yoki mavzu buzuq: yorug' rejim
+    // xotira yopiq: odatdagi yo'l
   }
 })();

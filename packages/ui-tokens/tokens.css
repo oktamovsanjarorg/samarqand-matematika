@@ -1,25 +1,25 @@
 /*
  * Samarqand matematika: rang tokenlari (yagona manba). Rang boshqa joyda yozilmaydi (ESLint taqiqlaydi).
  * Format "r g b": Tailwind shaffoflik modifikatorlari (bg-brand/10) ishlashi uchun.
- * Ranglar Ona tili loyihasi bilan bir xil tuzilishda, yashil o'rniga ko'k: fon neytral (oq/kulrang), ko'k faqat urg'u.
- * Telegram mavzusidan rang olinmaydi: faqat kunduzgi/tungi rejim (apps/miniapp/src/lib/telegram.ts).
+ * Ranglar Ona tili loyihasi bilan bir xil tuzilishda, yashil o'rniga ko'k: sahifa foni och ko'k, kartochkalar oq.
+ * T-392: Telegram mavzusidan hech narsa olinmaydi, tungi rejim ham yo'q: ilova har doim shu yorug' ranglarda.
+ * --c-surface yoki --c-section o'zgarsa, chrome.js (Telegram oynasi ranglari) ham o'zgaradi.
  */
 :root,
 [data-scheme="light"] {
-  /* T-369: [data-scheme="light"] bo'lak tungi sahifa ichida ham yorug' qoladi (chop etish, yuklab olinadigan rasm) */
   color-scheme: light;
   --c-bg: 255 255 255;
-  --c-surface: 243 244 246; /* #F3F4F6 */
+  --c-surface: 230 240 250; /* #E6F0FA: och ko'k sahifa foni. Ustida hint 5.0, link 4.7, matn 15.4 */
   --c-section: 255 255 255;
   --c-text: 17 24 39;
-  --c-hint: 95 102 114; /* #5F6672: oq fonda 5.8, surface fonda 5.3 */
+  --c-hint: 95 102 114; /* #5F6672: oq fonda 5.8, surface fonda 5.0 */
   --c-link: 25 105 196; /* #1969C4: oq fonda 5.5 */
   --c-danger: 185 28 28; /* #B91C1C: danger/10 fonda ham 4.5+ */
   --c-success: 19 115 51; /* #137333: success/10 fonda 5.2 */
   --c-brand: 21 66 118; /* #154276: oq fonda 10.1 */
   --c-brand-text: 21 66 118;
   --c-accent: 138 94 12; /* #8A5E0C: oq fonda 5.6, accent/10 fonda 5.0 (T-085) */
-  /* Fon sifatida (ustida oq matn): tungi rejimda matn rangidan farq qiladi (T-369) */
+  /* Fon sifatida (ustida oq matn) */
   --c-danger-fill: 185 28 28;
   --c-success-fill: 19 115 51;
   --c-accent-fill: 138 94 12;
@@ -39,31 +39,6 @@
   --c-av-6: 168 50 108;
 }
 
-/* Tungi rejim (T-071, WCAG AA 4.5:1, axe bilan tekshiriladi): brend fon va brend matn alohida */
-[data-scheme="dark"] {
-  color-scheme: dark; /* sana maydoni belgisi, ro'yxat va surgichlar ham tungi */
-  --c-bg: 28 32 38;
-  --c-surface: 17 20 24;
-  --c-section: 28 32 38;
-  --c-text: 241 243 245;
-  --c-hint: 156 163 175; /* #9CA3AF: fon ustida 6.4, surface ustida 7.3 */
-  --c-link: 125 178 238; /* #7DB2EE: 7.4 */
-  --c-danger: 248 113 113; /* #F87171: 5.9 */
-  --c-success: 34 197 94; /* #22C55E: 7.1 */
-  --c-brand: 36 96 166; /* #2460A6: fon sifatida, oq matn bilan 6.4, 80% oq bilan 4.7 */
-  --c-brand-text: 125 178 238; /* #7DB2EE: to'q fonda matn sifatida 7.4 */
-  --c-accent: 232 184 92; /* #E8B85C */
-  /* Oq matn bilan 4.5+, to'q kartochka ustida 3+ (WCAG AA) */
-  --c-danger-fill: 220 38 38; /* #DC2626 */
-  --c-success-fill: 22 128 61; /* #16803D */
-  --c-accent-fill: 154 106 20; /* #9A6A14 */
-  --brand-soft-alpha: 0.22;
-  --c-chat-wall: 17 20 24;
-  --c-chat-in: 24 37 51; /* #182533 */
-  --c-chat-out: 43 82 120; /* #2B5278 */
-  --c-chat-meta: 190 214 238; /* #2B5278 ustida 5.6 */
-}
-
 /* T-380: Telegram fon naqshi (Xabarlar) */
 .chat-wall {
   background-color: rgb(var(--c-chat-wall));
@@ -76,12 +51,6 @@
     62px 62px,
     38px 38px;
 }
-[data-scheme="dark"] .chat-wall {
-  background-image:
-    radial-gradient(circle at 20% 30%, rgb(255 255 255 / 0.04) 0 2px, transparent 3px),
-    radial-gradient(circle at 70% 80%, rgb(255 255 255 / 0.03) 0 2px, transparent 3px);
-}
-
 /* T-356: iPhone 16px dan kichik maydonga bosilganda sahifani kattalashtiradi. Barmoqli qurilmada hamma maydon 16px */
 @media (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]),

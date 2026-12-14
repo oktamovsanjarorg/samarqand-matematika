@@ -56,7 +56,10 @@ export async function openAsTelegram(
   const stub = `window.Telegram = { WebApp: {
     initData: ${JSON.stringify(initData)}, colorScheme: ${JSON.stringify(theme)},
     themeParams: ${JSON.stringify(theme === "dark" ? DARK_THEME : {})},
-    ready() {}, expand() {}, setHeaderColor() {}, setBackgroundColor() {},
+    ready() {}, expand() {},
+    setHeaderColor(c) { (window.__tgColors ||= []).push("header " + c); },
+    setBackgroundColor(c) { (window.__tgColors ||= []).push("bg " + c); },
+    setBottomBarColor(c) { (window.__tgColors ||= []).push("bar " + c); },
     disableVerticalSwipes() { window.__swipesOff = true; },
     isVersionAtLeast() { return ${!oldClient}; }, onEvent() {},
     BackButton: { show() {}, hide() {}, onClick() {}, offClick() {} },

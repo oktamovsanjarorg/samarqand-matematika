@@ -15,14 +15,13 @@ declare global {
 }
 
 /**
- * T-367, T-369: panel shu ekranni davom ettiradi: logotip boshidan chizilmaydi. Panel Telegram rejimida ochiladi.
- * at: chizish boshlangan vaqt, scheme: light yoki dark, bg: Telegram fon rangi ("r g b")
+ * T-367: panel shu ekranni davom ettiradi: logotip boshidan chizilmaydi.
+ * at: chizish boshlangan vaqt, bg: ilova fon rangi ("r g b")
  */
 function splashHandoff(): Record<string, string> {
   const css = getComputedStyle(document.documentElement);
   return {
     at: String(window.__splashAt ?? Date.now()),
-    scheme: document.documentElement.dataset.scheme ?? "light",
     bg: css.getPropertyValue("--c-surface").trim(),
   };
 }

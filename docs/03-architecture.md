@@ -28,7 +28,7 @@ Production'da hammasi bitta serverda Docker Compose bilan ishlaydi (`06-infrastr
 | `packages/db`        | Prisma sxemasi va migratsiyalar                                                                                                                                    |
 | `packages/shared`    | Zod sxemalar va tiplar (API va UI bitta sxemadan), rollar, baholash, CSV                                                                                           |
 | `packages/math`      | Son va ifoda ekvivalentligi, ifoda parseri va LaTeX ko'rinishi, Rasch (ADR-0003, ADR-0005)                                                                         |
-| `packages/ui-tokens` | Ranglar (CSS o'zgaruvchilari, kunduzgi va tungi), Tailwind preset. Hex rang faqat shu yerda                                                                        |
+| `packages/ui-tokens` | Ranglar (CSS o'zgaruvchilari, yorug'), Telegram oynasi ranglari, Tailwind preset. Hex rang faqat shu yerda                                                         |
 
 Chegaralar (ESLint): UI va bot `@samarqand/db` ni import qilmaydi; paketlar ilovalarni import qilmaydi.
 

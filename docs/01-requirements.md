@@ -97,7 +97,7 @@
 | ------ | -------------------------------------------------------------- | ---------------------------------------- |
 | NFR-01 | RBAC faqat backend'da; har endpoint'da `@Roles` yoki `@Public` | API e2e "ruxsat yo'q" testlari           |
 | NFR-02 | Test paytida to'g'ri javob kliyentga chiqmaydi                 | API testlari (BR-Q01, BR-P03)            |
-| NFR-03 | WCAG AA: kunduzgi va tungi rejim                               | `e2e/a11y*.spec.ts` (axe)                |
+| NFR-03 | WCAG AA: Telegram kunduzgi va tungi mavzusida (T-392)          | `e2e/a11y*.spec.ts` (axe)                |
 | NFR-04 | Mini App 360px, tugmalar ≥44px; admin telefonda ishlaydi       | Playwright (Pixel 7) skrinshotlari       |
 | NFR-05 | Kunlik zaxira, 90 kun va 2 yil saqlash, o'chirib bo'lmaydi     | `scripts/backup.sh`, `06-infrastructure` |
 | NFR-06 | Sirlar faqat `.env` da, env Zod bilan tekshiriladi             | `apps/api/src/config/env.ts`             |

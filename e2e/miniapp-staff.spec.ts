@@ -106,7 +106,7 @@ test("T-366: xodimlikdan chiqarilgan odam panelda qolib ketmaydi, Mini App'ga qa
   expect(await page.evaluate(() => localStorage.getItem("samarqand-staff-tg"))).toBeNull();
 });
 
-test("T-367, T-369: tungi mavzuda panel ham tungi: logotip shu fonda davom etadi, panel oqqa o'tmaydi", async ({
+test("T-367, T-392: tungi Telegram'da ham panel och ko'k: logotip shu fonda davom etadi", async ({
   page,
 }) => {
   await page.route("**/api/auth/admin-telegram", async (r) => {
@@ -119,29 +119,26 @@ test("T-367, T-369: tungi mavzuda panel ham tungi: logotip shu fonda davom etadi
   });
   await expect(page).toHaveURL(/5191\/admin\/login/);
   const splash = page.locator("#splash");
-  // Fon Telegram mavzusidan olinmaydi: tokens.css tungi --c-surface
-  await expect(splash).toHaveCSS("background-color", "rgb(17, 20, 24)");
+  // Fon Telegram mavzusidan olinmaydi: tokens.css --c-surface
+  await expect(splash).toHaveCSS("background-color", "rgb(230, 240, 250)");
   const delay = await splash
     .locator("path")
     .first()
     .evaluate((el) => getComputedStyle(el).animationDelay);
   expect(Number.parseFloat(delay)).toBeLessThan(0);
-  await page.screenshot({ path: "e2e/.results/admin-login-splash-dark.png" });
+  await page.screenshot({ path: "e2e/.results/admin-login-splash-tg-dark.png" });
   await expect(page.getByRole("button", { name: "Menyu", exact: true })).toBeVisible();
   await expect(splash).toBeHidden();
-  // T-369: panel ham Telegram rejimida qoladi, axe tungi ranglarda ham toza
-  await expect(page.locator("html")).toHaveAttribute("data-scheme", "dark");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(17, 20, 24)");
-  await page.screenshot({ path: "e2e/.results/admin-dark.png" });
-  expect(await violations(page, "admin-dark")).toEqual([]);
-  // Keyingi safar bot havolasi bilan ochilsa ham tungi
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-scheme", "dark");
+  // T-392: Telegram tungi bo'lsa ham panel yorug', matn to'q, axe toza
+  await expect(page.locator("html")).not.toHaveAttribute("data-scheme", "dark");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(230, 240, 250)");
+  await page.screenshot({ path: "e2e/.results/admin-tg-dark.png" });
+  expect(await violations(page, "admin-tg-dark")).toEqual([]);
 });
 
 for (const [theme, bg] of [
-  ["dark", "rgb(17, 20, 24)"],
-  ["light", "rgb(243, 244, 246)"],
+  ["dark", "rgb(230, 240, 250)"],
+  ["light", "rgb(230, 240, 250)"],
 ] as const)
   test(`T-370: xodim Telegram'da panelni bitta sahifa bilan ochadi, boshidan oxirigacha bitta fonda (${theme})`, async ({
     page,

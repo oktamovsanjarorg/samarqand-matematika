@@ -55,7 +55,7 @@ async function approveParent(studentTg: number): Promise<string> {
 }
 
 for (const theme of ["light", "dark"] as const)
-  test(`T-071: o'quvchi va ota-ona ekranlari WCAG AA (${theme === "dark" ? "tungi" : "kunduzgi"} rejim)`, async ({
+  test(`T-071, T-392: o'quvchi va ota-ona ekranlari WCAG AA (Telegram ${theme === "dark" ? "tungi" : "kunduzgi"} mavzusida ham och ko'k)`, async ({
     page,
     request,
   }) => {

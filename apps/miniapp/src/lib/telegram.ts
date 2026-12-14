@@ -1,17 +1,20 @@
 /** telegram-web-app.js beradigan window.Telegram.WebApp ustidan yupqa, tiplangan qatlam */
 
+import { SURFACE } from "@samarqand/ui-tokens/chrome";
+
 interface TgWebApp {
   initData: string;
   /** android, ios, tdesktop, weba ... (T-190: xato xabarida) */
   platform?: string;
   version?: string;
-  colorScheme: "light" | "dark";
   ready(): void;
   expand(): void;
   /** Bot API 7.7+: pastga surganda Telegram oynani yig'maydi (pastki menyu sakramaydi) */
   disableVerticalSwipes?(): void;
   setHeaderColor(color: string): void;
   setBackgroundColor(color: string): void;
+  /** Bot API 7.10+: pastki panel (MainButton atrofi) */
+  setBottomBarColor?(color: string): void;
   isVersionAtLeast?(v: string): boolean;
   /** activated/deactivated: Bot API 8.0+ (T-193) */
   onEvent(event: "themeChanged" | "activated" | "deactivated", cb: () => void): void;
@@ -35,29 +38,28 @@ export const tg: TgWebApp | undefined = window.Telegram?.WebApp;
 export const isInTelegram = Boolean(tg?.initData);
 
 /**
- * Ilova ranglari ilovaniki, o'quvchining Telegram mavzusidan olinmaydi (ui-tokens/tokens.css). Telegram'dan faqat
- * kunduzgi/tungi rejim olinadi. Telegram paneli ilova foniga ulanib ketishi uchun page tokens.css'dagi --c-surface bilan
- * bir xil bo'lishi shart.
+ * T-392: ilova ranglari ilovaniki, Telegram mavzusidan hech narsa olinmaydi: tungi Telegram'da ham fon och ko'k, matn
+ * to'q (ui-tokens/tokens.css). Telegram'ning tepa, orqa va pastki paneli ham shu rangda, aks holda ilova atrofida to'q
+ * ramka qoladi. Rang tokens.css'dagi --c-surface (ui-tokens/chrome.js).
  */
-const CHROME = { light: "#f3f4f6", dark: "#111418" } as const;
+export const CHROME = SURFACE;
 
-function applyTheme() {
-  const scheme = tg?.colorScheme === "dark" ? "dark" : "light";
-  document.documentElement.dataset.scheme = scheme;
-  // Tepa panelga aniq rang berish 6.9 dan; eskisida Telegram mavzusidagi rang qoladi
-  if (tg?.isVersionAtLeast?.("6.1")) {
-    tg.setHeaderColor(tg.isVersionAtLeast("6.9") ? CHROME[scheme] : "secondary_bg_color");
-    tg.setBackgroundColor(CHROME[scheme]);
-  }
+/** Telegram paneli ranglari. Eski Telegram (6.9 dan past) tepa panelga aniq rang qabul qilmaydi */
+export function paintChrome(app: TgWebApp | undefined = tg) {
+  if (!app?.isVersionAtLeast?.("6.1")) return;
+  if (app.isVersionAtLeast("6.9")) app.setHeaderColor(CHROME);
+  app.setBackgroundColor(CHROME);
+  if (app.isVersionAtLeast("7.10")) app.setBottomBarColor?.(CHROME);
 }
 
 export function initTelegram() {
-  applyTheme();
   if (!tg) return;
+  paintChrome();
   tg.ready();
   tg.expand();
   if (tg.isVersionAtLeast?.("7.7")) tg.disableVerticalSwipes?.();
-  tg.onEvent("themeChanged", applyTheme);
+  // Mavzu almashganda Telegram panel rangini o'ziga qaytarishi mumkin: qayta bo'yaladi
+  tg.onEvent("themeChanged", () => paintChrome());
 }
 
 /** Telegram'dan initData; brauzerda lokal sinash uchun VITE_DEV_INIT_DATA (pnpm dev:init-data) */

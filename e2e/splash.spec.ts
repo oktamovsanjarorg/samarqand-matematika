@@ -41,7 +41,7 @@ test("T-365: skriptlar kelguncha logotip chiziladi, kirish bitta so'rovda oldind
   expect(logins).toHaveLength(1);
 });
 
-test("T-365: tungi mavzuda yuklanish ekrani ham to'q fonda; erta kirish yetmasa ilova o'zi kiradi", async ({
+test("T-392, T-365: tungi Telegram'da ham yuklanish ekrani va ilova och ko'k; erta kirish yetmasa ilova o'zi kiradi", async ({
   page,
 }) => {
   let calls = 0;
@@ -51,13 +51,20 @@ test("T-365: tungi mavzuda yuklanish ekrani ham to'q fonda; erta kirish yetmasa 
     scriptDelayMs: 1500,
   });
   const splash = page.locator("#splash");
-  await expect(splash).toHaveCSS("background-color", "rgb(17, 20, 24)");
+  // Fon Telegram mavzusidan olinmaydi: tokens.css --c-surface
+  await expect(splash).toHaveCSS("background-color", "rgb(230, 240, 250)");
   await page.waitForTimeout(1100);
-  await page.screenshot({ path: "e2e/.results/splash-dark.png" });
+  await page.screenshot({ path: "e2e/.results/splash-tg-dark.png" });
   // Yangi odam: onboarding ochiladi
   await expect(page.getByRole("button").first()).toBeVisible();
   await expect(splash).toBeHidden();
   expect(calls).toBe(2);
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(230, 240, 250)");
+  await expect(page.locator("body")).toHaveCSS("color", "rgb(17, 24, 39)");
+  // Telegram'ning tepa, orqa va pastki paneli ham och ko'k: ilova atrofida to'q ramka yo'q
+  const colors = await page.evaluate(() => (window as unknown as { __tgColors?: string[] }).__tgColors ?? []);
+  expect(colors).toEqual(expect.arrayContaining(["header #e6f0fa", "bg #e6f0fa", "bar #e6f0fa"]));
+  await page.screenshot({ path: "e2e/.results/onboarding-tg-dark.png" });
 });
 
 test("T-365: admin panelda ham logotip chiziladi va sahifa ochilgach yo'qoladi", async ({

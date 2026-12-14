@@ -6,6 +6,10 @@
   "exports": {
     "./preset": "./preset.js",
     "./tokens.css": "./tokens.css",
+    "./chrome": {
+      "types": "./chrome.d.ts",
+      "default": "./chrome.js"
+    },
     "./splash": {
       "types": "./splash.d.ts",
       "default": "./splash.js"
@@ -16,6 +20,8 @@
     }
   },
   "files": [
+    "chrome.d.ts",
+    "chrome.js",
     "preset.js",
     "splash.css",
     "splash.d.ts",

@@ -25,7 +25,7 @@ async function solve(page: Page, label: string, check: (page: Page, step: string
 }
 
 for (const theme of ["light", "dark"] as const)
-  test(`T-146: haftalik test va mock ekranlari WCAG AA (${theme === "dark" ? "tungi" : "kunduzgi"} rejim)`, async ({
+  test(`T-146, T-392: haftalik test va mock ekranlari WCAG AA (Telegram ${theme === "dark" ? "tungi" : "kunduzgi"} mavzusida)`, async ({
     page,
     request,
   }) => {
