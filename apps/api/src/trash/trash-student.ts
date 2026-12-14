@@ -249,7 +249,11 @@ async function restoreQuick(tx: Tx, d: StudentTrash): Promise<void> {
   await tx.quickAttempt.createMany({
     data: rows
       .filter((a) => tests.has(a.testId))
-      .map((a) => ({ ...a, answers: json(a.answers), states: json(a.states) })),
+      .map((a) => ({
+        ...a,
+        answers: a.answers as Prisma.InputJsonValue,
+        states: a.states as Prisma.InputJsonValue,
+      })),
   });
 }
 
