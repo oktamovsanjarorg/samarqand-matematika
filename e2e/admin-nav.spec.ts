@@ -104,3 +104,21 @@ test("T-371, T-373: ko'rinish almashtirish va chiqish menyu ostida: past ekranda
   expect((last?.x ?? 999) + (last?.width ?? 0)).toBeLessThanOrEqual(panel?.width ?? 0);
   await page.screenshot({ path: "e2e/.results/admin-drawer-320.png" });
 });
+
+test("pastki panel: bo'lim bo'lagi sekin kelsa ham bosish darhol javob beradi (skelet), keyin sahifa ochiladi", async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // Sekin mobil tarmoq: O'quvchilar bo'lagi (oldindan yuklash ham) 2,5 soniyada keladi
+  await page.route("**/src/pages/StudentsPage.tsx*", async (r) => {
+    await new Promise((done) => setTimeout(done, 2500));
+    await r.continue();
+  });
+  await loginAdmin(page, request);
+  const nav = page.getByRole("navigation", { name: "Pastki menyu" });
+  await nav.getByRole("link", { name: "Oʻquvchilar" }).click();
+  // Eski sahifa qotib turmaydi: skelet 0,7 soniya ichida
+  await expect(page.getByRole("main").locator('[aria-busy="true"]')).toBeVisible({ timeout: 700 });
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Oʻquvchilar", { timeout: 10_000 });
+});

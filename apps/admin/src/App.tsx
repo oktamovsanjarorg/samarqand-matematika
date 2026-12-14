@@ -6,6 +6,7 @@ import { setUnauthorizedHandler } from "./lib/api";
 import { SESSION_KEY, clearSession, loadSession } from "./lib/session";
 import { LoginPage } from "./pages/LoginPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { loadAttendance, loadPayments, loadStudents } from "./pages/tab-chunks";
 import { SignInHint } from "./pages/SignInHint";
 
 /** T-132: kirish va bosh sahifadan boshqa sahifalar alohida chunk'larda yuklanadi */
@@ -18,13 +19,11 @@ const LessonEditorPage = lazy(() =>
   import("./pages/LessonEditorPage").then((m) => ({ default: m.LessonEditorPage })),
 );
 const ParentsPage = lazy(() => import("./pages/ParentsPage").then((m) => ({ default: m.ParentsPage })));
-const PaymentsPage = lazy(() => import("./pages/PaymentsPage").then((m) => ({ default: m.PaymentsPage })));
+const PaymentsPage = lazy(() => loadPayments().then((m) => ({ default: m.PaymentsPage })));
 const MessagesPage = lazy(() => import("./pages/MessagesPage").then((m) => ({ default: m.MessagesPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 const BroadcastPage = lazy(() => import("./pages/BroadcastPage").then((m) => ({ default: m.BroadcastPage })));
-const AttendancePage = lazy(() =>
-  import("./pages/AttendancePage").then((m) => ({ default: m.AttendancePage })),
-);
+const AttendancePage = lazy(() => loadAttendance().then((m) => ({ default: m.AttendancePage })));
 const GroupPage = lazy(() => import("./pages/GroupPage").then((m) => ({ default: m.GroupPage })));
 const GroupsPage = lazy(() => import("./pages/GroupsPage").then((m) => ({ default: m.GroupsPage })));
 const MockEditPage = lazy(() => import("./pages/MockEditPage").then((m) => ({ default: m.MockEditPage })));
@@ -65,7 +64,7 @@ const QuestionEditPage = lazy(() =>
 );
 const QuestionsPage = lazy(() => import("./pages/QuestionsPage").then((m) => ({ default: m.QuestionsPage })));
 const StudentPage = lazy(() => import("./pages/StudentPage").then((m) => ({ default: m.StudentPage })));
-const StudentsPage = lazy(() => import("./pages/StudentsPage").then((m) => ({ default: m.StudentsPage })));
+const StudentsPage = lazy(() => loadStudents().then((m) => ({ default: m.StudentsPage })));
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
