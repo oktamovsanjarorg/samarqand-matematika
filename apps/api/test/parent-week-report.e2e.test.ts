@@ -25,10 +25,22 @@ const monday = new Date(
 );
 const sunday = (h: number, m = 0) => new Date(monday.getTime() + 6 * DAY + (h - 5) * 3600_000 + m * 60_000);
 const date = (i: number) => new Date(monday.getTime() + i * DAY);
-const ddmm = (i: number) => {
-  const iso = date(i).toISOString();
-  return `${iso.slice(8, 10)}.${iso.slice(5, 7)}`;
-};
+const MONTHS = [
+  "yanvar",
+  "fevral",
+  "mart",
+  "aprel",
+  "may",
+  "iyun",
+  "iyul",
+  "avgust",
+  "sentabr",
+  "oktabr",
+  "noyabr",
+  "dekabr",
+];
+/** "4-dekabr" */
+const dm = (i: number) => `${date(i).getUTCDate()}-${MONTHS[date(i).getUTCMonth()]}`;
 
 async function family(status: "APPROVED" | "PENDING" = "APPROVED") {
   const child = await f.student();
@@ -64,7 +76,7 @@ describe("Ota-onaga haftalik hisobot (T-355)", () => {
     await lessons(pending.child.id);
     const report = f.app.get(ParentWeekReport);
     const before = { quiet: f.messagesTo(quiet.tg).length, pending: f.messagesTo(pending.tg).length };
-    const got = () => f.messagesTo(a.tg).filter((m) => m.includes("aftalik hisobot"));
+    const got = () => f.messagesTo(a.tg).filter((m) => m.includes("bu hafta ("));
 
     expect(await report.tick(sunday(18, 59))).toBe(0);
     expect(await report.tick(new Date(sunday(20).getTime() - DAY))).toBe(0);
@@ -74,11 +86,12 @@ describe("Ota-onaga haftalik hisobot (T-355)", () => {
     await report.tick(sunday(19, 2));
     expect(got()).toHaveLength(1);
     const text = got()[0] ?? "";
-    expect(text).toContain("3 darsdan 2 tasiga keldi");
-    expect(text).toContain(`Ju ${ddmm(4)}`);
-    expect(text).toContain(`Chor ${ddmm(2)}`);
-    expect(text).toContain("2 tadan 1 tasini bajargan");
-    expect(text).toContain("Butun davr: davomat 75%, vazifa 2/3");
+    // Oddiy tilda: kunlar to'liq nomi va sanasi bilan, kasrsiz
+    expect(text).toContain(
+      `3 ta darsdan 2 tasiga keldi. Juma, ${dm(4)} kelmadi. Chorshanba, ${dm(2)} kechikib keldi.`,
+    );
+    expect(text).toContain(`2 ta vazifadan 1 tasini qildi. Chorshanba, ${dm(2)}dagi vazifa qilinmagan.`);
+    expect(text).toContain("Boshidan beri darslarning 75% iga keldi, vazifalarning 67% ini qildi.");
     // BR-G03: ota-onaga yuborilmagan izoh hisobotda ham yo'q
     expect(text).not.toContain("Ichki izoh");
     expect(f.messagesTo(quiet.tg)).toHaveLength(before.quiet);
