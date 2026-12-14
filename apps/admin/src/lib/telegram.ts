@@ -1,0 +1,65 @@
+/**
+ * T-391: panel Telegram ichida ochilganda telefonda butun ekran rejimi. Telegram paneli va bizning sarlavha
+ * ikki qavat bo'lmaydi: sarlavha Telegram tugmalari qatoriga tushadi (index.css, html[data-tg-full]).
+ * Joylar --tg-safe-area-inset-top va --tg-content-safe-area-inset-top dan (telegram-web-app.js o'zi qo'yadi).
+ * Kompyuter va brauzerda hech narsa o'zgarmaydi.
+ */
+interface TgWebApp {
+  initData: string;
+  platform?: string;
+  ready(): void;
+  expand(): void;
+  isVersionAtLeast?(v: string): boolean;
+  /** Bot API 7.7+ */
+  disableVerticalSwipes?(): void;
+  /** Bot API 8.0+ */
+  requestFullscreen?(): void;
+  isFullscreen?: boolean;
+  onEvent?(event: "fullscreenChanged", cb: () => void): void;
+  setHeaderColor?(color: string): void;
+  setBackgroundColor?(color: string): void;
+}
+
+declare global {
+  interface Window {
+    Telegram?: { WebApp: TgWebApp };
+  }
+}
+
+/** Panel fonlari (ui-tokens/tokens.css): sarlavha --c-section, sahifa --c-surface */
+const CHROME = { header: "#ffffff", background: "#f3f4f6" } as const;
+const PHONES = new Set(["android", "android_x", "ios"]);
+
+/** Telefonda va Bot API 8.0+ bo'lsagina butun ekran so'raladi */
+export function wantsFullscreen(tg: Pick<TgWebApp, "platform" | "isVersionAtLeast">): boolean {
+  return PHONES.has(tg.platform ?? "") && atLeast(tg, "8.0");
+}
+
+const atLeast = (tg: Pick<TgWebApp, "isVersionAtLeast">, v: string) => tg.isVersionAtLeast?.(v) === true;
+
+function paintChrome(tg: TgWebApp) {
+  if (!atLeast(tg, "6.9")) return;
+  tg.setHeaderColor?.(CHROME.header);
+  tg.setBackgroundColor?.(CHROME.background);
+}
+
+/** Butun ekranda html[data-tg-full]: sarlavha Telegram tugmalari qatoriga, menyu pastki panelga o'tadi */
+export function syncFullscreen(
+  tg: Pick<TgWebApp, "isFullscreen">,
+  root: HTMLElement = document.documentElement,
+) {
+  if (tg.isFullscreen) root.dataset.tgFull = "1";
+  else delete root.dataset.tgFull;
+}
+
+export function initTelegram(tg: TgWebApp | undefined = window.Telegram?.WebApp): void {
+  if (!tg?.initData) return;
+  tg.ready();
+  tg.expand();
+  paintChrome(tg);
+  if (atLeast(tg, "7.7")) tg.disableVerticalSwipes?.();
+  if (!wantsFullscreen(tg)) return;
+  tg.onEvent?.("fullscreenChanged", () => syncFullscreen(tg));
+  tg.requestFullscreen?.();
+  syncFullscreen(tg);
+}
