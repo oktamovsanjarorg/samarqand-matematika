@@ -1,5 +1,6 @@
 import { HOMEWORK_LABELS, type AttendanceStatus, type HomeworkStatus } from "@samarqand/shared";
 import { esc } from "./notify.service";
+import { plainDay } from "./plain-date";
 
 const ATTENDANCE_TEXT: Record<AttendanceStatus, string> = {
   PRESENT: "darsga keldi",
@@ -32,9 +33,22 @@ const noticeDetails = (n: AttendanceNotice) =>
     .map((l) => `\n${l}`)
     .join("");
 
-/** Ota-onaga: farzandi darsga keldi/kelmadi/kechikdi (T-055, T-223) */
+/** Ota-onaga uy vazifasi oddiy tilda */
+const HOMEWORK_PARENT: Record<HomeworkStatus, string> = {
+  DONE: "📝 Uy vazifasini qilgan.",
+  PARTIAL: "📝 Uy vazifasini oxirigacha qilmagan.",
+  NOT_DONE: "📝 Uy vazifasini qilmagan.",
+};
+
+const parentDetails = (n: AttendanceNotice) =>
+  [n.homework ? HOMEWORK_PARENT[n.homework] : null, n.note ? `💬 Ustoz izohi: ${esc(n.note)}` : null]
+    .filter((l) => l !== null)
+    .map((l) => `\n${l}`)
+    .join("");
+
+/** Ota-onaga: farzandi darsga keldi/kelmadi/kechikdi (T-055, T-223). Oddiy tilda, kun nomi bilan */
 export const attendanceParentText = (n: AttendanceNotice & { child: string }) =>
-  `${noticeHead(n)}<b>${esc(n.child)}</b> ${n.date} kuni ${ATTENDANCE_TEXT[n.status]} (${esc(n.group)}).${noticeDetails(n)}`;
+  `${n.correction ? "✏️ Ustoz belgini tuzatdi: " : "📋 "}<b>${esc(n.child)}</b> ${plainDay(n.date)} kuni ${ATTENDANCE_TEXT[n.status]} (${esc(n.group)}).${parentDetails(n)}`;
 
 /** O'quvchining o'ziga (T-223) */
 export const attendanceStudentText = (n: AttendanceNotice) =>
@@ -47,7 +61,7 @@ export interface AttendanceCancel {
 }
 
 export const attendanceCancelParentText = (n: AttendanceCancel & { child: string }) =>
-  `✏️ Tuzatish: <b>${esc(n.child)}</b> ${n.date} kungi davomat belgisi bekor qilindi (${esc(n.group)}).`;
+  `✏️ <b>${esc(n.child)}</b> haqida ${plainDay(n.date)} kuni yuborilgan davomat xabari xato edi, ustoz uni olib tashladi (${esc(n.group)}). Eʼtibor bermang.`;
 
 export const attendanceCancelStudentText = (n: AttendanceCancel) =>
   `✏️ Tuzatish: ${n.date} kungi davomat belgingiz bekor qilindi (${esc(n.group)}).`;

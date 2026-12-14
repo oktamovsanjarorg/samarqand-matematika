@@ -46,11 +46,11 @@ describe("Ota-onaga hisobot (T-035b)", () => {
     const toA = f.messagesTo(pa.telegramId);
     expect(toA).toHaveLength(1);
     expect(toA[0]).toContain("Hisobot Anvar");
-    expect(toA[0]).toContain("Ball: <b>1/2</b> · oʻrin: 1/1");
+    expect(toA[0]).toContain("<b>2 balldan 1 ball</b> oldi. 1 kishi ichida 1-oʻrinda.");
     expect(f.messagesTo(pb.telegramId)).toEqual([
       expect.stringContaining("Hisobot Bekzod</b> haftalik test"),
     ]);
-    expect(f.messagesTo(pb.telegramId)[0]).toContain("topshirmadi: 0 ball");
+    expect(f.messagesTo(pb.telegramId)[0]).toContain("topshirmadi, shuning uchun 0 ball.");
     expect(f.messagesTo(pending.telegramId)).toEqual([]);
     for (const m of [...toA, ...f.messagesTo(pb.telegramId)]) expect(m).not.toMatch(/shubha|AI/i);
   });

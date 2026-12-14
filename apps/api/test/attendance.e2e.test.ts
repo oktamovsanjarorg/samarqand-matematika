@@ -1,6 +1,7 @@
 import type { AttendanceMonth, AttendanceSheet } from "@samarqand/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AttendanceService } from "../src/groups/attendance.service";
+import { plainDay } from "../src/notify/plain-date";
 import { weeklyFixture } from "./weekly-fixture";
 
 let f: Awaited<ReturnType<typeof weeklyFixture>>;
@@ -46,6 +47,8 @@ const put = (g: string, marks: Mark[], date = DATE) =>
 /** Toshkent bo'yicha bugun: xabar faqat bugun va kechaga boradi (T-242) */
 const TODAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tashkent" }).format(new Date());
 const HUMAN = TODAY.split("-").reverse().join(".");
+/** Ota-onaga sana oddiy tilda: "Shanba, 12-dekabr" */
+const PLAIN = plainDay(TODAY);
 /** Xabarlar fonda ketadi: tekshirishdan oldin navbat kutiladi */
 const settle = () => f.app.get(AttendanceService).settled();
 const putToday = async (g: string, marks: Mark[]) => {
@@ -71,19 +74,19 @@ describe("davomat (T-055, BR-G02, BR-G03)", () => {
     const sheet = res.json() as AttendanceSheet;
     expect(sheet.rows.find((r) => r.userId === b.id)).toMatchObject({ status: "LATE", note: "10 daqiqa" });
     expect(f.messagesTo(pa.telegramId)).toEqual([
-      `📋 <b>Davomat Anvar</b> ${HUMAN} kuni darsga kelmadi (Davomat guruhi).\nIzoh: Kasal`,
+      `📋 <b>Davomat Anvar</b> ${PLAIN} kuni darsga kelmadi (Davomat guruhi).\n💬 Ustoz izohi: Kasal`,
     ]);
     expect(f.messagesTo(a.telegramId)).toEqual([
       `📋 ${HUMAN} kuni darsga kelmadingiz (Davomat guruhi).\nIzoh: Kasal`,
     ]);
     expect(f.messagesTo(pb.telegramId)).toEqual([
       expect.stringContaining(
-        "darsga kechikdi (Davomat guruhi).\nUy vazifasi: chala bajarilgan\nIzoh: 10 daqiqa",
+        "darsga kechikdi (Davomat guruhi).\n📝 Uy vazifasini oxirigacha qilmagan.\n💬 Ustoz izohi: 10 daqiqa",
       ),
     ]);
     expect(f.messagesTo(b.telegramId)).toEqual([expect.stringContaining("darsga kechikdingiz")]);
     expect(f.messagesTo(pc.telegramId)).toEqual([
-      expect.stringContaining("darsga keldi (Davomat guruhi).\nUy vazifasi: bajarilgan"),
+      expect.stringContaining("darsga keldi (Davomat guruhi).\n📝 Uy vazifasini qilgan."),
     ]);
     expect(f.messagesTo(c.telegramId)).toEqual([expect.stringContaining("darsga keldingiz")]);
     expect(f.messagesTo(pending.telegramId)).toEqual([]);
@@ -95,12 +98,14 @@ describe("davomat (T-055, BR-G02, BR-G03)", () => {
     // Holat tuzatilsa ikkalasiga "Tuzatish"
     await putToday(g, [{ userId: a.id, status: "PRESENT" }]);
     expect(f.messagesTo(pa.telegramId)[1]).toContain(
-      `Tuzatish: <b>Davomat Anvar</b> ${HUMAN} kuni darsga keldi`,
+      `✏️ Ustoz belgini tuzatdi: <b>Davomat Anvar</b> ${PLAIN} kuni darsga keldi`,
     );
     expect(f.messagesTo(a.telegramId)[1]).toContain(`Tuzatish: ${HUMAN} kuni darsga keldingiz`);
     // Faqat uy vazifasi o'zgarsa ham "Tuzatish"
     await putToday(g, [{ userId: c.id, status: "PRESENT", homework: "NOT_DONE" }]);
-    expect(f.messagesTo(pc.telegramId)[1]).toMatch(/^✏️ Tuzatish: .*\nUy vazifasi: bajarilmagan$/s);
+    expect(f.messagesTo(pc.telegramId)[1]).toMatch(
+      /^✏️ Ustoz belgini tuzatdi: .*\n📝 Uy vazifasini qilmagan\.$/s,
+    );
     expect(f.messagesTo(c.telegramId)).toHaveLength(2);
     const got = (
       await f.call("GET", `/admin/groups/${g}/attendance?date=${TODAY}`, f.teacher)
