@@ -128,5 +128,7 @@ test("pastki panel: bo'lim bo'lagi sekin kelsa ham bosish darhol javob beradi (s
   await nav.getByRole("link", { name: "Oʻquvchilar" }).click();
   // Eski sahifa qotib turmaydi: skelet 0,7 soniya ichida
   await expect(page.getByRole("main").locator('[aria-busy="true"]')).toBeVisible({ timeout: 700 });
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Oʻquvchilar", { timeout: 10_000 });
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Bot foydalanuvchilar", {
+    timeout: 10_000,
+  });
 });
