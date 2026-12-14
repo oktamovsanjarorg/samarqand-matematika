@@ -73,6 +73,8 @@ export const ERROR_CODES = {
   AI_UNAVAILABLE: "AI_UNAVAILABLE",
   /** T-198: yordamchiga bu bo'lim berilmagan */
   NO_PERMISSION: "NO_PERMISSION",
+  /** T-388: o'quvchi shu testda boshqa qatorga biriktirilgan (almashtirish taklif qilinadi) */
+  RESULT_TAKEN: "RESULT_TAKEN",
 } as const;
 
 /** Admin panel: bot yuborgan bir martalik havoladagi token */

@@ -2,7 +2,12 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import type { OfflineRankingRow } from "@samarqand/shared";
 import { AuditService } from "../audit/audit.service";
 import { personName, PERSON_SELECT } from "../common/person";
-import { offlineParentReport, offlineResultText } from "../notify/messages";
+import {
+  offlineParentReport,
+  offlineParentRetracted,
+  offlineResultRetracted,
+  offlineResultText,
+} from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 
@@ -64,8 +69,15 @@ export class OfflineRankingService {
       .sort((a, b) => b.avgResult - a.avgResult || b.tests - a.tests);
   }
 
-  /** Hali xabar olmagan moslangan o'quvchilarga va ularning tasdiqlangan ota-onalariga */
-  async sendNotices(actorId: string, id: string): Promise<{ students: number; parents: number }> {
+  /**
+   * Hali xabar olmagan moslangan o'quvchilarga va ularning tasdiqlangan ota-onalariga.
+   * T-388: `only` berilsa — faqat shu qatorlar (qayta biriktirilgan natija), boshqa kutayotganlarga tegilmaydi.
+   */
+  async sendNotices(
+    actorId: string,
+    id: string,
+    only?: readonly string[],
+  ): Promise<{ students: number; parents: number }> {
     const t = await this.prisma.offlineTest.findUnique({
       where: { id },
       select: {
@@ -79,7 +91,7 @@ export class OfflineRankingService {
     // T-264: avval natija ochiladi, keyin xabar boradi (xabardagi tugma ishlashi uchun)
     if (!t.publishedAt) await this.publish(actorId, id);
     const place = (score: number) => t.results.filter((x) => x.score > score).length + 1;
-    const todo = t.results.filter((r) => r.userId && !r.notifiedAt);
+    const todo = t.results.filter((r) => r.userId && !r.notifiedAt && (!only || only.includes(r.id)));
     let students = 0;
     let parents = 0;
     for (const r of todo) {
@@ -106,9 +118,43 @@ export class OfflineRankingService {
       action: "offline.notify",
       entity: "OfflineTest",
       entityId: id,
-      data: { students, parents },
+      data: { students, parents, ...(only ? { only } : {}) },
     });
     return { students, parents };
+  }
+
+  /**
+   * T-388: yuborilgan natija qayta biriktirildi — avvalgi o'quvchi va ota-onasiga tuzatish, yangisiga natija.
+   * `rows` — o'zgarishdan oldingi holat (userId: avvalgi o'quvchi, notifiedAt: yuborilganmi).
+   */
+  async correctSent(
+    actorId: string,
+    id: string,
+    rows: readonly { id: string; userId: string | null; notifiedAt: Date | null }[],
+  ): Promise<void> {
+    const sent = rows.filter((x) => x.notifiedAt);
+    if (!sent.length) return;
+    const t = await this.prisma.offlineTest.findUniqueOrThrow({ where: { id }, select: { title: true } });
+    for (const x of sent) if (x.userId) await this.retract(t.title, x.userId);
+    await this.sendNotices(
+      actorId,
+      id,
+      sent.map((x) => x.id),
+    );
+  }
+
+  /** T-388: xato biriktirilib yuborilgan natija — o'quvchi va ota-onasiga tuzatish xabari */
+  private async retract(title: string, userId: string): Promise<void> {
+    await this.notify.toUser(userId, offlineResultRetracted(title));
+    const links = await this.prisma.parentLink.findMany({
+      where: { status: "APPROVED", student: { userId } },
+      select: { parentId: true, student: { select: { user: { select: PERSON_SELECT } } } },
+    });
+    await Promise.all(
+      links.map((l) =>
+        this.notify.toUser(l.parentId, offlineParentRetracted(personName(l.student.user), title)),
+      ),
+    );
   }
 
   /** T-264: natija o'quvchi va ota-onaga ochiladi; qayta bosilsa vaqt o'zgarmaydi */

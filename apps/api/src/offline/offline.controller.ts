@@ -91,7 +91,7 @@ export class OfflineController {
     @Param("resultId") resultId: string,
     @Body() body: unknown,
   ) {
-    return this.offline.match(u.sub, id, resultId, parseBody(offlineMatchBody, body).userId);
+    return this.offline.match(u.sub, id, resultId, parseBody(offlineMatchBody, body));
   }
 
   @Delete(":id")

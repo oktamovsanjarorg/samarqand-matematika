@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "@samarqand/db";
 import {
+  ERROR_CODES,
   offlineSections,
   parseOfflineFile,
   type AdminOfflineTestDetail,
@@ -18,6 +19,7 @@ import { trashRecord } from "../trash/trash-people";
 import { findOffline } from "./offline-find";
 import { matchRows, type Candidate } from "./offline-match";
 import { scoreBy } from "./offline-scoring";
+import { OfflineRankingService } from "./offline-ranking.service";
 import { OfflineTemplate } from "./offline-template";
 import {
   asRasch,
@@ -30,6 +32,9 @@ import {
   toRow,
 } from "./offline-views";
 
+/** T-388: qayta biriktirishda kerak bo'ladigan qator maydonlari */
+const ROW = { id: true, userId: true, notifiedAt: true, name: true, line: true } as const;
+
 /** Ustozning oxirgi fan bo'limlari: keyingi importda taklif qilinadi */
 const SECTIONS_KEY = "offline.sections";
 
@@ -40,6 +45,7 @@ export class OfflineService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly template: OfflineTemplate,
+    private readonly ranking: OfflineRankingService,
   ) {}
 
   private parse(csv: string): OfflineFile {
@@ -175,30 +181,59 @@ export class OfflineService {
   }
 
   /** Qatorni o'quvchiga qo'lda biriktirish yoki ajratish; bir o'quvchi bitta qatorda */
-  async match(actorId: string, id: string, resultId: string, userId: string | null) {
+  /**
+   * Qatorga o'quvchi biriktirish, boshqasiga o'tkazish yoki ajratish (T-263, T-388). O'quvchi shu testda
+   * boshqa qatorda bo'lsa — RESULT_TAKEN; `swap` bilan ikki qator o'quvchilari almashadi (bir testda bitta natija).
+   * Natija allaqachon yuborilgan bo'lsa: avvalgi o'quvchi va ota-onasiga tuzatish, yangisiga natija boradi.
+   */
+  async match(
+    actorId: string,
+    id: string,
+    resultId: string,
+    { userId, swap = false }: { userId: string | null; swap?: boolean },
+  ) {
     const r = await this.prisma.offlineResult.findFirst({
       where: { id: resultId, offlineTestId: id },
-      select: { id: true, userId: true },
+      select: ROW,
     });
     if (!r) throw new NotFoundException("Qator topilmadi");
-    if (userId) {
-      if (!(await this.prisma.user.count({ where: { id: userId, role: "STUDENT" } })))
-        throw new BadRequestException("Oʻquvchi topilmadi");
-      const taken = await this.prisma.offlineResult.count({
-        where: { offlineTestId: id, userId, NOT: { id: resultId } },
+    if (r.userId === userId) return this.get(id);
+    const other = userId ? await this.takenBy(id, resultId, userId) : null;
+    if (other && !swap)
+      throw new BadRequestException({
+        code: ERROR_CODES.RESULT_TAKEN,
+        message: `Bu oʻquvchi ${other.line}-qatorga («${other.name}») biriktirilgan`,
       });
-      if (taken) throw new BadRequestException("Bu oʻquvchi boshqa qatorga biriktirilgan");
-    }
-    await this.prisma.offlineResult.update({ where: { id: resultId }, data: { userId, notifiedAt: null } });
+    await this.prisma.$transaction([
+      this.prisma.offlineResult.update({ where: { id: r.id }, data: { userId, notifiedAt: null } }),
+      ...(other
+        ? [
+            this.prisma.offlineResult.update({
+              where: { id: other.id },
+              data: { userId: r.userId, notifiedAt: null },
+            }),
+          ]
+        : []),
+    ]);
     await this.audit.log({
       actorId,
       action: "offline.match",
       entity: "OfflineTest",
       entityId: id,
-      // T-263: qayta biriktirilsa avvalgi o'quvchi "prev" da qoladi
-      data: { resultId, userId, prev: r.userId },
+      // T-263: qayta biriktirilsa avvalgi o'quvchi "prev" da qoladi; T-388: almashtirilgan qator
+      data: { resultId, userId, prev: r.userId, ...(other ? { swappedWith: other.id } : {}) },
     });
+    await this.ranking.correctSent(actorId, id, [r, ...(other ? [other] : [])]);
     return this.get(id);
+  }
+
+  private async takenBy(id: string, resultId: string, userId: string) {
+    if (!(await this.prisma.user.count({ where: { id: userId, role: "STUDENT" } })))
+      throw new BadRequestException("Oʻquvchi topilmadi");
+    return this.prisma.offlineResult.findFirst({
+      where: { offlineTestId: id, userId, NOT: { id: resultId } },
+      select: ROW,
+    });
   }
 
   /** T-267: o'quvchini barcha testlardan qidirish */
