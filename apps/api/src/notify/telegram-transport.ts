@@ -77,6 +77,21 @@ async function retryAfterMs(res: Response): Promise<number> {
 }
 
 const MAX_RETRIES = 2;
+/** Tarmoq uzilishida (fetch TypeError: ulanib bo'lmadi) kutish; xabar Telegram'ga yetmagan, qayta yuborish xavfsiz */
+const NET_WAITS = [1000, 3000];
+
+/** Faqat ulanish xatosida qayta urinadi. Timeout'da emas: Telegram xabarni olgan bo'lishi mumkin (ikki marta borardi) */
+export async function withNetRetry<T>(fn: () => Promise<T>, wait: Wait): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      const ms = NET_WAITS[i];
+      if (!(e instanceof TypeError) || ms === undefined) throw e;
+      await wait(ms);
+    }
+  }
+}
 
 /** getMe bir marta so'raladi va eslab qolinadi; xato bo'lsa null, keyingi chaqiruvda qayta so'raladi */
 function cachedUsername(botToken: string, fetchFn: typeof fetch): () => Promise<string | null> {
@@ -226,18 +241,22 @@ export function botApiTransport(
 ): TelegramTransport {
   const log = new Logger("Telegram");
   const post = (chatId: bigint, html: string, button?: LinkButton, choices?: ChoiceButton[][]) =>
-    fetchFn(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId.toString(),
-        text: html,
-        parse_mode: "HTML",
-        link_preview_options: { is_disabled: true },
-        ...markup(button, choices),
-      }),
-      signal: AbortSignal.timeout(10_000),
-    });
+    withNetRetry(
+      () =>
+        fetchFn(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            chat_id: chatId.toString(),
+            text: html,
+            parse_mode: "HTML",
+            link_preview_options: { is_disabled: true },
+            ...markup(button, choices),
+          }),
+          signal: AbortSignal.timeout(10_000),
+        }),
+      wait,
+    );
   const pause = async (res: Response) => wait(await retryAfterMs(res));
   return {
     ...postSender(botToken, { fetchFn, log, markup, pause, maxRetries: MAX_RETRIES }),
@@ -246,7 +265,11 @@ export function botApiTransport(
     sendDocument: documentSender(botToken, fetchFn, log),
     sendWidget: widgetSender(botToken, fetchFn, log),
     sendRich: richSender(botToken, fetchFn, log),
-    setMenu: menuSetter(botToken, fetchFn, log),
+    setMenu: menuSetter(
+      botToken,
+      ((url: string, init: RequestInit) => withNetRetry(() => fetchFn(url, init), wait)) as typeof fetch,
+      log,
+    ),
     async send(chatId, html, button, choices) {
       try {
         for (let attempt = 0; ; attempt++) {

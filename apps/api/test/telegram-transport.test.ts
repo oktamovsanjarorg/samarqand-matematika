@@ -77,10 +77,40 @@ describe("botApiTransport", () => {
   it("xato yoki tarmoq uzilishida false qaytaradi, xato tashlamaydi", async () => {
     const bad = (async () => new Response("", { status: 500 })) as unknown as typeof fetch;
     expect(await botApiTransport("1:T", bad).send(1n, "x")).toBe(false);
+    let tries = 0;
     const down = (async () => {
+      tries += 1;
       throw new TypeError("fetch failed");
     }) as unknown as typeof fetch;
-    expect(await botApiTransport("1:T", down).send(1n, "x")).toBe(false);
+    const waits: number[] = [];
+    const wait = async (ms: number) => void waits.push(ms);
+    expect(await botApiTransport("1:T", down, wait).send(1n, "x")).toBe(false);
+    // Ulanish xatosida 2 marta qayta urinadi (1 s, 3 s), keyin taslim bo'ladi
+    expect(tries).toBe(3);
+    expect(waits).toEqual([1000, 3000]);
+  });
+
+  it("tarmoq bir zum uzilsa xabar yo'qolmaydi; timeout'da qayta yuborilmaydi (ikki marta bormasin)", async () => {
+    let calls = 0;
+    const flaky = (async () => {
+      calls += 1;
+      if (calls === 1) throw new TypeError("fetch failed");
+      return new Response("{}");
+    }) as unknown as typeof fetch;
+    const wait = async () => {};
+    expect(await botApiTransport("1:T", flaky, wait).send(1n, "x")).toBe(true);
+    expect(calls).toBe(2);
+    calls = 0;
+    expect(await botApiTransport("1:T", flaky, wait).setMenu(1n, null)).toBe(true);
+    expect(calls).toBe(2);
+
+    let slow = 0;
+    const timeout = (async () => {
+      slow += 1;
+      throw new DOMException("timed out", "TimeoutError");
+    }) as unknown as typeof fetch;
+    expect(await botApiTransport("1:T", timeout, wait).send(1n, "x")).toBe(false);
+    expect(slow).toBe(1);
   });
 
   it("T-115: 429 bo'lsa Telegram aytgan vaqtni kutib qayta yuboradi (ko'pi bilan 2 marta)", async () => {
