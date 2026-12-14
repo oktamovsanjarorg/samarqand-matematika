@@ -66,8 +66,6 @@ test("T-271: admin sahifalari 4 kenglikda: axe va gorizontal toshish", async ({ 
   for (const { width, dark } of runs) {
     await page.evaluate((on) => {
       localStorage.setItem("admin.scheme", on ? "dark" : "light");
-      if (on) localStorage.setItem("admin.surface", "35 46 60");
-      else localStorage.removeItem("admin.surface");
     }, dark);
     await page.setViewportSize({ width, height: 900 });
     for (const path of PAGES) {

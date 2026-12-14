@@ -3,7 +3,6 @@
 (function () {
   var h = new URLSearchParams(location.hash.slice(1));
   var root = document.documentElement;
-  var TRIPLE = /^\d{1,3} \d{1,3} \d{1,3}$/;
 
   function rgb(hex) {
     if (!/^#[0-9a-f]{6}$/i.test(hex || "")) return null;
@@ -17,15 +16,14 @@
     var bg = rgb(theme.bg_color);
     if (!bg) return null;
     var dark = Math.sqrt(0.299 * bg[0] * bg[0] + 0.587 * bg[1] * bg[1] + 0.114 * bg[2] * bg[2]) < 120;
-    var surface = rgb(theme.secondary_bg_color);
-    return { scheme: dark ? "dark" : "light", surface: surface ? surface.join(" ") : "" };
+    return dark ? "dark" : "light";
   }
 
   /** Mini App panelga o'tkazgan: #scheme=&bg= (apps/miniapp/src/lib/staff.ts) */
   function fromMiniApp() {
     var scheme = h.get("scheme");
     if (scheme !== "dark" && scheme !== "light") return null;
-    return { scheme: scheme, surface: h.get("bg") || "" };
+    return scheme;
   }
 
   function tell(type, data) {
@@ -59,14 +57,11 @@
   try {
     // T-369: rejim shu qurilmada eslab qolinadi: sahifa yangilansa yoki bot havolasi bilan ochilsa ham o'sha
     var now = fromTelegram() || fromMiniApp();
-    if (now) {
-      localStorage.setItem("admin.scheme", now.scheme);
-      localStorage.setItem("admin.surface", TRIPLE.test(now.surface) ? now.surface : "");
-    }
+    if (now) localStorage.setItem("admin.scheme", now);
+    // Fon Telegram mavzusidan olinmaydi (tokens.css): avval saqlangani o'chiriladi
+    localStorage.removeItem("admin.surface");
     var scheme = localStorage.getItem("admin.scheme");
-    var surface = localStorage.getItem("admin.surface") || "";
     if (scheme === "dark") root.dataset.scheme = "dark";
-    if (scheme && TRIPLE.test(surface)) root.style.setProperty("--c-surface", surface);
     // T-367: Mini App logotipni chiza boshlagan bo'lsa, shu joydan davom etadi
     var gone = Date.now() - Number(h.get("at"));
     if (gone > 0 && gone < 60000) root.style.setProperty("--splash-skip", -gone + "ms");

@@ -35,7 +35,7 @@
       window.__splashAt = Date.now();
     </script>
     <script>
-      // T-365: yuklanish ekrani Telegram mavzusida: ranglar manzilda (#tgWebAppThemeParams) keladi, telegram.org skripti
+      // T-365: yuklanish ekrani Telegram rejimida (kunduzgi/tungi; ranglar tokens.css'dan): rejim manzilda (#tgWebAppThemeParams), telegram.org skripti
       // kutilmaydi. Keyin to'liq mavzuni telegram.ts qo'yadi. colorScheme hisobi Telegram'niki bilan bir xil
       try {
         var saved = JSON.parse(sessionStorage.getItem("__telegram__initParams") || "{}");
@@ -50,8 +50,6 @@
         var dark =
           bg && Math.sqrt(0.299 * bg[0] * bg[0] + 0.587 * bg[1] * bg[1] + 0.114 * bg[2] * bg[2]) < 120;
         document.documentElement.dataset.scheme = dark ? "dark" : "light";
-        var surface = rgb(theme.secondary_bg_color);
-        if (surface) document.documentElement.style.setProperty("--c-surface", surface.join(" "));
       } catch (_) {
         // mavzu o'qilmadi: yorug' ranglar qoladi
       }
