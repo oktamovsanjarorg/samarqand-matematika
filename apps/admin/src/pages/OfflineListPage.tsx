@@ -59,18 +59,21 @@ function Tests({ list }: { list: ReturnType<typeof useOfflineTests> }) {
               data-testid="offline-test"
             >
               <FileSpreadsheet size={24} className="shrink-0 text-brand" />
+              {/* Telefonda: ma'lumot tepada (o'raladi), nishonlar o'z qatorida pastda: matnni siqmaydi */}
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">{t.title}</p>
-                <p className="text-sm text-hint">
+                <p className="break-words text-sm text-hint">
                   {fmtDay(t.date)}
                   {t.groupName ? ` · ${t.groupName}` : ""} · {t.questionCount} savol · {t.count} qatnashchi
                 </p>
+                <div className="mt-1.5 flex min-w-0 flex-wrap gap-1.5 empty:hidden">
+                  {!t.publishedAt && <Badge tone="accent">eʼlon qilinmagan</Badge>}
+                  {t.matched < t.count && <Badge tone="danger">{t.count - t.matched} moslanmagan</Badge>}
+                  {t.avgScore !== null && (
+                    <Badge tone="brand">{`oʻrtacha ${fmtScore(t.avgScore)}/${t.scaleMax}`}</Badge>
+                  )}
+                </div>
               </div>
-              {!t.publishedAt && <Badge tone="accent">eʼlon qilinmagan</Badge>}
-              {t.matched < t.count && <Badge tone="danger">{t.count - t.matched} moslanmagan</Badge>}
-              {t.avgScore !== null && (
-                <Badge tone="brand">{`oʻrtacha ${fmtScore(t.avgScore)}/${t.scaleMax}`}</Badge>
-              )}
               <ChevronRight size={18} className="shrink-0 text-hint" />
             </Link>
           </li>

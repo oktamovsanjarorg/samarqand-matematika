@@ -93,14 +93,17 @@ function TodoCard({ t, onHide }: { t: Todo; onHide: () => void }) {
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
           <t.Icon size={20} />
         </span>
+        {/* Telefonda tor: son sarlavha yonida, strelka faqat kengroq ekranda — izoh siqilmaydi */}
         <div className="min-w-0 flex-1">
-          <p className="font-bold">{t.title}</p>
+          <p className="flex flex-wrap items-center gap-x-2 font-bold">
+            <span>{t.title}</span>
+            <span className="rounded-full bg-danger px-2 py-0.5 text-xs font-bold text-white tabular-nums">
+              {t.count}
+            </span>
+          </p>
           <p className="text-sm text-hint">{t.hint}</p>
         </div>
-        <span className="rounded-full bg-danger px-2.5 py-0.5 text-sm font-bold text-white tabular-nums">
-          {t.count}
-        </span>
-        <ChevronRight size={18} className="shrink-0 text-hint" />
+        <ChevronRight size={18} className="hidden shrink-0 text-hint sm:block" />
       </Link>
       <HideButton title={t.title} onHide={onHide} />
     </li>
