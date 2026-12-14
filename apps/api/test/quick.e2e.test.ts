@@ -5,7 +5,9 @@ import type {
   QuickResultView,
   StudentQuickRow,
 } from "@samarqand/shared";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { NotifyService } from "../src/notify/notify.service";
+import { QuickAudience } from "../src/quick/quick-audience";
 import { weeklyFixture } from "./weekly-fixture";
 
 let f: Awaited<ReturnType<typeof weeklyFixture>>;
@@ -192,7 +194,10 @@ describe("Tez test (T-334, T-338)", () => {
       const key = t.key.map((k, i) => (i === 1 ? { t: "choice", v: ["b", "d"] } : k));
       const res = await f.call("PUT", `/admin/quick-tests/${id}/key`, f.teacher, { key });
       expect(res.statusCode).toBe(200);
+      await settle();
     };
+    /** T-385: xabarlar fonda ketadi */
+    const settle = () => f.app.get(QuickAudience).settled();
 
     it("BR-QT03: faqat balli o'zgarganga, eski va yangi ball bilan, bir marta boradi", async () => {
       const id = await quickTest();
@@ -236,8 +241,38 @@ describe("Tez test (T-334, T-338)", () => {
       const sections = t.sections.map((x, i) => (i === 0 ? { ...x, points: 3 } : x));
       const upd = await f.call("PUT", `/admin/quick-tests/${id}`, f.teacher, { ...body, sections });
       expect(upd.json().keyVersion).toBe(t.keyVersion + 1);
+      await settle();
       expect(updates(s)).toHaveLength(1);
       expect(updates(s)[0]).toContain("Ball: 1 (7 dan) → <b>3</b> (13 dan)");
+    });
+
+    it("T-385: saqlash xabarlar yuborilishini kutmaydi; ball darhol yangilangan, xabar keyin boradi", async () => {
+      const id = await quickTest();
+      const { s, attemptId } = await answer2(id, "d");
+      const notify = f.app.get(NotifyService);
+      const real = notify.toUser.bind(notify);
+      let release!: () => void;
+      const gate = new Promise<void>((r) => (release = r));
+      const spy = vi.spyOn(notify, "toUser").mockImplementation(async (...args) => {
+        await gate;
+        return real(...args);
+      });
+      try {
+        const t = (await f.call("GET", `/admin/quick-tests/${id}`, f.teacher)).json() as AdminQuickTestDetail;
+        const key = t.key.map((k, i) => (i === 1 ? { t: "choice", v: ["b", "d"] } : k));
+        // Yuborish to'xtab turgan bo'lsa ham javob keladi
+        const res = await f.call("PUT", `/admin/quick-tests/${id}/key`, f.teacher, { key });
+        expect(res.statusCode).toBe(200);
+        const row = await f.prisma.quickAttempt.findUniqueOrThrow({ where: { id: attemptId } });
+        expect(row.score).toBe(1);
+        expect(updates(s)).toHaveLength(0);
+        release();
+        await settle();
+        expect(updates(s)).toHaveLength(1);
+      } finally {
+        release();
+        spy.mockRestore();
+      }
     });
   });
 

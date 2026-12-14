@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from "@nestjs/common";
+import { type BeforeApplicationShutdown, ForbiddenException, Injectable, Logger } from "@nestjs/common";
 import { STAFF_ROLES, type RoleName } from "@samarqand/shared";
 import { AccessService } from "../access/access.service";
 import { esc, NotifyService } from "../notify/notify.service";
@@ -25,7 +25,11 @@ function scoreLine({ before, after }: RegradeChange): string {
 
 /** Kimga ochiladi (BR-QT05): tanlangan guruh a'zolari (bo'sh = hamma), to'liq kirishi borlar */
 @Injectable()
-export class QuickAudience {
+export class QuickAudience implements BeforeApplicationShutdown {
+  private readonly log = new Logger("QuickAudience");
+  /** T-385: test bo'yicha navbat — xabarlar ketma-ket, saqlash so'rovini kutdirmaydi */
+  private readonly queues = new Map<string, Promise<void>>();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: AccessService,
@@ -80,6 +84,35 @@ export class QuickAudience {
    * BR-QT03: kalit yoki bo'lim tuzatilib balli o'zgargan o'quvchiga "natija yangilandi" (T-341).
    * Natija hali yopiq bo'lsa (BR-QT01) yoki test endi unga ochiq bo'lmasa xabar bormaydi.
    */
+  /**
+   * T-385: "natija yangilandi" xabarlari fonda ketadi. Katta guruhda Telegram cheklovi (sekundiga ~30)
+   * tufayli yuborish soniyalar oladi; ustozning saqlash so'rovi buni kutmaydi.
+   */
+  queueRegraded(testId: string, changes: RegradeChange[]): void {
+    if (!changes.length) return;
+    const next = (this.queues.get(testId) ?? Promise.resolve())
+      .then(async () => {
+        await this.regraded(testId, changes);
+      })
+      .catch((e: unknown) =>
+        this.log.error(`Natija xabari yuborilmadi: ${e instanceof Error ? e.name : "xato"}`),
+      );
+    this.queues.set(testId, next);
+    void next.then(() => {
+      if (this.queues.get(testId) === next) this.queues.delete(testId);
+    });
+  }
+
+  /** Navbatdagi barcha xabarlar yuborilib bo'lishini kutadi (testlar uchun ham) */
+  async settled(): Promise<void> {
+    await Promise.all(this.queues.values());
+  }
+
+  /** Yangilanishda (deploy) navbatdagi xabarlar yo'qolmasin */
+  beforeApplicationShutdown() {
+    return this.settled();
+  }
+
   async regraded(testId: string, changes: RegradeChange[]): Promise<number> {
     if (!changes.length) return 0;
     const t = await this.prisma.quickTest.findUniqueOrThrow({ where: { id: testId } });

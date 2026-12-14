@@ -106,10 +106,13 @@ export class AdminQuickService {
     return { id: t.id };
   }
 
-  /** BR-QT03: topshirilganlar qayta baholanadi, balli o'zgargan o'quvchiga xabar boradi (T-341) */
+  /**
+   * BR-QT03: topshirilganlar qayta baholanadi (so'rov ichida: javobda yangi ballar), balli o'zgargan
+   * o'quvchiga xabar fonda boradi (T-341, T-385)
+   */
   private async regradeAll(t: Row): Promise<void> {
     if (!t._count.attempts) return;
-    await this.audience.regraded(t.id, await this.regrade.test(t.id));
+    this.audience.queueRegraded(t.id, await this.regrade.test(t.id));
   }
 
   /** BR-QT03: savollar soni yoki bo'limlar o'zgarsa kalit moslanadi, versiya oshadi, eski kalit auditda qoladi */
