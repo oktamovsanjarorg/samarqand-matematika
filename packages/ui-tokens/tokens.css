@@ -9,10 +9,10 @@
 [data-scheme="light"] {
   color-scheme: light;
   --c-bg: 255 255 255;
-  --c-surface: 230 240 250; /* #E6F0FA: och ko'k sahifa foni. Ustida hint 5.0, link 4.7, matn 15.4 */
+  --c-surface: 230 240 250; /* #E6F0FA: och ko'k sahifa foni. Ustida hint 6.1, link 4.7, matn 15.4 */
   --c-section: 255 255 255;
   --c-text: 17 24 39;
-  --c-hint: 95 102 114; /* #5F6672: oq fonda 5.8, surface fonda 5.0 */
+  --c-hint: 82 89 101; /* #525965: oq fonda 7.1, surface fonda 6.1, hint/10 va hint/20 tugma fonida 5.3 va 4.6 */
   --c-link: 25 105 196; /* #1969C4: oq fonda 5.5 */
   --c-danger: 185 28 28; /* #B91C1C: danger/10 fonda ham 4.5+ */
   --c-success: 19 115 51; /* #137333: success/10 fonda 5.2 */
