@@ -148,6 +148,37 @@ describe("T-221 yangi o'quvchini qo'lda kiritilgan yozuvga birlashtirish", () =>
     expect(await prisma.user.count({ where: { id: manualId } })).toBe(1);
   });
 
+  it("T-390, BR-B03: ikkala hisobda to'langan kunlar qo'shiladi (30 + 30 = 60), ustma-ust tushmaydi", async () => {
+    const tag = word();
+    const manualId = await manual(`Rahimova Zilola ${tag}`);
+    const s = await newStudent(`Zilola Rahimova ${tag}`);
+    const plan = await prisma.plan.create({ data: { name: `T-390 ${tag}`, priceUzs: 1, durationDays: 30 } });
+    const day = 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    // Ikkalasi ham shu oy uchun to'lagan: kecha boshlangan 30 kunlik davr (29 kun qolgan)
+    for (const userId of [manualId, s.id])
+      await prisma.subscription.create({
+        data: { userId, planId: plan.id, startsAt: new Date(now - day), endsAt: new Date(now + 29 * day) },
+      });
+    // Uchinchisi: qo'lda kiritilganda kelajakdagi, ustma-ust tushmaydigan davr o'zgarmaydi
+    const later = { startsAt: new Date(now + 100 * day), endsAt: new Date(now + 130 * day) };
+    await prisma.subscription.create({ data: { userId: manualId, planId: plan.id, ...later } });
+
+    expect((await post(`/admin/students/${s.id}/merge`, teacher.headers, { manualId })).statusCode).toBe(200);
+    const subs = await prisma.subscription.findMany({
+      where: { userId: s.id },
+      orderBy: { startsAt: "asc" },
+    });
+    const days = (d: Date) => Math.round((d.getTime() - now) / day);
+    expect(subs.map((x) => [days(x.startsAt), days(x.endsAt)])).toEqual([
+      [-1, 29],
+      [29, 58],
+      [100, 130],
+    ]);
+    await prisma.subscription.deleteMany({ where: { planId: plan.id } });
+    await prisma.plan.delete({ where: { id: plan.id } });
+  });
+
   it("BR-S10, T-251: o'quvchi o'zi panel orqali qabul qila olmaydi (403)", async () => {
     const s = await newStudent(`Ozi Qabul ${word()}`);
     expect((await post(`/admin/students/${s.id}/accept`, s.headers, { groupId })).statusCode).toBe(403);

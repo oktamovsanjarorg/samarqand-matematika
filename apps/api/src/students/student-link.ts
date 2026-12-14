@@ -1,4 +1,5 @@
 import type { Prisma } from "@samarqand/db";
+import { revokeShiftMs } from "../billing/period";
 
 type Tx = Prisma.TransactionClient;
 type Profile = {
@@ -27,6 +28,40 @@ async function dropClashes(tx: Tx, ids: { fromUser: string; toUser: string; from
 }
 
 /**
+ * T-390 (BR-B03 "kun yo'qolmaydi"): ikki hisobning to'langan davrlari ustma-ust tushmasin. Telegram'li
+ * hisobda faol obuna bo'lsa, qo'lda kiritilganning hali ishlatilmagan kunlari uning oxiridan keyin davom
+ * etadi (30 + 30 = 60 kun, 30 emas). Ko'chirishdan oldin, tranzaksiya ichida chaqiriladi.
+ */
+async function stackSubscriptions(tx: Tx, fromUser: string, toUser: string) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`subscription:${toUser}`}))`;
+  const now = new Date();
+  const last = await tx.subscription.findFirst({
+    where: { userId: toUser },
+    orderBy: { endsAt: "desc" },
+    select: { endsAt: true },
+  });
+  let cursor = last?.endsAt ?? now;
+  if (cursor <= now) return;
+  const subs = await tx.subscription.findMany({
+    where: { userId: fromUser, endsAt: { gt: now } },
+    orderBy: { startsAt: "asc" },
+    select: { id: true, startsAt: true, endsAt: true },
+  });
+  for (const s of subs) {
+    if (s.startsAt >= cursor) {
+      cursor = s.endsAt;
+      continue;
+    }
+    const endsAt = new Date(cursor.getTime() + revokeShiftMs(now, s.startsAt, s.endsAt));
+    await tx.subscription.update({
+      where: { id: s.id },
+      data: { startsAt: cursor, endsAt, reminderStage: 0 },
+    });
+    cursor = endsAt;
+  }
+}
+
+/**
  * Qo'lda kiritilgan o'quvchini (Telegram'siz) Telegram'li hisobga ko'chiradi (T-186): ustoz yozgan ism,
  * qabul, guruh va kirish rejimi; davomat, offline natijalar, obuna, to'lov va ota-onalar. Keyin
  * qo'lda kiritilgan yozuv o'chiriladi. Telegram'li hisob allaqachon qabul qilingan bo'lsa, uning
@@ -39,6 +74,7 @@ export async function mergeManualInto(tx: Tx, fromUser: string, toUser: string, 
     create: { userId: toUser },
   });
   await dropClashes(tx, { fromUser, toUser, from: from.id, to: to.id });
+  await stackSubscriptions(tx, fromUser, toUser);
   const move = { where: { userId: fromUser }, data: { userId: toUser } };
   await tx.attendance.updateMany(move);
   await tx.offlineResult.updateMany(move);
