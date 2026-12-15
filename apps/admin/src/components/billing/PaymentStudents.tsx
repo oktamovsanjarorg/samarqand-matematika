@@ -46,25 +46,30 @@ function FilterTabs(p: { value: PaymentStudentFilter; onChange: (f: PaymentStude
   );
 }
 
+/**
+ * Telefonda (Sanjar skrinshoti, 2026-12-15): 1-qator — avatar va matn butun kenglikda (har biri bitta
+ * qator), 2-qator — holat belgisi va «Naqd» matn ostida. `sm` dan kengda — hammasi bir qatorda.
+ */
 function Row({ s, debt }: { s: PaymentStudentRow; debt: boolean }) {
   const last = s.lastPayment;
   return (
     <li className="flex flex-wrap items-center gap-2 py-2 text-sm" data-testid="pay-student">
       <Avatar name={s.name} small />
-      <div className="min-w-0 flex-1">
-        <StudentLink id={s.id} className="font-semibold text-link hover:underline">
+      <div className="min-w-0 basis-[calc(100%-2.5rem)] sm:flex-1 sm:basis-0">
+        <StudentLink id={s.id} className="block truncate font-semibold text-link hover:underline">
           {s.name}
         </StudentLink>
-        <p className="text-xs text-hint">
+        <p className="truncate text-xs text-hint">
           {[s.groupName ?? "Guruhsiz", s.phone].filter(Boolean).join(" · ")}
         </p>
         {last && (
-          <p className="text-xs text-hint">
-            Oxirgi toʻlov: {formatDate(last.at).slice(0, 10)},{" "}
-            <span className="whitespace-nowrap">{formatSum(last.amountUzs)} soʻm</span> {METHOD[last.method]}
+          <p className="truncate text-xs text-hint">
+            Oxirgi toʻlov: {formatDate(last.at).slice(0, 10)}, {formatSum(last.amountUzs)} soʻm{" "}
+            {METHOD[last.method]}
           </p>
         )}
       </div>
+      <span aria-hidden className="w-8 shrink-0 sm:hidden" />
       <MemberPay id={s.id} name={s.name} paidUntil={s.paidUntil} />
       {debt && <Debtor s={s} />}
     </li>
