@@ -228,6 +228,36 @@ describe("oylik davomat (T-108)", () => {
     expect(m.rows[1]?.counts.ABSENT).toBe(1);
   });
 
+  it("48-band: boshqa guruhga ko'chgan o'quvchining avvalgi belgilari yangi guruh jadvalida ham bor", async () => {
+    const a = await f.student();
+    const old = await groupWith(a);
+    await put(old, [{ userId: a.id, status: "PRESENT" }], "2026-11-03");
+    await put(old, [{ userId: a.id, status: "ABSENT" }], "2026-11-04");
+    const fresh = await groupWith(a);
+    await put(fresh, [{ userId: a.id, status: "LATE" }], "2026-11-06");
+
+    const m = (
+      await f.call("GET", `/admin/groups/${fresh}/attendance/month?month=2026-11`, f.teacher)
+    ).json() as AttendanceMonth;
+    expect(m.dates).toEqual(["2026-11-03", "2026-11-04", "2026-11-06"]);
+    expect(m.rows).toHaveLength(1);
+    expect(m.rows[0]).toMatchObject({
+      left: false,
+      marks: { "2026-11-03": "PRESENT", "2026-11-04": "ABSENT", "2026-11-06": "LATE" },
+      elsewhere: { "2026-11-03": "Davomat guruhi", "2026-11-04": "Davomat guruhi" },
+      counts: { PRESENT: 1, ABSENT: 1, LATE: 1 },
+    });
+    // Eski guruh jurnali o'zgarmaydi: o'quvchi u yerda "guruhdan chiqqan"
+    const before = (
+      await f.call("GET", `/admin/groups/${old}/attendance/month?month=2026-11`, f.teacher)
+    ).json() as AttendanceMonth;
+    expect(before.rows[0]).toMatchObject({
+      left: true,
+      marks: { "2026-11-03": "PRESENT", "2026-11-04": "ABSENT" },
+    });
+    expect(before.dates).toEqual(["2026-11-03", "2026-11-04"]);
+  });
+
   it("noto'g'ri oy 400, yo'q guruh 404, o'quvchiga 403, tokensiz 401", async () => {
     const g = await groupWith();
     const url = (q: string, id = g) => `/admin/groups/${id}/attendance/month?month=${q}`;
