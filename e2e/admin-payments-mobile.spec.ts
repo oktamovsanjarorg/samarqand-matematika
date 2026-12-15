@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { adminHeaders, apiPost, createStudent, loginAdmin } from "./api";
+import { E2E_PREFIX } from "./telegram";
 
 const API = "http://127.0.0.1:4300/api";
 
@@ -10,8 +11,12 @@ test("T-220: to'lovlar qatori 360px da ixcham, belgi matn ustiga chiqmaydi", asy
   const stamp = [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
   await createStudent(request, { fullName: `Abdujamolov Anvarbek ${stamp}` });
   const found = await request.get(`${API}/admin/students?filter=all&q=${stamp}`, { headers: admin });
-  for (const s of (await found.json()) as { id: string }[])
-    await apiPost(request, `/admin/students/${s.id}/accept`, admin, {});
+  const ids = ((await found.json()) as { id: string }[]).map((s) => s.id);
+  for (const id of ids) await apiPost(request, `/admin/students/${id}/accept`, admin, {});
+  const g = await apiPost<{ id: string }>(request, "/admin/groups", admin, {
+    name: `${E2E_PREFIX}Mobil ${stamp}`,
+  });
+  await apiPost(request, `/admin/groups/${g.id}/students`, admin, { userIds: ids });
   await page.setViewportSize({ width: 360, height: 800 });
   await loginAdmin(page, request, "payments");
   await page.getByLabel("Oʻquvchini qidirish").fill(stamp);

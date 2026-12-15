@@ -3,6 +3,7 @@ import type { Prisma } from "@samarqand/db";
 import type { IncomeForecast } from "@samarqand/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { filterWhere } from "../students/admin-students.service";
+import { IN_GROUP } from "./in-group";
 import { monthBounds, tashkentMonth } from "./month-bounds";
 
 const SELECT = {
@@ -23,7 +24,7 @@ const total = (rows: Row[]) => ({
   sumUzs: rows.reduce((s, u) => s + (priceOf(u) ?? 0), 0),
 });
 
-/** Oy oxirigacha kutilayotgan tushum (T-364, BR-B11) */
+/** Oy oxirigacha kutilayotgan tushum (T-364, BR-B11): faqat guruhdagi o'quvchilar */
 @Injectable()
 export class ForecastService {
   constructor(private readonly prisma: PrismaService) {}
@@ -36,11 +37,18 @@ export class ForecastService {
         where: { status: "APPROVED", reviewedAt: month },
         _sum: { amountUzs: true },
       }),
-      this.prisma.user.findMany({ where: { ...student, AND: [filterWhere("unpaid", now)] }, select: SELECT }),
+      this.prisma.user.findMany({
+        where: { ...student, AND: [filterWhere("unpaid", now), IN_GROUP] },
+        select: SELECT,
+      }),
       this.prisma.user.findMany({
         where: {
           ...student,
-          student: { acceptedAt: { not: null }, accessMode: "AUTO" },
+          student: {
+            acceptedAt: { not: null },
+            accessMode: "AUTO",
+            groupId: { not: null },
+          },
           // Uzaytirilgan obuna (oy oxiridan keyin tugaydi) kirmaydi
           subscriptions: { some: { endsAt: { gt: now, lt: month.lt } }, none: { endsAt: { gte: month.lt } } },
         },
