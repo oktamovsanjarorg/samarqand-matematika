@@ -1,6 +1,7 @@
 import { ATTENDANCE_STATUSES, type AttendanceMonth, type AttendanceStatus } from "@samarqand/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import { downloadTable, type ExportFormat } from "../../lib/download";
 import { ATTENDANCE_LABELS, tashkentToday } from "../../lib/groups";
@@ -55,8 +56,7 @@ function MarkCell({ s, from }: { s?: AttendanceStatus; from?: string }) {
   );
 }
 
-function Grid({ m }: { m: AttendanceMonth }) {
-  const cell = CELL;
+function Grid({ m, groupId }: { m: AttendanceMonth; groupId: string }) {
   return (
     <div className="overflow-x-auto" data-testid="attendance-month">
       <table className="w-full text-sm">
@@ -64,8 +64,15 @@ function Grid({ m }: { m: AttendanceMonth }) {
           <tr className="text-xs text-hint">
             <th className="sticky left-0 bg-section px-2 py-2 text-left font-semibold">Oʻquvchi</th>
             {m.dates.map((d) => (
-              <th key={d} className="px-1.5 py-2 font-semibold" title={human(d)}>
-                {day(d)}
+              <th key={d} className="px-0.5 py-1 font-semibold">
+                {/* 50-band: kun bosilsa o'sha kun davomati tuzatish uchun ochiladi */}
+                <Link
+                  to={`/attendance?group=${groupId}&sana=${d}`}
+                  title={`${human(d)} — tuzatish`}
+                  className="tap inline-flex min-h-9 min-w-7 items-center justify-center rounded-lg text-link underline decoration-dotted"
+                >
+                  {day(d)}
+                </Link>
               </th>
             ))}
             {ATTENDANCE_STATUSES.map((s) => (
@@ -89,7 +96,7 @@ function Grid({ m }: { m: AttendanceMonth }) {
                 <MarkCell key={d} s={r.marks[d]} from={r.elsewhere?.[d]} />
               ))}
               {ATTENDANCE_STATUSES.map((s) => (
-                <td key={s} className={`${cell} bg-hint/5`}>
+                <td key={s} className={`${CELL} bg-hint/5`}>
                   {r.counts[s]}
                 </td>
               ))}
@@ -97,6 +104,7 @@ function Grid({ m }: { m: AttendanceMonth }) {
           ))}
         </tbody>
       </table>
+      <p className="px-2 pt-2 text-xs text-hint">Kun raqamini bosing — oʻsha kun davomatini tuzatasiz.</p>
       {m.rows.some((r) => r.elsewhere) && (
         <p className="px-2 pt-2 text-xs text-hint">
           Xira katakchalar — oʻquvchining avvalgi guruhidagi davomati (guruh almashganda tarix saqlanadi).
@@ -144,7 +152,7 @@ export function AttendanceMonthReport(p: { groupId: string; groupName: string; m
       {m && m.dates.length === 0 && <p className="text-sm text-hint">Bu oyda davomat belgilanmagan</p>}
       {m && m.dates.length > 0 && (
         <>
-          <Grid m={m} />
+          <Grid m={m} groupId={groupId} />
           <p className="text-xs text-hint">
             {ATTENDANCE_STATUSES.map((s) => `${SHORT[s]} ${ATTENDANCE_LABELS[s].toLowerCase()}`).join(" · ")}
           </p>
