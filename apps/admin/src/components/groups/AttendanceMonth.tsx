@@ -24,15 +24,39 @@ function exportCsv(groupName: string, m: AttendanceMonth, format: ExportFormat) 
       r.left ? `${r.name} (guruhdan chiqqan)` : r.name,
       ...m.dates.map((d) => {
         const s = r.marks[d];
-        return s ? ATTENDANCE_LABELS[s] : null;
+        const from = r.elsewhere?.[d];
+        return s ? `${ATTENDANCE_LABELS[s]}${from ? ` (${from})` : ""}` : null;
       }),
       ...ATTENDANCE_STATUSES.map((s) => r.counts[s]),
     ]),
   ]);
 }
 
+const CELL = "border-b border-hint/10 px-1.5 py-2 text-center tabular-nums";
+
+/** Bitta kun belgisi; `from` — avvalgi guruhda qo'yilgan (48-band) */
+function MarkCell({ s, from }: { s?: AttendanceStatus; from?: string }) {
+  return (
+    <td
+      className={`${CELL} font-bold ${s ? TONE[s] : "text-hint"} ${from ? "bg-hint/10 opacity-60" : ""}`}
+      data-elsewhere={from ? "1" : undefined}
+    >
+      {s ? (
+        <abbr
+          title={from ? `${ATTENDANCE_LABELS[s]} — avvalgi guruhda: ${from}` : ATTENDANCE_LABELS[s]}
+          className="no-underline"
+        >
+          {SHORT[s]}
+        </abbr>
+      ) : (
+        "·"
+      )}
+    </td>
+  );
+}
+
 function Grid({ m }: { m: AttendanceMonth }) {
-  const cell = "border-b border-hint/10 px-1.5 py-2 text-center tabular-nums";
+  const cell = CELL;
   return (
     <div className="overflow-x-auto" data-testid="attendance-month">
       <table className="w-full text-sm">
@@ -61,20 +85,9 @@ function Grid({ m }: { m: AttendanceMonth }) {
                 <StudentLink id={r.userId}>{r.name}</StudentLink>
                 {r.left && <span className="block text-xs font-normal text-hint">guruhdan chiqqan</span>}
               </th>
-              {m.dates.map((d) => {
-                const s = r.marks[d];
-                return (
-                  <td key={d} className={`${cell} font-bold ${s ? TONE[s] : "text-hint"}`}>
-                    {s ? (
-                      <abbr title={ATTENDANCE_LABELS[s]} className="no-underline">
-                        {SHORT[s]}
-                      </abbr>
-                    ) : (
-                      "·"
-                    )}
-                  </td>
-                );
-              })}
+              {m.dates.map((d) => (
+                <MarkCell key={d} s={r.marks[d]} from={r.elsewhere?.[d]} />
+              ))}
               {ATTENDANCE_STATUSES.map((s) => (
                 <td key={s} className={`${cell} bg-hint/5`}>
                   {r.counts[s]}
@@ -84,6 +97,11 @@ function Grid({ m }: { m: AttendanceMonth }) {
           ))}
         </tbody>
       </table>
+      {m.rows.some((r) => r.elsewhere) && (
+        <p className="px-2 pt-2 text-xs text-hint">
+          Xira katakchalar — oʻquvchining avvalgi guruhidagi davomati (guruh almashganda tarix saqlanadi).
+        </p>
+      )}
     </div>
   );
 }
