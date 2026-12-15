@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@samarqand/db";
 import { PAYMENT_STATS_MONTHS, type PaymentGroupRow, type PaymentStats } from "@samarqand/shared";
+import { IN_GROUP } from "../billing/in-group";
 import { PrismaService } from "../prisma/prisma.service";
 import { filterWhere } from "../students/admin-students.service";
 import { incomeByMonth, payersOf, shiftMonth } from "./payment-stats-calc";
@@ -129,10 +130,10 @@ export class PaymentStatsService {
   private async now(now: Date) {
     const u = this.prisma.user;
     const [accepted, paying, unpaid, expiring] = await Promise.all([
-      u.count({ where: ACCEPTED }),
-      u.count({ where: { ...ACCEPTED, subscriptions: { some: { endsAt: { gt: now } } } } }),
-      u.count({ where: { role: "STUDENT", ...filterWhere("unpaid", now) } }),
-      u.count({ where: { role: "STUDENT", ...filterWhere("expiring", now) } }),
+      u.count({ where: { AND: [ACCEPTED, IN_GROUP] } }),
+      u.count({ where: { AND: [ACCEPTED, IN_GROUP], subscriptions: { some: { endsAt: { gt: now } } } } }),
+      u.count({ where: { role: "STUDENT", AND: [filterWhere("unpaid", now), IN_GROUP] } }),
+      u.count({ where: { role: "STUDENT", AND: [filterWhere("expiring", now), IN_GROUP] } }),
     ]);
     return { accepted, paying, unpaid, expiring };
   }

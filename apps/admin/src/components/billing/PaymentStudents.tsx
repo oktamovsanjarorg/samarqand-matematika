@@ -13,14 +13,14 @@ import { ListBar } from "../SortMenu";
 import { useSort } from "../../lib/sort";
 import { PAY_STUDENT_SORTS } from "../../lib/sorts";
 
-const FILTERS: Record<PaymentStudentFilter, string> = {
+/** «Tugayapti» tabi yashirilgan (Sanjar, 2026-12-15): eski havola (?filter=expiring) hali ishlaydi */
+const FILTERS: Partial<Record<PaymentStudentFilter, string>> = {
   all: "Hammasi",
   unpaid: "Toʻlamagan",
-  expiring: "Tugayapti",
   paid: "Toʻlagan",
 };
 const EMPTY: Record<PaymentStudentFilter, string> = {
-  all: "Qabul qilingan oʻquvchi topilmadi",
+  all: "Guruhda oʻquvchi topilmadi",
   unpaid: "Hamma toʻlagan",
   expiring: "Yaqin kunlarda obunasi tugaydigan oʻquvchi yoʻq",
   paid: "Faol obunasi bor oʻquvchi topilmadi",
@@ -30,7 +30,7 @@ const METHOD = { CASH: "naqd", CARD: "karta" } as const;
 function FilterTabs(p: { value: PaymentStudentFilter; onChange: (f: PaymentStudentFilter) => void }) {
   return (
     <div className="flex max-w-full overflow-x-auto rounded-xl bg-section p-1" role="tablist">
-      {(Object.keys(FILTERS) as PaymentStudentFilter[]).map((f) => (
+      {(Object.entries(FILTERS) as [PaymentStudentFilter, string][]).map(([f, label]) => (
         <button
           key={f}
           type="button"
@@ -39,7 +39,7 @@ function FilterTabs(p: { value: PaymentStudentFilter; onChange: (f: PaymentStude
           onClick={() => p.onChange(f)}
           className={`min-h-10 shrink-0 rounded-lg px-3 text-sm font-semibold ${p.value === f ? "bg-brand text-white" : "text-hint"}`}
         >
-          {FILTERS[f]}
+          {label}
         </button>
       ))}
     </div>

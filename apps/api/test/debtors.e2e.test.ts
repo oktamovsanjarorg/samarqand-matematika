@@ -4,21 +4,24 @@ import { weeklyFixture } from "./weekly-fixture";
 
 let f: Awaited<ReturnType<typeof weeklyFixture>>;
 let planId: string;
+let groupId: string;
 type Headers = Record<string, string>;
 const tag = `Qarz${Date.now()}`;
 beforeAll(async () => {
   f = await weeklyFixture();
   planId = (await f.prisma.plan.create({ data: { name: tag, priceUzs: 200_000, durationDays: 30 } })).id;
+  groupId = (await f.prisma.group.create({ data: { name: tag } })).id;
 });
 afterAll(async () => {
   await f.prisma.user.deleteMany({ where: { telegramId: null, student: { fullName: { startsWith: tag } } } });
   await f.cleanup();
   await f.prisma.plan.delete({ where: { id: planId } });
+  await f.prisma.group.delete({ where: { id: groupId } });
 });
 
 async function debtor(name: string) {
   const s = await f.student(false);
-  const data = { fullName: `${tag} ${name}`, acceptedAt: new Date() };
+  const data = { fullName: `${tag} ${name}`, acceptedAt: new Date(), groupId };
   await f.prisma.studentProfile.upsert({
     where: { userId: s.id },
     update: data,
@@ -68,7 +71,10 @@ describe("qarzdorlar bilan ishlash (T-361)", () => {
     const checking = await debtor("Chek");
     await f.prisma.payment.create({ data: { userId: checking.id, planId, amountUzs: 1 } });
     const manual = await f.prisma.user.create({
-      data: { firstName: "Q", student: { create: { fullName: `${tag} Botsiz`, acceptedAt: new Date() } } },
+      data: {
+        firstName: "Q",
+        student: { create: { fullName: `${tag} Botsiz`, acceptedAt: new Date(), groupId } },
+      },
     });
     const paidBefore = f.messagesTo(paid.telegramId).length;
 

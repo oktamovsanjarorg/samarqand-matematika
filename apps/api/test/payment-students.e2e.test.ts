@@ -4,6 +4,7 @@ import { weeklyFixture } from "./weekly-fixture";
 
 let f: Awaited<ReturnType<typeof weeklyFixture>>;
 let planId: string;
+let groupId: string;
 const tag = `Royxat${Date.now()}`;
 const list = (q: string, headers: Record<string, string> = f.teacher) =>
   f.call("GET", `/admin/payments/students?${q}`, headers);
@@ -15,19 +16,22 @@ beforeAll(async () => {
       data: { name: `Royxat ${Date.now()}`, priceUzs: 200_000, durationDays: 30 },
     })
   ).id;
+  groupId = (await f.prisma.group.create({ data: { name: tag } })).id;
 });
 afterAll(async () => {
   await f.cleanup();
   await f.prisma.plan.delete({ where: { id: planId } });
+  await f.prisma.group.delete({ where: { id: groupId } });
 });
 
 /** Qabul qilingan o'quvchi: ismida umumiy belgi bor, qidiruv shu bilan topadi */
-async function accepted(name: string) {
+async function accepted(name: string, inGroup = true) {
   const s = await f.student(false);
+  const data = { fullName: `${tag} ${name}`, acceptedAt: new Date(), groupId: inGroup ? groupId : null };
   await f.prisma.studentProfile.upsert({
     where: { userId: s.id },
-    update: { fullName: `${tag} ${name}`, acceptedAt: new Date() },
-    create: { userId: s.id, fullName: `${tag} ${name}`, acceptedAt: new Date() },
+    update: data,
+    create: { userId: s.id, ...data },
   });
   return s;
 }
@@ -49,10 +53,11 @@ describe("To'lovlar sahifasidagi o'quvchilar (T-220)", () => {
     expect((await list("", a.headers)).statusCode).toBe(200);
   });
 
-  it("T-220: qidiruv, filtr, obuna holati va oxirgi naqd to'lov", async () => {
+  it("T-220: qidiruv, filtr, obuna holati, oxirgi naqd to'lov; faqat guruhdagilar", async () => {
     const paid = await accepted("Tolagan");
     await accepted("Tolamagan");
     await f.student(false); // qabul qilinmagan: ro'yxatda yo'q
+    await accepted("Guruhsiz", false); // guruhda emas: to'lovlar ro'yxatida yo'q
     await f.call("POST", `/admin/students/${paid.id}/cash-payments`, f.teacher, {
       planId,
       amountUzs: 180_000,

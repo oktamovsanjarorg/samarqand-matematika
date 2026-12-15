@@ -5,6 +5,7 @@ import { weeklyFixture } from "./weekly-fixture";
 
 let f: Awaited<ReturnType<typeof weeklyFixture>>;
 let planId = "";
+let groupId = "";
 const at = (iso: string) => new Date(iso);
 const DAY = 86_400_000;
 
@@ -13,21 +14,24 @@ beforeAll(async () => {
   planId = (
     await f.prisma.plan.create({ data: { name: "Statistika tarifi", priceUzs: 100_000, durationDays: 30 } })
   ).id;
+  groupId = (await f.prisma.group.create({ data: { name: `Statistika guruhi ${Date.now()}` } })).id;
 });
 afterAll(async () => {
   await f.prisma.payment.deleteMany({ where: { planId } });
   await f.prisma.subscription.deleteMany({ where: { planId } });
   await f.prisma.plan.delete({ where: { id: planId } });
   await f.cleanup();
+  await f.prisma.group.delete({ where: { id: groupId } });
 });
 
-/** Qabul qilingan, kirishi AUTO o'quvchi ("To'lamagan" filtri hisoblaydiganlar) */
-async function accepted() {
+/** Qabul qilingan, kirishi AUTO, guruhdagi o'quvchi ("To'lamagan" filtri hisoblaydiganlar) */
+async function accepted(inGroup = true) {
   const s = await f.student(false);
+  const data = { accessMode: "AUTO" as const, acceptedAt: new Date(), groupId: inGroup ? groupId : null };
   await f.prisma.studentProfile.upsert({
     where: { userId: s.id },
-    update: { accessMode: "AUTO", acceptedAt: new Date() },
-    create: { userId: s.id, accessMode: "AUTO", acceptedAt: new Date() },
+    update: data,
+    create: { userId: s.id, ...data },
   });
   return s;
 }
@@ -89,9 +93,10 @@ describe("To'lov statistikasi (T-211, BR-B05)", () => {
     expect(s.lapsed).toBe(1);
   });
 
-  it("hozirgi holat: faol obunali, to'lamagan va tugayotganlar; shu oy tushumi", async () => {
+  it("hozirgi holat: faol obunali, to'lamagan va tugayotganlar (faqat guruhdagilar); shu oy tushumi", async () => {
     const before = await stats();
     const now = Date.now();
+    await accepted(false); // guruhsiz: sanalmaydi
     await accepted();
     const paying = await accepted();
     await sub(paying.id, new Date(now - DAY), new Date(now + 30 * DAY));
