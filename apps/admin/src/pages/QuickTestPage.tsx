@@ -10,11 +10,12 @@ import { KeyEditor } from "../components/quick/KeyEditor";
 import { PagesEditor } from "../components/quick/PagesEditor";
 import { QuickForm } from "../components/quick/QuickForm";
 import { QuickResults } from "../components/quick/QuickResults";
+import { QuickStats } from "../components/quick/QuickStats";
 import { Badge, Button, ErrorState, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
 import { bodyOf, draftOf, WINDOW_LABELS, type QuickDraft } from "../lib/quick";
 
-type Tab = "key" | "file" | "settings" | "results";
+type Tab = "key" | "file" | "settings" | "results" | "stats";
 
 function Step({ done, children }: { done: boolean; children: string }) {
   return (
@@ -118,6 +119,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "file", label: "Fayl" },
   { id: "settings", label: "Sozlamalar" },
   { id: "results", label: "Natijalar" },
+  { id: "stats", label: "Statistika" },
 ];
 
 function Body({ t }: { t: AdminQuickTestDetail }) {
@@ -151,6 +153,7 @@ function Body({ t }: { t: AdminQuickTestDetail }) {
       {tab === "file" && (t.bank.length ? <BankQuestions t={t} /> : <PagesEditor t={t} />)}
       {tab === "settings" && <Settings t={t} />}
       {tab === "results" && <QuickResults id={t.id} title={t.title} />}
+      {tab === "stats" && <QuickStats id={t.id} />}
     </>
   );
 }
