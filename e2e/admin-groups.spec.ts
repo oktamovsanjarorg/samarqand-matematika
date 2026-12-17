@@ -96,9 +96,11 @@ test("T-055, T-108, BR-G02: ustoz guruh davomatini belgilaydi va saqlaydi", asyn
   ).toHaveAttribute("aria-checked", "true");
 
   // T-108: oylik jadvalda bugungi belgi va jami sonlar; Excel'ga yuklab olinadi
+  // R-07: oylik panjara alohida ko'rinishda
+  await page.getByRole("button", { name: "Oylik jadval" }).click();
   const month = page.getByLabel("Oylik davomat");
   const first = month.getByTestId("month-row").filter({ hasText: names[0] });
-  await expect(first.getByRole("cell").first()).toHaveText("Y");
+  await expect(first.getByRole("button", { name: /: Kelmadi$/ })).toHaveAttribute("data-cell", "miss");
   await expect(month.getByTestId("month-row")).toHaveCount(2);
   await month.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "e2e/.results/admin-attendance-month.png" });

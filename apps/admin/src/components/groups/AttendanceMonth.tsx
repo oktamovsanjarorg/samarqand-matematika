@@ -1,15 +1,17 @@
-import { ATTENDANCE_STATUSES, type AttendanceMonth } from "@samarqand/shared";
+import { ATTENDANCE_STATUSES, type AttendanceMonth, type AttendanceStatus } from "@samarqand/shared";
+import { Panjara, PanjaraLegend, cx, type PanjaraCell } from "@samarqand/ui";
 import { useQuery } from "@tanstack/react-query";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useState } from "react";
-import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
+import { shiftMonth } from "../../lib/day-label";
 import { downloadTable, type ExportFormat } from "../../lib/download";
 import { ATTENDANCE_LABELS, tashkentToday } from "../../lib/groups";
-import { ExportButton } from "../ExportButton";
 import { StudentLink } from "../BackNav";
-import { MarkMenu, SHORT, TONE, useMonthMark, type MarkTarget } from "./MarkMenu";
+import { ExportButton } from "../ExportButton";
+import { monthName } from "../today/date";
+import { MarkMenu, useMonthMark, type MarkTarget } from "./MarkMenu";
 
-const day = (date: string) => date.slice(8);
 const human = (date: string) => date.split("-").reverse().slice(0, 2).join(".");
 
 function exportCsv(groupName: string, m: AttendanceMonth, format: ExportFormat) {
@@ -27,65 +29,94 @@ function exportCsv(groupName: string, m: AttendanceMonth, format: ExportFormat) 
   ]);
 }
 
-const CELL = "border-b border-hint/10 px-1.5 py-2 text-center tabular-nums";
-
 type Row = AttendanceMonth["rows"][number];
 
-/**
- * Bitta kun belgisi. Bosilsa shu yerda tahrirlanadi (menyu ochiladi). `from`: avvalgi guruhda qo'yilgan
- * (48-band), u bu guruhda tahrirlanmaydi
- */
-function MarkCell(p: { r: Row; date: string; open: boolean; onOpen: (t: MarkTarget) => void }) {
-  const s = p.r.marks[p.date];
-  const from = p.r.elsewhere?.[p.date];
+/** DESIGN.md: to'la keldi, yarim kechikdi, bo'sh-qizil kelmadi, kulrang belgilanmagan */
+const CELL: Record<AttendanceStatus, PanjaraCell> = { PRESENT: "full", LATE: "half", ABSENT: "miss" };
+const SIDE = 22;
+/** Panjara qadami (packages/ui: side/2 + 2.2) va chetdan boshlanishi */
+const STEP = SIDE / 2 + 2.2;
+
+/** Kelgan (kechikkan ham) kunlar ulushi; belgisi yo'q bo'lsa null */
+export function cameShare(r: Row): number | null {
+  const total = ATTENDANCE_STATUSES.reduce((s, x) => s + r.counts[x], 0);
+  return total ? Math.round(((r.counts.PRESENT + r.counts.LATE) / total) * 100) : null;
+}
+
+/** Uchburchak ustidagi ko'rinmas tugma: o'z uchburchagi kengligida (qo'shnisi bilan ustma-ust tushmaydi) */
+function CellButton(p: { r: Row; date: string; i: number; open: boolean; onOpen: (t: MarkTarget) => void }) {
+  const { r, date: d } = p;
+  const s = r.marks[d];
+  const from = r.elsewhere?.[d];
   const label = s ? ATTENDANCE_LABELS[s] : "Belgi yoʻq";
   return (
-    <td
-      className={`${CELL} !p-0.5 ${from ? "bg-hint/10 opacity-60" : ""}`}
-      data-elsewhere={from ? "1" : undefined}
-    >
-      <button
-        type="button"
-        disabled={!!from}
-        aria-haspopup="dialog"
-        aria-expanded={p.open}
-        aria-label={`${p.r.name}, ${human(p.date)}: ${label}${from ? ` — avvalgi guruhda: ${from}` : ""}`}
-        title={from ? `${label} — avvalgi guruhda: ${from}` : `${label}. Oʻzgartirish uchun bosing`}
-        onClick={(e) =>
-          p.onOpen({ userId: p.r.userId, name: p.r.name, date: p.date, status: s, anchor: e.currentTarget })
-        }
-        className={`flex min-h-9 w-full min-w-8 items-center justify-center rounded-lg font-bold transition-colors enabled:hover:bg-brand/10 enabled:focus-visible:bg-brand/10 disabled:cursor-default ${s ? TONE[s] : "text-hint"} ${p.open ? "bg-brand/15 ring-2 ring-brand" : ""}`}
-      >
-        {s ? SHORT[s] : "·"}
-      </button>
-    </td>
+    <button
+      type="button"
+      disabled={!!from}
+      data-cell={s ? CELL[s] : "none"}
+      aria-haspopup="dialog"
+      aria-expanded={p.open}
+      aria-label={`${r.name}, ${human(d)}: ${label}${from ? ` — avvalgi guruhda: ${from}` : ""}`}
+      title={`${human(d)}: ${label}`}
+      onClick={(e) =>
+        p.onOpen({ userId: r.userId, name: r.name, date: d, status: s, anchor: e.currentTarget })
+      }
+      style={{ left: 1.5 + p.i * STEP + SIDE / 2 - STEP / 2, width: STEP }}
+      className={cx(
+        "absolute inset-y-0 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-link disabled:cursor-default",
+        from && "bg-section/60",
+        p.open && "outline outline-2 outline-link",
+      )}
+    />
   );
 }
 
-/** 50-band: kun bosilsa o'sha kunning to'liq varag'i (uy vazifasi, izoh) ochiladi */
-function GridHead({ m, groupId }: { m: AttendanceMonth; groupId: string }) {
+/**
+ * O'quvchi qatori: ism, panjara (har uchburchak bitta dars) va foiz. Uchburchak ustida ko'rinmas tugma:
+ * bosilsa shu yerda tahrirlanadi. `elsewhere` (48-band): avvalgi guruhda qo'yilgan, bu yerda tahrirlanmaydi
+ */
+function MonthRow(p: {
+  r: Row;
+  dates: string[];
+  target: MarkTarget | null;
+  onOpen: (t: MarkTarget) => void;
+}) {
+  const { r, dates } = p;
+  const pct = cameShare(r);
   return (
-    <thead>
-      <tr className="text-xs text-hint">
-        <th className="sticky left-0 bg-section px-2 py-2 text-left font-semibold">Oʻquvchi</th>
-        {m.dates.map((d) => (
-          <th key={d} className="px-0.5 py-1 font-semibold">
-            <Link
-              to={`/attendance?group=${groupId}&sana=${d}`}
-              title={`${human(d)} — tuzatish`}
-              className="tap inline-flex min-h-9 min-w-7 items-center justify-center rounded-lg text-link underline decoration-dotted"
-            >
-              {day(d)}
-            </Link>
-          </th>
-        ))}
-        {ATTENDANCE_STATUSES.map((s) => (
-          <th key={s} className={`px-1.5 py-2 font-semibold ${TONE[s]}`} title={ATTENDANCE_LABELS[s]}>
-            {SHORT[s]}
-          </th>
-        ))}
-      </tr>
-    </thead>
+    <li
+      data-testid="month-row"
+      className="flex min-h-11 items-center gap-3 border-b border-line py-1 last:border-0"
+    >
+      <span className="w-28 shrink-0 truncate text-sub font-semibold">
+        <StudentLink id={r.userId} className="text-text hover:underline">
+          {r.name}
+        </StudentLink>
+        {r.left && <span className="block text-cap font-normal text-hint">guruhdan chiqqan</span>}
+      </span>
+      <span className="relative min-w-0 flex-1 overflow-x-auto">
+        <span className="relative block w-fit">
+          <span aria-hidden="true">
+            <Panjara
+              cells={dates.map((d) => (r.marks[d] ? CELL[r.marks[d]] : "none"))}
+              label=""
+              side={SIDE}
+            />
+          </span>
+          {dates.map((d, i) => (
+            <CellButton
+              key={d}
+              r={r}
+              date={d}
+              i={i}
+              open={p.target?.userId === r.userId && p.target.date === d}
+              onOpen={p.onOpen}
+            />
+          ))}
+        </span>
+      </span>
+      <b className="w-10 shrink-0 text-right text-sub tabular-nums">{pct === null ? "—" : `${pct}%`}</b>
+    </li>
   );
 }
 
@@ -93,45 +124,29 @@ function Grid({ m, groupId }: { m: AttendanceMonth; groupId: string }) {
   const [target, setTarget] = useState<MarkTarget | null>(null);
   const save = useMonthMark(groupId, m.month);
   const close = useCallback(() => setTarget(null), []);
-  const isOpen = (r: Row, d: string) => target?.userId === r.userId && target.date === d;
   return (
-    <div className="overflow-x-auto" data-testid="attendance-month">
-      <table className="w-full text-sm">
-        <GridHead m={m} groupId={groupId} />
-        <tbody>
-          {m.rows.map((r) => (
-            <tr key={r.userId} data-testid="month-row">
-              <th
-                scope="row"
-                className="sticky left-0 max-w-40 truncate border-b border-hint/10 bg-section px-2 py-2 text-left font-semibold"
-              >
-                <StudentLink id={r.userId}>{r.name}</StudentLink>
-                {r.left && <span className="block text-xs font-normal text-hint">guruhdan chiqqan</span>}
-              </th>
-              {m.dates.map((d) => (
-                <MarkCell key={d} r={r} date={d} open={isOpen(r, d)} onOpen={setTarget} />
-              ))}
-              {ATTENDANCE_STATUSES.map((s) => (
-                <td key={s} className={`${CELL} bg-hint/5`}>
-                  {r.counts[s]}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div data-testid="attendance-month">
+      <ul>
+        {m.rows.map((r) => (
+          <MonthRow key={r.userId} r={r} dates={m.dates} target={target} onOpen={setTarget} />
+        ))}
+      </ul>
       {save.error && (
-        <p className="px-2 pt-2 text-sm text-danger" role="alert">
+        <p className="pt-2 text-sub text-danger" role="alert">
           {save.error.message}
         </p>
       )}
-      <p className="px-2 pt-2 text-xs text-hint">
-        Katakni bosing — belgini shu yerning oʻzida oʻzgartirasiz. Kun raqami esa oʻsha kunning toʻliq
-        varagʻini (uy vazifasi, izoh) ochadi.
-      </p>
+      <div className="pt-2.5">
+        <PanjaraLegend kind="attendance" />
+      </div>
+      <p className="pt-2 text-sub text-hint">Uchburchakni bosing: shu kunni joyida tuzatasiz.</p>
+      {m.rows.some((r) => r.elsewhere) && (
+        <p className="pt-1 text-cap text-hint">Xira kunlar oʻquvchining avvalgi guruhidagi davomati.</p>
+      )}
       {target && (
         <MarkMenu
           target={target}
+          groupId={groupId}
           onClose={close}
           onPick={(status) => {
             save.mutate({ userId: target.userId, date: target.date, status });
@@ -139,18 +154,41 @@ function Grid({ m, groupId }: { m: AttendanceMonth; groupId: string }) {
           }}
         />
       )}
-      {m.rows.some((r) => r.elsewhere) && (
-        <p className="px-2 pt-2 text-xs text-hint">
-          Xira katakchalar — oʻquvchining avvalgi guruhidagi davomati (guruh almashganda tarix saqlanadi).
-        </p>
-      )}
     </div>
   );
 }
 
+function MonthNav(p: { month: string; max: string; onChange: (m: string) => void }) {
+  const arrow = "tap grid h-11 w-11 place-items-center rounded-ctl text-brand disabled:opacity-30";
+  return (
+    <span className="flex items-center gap-1">
+      <button
+        type="button"
+        aria-label="Oldingi oy"
+        className={arrow}
+        onClick={() => p.onChange(shiftMonth(p.month, -1))}
+      >
+        <ChevronLeft size={22} aria-hidden="true" />
+      </button>
+      <b aria-live="polite">
+        {monthName(p.month)} {p.month.slice(0, 4)}
+      </b>
+      <button
+        type="button"
+        aria-label="Keyingi oy"
+        className={arrow}
+        disabled={p.month >= p.max}
+        onClick={() => p.onChange(shiftMonth(p.month, 1))}
+      >
+        <ChevronRight size={22} aria-hidden="true" />
+      </button>
+    </span>
+  );
+}
+
 /**
- * Oylik davomat jadvali va Excel'ga yuklab olish (T-108). T-300: `month` berilsa (statistikada) oy
- * tashqaridan boshqariladi va o'z tanlovi ko'rinmaydi
+ * Oylik davomat (T-108, R-07 panel-05): har o'quvchiga panjara va foiz, Excel'ga yuklab olish.
+ * T-300: `month` berilsa (statistikada) oy tashqaridan boshqariladi va o'z tanlovi ko'rinmaydi
  */
 export function AttendanceMonthReport(p: { groupId: string; groupName: string; month?: string }) {
   const { groupId, groupName } = p;
@@ -164,34 +202,15 @@ export function AttendanceMonthReport(p: { groupId: string; groupName: string; m
   });
   const m = q.data;
   return (
-    <section className="card space-y-2" aria-label="Oylik davomat">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-bold">Oylik davomat</h2>
-        <div className="flex items-center gap-1">
-          {m && m.dates.length > 0 && <ExportButton onExport={(f) => exportCsv(groupName, m, f)} />}
-          {!p.month && (
-            <input
-              type="month"
-              value={month}
-              max={current}
-              onChange={(e) => setMonth(e.target.value)}
-              aria-label="Oy"
-              className="min-h-11 rounded-xl border border-hint/25 bg-section px-3 text-sm"
-            />
-          )}
-        </div>
+    <section className="space-y-2 bg-section px-4 py-3 md:rounded-block" aria-label="Oylik davomat">
+      <div className={cx("flex flex-wrap items-center gap-2", p.month ? "justify-end" : "justify-between")}>
+        {!p.month && <MonthNav month={month} max={current} onChange={setMonth} />}
+        {m && m.dates.length > 0 && <ExportButton onExport={(f) => exportCsv(groupName, m, f)} />}
       </div>
-      {q.isPending && <div className="skeleton h-20" />}
-      {q.error && <p className="text-sm text-danger">{q.error.message}</p>}
-      {m && m.dates.length === 0 && <p className="text-sm text-hint">Bu oyda davomat belgilanmagan</p>}
-      {m && m.dates.length > 0 && (
-        <>
-          <Grid m={m} groupId={groupId} />
-          <p className="text-xs text-hint">
-            {ATTENDANCE_STATUSES.map((s) => `${SHORT[s]} ${ATTENDANCE_LABELS[s].toLowerCase()}`).join(" · ")}
-          </p>
-        </>
-      )}
+      {q.isPending && <div className="h-20 rounded-lg bg-track" aria-hidden="true" />}
+      {q.error && <p className="text-sub text-danger">{q.error.message}</p>}
+      {m && m.dates.length === 0 && <p className="text-sub text-hint">Bu oyda davomat belgilanmagan</p>}
+      {m && m.dates.length > 0 && <Grid m={m} groupId={groupId} />}
     </section>
   );
 }

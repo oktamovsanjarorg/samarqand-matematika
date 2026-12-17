@@ -8,7 +8,7 @@ const thisMonthDay = () => {
   return `${today.slice(0, 8)}01` < today ? `${today.slice(0, 8)}01` : null;
 };
 
-test("50-band: oylik jadvalda kun bosilsa o'sha kun tuzatish uchun ochiladi; «Bugun»/«Kecha»", async ({
+test("50-band, R-07: oylik panjarada kun bosilsa o'sha kun varag'i tuzatish uchun ochiladi; «Bugunga qaytish»", async ({
   page,
   request,
 }) => {
@@ -33,15 +33,22 @@ test("50-band: oylik jadvalda kun bosilsa o'sha kun tuzatish uchun ochiladi; «B
   expect(put.ok()).toBe(true);
 
   await loginAdmin(page, request, `groups/${g.id}`);
+  await page.getByRole("button", { name: "Oylik jadval" }).click();
   const month = page.getByLabel("Oylik davomat");
-  await month.getByRole("link", { name: String(day).slice(8) }).click();
-  await expect(page).toHaveURL(new RegExp(`/attendance\\?group=${g.id}&sana=${day}`));
+  const human = String(day).split("-").reverse().slice(0, 2).join(".");
+  const cell = month.getByRole("button", { name: `${fullName}, ${human}: Kelmadi` });
+  await expect(cell).toHaveAttribute("data-cell", "miss");
+  await page.screenshot({ path: "e2e/.results/admin-attendance-panjara.png", fullPage: true });
+  await cell.click();
+  await page.getByTestId("mark-menu").getByRole("link", { name: "Kun varagʻini ochish" }).click();
+  await expect(page).toHaveURL(new RegExp(`/groups/${g.id}\\?sana=${day}`));
   const sheet = page.getByTestId("attendance");
   await expect(sheet.getByRole("status").first()).toContainText("davomati tuzatilmoqda");
   const status = sheet.getByRole("radiogroup", { name: fullName, exact: true });
   await expect(status.getByRole("radio", { name: "Kelmadi" })).toHaveAttribute("aria-checked", "true");
   await page.screenshot({ path: "e2e/.results/admin-attendance-edit.png", fullPage: true });
-  await sheet.getByRole("button", { name: "Bugun" }).click();
-  await expect(sheet.getByRole("button", { name: "Bugun" })).toHaveAttribute("aria-pressed", "true");
+  await sheet.getByRole("button", { name: "Bugunga qaytish" }).click();
   await expect(sheet.getByText("davomati tuzatilmoqda")).toHaveCount(0);
+  await expect(sheet.getByText(/^Bugun, \d+-/)).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Keyingi kun" })).toBeDisabled();
 });
