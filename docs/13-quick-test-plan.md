@@ -1,6 +1,6 @@
 # 13: Tez test (utest tajribasidan reja)
 
-> Holat (2026-12-09): T-332…T-339 bajarildi — admin "Testlar" bo'limi va Mini App "Testlar". T-341 ham bajarildi (2026-12-13), T-343 (2026-12-17). Qolgani: T-340 (Rasch, Excel), T-342. Vazifalar `09-tasks.md` 8-bosqichda.
+> Holat (2026-12-09): T-332…T-339 bajarildi — admin "Testlar" bo'limi va Mini App "Testlar". T-341 ham bajarildi (2026-12-13), T-342 va T-343 (2026-12-17). Qolgani: T-340 (Rasch, Excel). Vazifalar `09-tasks.md` 8-bosqichda.
 > Manba: `~/projects/utest` (Utestappbot): `docs/01-DOMEN-VA-BAHOLASH.md`, `docs/04-UX-OQIMLAR.md` §2–3, §6.
 
 ## 1. Nima uchun
@@ -40,7 +40,7 @@ maydonida ham ishlaydi.
 | 12  | Natija: ball, to'g'ri/xato/bo'sh, bo'limlar, o'rin, ulashish rasmi                   | Mavjud natija kartasi (T-194) qayta ishlatiladi                                      | T-339  |
 | 13  | Ustoz test sahifasi: Natijalar · Statistika · Sozlamalar, Excel                      | Savol tahlili (% to'g'ri, eng ko'p tanlangan xato variant), Rasch                    | T-340  |
 | 14  | Kalitni tuzatish va savolni bekor qilish (`void`) → qayta baholash, kalit versiyasi  | Audit (BR-C04), o'quvchiga "natija yangilandi"                                       | T-341  |
-| 15  | Botga faylni yoki kalitni yuborish → "Qaysi testga biriktiray?"                      | Bot, faqat xodimga                                                                   | T-342  |
+| 15  | Botga faylni yoki kalitni yuborish → "Qaysi testga biriktiray?"                      | Bot, faqat xodimga: kalit va rasmlar; PDF panelda (pdf.js brauzerda)                 | T-342  |
 | 16  | (bizda qo'shimcha) Savollar bankidan tez test yig'ish: mavzu, qiyinlik, N ta         | Fayl o'rniga KaTeX savollar, kalit bankdan                                           | T-343  |
 
 utest'dan **olinmaydigan**: ochiq test kodi bilan begonalar kirishi (bizda faqat o'z o'quvchilari, BR-A*),
