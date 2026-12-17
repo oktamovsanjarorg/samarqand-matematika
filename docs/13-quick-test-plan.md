@@ -1,6 +1,6 @@
 # 13: Tez test (utest tajribasidan reja)
 
-> Holat (2026-12-09): T-332…T-339 bajarildi — admin "Testlar" bo'limi va Mini App "Testlar". T-341 ham bajarildi (2026-12-13). Qolgani: T-340 (Rasch, Excel), T-342, T-343. Vazifalar `09-tasks.md` 8-bosqichda.
+> Holat (2026-12-09): T-332…T-339 bajarildi — admin "Testlar" bo'limi va Mini App "Testlar". T-341 ham bajarildi (2026-12-13), T-343 (2026-12-17). Qolgani: T-340 (Rasch, Excel), T-342. Vazifalar `09-tasks.md` 8-bosqichda.
 > Manba: `~/projects/utest` (Utestappbot): `docs/01-DOMEN-VA-BAHOLASH.md`, `docs/04-UX-OQIMLAR.md` §2–3, §6.
 
 ## 1. Nima uchun
@@ -88,5 +88,17 @@ QuickAttempt   id, testId, userId, startedAt, deadlineAt?, submittedAt?, answers
 3. **O'quvchi** (T-338, T-339): topshirish va natija.
 4. **Tahlil va tuzatish** (T-340, T-341).
 5. **Qulayliklar** (T-342, T-343).
+
+### T-343: savollar bankidan tez test (bajarildi)
+
+- Admin: "Yangi test" → "Savollar bankidan" (`/tests/new?from=bank`): nom, mavzular, qiyinlik (hammasi/oson/o'rta/qiyin), savollar soni (≤100).
+- API `POST /admin/quick-tests/from-bank`: mos savollar tasodifan olinadi. Olinadi: SINGLE (≤6 variant, variant o'rni A–F harfiga),
+  NUMERIC (chetlanish bilan), EXPRESSION (ustoz baholaydigani `manual` emas). MULTIPLE, MATCHING, WRITTEN olinmaydi.
+  Mos savol yetmasa xato: "Bankda faqat N ta mos savol bor". Qoralama savollar ham olinadi (testning o'z nashri bor).
+- Tartib: variantlilar (variant soni bo'yicha), son, ifoda; har tur o'z bo'limi, har to'g'ri javob 1 ball.
+- Savol matni va variantlar testga nusxa bo'lib yoziladi (`QuickTest.bank`): bankdagi savol keyin tahrirlansa yoki o'chirilsa test buzilmaydi.
+  Kalit odatdagi `answerKey`: tuzatish va bekor qilish (T-341) ishlaydi. Savollar soni va bo'limlar o'zgarmaydi.
+- Fayl kerak emas: nashr kalit tayyor bo'lsa bo'ladi. O'quvchi "Savollar" oynasida KaTeX savollarni ko'radi va o'sha yerda javob beradi;
+  "Javoblar" va "Tez kiritish" ham ishlaydi. Nusxada to'g'ri javob yo'q (BR-QT01).
 
 Har bosqichdan keyin ustoz bilan sinov: birinchi haqiqiy test fayli va kaliti bilan (demo ma'lumot yaratilmaydi).

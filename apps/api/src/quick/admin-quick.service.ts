@@ -13,7 +13,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { MediaStore, sniffImage } from "../storage/media-store";
 import { QuickAudience } from "./quick-audience";
 import { QuickRegrade } from "./quick-regrade";
-import { asKey, asSections, iso, keyMissing, windowOf } from "./quick-views";
+import { asBank, asKey, asSections, iso, keyMissing, windowOf } from "./quick-views";
 
 export const MAX_PAGES = 40;
 
@@ -55,6 +55,7 @@ export class AdminQuickService {
       title: t.title,
       questionCount: t.questionCount,
       pageCount: t.pages.length,
+      fromBank: asBank(t.bank).length > 0,
       keyMissing: keyMissing(asKey(t.answerKey, t.questionCount)),
       window: windowOf(t, now),
       opensAt: iso(t.opensAt),
@@ -90,6 +91,7 @@ export class AdminQuickService {
       key: asKey(t.answerKey, t.questionCount),
       keyVersion: t.keyVersion,
       pageCount: t.pages.length,
+      bank: asBank(t.bank),
       window: windowOf(t, new Date()),
       publishedAt: iso(t.publishedAt),
       announcedAt: iso(t.announcedAt),
@@ -123,6 +125,9 @@ export class AdminQuickService {
     const rescored =
       t.questionCount !== input.questionCount ||
       JSON.stringify(prevSections) !== JSON.stringify(input.sections);
+    // T-343: bankdan yig'ilgan testda savollar tartibi va turi nusxaga bog'langan
+    if (rescored && asBank(t.bank).length)
+      throw new BadRequestException("Bankdan yigʻilgan testda savollar soni va boʻlimlar oʻzgarmaydi");
     await this.prisma.quickTest.update({
       where: { id },
       data: {
@@ -169,7 +174,8 @@ export class AdminQuickService {
     const t = await this.row(id);
     const missing = keyMissing(asKey(t.answerKey, t.questionCount));
     if (missing) throw new ConflictException(`Kalitda ${missing} ta savol javobi yoʻq`);
-    if (!t.pages.length) throw new ConflictException("Avval test faylini (sahifalarini) yuklang");
+    if (!t.pages.length && !asBank(t.bank).length)
+      throw new ConflictException("Avval test faylini (sahifalarini) yuklang");
     const now = new Date();
     await this.prisma.quickTest.update({ where: { id }, data: { publishedAt: t.publishedAt ?? now } });
     const sent = t.announcedAt ? 0 : await this.audience.announce(id);

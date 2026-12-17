@@ -5,6 +5,7 @@ import { post } from "../../lib/api";
 import { questionsOf } from "../../lib/quick";
 import { Countdown } from "../mock/Countdown";
 import { AnswerSheet } from "./AnswerSheet";
+import { BankSheet } from "./BankSheet";
 import { PagesViewer } from "./PagesViewer";
 import { QuickEntry } from "./QuickEntry";
 import { useAnswers, type SaveState } from "./useAnswers";
@@ -61,7 +62,7 @@ function Submit(p: { blank: number; busy: boolean; onSubmit: () => void }) {
 /** Yechish ekrani: fayl, javob varaqasi, tez kiritish; vaqt va saqlanish holati tepada (T-338) */
 export function QuickRunner(props: { v: QuickAttemptView; skew: number; onDone: () => void }) {
   const { v, skew, onDone } = props;
-  const [mode, setMode] = useState<Mode>(v.pageCount ? "file" : "sheet");
+  const [mode, setMode] = useState<Mode>(v.pageCount || v.bank.length ? "file" : "sheet");
   const a = useAnswers(v.id, v.answers, onDone);
   const total = questionsOf(v.sections).length;
   const filled = Object.values(a.answers).filter(Boolean).length;
@@ -103,7 +104,12 @@ export function QuickRunner(props: { v: QuickAttemptView; skew: number; onDone: 
           {SAVE[a.state]}
         </p>
       </header>
-      {mode === "file" && <PagesViewer testId={v.testId} count={v.pageCount} />}
+      {mode === "file" &&
+        (v.bank.length ? (
+          <BankSheet bank={v.bank} sections={v.sections} answers={a.answers} set={a.set} />
+        ) : (
+          <PagesViewer testId={v.testId} count={v.pageCount} />
+        ))}
       {mode === "sheet" && <AnswerSheet sections={v.sections} answers={a.answers} set={a.set} />}
       {mode === "fast" && <QuickEntry sections={v.sections} answers={a.answers} set={a.set} />}
       <Submit blank={total - filled} busy={submit.isPending} onSubmit={() => submit.mutate()} />

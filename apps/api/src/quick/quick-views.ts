@@ -1,6 +1,8 @@
 import {
+  quickBankQuestion,
   quickExpected,
   quickSection,
+  type QuickBankQuestion,
   type QuickKey,
   type QuickPolicy,
   type QuickSection,
@@ -17,6 +19,7 @@ export const asKey = (v: unknown, count: number): QuickKey => {
   const k = keySchema.safeParse(v).data ?? [];
   return Array.from({ length: count }, (_, i) => k[i] ?? null);
 };
+export const asBank = (v: unknown): QuickBankQuestion[] => z.array(quickBankQuestion).safeParse(v).data ?? [];
 export const asAnswers = (v: unknown): Record<string, string> =>
   z.record(z.string(), z.string()).safeParse(v).data ?? {};
 
