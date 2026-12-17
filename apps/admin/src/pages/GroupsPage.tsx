@@ -1,14 +1,16 @@
-import { groupInput, matchesSearch, type AdminGroupRow, type SortOption } from "@samarqand/shared";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, UsersRound } from "lucide-react";
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { Badge, Button, EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
-import { api } from "../lib/api";
-import { activeGroups, useGroups } from "../lib/groups";
-import { ScheduleHint } from "../components/groups/ScheduleHint";
+import { matchesSearch, type AdminGroupRow, type SortOption } from "@samarqand/shared";
+import { Block, EmptyState, ErrorState, IconButton, Tag } from "@samarqand/ui";
+import { ChevronRight, Plus } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { NewGroupSheet } from "../components/groups/NewGroupSheet";
 import { SearchBox } from "../components/SearchBox";
 import { SortMenu } from "../components/SortMenu";
+import { Bleed, PageHead } from "../components/today/LinkRow";
+import { SkeletonList } from "../components/ui";
+import { activeGroups, useGroups } from "../lib/groups";
+import { lessonToday, nextLesson } from "../lib/group-schedule";
+import { loadSession } from "../lib/session";
 import { useSort } from "../lib/sort";
 
 /** T-320: guruhlarni saralash (faol va tugatilganlar alohida saralanadi) */
@@ -19,91 +21,88 @@ const GROUP_SORTS: SortOption<AdminGroupRow>[] = [
   { id: "price", label: "Oylik narx", value: (g) => g.priceUzs, dir: "desc" },
 ];
 
-const field = "min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
+const sub = (g: AdminGroupRow) => {
+  const when = g.isActive ? nextLesson(g.schedule) : null;
+  return `${g.studentCount} oʻquvchi${when ? `, ${when}` : g.schedule ? "" : ", jadval yozilmagan"}`;
+};
 
-function NewGroup() {
-  const qc = useQueryClient();
-  const [name, setName] = useState("");
-  const [schedule, setSchedule] = useState("");
-  const input = { name, schedule: schedule.trim() || null };
-  const create = useMutation({
-    mutationFn: () => api.post("/admin/groups", input),
-    onSuccess: () => {
-      setName("");
-      setSchedule("");
-      void qc.invalidateQueries({ queryKey: ["groups"] });
-    },
-  });
+/** Belgi faqat e'tibor kerak bo'lsa: tugatilgan yoki bugungi darsda davomat olingan */
+function Mark({ g, today }: { g: AdminGroupRow; today: boolean }) {
+  if (!g.isActive) return <Tag>Tugatilgan</Tag>;
+  if (today && g.markedToday) return <Tag tone="ok">Olindi</Tag>;
+  return null;
+}
+
+/** Bugungi darsda davomat olinmagan bo'lsa qator yonida tugma (qisman bo'lsa "belgilangan/jami") */
+function MarkButton({ g }: { g: AdminGroupRow }) {
   return (
-    <section className="card grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-      <input
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        placeholder="Guruh nomi"
-        aria-label="Guruh nomi"
-        className={field}
-      />
-      <input
-        value={schedule}
-        onChange={(e) => setSchedule(e.target.value)}
-        placeholder="Jadval, masalan: Du/Chor/Ju 14:00"
-        aria-label="Jadval"
-        className={field}
-      />
-      {schedule.trim() && (
-        <div className="sm:col-span-3 sm:row-start-2">
-          <ScheduleHint schedule={schedule} />
-        </div>
-      )}
-      <Button
-        onClick={() => create.mutate()}
-        busy={create.isPending}
-        disabled={!groupInput.safeParse(input).success}
-      >
-        Qoʻshish
-      </Button>
-      {create.error && <p className="text-sm text-danger sm:col-span-3">{create.error.message}</p>}
-    </section>
+    <Link
+      to={`/groups/${g.id}`}
+      aria-label={`${g.name}: davomat`}
+      className="tap inline-flex min-h-10 shrink-0 items-center rounded-ctl bg-brand px-3.5 text-sm font-semibold text-white"
+    >
+      {g.markedTodayCount > 0 ? `${g.markedTodayCount}/${g.studentCount}` : "Davomat"}
+    </Link>
   );
 }
 
-function GroupItem({ g }: { g: AdminGroupRow }) {
+function GroupItem({ g, today = false }: { g: AdminGroupRow; today?: boolean }) {
+  const action = today && g.isActive && !g.markedToday;
   return (
-    <li>
-      <Link to={`/groups/${g.id}`} className="tap card flex items-center gap-3" data-testid="group">
-        <UsersRound size={24} className={g.isActive ? "text-brand" : "text-hint"} />
-        <div className="min-w-0 flex-1">
-          <p className="font-bold">{g.name}</p>
-          <p className="flex flex-wrap gap-x-4 text-sm text-hint">
-            <span>{g.schedule ?? "Jadval yozilmagan"}</span>
-            <span>{g.studentCount} oʻquvchi</span>
-          </p>
-        </div>
-        {!g.isActive && <Badge>Tugatilgan</Badge>}
-        <ChevronRight size={18} className="text-hint" />
+    <li className="relative flex items-center gap-2 pr-4 before:absolute before:left-4 before:right-0 before:top-0 before:h-px before:bg-line before:content-[''] first:before:hidden">
+      <Link
+        to={`/groups/${g.id}`}
+        data-testid="group"
+        className="tap flex min-h-row min-w-0 flex-1 items-center gap-3 py-2.5 pl-4"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block font-[550] leading-snug">{g.name}</span>
+          <span className="block text-sub text-hint">{sub(g)}</span>
+        </span>
+        <Mark g={g} today={today} />
+        {!action && <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-hint" />}
       </Link>
+      {action && <MarkButton g={g} />}
     </li>
   );
 }
 
-/** Topilgan guruhlar: faollari yuqorida, tugatilganlari yig'ilgan bo'limda (qidirilganda ochiq) */
-function GroupLists({ found, q }: { found: AdminGroupRow[]; q: string }) {
-  const active = activeGroups(found);
-  const done = found.filter((g) => !g.isActive);
-  if (!found.length) return <p className="text-sm text-hint">Qidiruv boʻyicha topilmadi</p>;
+function Section(p: { title: string; rows: AdminGroupRow[]; today?: boolean; children?: ReactNode }) {
+  if (!p.rows.length) return null;
   return (
-    <>
-      <ul className="space-y-2">
-        {active.map((g) => (
-          <GroupItem key={g.id} g={g} />
+    <Block title={p.title} flush>
+      <ul className="pb-1">
+        {p.rows.map((g) => (
+          <GroupItem key={g.id} g={g} today={p.today} />
         ))}
       </ul>
+    </Block>
+  );
+}
+
+/** R-07 (panel-03): bugun darsi borlar tepada, keyin boshqa kunlar; tugatilganlar yig'ilgan (qidirilganda ochiq) */
+function GroupLists({ found, q }: { found: AdminGroupRow[]; q: string }) {
+  if (!found.length) return <p className="px-4 text-sub text-hint md:px-0">Qidiruv boʻyicha topilmadi</p>;
+  const active = activeGroups(found);
+  const done = found.filter((g) => !g.isActive);
+  const today = active.filter((g) => lessonToday(g.schedule));
+  return (
+    <>
+      <Section title="Bugun" rows={today} today />
+      <Section
+        title={today.length ? "Boshqa kunlar" : "Guruhlar"}
+        rows={active.filter((g) => !today.includes(g))}
+      />
       {done.length > 0 && (
-        <details className="space-y-2" data-testid="finished-groups" open={q.trim() ? true : undefined}>
-          <summary className="tap cursor-pointer py-2 text-sm font-semibold text-hint">
+        <details
+          className="bg-section md:rounded-block"
+          data-testid="finished-groups"
+          open={q.trim() ? true : undefined}
+        >
+          <summary className="tap flex min-h-row cursor-pointer items-center px-4 text-sub font-semibold text-hint">
             Tugatilgan guruhlar ({done.length})
           </summary>
-          <ul className="space-y-2">
+          <ul className="pb-1">
             {done.map((g) => (
               <GroupItem key={g.id} g={g} />
             ))}
@@ -114,22 +113,39 @@ function GroupLists({ found, q }: { found: AdminGroupRow[]; q: string }) {
   );
 }
 
-/** Offline guruhlar (T-054). T-296: tugatilganlari pastda. T-301: nomi yoki jadvali bo'yicha qidiruv */
+/** Offline guruhlar (T-054, R-07). T-296: tugatilganlari pastda. T-301: nomi yoki jadvali bo'yicha qidiruv */
 export function GroupsPage() {
   const list = useGroups();
   const [q, setQ] = useState("");
+  const [params, setParams] = useSearchParams();
   const sort = useSort("groups", GROUP_SORTS);
-  const found = sort.apply((list.data ?? []).filter((g) => matchesSearch([g.name, g.schedule], q)));
+  const all = list.data ?? [];
+  const found = sort.apply(all.filter((g) => matchesSearch([g.name, g.schedule], q)));
+  const live = activeGroups(all);
+  const students = live.reduce((s, g) => s + g.studentCount, 0);
+  const open = params.get("yangi") === "1";
+  const setOpen = (v: boolean) => setParams(v ? { yangi: "1" } : {}, { replace: !v });
   return (
-    <div className="space-y-4">
-      <PageTitle title="Guruhlar" />
-      <NewGroup />
+    <Bleed>
+      <PageHead title="Guruhlar" sub={list.data && `${live.length} ta guruh, ${students} oʻquvchi`}>
+        <IconButton label="Yangi guruh" icon={<Plus size={22} />} onClick={() => setOpen(true)} />
+      </PageHead>
+      <NewGroupSheet
+        open={open}
+        onClose={() => setOpen(false)}
+        teacher={loadSession()?.user.role === "TEACHER"}
+      />
       {list.isPending && <SkeletonList rows={3} />}
       {list.isError && <ErrorState message={list.error.message} onRetry={() => list.refetch()} />}
-      {list.data?.length === 0 && <EmptyState title="Guruh yoʻq" hint="Offline darslar guruhini qoʻshing" />}
-      {!!list.data?.length && (
+      {list.data?.length === 0 && (
+        <EmptyState
+          title="Guruh yoʻq"
+          hint="Offline darslar guruhini oching: davomat va toʻlov shu guruh boʻyicha yuritiladi"
+        />
+      )}
+      {all.length > 0 && (
         <>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 px-4 md:px-0">
             <div className="min-w-[12rem] flex-1">
               <SearchBox value={q} onChange={setQ} placeholder="Guruh nomi yoki jadvali" />
             </div>
@@ -138,6 +154,6 @@ export function GroupsPage() {
           <GroupLists found={found} q={q} />
         </>
       )}
-    </div>
+    </Bleed>
   );
 }

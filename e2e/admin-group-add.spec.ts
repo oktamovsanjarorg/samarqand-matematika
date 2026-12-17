@@ -24,7 +24,7 @@ test("T-244, BR-G01: yangi o'quvchi qabul qilinib qo'shiladi, boshqa guruhdan ko
   const movedId = await find(encodeURIComponent(moved));
   await apiPost(request, `/admin/students/${movedId}/accept`, admin, { groupId: a.id });
 
-  await loginAdmin(page, request, `groups/${b.id}`);
+  await loginAdmin(page, request, `groups/${b.id}?bolim=oquvchilar`);
   const members = page.getByTestId("members");
   const search = page.getByLabel("Oʻquvchini qidirish");
   const candidate = (n: string) => page.getByTestId("candidate").filter({ hasText: n });

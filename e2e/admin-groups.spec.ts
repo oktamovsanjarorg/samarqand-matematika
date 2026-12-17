@@ -4,28 +4,37 @@ import { E2E_PREFIX } from "./telegram";
 
 const API = "http://127.0.0.1:4300/api";
 
-test("T-054, T-269: ustoz guruh tuzadi, o'quvchini qidirib qo'shadi va chiqaradi", async ({
+test("T-054, T-269, R-07: ustoz guruh tuzadi, o'quvchini qidirib qo'shadi va chiqaradi", async ({
   page,
   request,
 }) => {
   const name = `${E2E_PREFIX}Guruh ${Date.now()}`;
   await createStudent(request, { fullName: "Guruhli Oquvchi", phone: "998901112261" });
   await loginAdmin(page, request, "groups");
-  await page.getByLabel("Guruh nomi").fill(name);
-  // T-269: tizim jadvalni qanday tushungani yozayotganda ko'rinadi
-  await page.getByLabel("Jadval").fill("ertalab");
-  await expect(page.getByTestId("schedule-hint")).toHaveText(
-    "Kunlar tushunilmadi: davomat olinmagani eslatilmaydi",
+  // R-07: "+" pastdan oyna ochadi; jadval kunlarni bosib tanlashdan yasaladi
+  await page.getByRole("button", { name: "Yangi guruh" }).click();
+  const sheet = page.getByTestId("new-group");
+  await sheet.getByLabel("Guruh nomi").fill(name);
+  // T-269: tizim jadvalni qanday tushungani tanlayotganda ko'rinadi
+  await expect(sheet.getByTestId("schedule-hint")).toHaveText(
+    "Jadval yozilmasa, davomat olinmagani eslatilmaydi",
   );
-  await page.getByLabel("Jadval").fill("Du/Chor/Ju 14:00");
-  await expect(page.getByTestId("schedule-hint")).toHaveText(
+  const days = sheet.getByRole("group", { name: "Dars kunlari" });
+  for (const d of ["Du", "Ch", "Ju"]) await days.getByRole("button", { name: d, exact: true }).click();
+  await sheet.getByLabel("Vaqti").fill("14:00");
+  await expect(sheet.getByTestId("schedule-hint")).toHaveText(
     "Dars kunlari: dushanba, chorshanba, juma · 14:00",
   );
-  await page.getByRole("button", { name: "Qoʻshish" }).click();
+  await page.screenshot({ path: "e2e/.results/admin-group-new.png" });
+  await sheet.getByRole("button", { name: "Guruh ochish" }).click();
+  await expect(sheet).toHaveCount(0);
   const row = page.getByTestId("group").filter({ hasText: name });
-  await expect(row).toContainText("Du/Chor/Ju 14:00");
   await expect(row).toContainText("0 oʻquvchi");
+  await expect(row).toContainText("14:00");
+  await page.screenshot({ path: "e2e/.results/admin-groups.png", fullPage: true });
   await row.click();
+  await expect(page.getByText("Dushanba, chorshanba, juma 14:00")).toBeVisible();
+  await page.getByRole("tab", { name: "Oʻquvchilar" }).click();
 
   await page.getByLabel("Oʻquvchini qidirish").fill("Guruhli");
   const candidate = page.getByTestId("candidate").filter({ hasText: "Guruhli Oquvchi" }).first();
@@ -44,6 +53,7 @@ test("T-054, T-269: ustoz guruh tuzadi, o'quvchini qidirib qo'shadi va chiqaradi
 
   await adminNav(page, "Guruhlar");
   await row.click();
+  await page.getByRole("tab", { name: "Oʻquvchilar" }).click();
   await page.getByLabel("Guruhli Oquvchini guruhdan chiqarish").click();
   await expect(members).toContainText("Oʻquvchilar (0)");
 });
@@ -112,7 +122,8 @@ test("T-188, T-261: ustoz guruhni oqibatlarini o'qib o'chiradi va axlat qutisida
   const g = await apiPost<{ id: string }>(request, "/admin/groups", admin, { name });
   await apiPost(request, `/admin/groups/${g.id}/students`, admin, { userIds: ids });
 
-  await loginAdmin(page, request, `groups/${g.id}`);
+  await loginAdmin(page, request, `groups/${g.id}?bolim=sozlash`);
+  await expect(page.getByRole("tab", { name: "Sozlash" })).toHaveAttribute("aria-selected", "true");
   await page.getByRole("button", { name: "Guruhni oʻchirish" }).click();
   const confirm = page.getByTestId("delete-group");
   await expect(confirm).toContainText("1 ta oʻquvchi guruhsiz qoladi");
@@ -182,7 +193,7 @@ test("T-205: guruhdan o'quvchiga o'tib orqaga qaytish, kartadan guruhga o'tish",
   const [row] = (await found.json()) as { id: string }[];
   await apiPost(request, `/admin/students/${row?.id}/accept`, admin, { groupId: g.id });
   await loginAdmin(page, request, `groups/${g.id}`);
-
+  await page.getByRole("tab", { name: "Oʻquvchilar" }).click();
   await page.getByTestId("members").getByRole("link", { name }).click();
   await expect(page).toHaveURL(new RegExp(`/students/${row?.id}`));
   const back = page.getByTestId("back-link");
@@ -191,7 +202,9 @@ test("T-205: guruhdan o'quvchiga o'tib orqaga qaytish, kartadan guruhga o'tish",
   await expect(back).toHaveText(gName);
   await page.screenshot({ path: "e2e/.results/admin-nav-back.png" });
   await back.click();
-  await expect(page).toHaveURL(new RegExp(`/groups/${g.id}$`));
+  // R-07: qaytilganda o'sha bo'lim ochiladi
+  await expect(page).toHaveURL(new RegExp(`/groups/${g.id}\\?bolim=oquvchilar$`));
+  await expect(page.getByRole("tab", { name: "Oʻquvchilar" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("back-link")).toHaveText("Guruhlar");
 
   await page.goto(`http://127.0.0.1:5191/admin/students/${row?.id}`);

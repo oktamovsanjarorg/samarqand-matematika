@@ -13,7 +13,7 @@ test("T-296: tugatilgan guruh roʻyxatda pastda, tanlovlarda chiqmaydi", async (
     schedule: null,
   });
 
-  await loginAdmin(page, request, `groups/${id}`);
+  await loginAdmin(page, request, `groups/${id}?bolim=sozlash`);
   await page.getByRole("button", { name: "Guruhni tugatish" }).click();
   await expect(page.getByRole("button", { name: "Qayta ochish" })).toBeVisible();
 
