@@ -26,11 +26,15 @@ const sub = (g: AdminGroupRow) => {
   return `${g.studentCount} oʻquvchi${when ? `, ${when}` : g.schedule ? "" : ", jadval yozilmagan"}`;
 };
 
-/** O'ngda: bugungi darsda davomat holati yoki tugmasi; boshqa kunlarda belgi faqat e'tibor kerak bo'lsa */
-function Side({ g, today }: { g: AdminGroupRow; today: boolean }) {
+/** Belgi faqat e'tibor kerak bo'lsa: tugatilgan yoki bugungi darsda davomat olingan */
+function Mark({ g, today }: { g: AdminGroupRow; today: boolean }) {
   if (!g.isActive) return <Tag>Tugatilgan</Tag>;
-  if (!today) return null;
-  if (g.markedToday) return <Tag tone="ok">Olindi</Tag>;
+  if (today && g.markedToday) return <Tag tone="ok">Olindi</Tag>;
+  return null;
+}
+
+/** Bugungi darsda davomat olinmagan bo'lsa qator yonida tugma (qisman bo'lsa "belgilangan/jami") */
+function MarkButton({ g }: { g: AdminGroupRow }) {
   return (
     <Link
       to={`/groups/${g.id}`}
@@ -43,6 +47,7 @@ function Side({ g, today }: { g: AdminGroupRow; today: boolean }) {
 }
 
 function GroupItem({ g, today = false }: { g: AdminGroupRow; today?: boolean }) {
+  const action = today && g.isActive && !g.markedToday;
   return (
     <li className="relative flex items-center gap-2 pr-4 before:absolute before:left-4 before:right-0 before:top-0 before:h-px before:bg-line before:content-[''] first:before:hidden">
       <Link
@@ -54,9 +59,10 @@ function GroupItem({ g, today = false }: { g: AdminGroupRow; today?: boolean }) 
           <span className="block font-[550] leading-snug">{g.name}</span>
           <span className="block text-sub text-hint">{sub(g)}</span>
         </span>
-        {!today && <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-hint" />}
+        <Mark g={g} today={today} />
+        {!action && <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-hint" />}
       </Link>
-      <Side g={g} today={today} />
+      {action && <MarkButton g={g} />}
     </li>
   );
 }
