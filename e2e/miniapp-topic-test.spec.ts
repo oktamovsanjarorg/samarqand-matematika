@@ -85,7 +85,7 @@ test("BR-Q01, BR-Q03, BR-P03, T-079, T-083: o'quvchi mavzu testini yechadi va na
   // T-024: Asosiy ekranda tugallanmagan test
   await page.getByRole("navigation").last().getByRole("link", { name: "Bugun" }).click();
   await expect(page.getByTestId("continue")).toContainText("Kasrlar · 3/4 javob");
-  await page.getByTestId("continue").click();
+  await page.getByTestId("continue").getByRole("link").click();
 
   await page.getByRole("button", { name: "4-savol" }).click();
   await page.getByRole("button", { name: "Yakunlash" }).click();
