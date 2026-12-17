@@ -80,10 +80,10 @@ test("T-069, T-070, T-073, BR-PA01: ota-ona Asosiy sahifada farzandining davomat
   await expect(kids.filter({ hasText: "Farzand Sinov" })).toContainText("Ota guruhi");
   await expect(kids.filter({ hasText: "Kichik Farzand" })).toContainText("Kutilmoqda");
   await expect(page.getByTestId("parent-notices")).toContainText("Darsga kelmagani, kechikkani");
+  await page.screenshot({ path: "e2e/.results/miniapp-parent-profile.png", fullPage: true });
   await page.getByTestId("parent-add").getByRole("button").click();
   await expect(page.getByTestId("parent-add-steps")).toContainText("/ota");
   await expect(page.getByTestId("tiles")).toHaveCount(0);
-  await page.screenshot({ path: "e2e/.results/miniapp-parent-profile.png", fullPage: true });
 });
 
 test("T-138: ota-ona farzandining hozir ochiq haftalik testini va topshirmaganini ko'radi (ballsiz)", async ({
