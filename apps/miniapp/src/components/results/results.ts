@@ -1,4 +1,10 @@
-import type { AttemptSummary, StudentMockRow, StudentQuickRow, StudentWeeklyRow } from "@samarqand/shared";
+import type {
+  AttemptSummary,
+  StudentMockRow,
+  StudentOfflineResult,
+  StudentQuickRow,
+  StudentWeeklyRow,
+} from "@samarqand/shared";
 
 /** Natijalar ro'yxatining bitta qatori: test turi qanday bo'lmasin, bir xil ko'rinadi (T-345) */
 export interface ResultItem {
@@ -84,6 +90,18 @@ export function topicResults(list: AttemptSummary[]): ResultItem[] {
     score: r.checkable ? `${r.correct}/${r.checkable}` : "—",
     percent: pct(r.correct, r.checkable),
     at: r.submittedAt,
+  }));
+}
+
+export function offlineResults(list: StudentOfflineResult[]): ResultItem[] {
+  return list.map((r) => ({
+    key: `o-${r.id}`,
+    to: `/offline/${r.id}`,
+    title: r.title,
+    kind: "Qogʻozda",
+    score: `${num(r.score)}/${r.scaleMax}`,
+    percent: r.percent,
+    at: r.date,
   }));
 }
 

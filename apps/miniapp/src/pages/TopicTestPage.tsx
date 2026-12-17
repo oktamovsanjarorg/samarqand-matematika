@@ -26,7 +26,7 @@ export function TopicTestPage() {
   const { id = "" } = useParams();
   // T-104: Xatolarimdan kelinsa faqat xato qilingan savollar
   const mistakes = useSearchParams()[0].get("mistakes") === "1";
-  useBackButton(mistakes ? "/mistakes" : "/lessons");
+  useBackButton(mistakes ? "/mistakes" : "/practice");
   const submit = useTopicSubmit();
   // Ochiq urinish bo'lsa server shuni qaytaradi: test qayta ochilganda javoblar saqlanib qoladi
   const attempt = useQuery({

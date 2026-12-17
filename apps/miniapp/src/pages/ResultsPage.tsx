@@ -5,13 +5,14 @@ import { ResultList } from "../components/results/ResultList";
 import {
   byNewest,
   mockResults,
+  offlineResults,
   quickResults,
   topicResults,
   weeklyResults,
 } from "../components/results/results";
 import { Tile, Topics } from "../components/results/StatsParts";
 import { EmptyState } from "../components/states";
-import { useStats } from "../lib/me";
+import { useOfflineResults, useStats } from "../lib/me";
 import { useMockList } from "../lib/mock";
 import { useQuickList } from "../lib/quick";
 import { useWeeklyList } from "../lib/weekly";
@@ -22,11 +23,13 @@ function useAllResults() {
   const weekly = useWeeklyList().data ?? [];
   const mock = useMockList().data ?? [];
   const topic = useStats().data?.recent ?? [];
+  const offline = useOfflineResults().data ?? [];
   return [
     ...quickResults(quick),
     ...weeklyResults(weekly),
     ...mockResults(mock),
     ...topicResults(topic),
+    ...offlineResults(offline),
   ].sort(byNewest);
 }
 

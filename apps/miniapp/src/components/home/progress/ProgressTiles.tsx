@@ -38,7 +38,7 @@ export function ProgressTiles({ p }: { p: MyProgress }) {
   const { topics, answers, weekly, attendance } = p;
   return (
     <div className="grid grid-cols-2 gap-2" data-testid="progress-tiles">
-      <Tile Icon={BookCheck} label="Mavzular" value={`${topics.mastered}/${topics.available}`} to="/lessons">
+      <Tile Icon={BookCheck} label="Mavzular" value={`${topics.mastered}/${topics.available}`} to="/practice">
         <Bar value={pct(topics.mastered, topics.available)} />
         <p className="text-xs text-hint">
           {MASTERY_PERCENT}%+ natija · {topics.started} tasi boshlangan

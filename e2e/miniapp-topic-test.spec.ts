@@ -83,7 +83,7 @@ test("BR-Q01, BR-Q03, BR-P03, T-079, T-083: o'quvchi mavzu testini yechadi va na
   await expect(page.getByLabel("Javob", { exact: true })).toHaveValue("0,5");
 
   // T-024: Asosiy ekranda tugallanmagan test
-  await page.getByRole("navigation").last().getByRole("link", { name: "Testlar" }).click();
+  await page.getByRole("navigation").last().getByRole("link", { name: "Bugun" }).click();
   await expect(page.getByTestId("continue")).toContainText("Kasrlar · 3/4 javob");
   await page.getByTestId("continue").click();
 
@@ -106,7 +106,7 @@ test("BR-Q01, BR-Q03, BR-P03, T-079, T-083: o'quvchi mavzu testini yechadi va na
 /** T-024, T-345: natija "Natijalar" tabida, yutuqlar Profilda */
 async function checkStats(page: Page, courseTitle: string) {
   const nav = page.getByRole("navigation").last();
-  await nav.getByRole("link", { name: "Testlar" }).click();
+  await nav.getByRole("link", { name: "Bugun" }).click();
   await expect(page.getByTestId("continue")).toHaveCount(0);
   await expect(page.getByTestId("access")).toHaveCount(0);
   await expect(page.getByTestId("streak-chip")).toContainText("1");
@@ -150,7 +150,7 @@ async function checkStats(page: Page, courseTitle: string) {
   await page.getByRole("link", { name: /Xatolarim/ }).click();
   await expect(page.getByText("Xato yoʻq")).toBeVisible();
   // T-067: Darslar ro'yxatida mavzuning eng yaxshi natijasi
-  await nav.getByRole("link", { name: "Darslar" }).click();
+  await nav.getByRole("link", { name: "Mashq" }).click();
   const topic = page.getByTestId("course").filter({ hasText: courseTitle }).getByTestId("topic");
   await expect(topic.getByTestId("best")).toHaveText("67%");
   // T-104: xatolar ustida ishlash mavzu natijasiga kirmaydi
@@ -176,6 +176,6 @@ test("BR-A04, T-088: to'liq kirishsiz o'quvchiga mavzu testi yopiq, qolgan qadam
   const steps = page.getByTestId("access");
   await expect(steps.getByText("Ustoz qabul qildi")).toBeVisible();
   await expect(steps.getByLabel("Kutilmoqda")).toHaveCount(3);
-  await expect(steps.getByRole("link", { name: "Obunani toʻlash" })).toBeVisible();
+  await expect(steps.getByRole("link", { name: /Oylik toʻlov/ })).toBeVisible();
   await page.screenshot({ path: "e2e/.results/miniapp-locked.png", fullPage: true });
 });

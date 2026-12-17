@@ -27,7 +27,7 @@ function Score({ r }: { r: AttemptResult }) {
 
 export function AttemptResultPage() {
   const { id = "" } = useParams();
-  useBackButton("/lessons");
+  useBackButton("/practice");
   const q = useQuery({
     queryKey: ["attempt", id],
     queryFn: () => api<AttemptView | AttemptResult>(`/attempts/${id}`),
@@ -48,7 +48,7 @@ export function AttemptResultPage() {
       </ol>
       <div className="flex gap-2">
         <Link
-          to="/lessons"
+          to="/practice"
           className="tap flex h-12 flex-1 items-center justify-center rounded-xl border border-hint/25 font-semibold"
         >
           Darslar
