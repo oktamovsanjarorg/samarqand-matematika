@@ -8,6 +8,7 @@ import type {
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { NotifyService } from "../src/notify/notify.service";
 import { QuickAudience } from "../src/quick/quick-audience";
+import { QuickScheduler } from "../src/quick/quick-scheduler";
 import { weeklyFixture } from "./weekly-fixture";
 
 let f: Awaited<ReturnType<typeof weeklyFixture>>;
@@ -300,5 +301,17 @@ describe("Tez test (T-334, T-338)", () => {
     const s = await f.student();
     expect((await f.call("POST", `/quick-tests/${id}/start`, s.headers)).statusCode).toBe(409);
     expect((await f.call("GET", `/quick-tests/${id}/pages/1`, s.headers)).statusCode).toBe(409);
+  });
+
+  it("BR-QT02: o'quvchi ilovani yopib ketsa ham muddati o'tgan urinish server tomonida topshiriladi", async () => {
+    const id = await quickTest({ durationMin: 20 });
+    const s = await f.student();
+    const a = (await f.call("POST", `/quick-tests/${id}/start`, s.headers)).json() as QuickAttemptView;
+    await f.call("PUT", `/quick-attempts/${a.id}/answers/1`, s.headers, { value: "a" });
+    const deadline = new Date(Date.now() - 60_000);
+    await f.prisma.quickAttempt.update({ where: { id: a.id }, data: { deadlineAt: deadline } });
+    await f.app.get(QuickScheduler).tick(new Date());
+    const row = await f.prisma.quickAttempt.findUniqueOrThrow({ where: { id: a.id } });
+    expect(row).toMatchObject({ submittedAt: deadline, score: 1 });
   });
 });
