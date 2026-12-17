@@ -54,19 +54,19 @@ test.describe("Mini App", () => {
   }) => {
     const id = newTgId();
     await openAsTelegram(page, { id, first_name: "Yangi" });
-    await expect(page.getByText("1/2-qadam")).toBeVisible();
+    await expect(page.getByText("1/2. Telefon raqami")).toBeVisible();
     await page.screenshot({ path: "e2e/.results/miniapp-onboarding.png" });
     await page.getByRole("button", { name: "Raqamni ulashish" }).click();
     await expect(page.getByText("Raqam kutilmoqda…")).toBeVisible();
     await sharePhone(request, id, "998901112200");
 
-    await expect(page.getByText("2/2-qadam")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText("2/2. Ism va familiya")).toBeVisible({ timeout: 10_000 });
     const name = page.getByPlaceholder("Masalan: Aziz Karimov");
     await name.fill("Aziz");
     await expect(page.getByText(/Ism va familiyani/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Davom etish" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Boshlash" })).toBeDisabled();
     await name.fill("Aziz Karimov");
-    await page.getByRole("button", { name: "Davom etish" }).click();
+    await page.getByRole("button", { name: "Boshlash" }).click();
     await expect(page.getByRole("navigation")).toBeVisible({ timeout: 10_000 });
   });
 

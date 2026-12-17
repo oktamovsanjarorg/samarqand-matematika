@@ -72,7 +72,7 @@ test("T-366: panelga kirgan ustozda Mini App yuklanmaydi va logotip chizilmaydi:
 
   // Shu telefondagi boshqa akkaunt (o'quvchi) panelga yuborilmaydi
   await openAsTelegram(page, { id: newTgId(), first_name: "Oddiy" }, "/?a=2", { scriptDelayMs: 0 });
-  await expect(page.getByRole("heading", { name: "Xush kelibsiz!" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Samarqand matematika" })).toBeVisible();
 });
 
 test("T-366: panelga kirish paytida bitta logotip ekrani turadi, kirgan xodim eslab qolinadi", async ({
