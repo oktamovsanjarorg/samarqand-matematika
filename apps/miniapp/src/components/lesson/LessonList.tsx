@@ -2,9 +2,9 @@ import type { CourseView, MyStats } from "@samarqand/shared";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, ListChecks, Lock } from "lucide-react";
 import { Link } from "react-router-dom";
-import { EmptyState, ErrorState } from "../components/states";
-import { api } from "../lib/api";
-import { useStats } from "../lib/me";
+import { EmptyState, ErrorState } from "../states";
+import { api } from "../../lib/api";
+import { useStats } from "../../lib/me";
 
 type Topic = CourseView["topics"][number];
 type Progress = MyStats["topics"][number];
@@ -83,13 +83,14 @@ function TopicCard({ topic, progress }: { topic: Topic; progress?: Progress }) {
   );
 }
 
-export function LessonsPage() {
+/** Kurslar va mavzular: "Mashq" sahifasining "Darslar" qismi (R-03) */
+export function LessonList() {
   const courses = useQuery({ queryKey: ["courses"], queryFn: () => api<CourseView[]>("/courses") });
   const progress = new Map(useStats().data?.topics.map((t) => [t.topicId, t]));
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-extrabold">Darslar</h1>
+    <section className="space-y-4" aria-label="Darslar">
+      <h2 className="px-1 text-block">Darslar</h2>
       {courses.isPending && (
         <div className="space-y-3" aria-busy="true">
           <div className="skeleton h-24" />
@@ -112,6 +113,6 @@ export function LessonsPage() {
           ))}
         </div>
       ))}
-    </div>
+    </section>
   );
 }

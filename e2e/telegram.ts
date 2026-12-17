@@ -70,6 +70,7 @@ export async function openAsTelegram(
     BackButton: { show() {}, hide() {}, onClick() {}, offClick() {} },
     requestContact(cb) { window.__contactRequested = true; if (cb) cb(true); },
     openLink(url) { window.__openedLink = url; },
+    openTelegramLink(url) { window.__openedTg = url; },
   } };`;
   await page.route("**/assets/telegram-web-app-*.js", async (r) => {
     if (scriptDelayMs !== null) await new Promise((done) => setTimeout(done, scriptDelayMs));
@@ -81,6 +82,16 @@ export async function openAsTelegram(
   });
   await page.goto(`http://127.0.0.1:5190${path}${scriptDelayMs === null ? "" : `#${params.toString()}`}`, {
     waitUntil: scriptDelayMs === null ? "load" : "commit",
+  });
+}
+
+/** R-03: "Mashq" tabi bazadagi kontentga bog'liq; testda kirish javobidagi belgi aniq beriladi */
+export async function setHasPractice(page: Page, value: boolean) {
+  await page.route("**/api/auth/telegram", async (route) => {
+    const res = await route.fetch();
+    const json = (await res.json()) as { profile?: { hasPractice: boolean } };
+    if (json.profile) json.profile.hasPractice = value;
+    await route.fulfill({ response: res, json });
   });
 }
 

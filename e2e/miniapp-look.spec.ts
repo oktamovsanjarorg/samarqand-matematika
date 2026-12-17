@@ -48,7 +48,7 @@ async function seed(request: APIRequestContext) {
   return { admin, quickId: id };
 }
 
-test("T-344, T-345: o'quvchi ilovasi: Testlar, Darslar, Natijalar, AI yordamchi, Profil", async ({
+test("T-344, T-345, R-03: o'quvchi ilovasi: Bugun, Mashq, Natijalar, AI yordamchi, Profil", async ({
   page,
   request,
 }) => {
@@ -61,20 +61,14 @@ test("T-344, T-345: o'quvchi ilovasi: Testlar, Darslar, Natijalar, AI yordamchi,
 
   await page.setViewportSize({ width: 390, height: 2000 });
   await openAsTelegram(page, { id: s.tg, first_name: "Dizayn" }, "/");
-  await expect(page.getByTestId("hero")).toContainText("Assalomu alaykum, Dizayn!");
+  await expect(page.getByTestId("hero")).toContainText("Salom, Dizayn");
   // Tepada bitta asosiy harakat: ochiq tez test
   await expect(page.getByTestId("next-test")).toContainText("Boshlash");
   const nav = page.getByRole("navigation", { name: "Pastki menyu" });
-  await expect(nav.getByRole("link")).toHaveText([
-    "Testlar",
-    "Darslar",
-    "Natijalar",
-    "AI yordamchi",
-    "Profil",
-  ]);
+  await expect(nav.getByRole("link")).toHaveText(["Bugun", "Mashq", "Natijalar", "AI yordamchi", "Profil"]);
   await page.waitForLoadState("networkidle");
   await page.screenshot({ path: "e2e/.results/look-home.png" });
-  await nav.getByRole("link", { name: "Darslar" }).click();
+  await nav.getByRole("link", { name: "Mashq" }).click();
   await expect(page.getByTestId("topic").first()).toBeVisible();
   await page.screenshot({ path: "e2e/.results/look-lessons.png" });
   await nav.getByRole("link", { name: "Natijalar" }).click();

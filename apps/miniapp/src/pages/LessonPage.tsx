@@ -17,7 +17,7 @@ function openVideo(url: string) {
 
 export function LessonPage() {
   const { id = "" } = useParams();
-  useBackButton("/lessons");
+  useBackButton("/practice");
   const lesson = useQuery({
     queryKey: ["lesson", id],
     queryFn: () => api<LessonView>(`/lessons/${id}`),

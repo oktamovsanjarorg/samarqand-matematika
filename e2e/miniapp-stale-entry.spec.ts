@@ -35,7 +35,7 @@ for (const broken of [
 
     await openAsTelegram(page, { id: s.tg, first_name: "Eski" });
 
-    await expect(page.getByText("Assalomu alaykum, Eski!")).toBeVisible();
+    await expect(page.getByText("Salom, Eski")).toBeVisible();
     expect(failed).toBe(1);
   });
 }
@@ -54,5 +54,5 @@ test("T-174: skript har safar yuklanmasa sahifa cheksiz qayta yuklanmaydi", asyn
 
   // Birinchi ochilish va bitta qayta yuklash: keyin to'xtaydi
   expect(loads).toBeLessThanOrEqual(2);
-  await expect(page.getByText("Assalomu alaykum")).toHaveCount(0);
+  await expect(page.getByText("Salom, ")).toHaveCount(0);
 });

@@ -28,7 +28,7 @@ test("BR-B01..B03: o'quvchi tarif tanlaydi, chek yuboradi, tasdiqdan keyin obuna
 
   const s = await createStudent(request, { fullName: "Obuna Oluvchi", phone: "998901112205" });
   await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" });
-  await page.getByRole("link", { name: "Obunani toʻlash" }).click();
+  await page.getByRole("link", { name: /Oylik toʻlov/ }).click();
   await expect(page.getByRole("heading", { name: "Obuna" })).toBeVisible();
   await page.getByRole("radio", { name: new RegExp(plan) }).click();
   await expect(page.getByTestId("card")).toContainText("8600 0000 0000 0000");

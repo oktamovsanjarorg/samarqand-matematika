@@ -52,7 +52,7 @@ export function Hero(props: { label: string; value: ReactNode; children?: ReactN
   return (
     <section
       data-testid={props.testId}
-      className="relative overflow-hidden bg-brand p-4 text-white md:rounded-block"
+      className="relative isolate overflow-hidden bg-brand p-4 text-white md:rounded-block"
     >
       <p className="text-sub text-white/85">{props.label}</p>
       <p className="text-title">{props.value}</p>

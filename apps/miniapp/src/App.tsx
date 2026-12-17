@@ -20,7 +20,7 @@ const AttemptResultPage = lazy(() =>
 );
 const BillingPage = lazy(() => import("./pages/BillingPage").then((m) => ({ default: m.BillingPage })));
 const LessonPage = lazy(() => import("./pages/LessonPage").then((m) => ({ default: m.LessonPage })));
-const LessonsPage = lazy(() => import("./pages/LessonsPage").then((m) => ({ default: m.LessonsPage })));
+const PracticePage = lazy(() => import("./pages/PracticePage").then((m) => ({ default: m.PracticePage })));
 const TopicTestPage = lazy(() => import("./pages/TopicTestPage").then((m) => ({ default: m.TopicTestPage })));
 const MessagesPage = lazy(() => import("./pages/MessagesPage").then((m) => ({ default: m.MessagesPage })));
 const MistakesPage = lazy(() => import("./pages/MistakesPage").then((m) => ({ default: m.MistakesPage })));
@@ -84,7 +84,9 @@ function AppRoutes() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route index element={<HomePage />} />
-        <Route path="lessons" element={<LessonsPage />} />
+        <Route path="practice" element={<PracticePage />} />
+        {/* R-03: eski "Darslar" manzili */}
+        <Route path="lessons" element={<Navigate to="/practice" replace />} />
         <Route path="lessons/:id" element={<LessonPage />} />
         <Route path="topics/:id/test" element={<TopicTestPage />} />
         <Route path="attempts/:id" element={<AttemptResultPage />} />
