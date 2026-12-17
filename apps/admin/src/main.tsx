@@ -1,4 +1,4 @@
-import "@fontsource-variable/manrope";
+import "@fontsource-variable/commissioner";
 import "./index.css";
 import React from "react";
 import ReactDOM from "react-dom/client";

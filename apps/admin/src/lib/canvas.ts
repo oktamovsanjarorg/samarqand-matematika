@@ -7,7 +7,7 @@ export type Ctx = CanvasRenderingContext2D;
 
 export const W = 1080;
 export const PAD = 64;
-export const SANS = '"Manrope Variable", system-ui, sans-serif';
+export const SANS = '"Commissioner Variable", system-ui, sans-serif';
 
 /** `--c-brand` → "rgb(20 63 99 / 1)". T-369: har doim yorug' mavzudan: rasm chatga yuboriladi, panel rejimiga bog'liq emas */
 export function token(name: string, alpha = 1): string {
