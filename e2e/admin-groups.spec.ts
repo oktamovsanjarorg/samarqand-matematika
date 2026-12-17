@@ -159,7 +159,7 @@ test("T-204: o'quvchi kartasida guruhni almashtirish va olib tashlash", async ({
     .filter({ hasText: name })
     .getByRole("button", { name: "Guruhsiz qabul qilish" })
     .click();
-  await page.getByRole("tab", { name: "Hammasi" }).click();
+  await page.getByTestId("back-link").click();
   await page.getByPlaceholder("Ism, username yoki telefon").fill(name);
   await page.getByTestId("student").filter({ hasText: name }).getByRole("link").click();
 

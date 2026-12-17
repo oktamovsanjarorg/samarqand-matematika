@@ -41,7 +41,7 @@ test("T-127: bosh sahifada obunasi tugayotganlar, bosilsa roʻyxatda 'Tugayotgan
 
   await loginAdmin(page, request);
   await page.getByTestId("todo").filter({ hasText: "toʻlov muddati tugayapti" }).click();
-  await expect(page.getByRole("tab", { name: "Tugayotgan" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("button", { name: "Filtrni olib tashlash: Tugayotgan" })).toBeVisible();
   await page.getByPlaceholder("Ism, username yoki telefon").fill(stamp);
   await expect(page.getByTestId("student").filter({ hasText: name })).toContainText(
     /toʻlov \d\d\.\d\d gacha/,

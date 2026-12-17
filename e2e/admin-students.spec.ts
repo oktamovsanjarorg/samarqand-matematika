@@ -28,7 +28,7 @@ test.describe("Admin: o'quvchilar", () => {
     await studentFilters(page, (f) => f.getByRole("button", { name: "Toʻlamagan" }).click());
     await page.getByPlaceholder("Ism, username yoki telefon").fill(name);
     const unpaid = page.getByTestId("student").filter({ hasText: name });
-    await expect(unpaid).toContainText("Toʻlov qilinmagan");
+    await expect(unpaid).toContainText("toʻlov qilinmagan");
     await expect(unpaid).not.toContainText("ota-ona yoʻq");
     await page.screenshot({ path: "e2e/.results/admin-students-unpaid.png" });
 
@@ -53,7 +53,7 @@ test.describe("Admin: o'quvchilar", () => {
 
     // T-202: kartada kirish rejimi tanlovi yo'q
     await page.getByTestId("student").filter({ hasText: name }).getByRole("link").click();
-    await expect(page.getByTestId("student")).toContainText("Toʻlov qilinmagan");
+    await expect(page.getByTestId("card-status")).toContainText("Toʻlov qilinmagan");
     await expect(page.getByText("Kirish:")).toHaveCount(0);
     await expect(page.getByRole("option", { name: "Bepul ochiq" })).toHaveCount(0);
     await page.screenshot({ path: "e2e/.results/admin-student-header.png" });

@@ -24,6 +24,7 @@ describe("studentMark (R-08)", () => {
     expect(mark({ paidUntil: null, expiredAt: "2026-12-12T09:00:00Z" })).toBe("5 kun qarzdor");
     expect(mark({ paidUntil: null })).toBe("toʻlov qilinmagan");
     expect(mark({ paidUntil: null, accessMode: "FREE" })).toBe("bepul");
+    expect(mark({ paidUntil: "2026-12-19T09:00:00Z" })).toBe("toʻlov 19.12 gacha");
     expect(overdueDays("2026-12-17T09:00:00Z", NOW)).toBe(1);
   });
 
