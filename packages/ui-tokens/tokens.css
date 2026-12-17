@@ -24,6 +24,16 @@
   --c-success-fill: 19 115 51;
   --c-accent-fill: 138 94 12;
   --brand-soft-alpha: 0.1;
+  /* Redesign (R-01, docs/redesign/DESIGN.md) */
+  --c-tile: 14 116 128; /* #0E7480 feruza: faqat yutuqlarda. Oq fonda 5.5 */
+  --c-line: 213 224 236; /* #D5E0EC: ajratuvchi chiziq va panjaraning bo'sh uchburchagi (bezak, matn emas) */
+  --c-soft: 233 239 246; /* #E9EFF6: blok ichidagi ikkinchi tugma, chip, eslatma. Ustida brend 8.8, hint 6.1, link 4.7 */
+  --c-track: 211 224 238; /* #D3E0EE: Segment orqa foni. Ustida #38475A 7.0 */
+  --c-track-text: 56 71 90; /* #38475A: tanlanmagan Segment matni */
+  --c-field: 185 200 216; /* #B9C8D8: maydon ramkasi */
+  /* Brend (to'q ko'k) fon ustidagi panjara: kechikdi va kelmadi. #154276 ustida 7.3 va 6.0 */
+  --c-on-brand-warn: 255 212 138; /* #FFD48A */
+  --c-on-brand-bad: 255 180 180; /* #FFB4B4 */
   /* T-380: Xabarlar Telegram kabi: fon, kiruvchi va chiquvchi pufak, pufakdagi vaqt (pufak ustida 4.5+) */
   --c-chat-wall: 201 214 227; /* #C9D6E3 */
   --c-chat-in: 255 255 255;
