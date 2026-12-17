@@ -38,6 +38,16 @@ export function uzDay(ymd: string): string {
   return `${d}-${MONTHS[(m ?? 1) - 1]}`;
 }
 
+/** "seshanba" */
+export const weekdayName = (ymd: string) =>
+  (WEEKDAYS[new Date(`${ymd}T00:00:00Z`).getUTCDay()] ?? "").toLowerCase();
+
+/** "2026-12-15" → "Dekabr" */
+export function monthName(ymd: string): string {
+  const m = MONTHS[Number(ymd.slice(5, 7)) - 1] ?? "";
+  return m.charAt(0).toUpperCase() + m.slice(1);
+}
+
 /** "Bugun", "Ertaga" yoki "Shanba, 19-dekabr" */
 export function dayLabel(ymd: string, now: Date): string {
   if (ymd === local(now).ymd) return "Bugun";

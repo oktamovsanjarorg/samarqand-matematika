@@ -1,6 +1,7 @@
 import { PrismaClient } from "@samarqand/db";
 import { expect, test } from "@playwright/test";
 import { createStudent } from "./api";
+import { violations } from "./axe";
 import { E2E_PREFIX, openAsTelegram } from "./telegram";
 
 const day = (ago: number) => new Date(new Date(Date.now() - ago * 24 * 3600_000).toISOString().slice(0, 10));
@@ -36,12 +37,15 @@ test("T-065: profilda guruh, davomat, ota-ona holati va natijalar tarixi", async
   await expect(school).toContainText("Ota-ona ulanmagan");
   await expect(page.getByRole("link", { name: /Obuna va toʻlovlar/ })).toBeVisible();
   await page.screenshot({ path: "e2e/.results/miniapp-profile-school.png", fullPage: true });
-  // T-345: natijalar tarixi "Natijalar" tabida
+  // R-04: davomat "Natijalar" tabida
   await page
     .getByRole("navigation", { name: "Pastki menyu" })
     .getByRole("link", { name: "Natijalar" })
     .click();
-  await expect(page.getByRole("link", { name: /Mock va offline imtihonlar/ })).toBeVisible();
-  await page.getByRole("link", { name: /Haftalik testlar/ }).click();
-  await expect(page).toHaveURL(/\/weekly$/);
+  await page.getByRole("tab", { name: "Davomat" }).click();
+  await expect(page).toHaveURL(/\/results\?tab=davomat$/);
+  const lessons = page.getByRole("list", { name: "Darslar" }).getByRole("listitem");
+  await expect(lessons).toHaveText([/Kelmadi/, /Kechikdi/, /Keldi/]);
+  expect(await violations(page, "davomat")).toEqual([]);
+  await page.screenshot({ path: "e2e/.results/miniapp-results-attendance.png", fullPage: true });
 });

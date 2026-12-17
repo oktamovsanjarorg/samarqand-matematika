@@ -35,7 +35,7 @@ export function LastLesson({ row }: { row: MyAttendance }) {
       title={`Oxirgi dars, ${uzDay(row.date)}`}
       testId="last-lesson"
       action={
-        <Link to="/profile" className={SECTION_LINK}>
+        <Link to="/results?tab=davomat" className={SECTION_LINK}>
           Davomatim
         </Link>
       }

@@ -7,7 +7,7 @@ import { cx } from "./cx";
  */
 export function Page(props: { title: string; sub?: ReactNode; action?: ReactNode; children: ReactNode }) {
   return (
-    <main className="flex flex-1 flex-col gap-2.5 pb-3.5">
+    <div className="flex flex-1 flex-col gap-2.5 pb-3.5">
       <header className="flex items-center gap-2.5 px-4 pb-1 pt-1.5 md:px-0">
         <div className="min-w-0 flex-1">
           <h1 className="text-title">{props.title}</h1>
@@ -16,7 +16,7 @@ export function Page(props: { title: string; sub?: ReactNode; action?: ReactNode
         {props.action}
       </header>
       {props.children}
-    </main>
+    </div>
   );
 }
 

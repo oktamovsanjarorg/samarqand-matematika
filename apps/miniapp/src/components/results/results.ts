@@ -18,7 +18,14 @@ export interface ResultItem {
   percent: number | null;
   /** Saralash uchun (yangisi tepada) */
   at: string;
+  /** Qog'ozda yozilgan */
+  paper?: boolean;
+  place?: number;
 }
+
+/** Sana yoki ISO vaqt → Toshkent sanasi (YYYY-MM-DD) */
+export const resultDay = (at: string) =>
+  at.length === 10 ? at : new Date(new Date(at).getTime() + 5 * 3600_000).toISOString().slice(0, 10);
 
 const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : null);
 const num = (n: number) => String(n).replace(".", ",");
@@ -31,7 +38,7 @@ export function quickResults(list: StudentQuickRow[]): ResultItem[] {
             key: `q-${t.id}`,
             to: `/quick/${t.id}`,
             title: t.title,
-            kind: "Test",
+            kind: "Ilovada",
             score:
               t.attempt.score === null
                 ? "Natija keyin"
@@ -70,7 +77,7 @@ export function mockResults(list: StudentMockRow[]): ResultItem[] {
             key: `m-${t.id}`,
             to: `/mocks/${t.id}`,
             title: t.title,
-            kind: "Mock",
+            kind: "Sinov imtihoni",
             score:
               t.my.scaled === null ? "Natija keyin" : `${t.my.scaled}${t.my.grade ? ` · ${t.my.grade}` : ""}`,
             percent: null,
@@ -102,6 +109,8 @@ export function offlineResults(list: StudentOfflineResult[]): ResultItem[] {
     score: `${num(r.score)}/${r.scaleMax}`,
     percent: r.percent,
     at: r.date,
+    paper: true,
+    place: r.place,
   }));
 }
 

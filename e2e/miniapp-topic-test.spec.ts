@@ -116,8 +116,7 @@ async function checkStats(page: Page, courseTitle: string) {
   const results = page.getByTestId("results");
   await expect(results).toContainText("Kasrlar");
   await expect(results).toContainText("2/3");
-  await expect(results).toContainText(/\d{2}\.\d{2}/);
-  await expect(page.getByTestId("tiles")).toContainText("1");
+  await expect(results).toContainText(/Mavzu testi, \d{1,2}-[a-z]+/);
   await expect(page.getByTestId("tiles")).toContainText("67%");
   await expect(page.getByTestId("topics")).toContainText("Kasrlar");
   // T-083: xato savol bo'lsa turtki
