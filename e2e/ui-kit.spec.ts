@@ -15,6 +15,11 @@ test("R-01: /_kit dizayn tizimi kirishsiz ochiladi, Commissioner shrifti va axe 
   );
   await expect(page.getByRole("img", { name: "7 darsdan 6 tasiga keldi, bittasiga kechikdi" })).toBeVisible();
   await expect(page.locator('[data-testid="kit-panjara"] [data-cell]')).toHaveCount(8);
+  // Qatorlar orasida chiziq: birinchisida yo'q, keyingilarida bor
+  const lines = await page
+    .locator('[data-testid="kit-list"] li')
+    .evaluateAll((els) => els.map((el) => getComputedStyle(el, "::before").display));
+  expect(lines).toEqual(["none", "block", "block"]);
   // Gorizontal toshish yo'q (360px telefon)
   await page.setViewportSize({ width: 360, height: 780 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
