@@ -6,6 +6,7 @@ import { InitDataError, validateInitData } from "@samarqand/shared/server";
 import { createHash, randomBytes } from "node:crypto";
 import { AuditService } from "../audit/audit.service";
 import { ENV, type Env } from "../config/env";
+import { STAFF_INIT_DATA_MAX_AGE_SEC } from "../auth/staff-init-data";
 import { PrismaService } from "../prisma/prisma.service";
 import { UsersService } from "../users/users.service";
 import { StaffMenuService } from "./staff-menu.service";
@@ -13,8 +14,6 @@ import { StaffMenuService } from "./staff-menu.service";
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
 const EXPIRED = "Havola eskirgan yoki ishlatilgan. Botga /admin deb qayta yozing.";
-/** Mini App'dan admin panelga o'tish (T-158): initData 1 soatdan eski bo'lmasin */
-const MINIAPP_ADMIN_MAX_AGE_SEC = 3600;
 
 /** Admin panelga kirish: bot /admin → bir martalik havola (5 daqiqa) → admin JWT */
 @Injectable()
@@ -69,7 +68,7 @@ export class AdminLoginService {
       tg = validateInitData(
         initData,
         this.env.BOT_TOKEN,
-        Math.min(MINIAPP_ADMIN_MAX_AGE_SEC, this.env.INIT_DATA_MAX_AGE_SEC),
+        Math.min(STAFF_INIT_DATA_MAX_AGE_SEC, this.env.INIT_DATA_MAX_AGE_SEC),
       ).user;
     } catch (e) {
       if (e instanceof InitDataError) throw new UnauthorizedException(e.message);

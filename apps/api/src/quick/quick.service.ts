@@ -50,6 +50,15 @@ export class QuickService {
     return out;
   }
 
+  /** Ilova yopib ketilgan bo'lsa ham muddati o'tgan urinishlar topshiriladi (BR-QT02) */
+  async closeExpired(now: Date): Promise<void> {
+    const due = await this.prisma.quickAttempt.findMany({
+      where: { submittedAt: null, deadlineAt: { lt: new Date(now.getTime() - GRACE_MS) } },
+      select: { id: true, deadlineAt: true },
+    });
+    for (const a of due) await this.finish(a.id, a.deadlineAt ?? now);
+  }
+
   private async test(userId: string, role: RoleName, id: string): Promise<QuickTest> {
     const t = await this.prisma.quickTest.findUnique({ where: { id } });
     if (!t?.publishedAt) throw new NotFoundException("Test topilmadi");
@@ -148,7 +157,10 @@ export class QuickService {
 
   async submit(userId: string, attemptId: string): Promise<{ id: string }> {
     const a = await this.own(userId, attemptId);
-    if (!a.submittedAt && !(await this.closeIfExpired(a))) await this.finish(a.id, new Date());
+    if (!a.submittedAt && !(await this.closeIfExpired(a))) {
+      // Zaxira soniyalarida topshirilgani "muddatdan keyin" bo'lib yozilmaydi
+      await this.finish(a.id, new Date(Math.min(Date.now(), a.deadlineAt?.getTime() ?? Infinity)));
+    }
     return { id: a.id };
   }
 

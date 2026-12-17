@@ -6,7 +6,7 @@ import { newTgId, openAsTelegram } from "./telegram";
 test("T-166: Telegram'siz ochilsa landing: bot tugmasi, kontent soni, xodim havolasisiz; WCAG AA", async ({
   page,
 }) => {
-  await page.route("https://telegram.org/js/telegram-web-app.js", (r) => r.fulfill({ body: "" }));
+  await page.route("**/assets/telegram-web-app-*.js", (r) => r.fulfill({ body: "" }));
   await page.goto("http://127.0.0.1:5190/");
   // Haqiqiy API: test muhitida bot yo'q, tugma ko'rinmaydi, sahifa baribir ochiladi
   await expect(page.getByRole("heading", { level: 1, name: "Samarqand matematika" })).toBeVisible();
@@ -28,6 +28,23 @@ test("T-166: Telegram'siz ochilsa landing: bot tugmasi, kontent soni, xodim havo
   await expect(page.getByLabel("Platformada")).toContainText("230test savoli");
   expect(await violations(page, "landing")).toEqual([]);
   await page.screenshot({ path: "e2e/.results/landing.png", fullPage: true });
+});
+
+test("T-393: telegram-web-app.js o'z serverimizdan, telegram.org'ga so'rov yo'q (Mini App va panel)", async ({
+  page,
+}) => {
+  const external: string[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).hostname.endsWith("telegram.org")) external.push(r.url());
+  });
+  for (const url of ["http://127.0.0.1:5190/", "http://127.0.0.1:5191/admin/"]) {
+    const script = page.waitForResponse((r) => /\/assets\/telegram-web-app-[0-9a-f]+\.js$/.test(r.url()));
+    await page.goto(url);
+    const res = await script;
+    expect(res.status(), res.url()).toBe(200);
+    await expect.poll(() => page.evaluate(() => typeof window.Telegram?.WebApp)).toBe("object");
+  }
+  expect(external).toEqual([]);
 });
 
 test.describe("Mini App", () => {

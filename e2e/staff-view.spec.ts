@@ -88,7 +88,7 @@ test("BR-A07, T-351: brauzerda oʻquvchi kartasidan uning ota-onasi koʻradigan 
   const u = await prisma.user.findUniqueOrThrow({ where: { telegramId: BigInt(s.tg) } });
   await prisma.$disconnect();
   // Telegram'siz: oddiy brauzerdagi admin panel
-  await page.route("https://telegram.org/js/telegram-web-app.js", (r) =>
+  await page.route("**/assets/telegram-web-app-*.js", (r) =>
     r.fulfill({ contentType: "text/javascript", body: "" }),
   );
   await loginAdmin(page, request, `students/${u.id}?tab=parents`);

@@ -11,7 +11,8 @@ const INCLUDE = {
   topicAttempts: { include: { answers: true } },
   payments: true,
   subscriptions: true,
-  weeklyAttempts: { include: { answers: { include: { photos: true } } } },
+  weeklyAttempts: { include: { answers: { include: { photos: true, aiReview: true } } } },
+  quickAttempts: true,
   TutorChat: { include: { messages: true, photos: true } },
   mockAttempts: { include: { answers: true } },
   attendance: true,
@@ -23,12 +24,14 @@ const INCLUDE = {
 
 type Full = Prisma.UserGetPayload<{ include: typeof INCLUDE }>;
 /** JSON ga yoziladigan ko'rinish: telegramId (BigInt) satr bo'lib saqlanadi */
-export type StudentTrash = Omit<Full, "telegramId" | "messages" | "followUps"> & {
+export type StudentTrash = Omit<Full, "telegramId" | "messages" | "followUps" | "quickAttempts"> & {
   telegramId: string | null;
   /** T-358 dan oldin o'chirilganlarda yo'q */
   messages?: Full["messages"];
   /** T-361 dan oldin o'chirilganlarda yo'q */
   followUps?: Full["followUps"];
+  /** T-395 dan oldin o'chirilganlarda yo'q */
+  quickAttempts?: Full["quickAttempts"];
 };
 
 export async function studentSnapshot(tx: Tx, id: string): Promise<StudentTrash | null> {
@@ -36,7 +39,8 @@ export async function studentSnapshot(tx: Tx, id: string): Promise<StudentTrash 
   return u ? { ...u, telegramId: u.telegramId?.toString() ?? null } : null;
 }
 
-type Model = "user" | "group" | "topic" | "question" | "plan" | "weeklyTest" | "mockTest" | "offlineTest";
+type Model =
+  "user" | "group" | "topic" | "question" | "plan" | "weeklyTest" | "mockTest" | "offlineTest" | "quickTest";
 
 /** Shu orada o'chib ketmagan yozuvlar (tiklashda bog'lanish tekshiriladi) */
 async function alive(tx: Tx, model: Model, list: (string | null | undefined)[]): Promise<Ids> {
@@ -52,6 +56,7 @@ async function alive(tx: Tx, model: Model, list: (string | null | undefined)[]):
     weeklyTest: () => tx.weeklyTest.findMany(q),
     mockTest: () => tx.mockTest.findMany(q),
     offlineTest: () => tx.offlineTest.findMany(q),
+    quickTest: () => tx.quickTest.findMany(q),
   };
   return new Set((await find[model]()).map((r) => r.id));
 }
@@ -182,13 +187,15 @@ async function restoreWeekly(tx: Tx, d: StudentTrash, questions: Ids): Promise<v
     await tx.weeklyAttempt.create({ data: a });
     const kept = answers.filter((x) => questions.has(x.questionId));
     await tx.weeklyAnswer.createMany({
-      data: kept.map(({ photos: _p, ...x }) => ({
+      data: kept.map(({ photos: _p, aiReview: _r, ...x }) => ({
         ...x,
         response: json(x.response),
         reviewedById: keep(users, x.reviewedById),
       })),
     });
     await tx.solutionPhoto.createMany({ data: kept.flatMap((x) => x.photos) });
+    const reviews = kept.flatMap((x) => (x.aiReview ? [x.aiReview] : []));
+    await tx.aiReview.createMany({ data: reviews.map((r) => ({ ...r, verdict: json(r.verdict) })) });
   }
 }
 
@@ -232,6 +239,24 @@ async function restoreRest(tx: Tx, d: StudentTrash, questions: Ids): Promise<voi
   });
 }
 
+async function restoreQuick(tx: Tx, d: StudentTrash): Promise<void> {
+  const rows = d.quickAttempts ?? [];
+  const tests = await alive(
+    tx,
+    "quickTest",
+    rows.map((a) => a.testId),
+  );
+  await tx.quickAttempt.createMany({
+    data: rows
+      .filter((a) => tests.has(a.testId))
+      .map((a) => ({
+        ...a,
+        answers: a.answers as Prisma.InputJsonValue,
+        states: a.states as Prisma.InputJsonValue,
+      })),
+  });
+}
+
 /** Ustoz bilan yozishma (T-358) va qarz bo'yicha ishlar (T-361): yozgan xodim o'chgan bo'lsa ismsiz */
 async function restoreMessages(tx: Tx, d: StudentTrash): Promise<void> {
   const rows = d.messages ?? [];
@@ -262,4 +287,5 @@ export async function restoreStudent(tx: Tx, d: StudentTrash): Promise<void> {
   await restoreWeekly(tx, d, questions);
   await restoreRest(tx, d, questions);
   await restoreMessages(tx, d);
+  await restoreQuick(tx, d);
 }

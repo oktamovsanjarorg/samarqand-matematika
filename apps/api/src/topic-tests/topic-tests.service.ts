@@ -17,6 +17,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { checkAnswer } from "../questions/check";
 import { toDetail } from "../questions/codec";
 import { ATTEMPT_INCLUDE, openView, resultView, type AttemptRow } from "./attempt-views";
+import { heldQuestion } from "./held-questions";
 import { MistakesService } from "./mistakes.service";
 
 const published = { isPublished: true } as const;
@@ -46,8 +47,15 @@ export class TopicTestsService {
       orderBy: { startedAt: "desc" },
       include: ATTEMPT_INCLUDE,
     });
-    if (open) return openView(open as AttemptRow);
-    const all = topic.questions.map((q) => q.id);
+    if (open) return openView(await this.withoutHeld(open as AttemptRow));
+    const free = await this.prisma.question.findMany({
+      where: { id: { in: topic.questions.map((q) => q.id) }, NOT: heldQuestion() },
+      select: { id: true },
+    });
+    const freeIds = new Set(free.map((q) => q.id));
+    const all = topic.questions.map((q) => q.id).filter((id) => freeIds.has(id));
+    if (all.length === 0)
+      throw new NotFoundException("Bu mavzu savollari haftalik yoki mock test yopilgach ochiladi");
     const ids = mistakes ? await this.wrongIn(userId, all) : all;
     if (ids.length === 0) throw new NotFoundException("Bu mavzuda xato qilingan savol yoʻq");
     const created = await this.prisma.topicAttempt.create({
@@ -117,7 +125,19 @@ export class TopicTestsService {
     const a = await this.prisma.topicAttempt.findFirst({ where: { id, userId }, include: ATTEMPT_INCLUDE });
     // Boshqa o'quvchining urinishi ham "topilmadi": mavjudligi oshkor qilinmaydi
     if (!a) throw new NotFoundException("Test topilmadi");
-    return a as AttemptRow;
+    return a.submittedAt ? (a as AttemptRow) : this.withoutHeld(a as AttemptRow);
+  }
+
+  /** Urinish boshlangandan keyin haftalik yoki mockka qo'yilgan savol undan olib tashlanadi */
+  private async withoutHeld(a: AttemptRow): Promise<AttemptRow> {
+    const held = await this.prisma.topicAnswer.findMany({
+      where: { attemptId: a.id, question: heldQuestion() },
+      select: { questionId: true },
+    });
+    if (held.length === 0) return a;
+    const ids = new Set(held.map((x) => x.questionId));
+    await this.prisma.topicAnswer.deleteMany({ where: { attemptId: a.id, questionId: { in: [...ids] } } });
+    return { ...a, answers: a.answers.filter((x) => !ids.has(x.question.id)) };
   }
 
   private async ownOpen(userId: string, id: string): Promise<AttemptRow> {
