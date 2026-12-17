@@ -94,7 +94,6 @@ test("BR-B01, BR-B03..B05, T-109, T-111: ustoz tarif va kartani sozlaydi, chekni
 /** T-111: o'quvchi kartasida cheklar tarixi, rad etish sababi bilan */
 async function checkCardPayments(page: Page, plan: string) {
   await adminNav(page, "Bot foydalanuvchilar");
-  await page.getByRole("tab", { name: "Hammasi" }).click();
   await page.getByPlaceholder("Ism, username yoki telefon").fill("Tolov Ikkinchi");
   await page.getByTestId("student").first().getByRole("link", { name: "Tolov Ikkinchi" }).click();
   await page.getByRole("tab", { name: "Toʻlov" }).click();

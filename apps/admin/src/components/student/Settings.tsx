@@ -1,5 +1,7 @@
-import type { AdminStudentCard } from "@samarqand/shared";
-import type { ReactNode } from "react";
+import type { AdminStudentCard, AdminStudentRow } from "@samarqand/shared";
+import { Block, List, Row, Sheet } from "@samarqand/ui";
+import { Ban, Pencil, Trash2, UsersRound } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { loadSession } from "../../lib/session";
 import { BlockControl } from "../students/BlockControl";
 import { DeleteStudent } from "../students/DeleteStudent";
@@ -7,42 +9,69 @@ import { GroupSelect } from "../students/GroupSelect";
 import { NameEdit } from "../students/NameEdit";
 import { PhonesEdit } from "../students/PhonesEdit";
 
-function Box({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
-  return (
-    <section className="card space-y-3">
-      <div>
-        <h2 className="font-extrabold">{title}</h2>
-        {hint && <p className="text-xs text-hint">{hint}</p>}
-      </div>
-      {children}
-    </section>
-  );
-}
+type Panel = "name" | "group" | "block" | "remove";
 
-/** Sozlamalar (T-299): ism (T-379), telefonlar, guruh, bloklash, o'chirish (faqat ustoz) */
-export function StudentSettings({ c }: { c: AdminStudentCard }) {
-  const s = c.student;
-  return (
-    <div className="grid gap-4 lg:grid-cols-2" data-testid="student-settings">
-      <Box title="Ism-familiya" hint="Oʻquvchi ham Profilda oʻzi tuzata oladi, unda sizga xabar keladi">
+const PANELS: Record<Panel, { title: string; body: (s: AdminStudentRow) => ReactNode }> = {
+  name: {
+    title: "Ism va telefon",
+    body: (s) => (
+      <>
         <NameEdit s={s} />
-      </Box>
-      <Box title="Telefonlar" hint="Oʻquvchi va ota-ona raqamlari; ota-ona raqami botga kirsa darhol ulanadi">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-testid="student-phones">
           <PhonesEdit s={s} />
         </div>
-      </Box>
-      <Box title="Guruh">
-        <GroupSelect s={s} />
-      </Box>
-      <Box title="Bloklash">
-        <BlockControl s={s} />
-      </Box>
-      {loadSession()?.user.role === "TEACHER" && (
-        <Box title="Oʻchirish">
-          <DeleteStudent s={s} />
-        </Box>
-      )}
-    </div>
+        <p className="text-sub text-hint">
+          Ismni oʻquvchi ham Profilda tuzata oladi, unda sizga xabar keladi. Ota-ona raqami botga kirsa darhol
+          ulanadi.
+        </p>
+      </>
+    ),
+  },
+  group: { title: "Guruhini almashtirish", body: (s) => <GroupSelect s={s} /> },
+  block: { title: "Kirishini yopish", body: (s) => <BlockControl s={s} /> },
+  remove: { title: "Oʻchirish", body: (s) => <DeleteStudent s={s} /> },
+};
+
+/** Sozlash (T-299, R-08 panel-08): har amal alohida oynada; o'chirish faqat ustozga (BR-S08) */
+export function StudentSettings({ c }: { c: AdminStudentCard }) {
+  const s = c.student;
+  const [open, setOpen] = useState<Panel | null>(null);
+  const teacher = loadSession()?.user.role === "TEACHER";
+  const phones = [s.phone ?? "Telefon yoʻq", ...s.notedParentPhones].join(", ");
+  const panel = open && PANELS[open];
+  return (
+    <Block title="Sozlash" flush testId="student-settings">
+      <List label="Sozlash">
+        <Row
+          title="Ism va telefon"
+          sub={phones}
+          icon={<Pencil size={20} />}
+          onClick={() => setOpen("name")}
+        />
+        <Row
+          title="Guruhini almashtirish"
+          sub={s.groupName ?? "Guruhsiz"}
+          icon={<UsersRound size={20} />}
+          onClick={() => setOpen("group")}
+        />
+        <Row
+          title="Kirishini yopish"
+          sub={s.blocked ? "Hozir yopilgan" : "Ilova va bot ishlamay qoladi"}
+          icon={<Ban size={20} />}
+          onClick={() => setOpen("block")}
+        />
+        {teacher && (
+          <Row
+            title={<span className="text-danger">Oʻquvchini oʻchirish</span>}
+            sub="30 kun ichida tiklash mumkin"
+            icon={<Trash2 size={20} />}
+            onClick={() => setOpen("remove")}
+          />
+        )}
+      </List>
+      <Sheet open={!!panel} onClose={() => setOpen(null)} title={panel?.title ?? ""} testId="student-sheet">
+        {panel?.body(s)}
+      </Sheet>
+    </Block>
   );
 }

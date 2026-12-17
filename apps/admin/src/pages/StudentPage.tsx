@@ -1,20 +1,24 @@
 import type { AdminStudentCard } from "@samarqand/shared";
+import { Segment } from "@samarqand/ui";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
-import { StudentOverview, type StudentTab } from "../components/student/Overview";
+import { BackFrom, BackLink } from "../components/BackNav";
+import { CashSheet } from "../components/billing/CashSheet";
+import { ExportButton } from "../components/ExportButton";
+import { StudentHead } from "../components/student/Head";
+import { StudentOverview } from "../components/student/Overview";
 import { StudentParents } from "../components/student/Parents";
 import { StudentSettings } from "../components/student/Settings";
-import { Tabs, tabsOf } from "../components/student/Tabs";
+import { STUDENT_TABS, tabOf, type StudentTab } from "../components/student/Tabs";
 import { BillingTab } from "../components/students/BillingTab";
 import { OfflineSection, SchoolSection } from "../components/students/CardSections";
 import { MocksSection, WeeklySection } from "../components/students/HistorySections";
-import { StudentCard } from "../components/students/StudentCard";
+import { Bleed } from "../components/today/LinkRow";
 import { EmptyState, ErrorState, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
 import { downloadTable } from "../lib/download";
 import { studentResultRows } from "../lib/results-export";
-import { ExportButton } from "../components/ExportButton";
-import { BackFrom, BackLink } from "../components/BackNav";
 
 function Results({ c }: { c: AdminStudentCard }) {
   if (!c.weekly.length && !c.mocks.length && !c.offline.length)
@@ -26,69 +30,83 @@ function Results({ c }: { c: AdminStudentCard }) {
     );
   const name = c.student.fullName ?? c.student.telegramName;
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <div className="flex justify-end lg:col-span-2">
+    <>
+      <div className="flex justify-end px-4 md:px-0">
         <ExportButton onExport={(f) => downloadTable(f, `${name} natijalari`, studentResultRows(c))} />
       </div>
       <WeeklySection c={c} />
       <MocksSection c={c} />
       <OfflineSection c={c} />
-    </div>
+    </>
   );
 }
 
-function Body({ c, tab, open }: { c: AdminStudentCard; tab: StudentTab; open: (t: StudentTab) => void }) {
+interface BodyProps {
+  c: AdminStudentCard;
+  tab: StudentTab;
+  open: (t: StudentTab) => void;
+  onPay: () => void;
+}
+
+function Body({ c, tab, open, onPay }: BodyProps) {
   if (tab === "results") return <Results c={c} />;
   if (tab === "attendance") return <SchoolSection c={c} />;
-  if (tab === "billing") return <BillingTab c={c} />;
-  if (tab === "parents") return <StudentParents c={c} />;
-  if (tab === "settings") return <StudentSettings c={c} />;
+  if (tab === "billing") return <BillingTab c={c} onPay={onPay} />;
+  if (tab === "family")
+    return (
+      <>
+        <StudentParents c={c} />
+        <StudentSettings c={c} />
+      </>
+    );
   return <StudentOverview c={c} open={open} />;
 }
 
-/** O'quvchi sahifasi (T-068, T-187, T-299): tepada kimligi, ostida bo'limlar; bo'lim URL'da (?tab=) */
-export function StudentPage() {
-  const { id = "" } = useParams();
+function Card({ c }: { c: AdminStudentCard }) {
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
-  const card = useQuery({
-    queryKey: ["student", id],
-    queryFn: () => api.get<AdminStudentCard>(`/admin/students/${id}`),
-  });
+  const [paying, setPaying] = useState(false);
+  const s = c.student;
+  const name = s.fullName ?? s.telegramName;
   const open = (t: StudentTab) => {
     setParams(t === "overview" ? {} : { tab: t }, { replace: true, state });
     window.scrollTo({ top: 0 });
   };
+  const tab = tabOf(params.get("tab"));
   return (
-    <div className="space-y-4">
-      <BackLink to="/students" label="Bot foydalanuvchilar" />
-      {card.isPending && <SkeletonList rows={3} />}
-      {card.isError && <ErrorState message={card.error.message} onRetry={() => card.refetch()} />}
-      {card.data && (
-        <BackFrom label={card.data.student.fullName ?? card.data.student.telegramName}>
-          <StudentCard s={card.data.student} />
-          <Page c={card.data} asked={params.get("tab")} open={open} />
-        </BackFrom>
-      )}
-    </div>
+    <BackFrom label={name}>
+      <StudentHead s={s} onPay={() => setPaying(true)} />
+      <Segment
+        label="Oʻquvchi boʻlimlari"
+        className="mx-4 md:mx-0"
+        options={STUDENT_TABS}
+        value={tab}
+        onChange={open}
+      />
+      <Body c={c} tab={tab} open={open} onPay={() => setPaying(true)} />
+      <CashSheet
+        student={paying ? { id: s.id, name, groupName: s.groupName, paidUntil: c.paidUntil } : null}
+        onClose={() => setPaying(false)}
+      />
+    </BackFrom>
   );
 }
 
-function Page({
-  c,
-  asked,
-  open,
-}: {
-  c: AdminStudentCard;
-  asked: string | null;
-  open: (t: StudentTab) => void;
-}) {
-  const tabs = tabsOf(c);
-  const tab = tabs.find((t) => t.id === asked)?.id ?? "overview";
+/** O'quvchi sahifasi (T-068, T-187, T-299, R-08 panel-08): kimligi va amallar, ostida bo'limlar (?tab=) */
+export function StudentPage() {
+  const { id = "" } = useParams();
+  const card = useQuery({
+    queryKey: ["student", id],
+    queryFn: () => api.get<AdminStudentCard>(`/admin/students/${id}`),
+  });
   return (
-    <>
-      <Tabs tabs={tabs} value={tab} onChange={open} />
-      <Body c={c} tab={tab} open={open} />
-    </>
+    <Bleed>
+      <div className="px-4 md:px-0">
+        <BackLink to="/students" label="Bot foydalanuvchilar" />
+      </div>
+      {card.isPending && <SkeletonList rows={3} />}
+      {card.isError && <ErrorState message={card.error.message} onRetry={() => card.refetch()} />}
+      {card.data && <Card c={card.data} />}
+    </Bleed>
   );
 }
