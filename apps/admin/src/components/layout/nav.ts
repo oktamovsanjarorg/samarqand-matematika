@@ -11,7 +11,6 @@ import {
   Sun,
   Trash2,
   UserRound,
-  Users,
   UsersRound,
   Wallet,
   type LucideIcon,
@@ -71,7 +70,7 @@ export const MORE_PATH = "/more";
 
 /**
  * R-06 (panel-01, panel-02): tepada har kungi ish, keyin tahlil va boshqaruv. "Davomat" alohida bo'lim emas:
- * Bugun va Guruhlar ichida (Sanjar qarori 2). Ota-onalar R-08 da "Ko'rib chiqish" navbatiga qo'shiladi
+ * Bugun va Guruhlar ichida (Sanjar qarori 2). Ota-onalar "Ko'rib chiqish" navbatida (R-08)
  */
 const COMMON_GROUPS: NavGroup[] = [
   {
@@ -115,13 +114,6 @@ function rest(teacher: boolean): NavGroup[] {
     {
       title: "Boshqaruv",
       items: [
-        {
-          to: "/parents",
-          label: "Ota-onalar",
-          sub: "Soʻrovlar va ulanishlar",
-          Icon: Users,
-          perm: "STUDENTS",
-        },
         ...(teacher
           ? [{ to: "/settings", label: "Sozlamalar", sub: "Tarif, karta, yordamchilar", Icon: Settings }]
           : []),
@@ -142,6 +134,7 @@ export function navGroups(role: RoleName, perms: readonly StaffPermission[]): Na
 
 /** Menyuda o'z qatori yo'q sahifalar qaysi bo'limda yonadi (eski manzillar ham shu yerga tushadi) */
 const OWNER: Record<string, string> = {
+  "/parents": "/students",
   "/attendance": "/groups",
   "/weekly": "/tests",
   "/mocks": "/tests",
@@ -197,7 +190,6 @@ export function moreGroups(groups: NavGroup[]): NavGroup[] {
 /** Qaysi tab yonadi: o'z tabi bo'lmagan hamma sahifa (Xabarlar, Testlar, Sozlamalar...) "Yana" ostida */
 export function activeTab(tabs: NavItem[], pathname: string): string {
   const owner = ownerPath(pathname);
-  const own = under(owner, "/parents") ? "/students" : owner;
-  const hit = tabs.find((t) => t.to !== MORE_PATH && under(own, t.to));
+  const hit = tabs.find((t) => t.to !== MORE_PATH && under(owner, t.to));
   return hit?.to ?? MORE_PATH;
 }

@@ -59,6 +59,7 @@ function toRow(u: Row, now: Date): PaymentStudentRow {
     phone: u.phone,
     groupName: u.student?.group?.name ?? null,
     paidUntil: active ? end.toISOString() : null,
+    expiredAt: end && !active ? end.toISOString() : null,
     lastPayment: last && { ...last, at: last.at.toISOString() },
     followUps: openFollowUps(u, active),
     reachable: u.telegramId !== null || !!u.student?.parents.length,

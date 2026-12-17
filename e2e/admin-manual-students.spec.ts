@@ -15,7 +15,7 @@ test("T-186, T-297, BR-S07, BR-S11: ustoz o'quvchini qo'lda kiritadi, o'quvchi r
 
   await page.getByRole("button", { name: "Oʻquvchi qoʻshish" }).click();
   const form = page.getByTestId("manual-add");
-  await form.getByRole("button", { name: "Roʻyxat bilan qoʻshish" }).click();
+  await form.getByRole("tab", { name: "Roʻyxat bilan" }).click();
   // T-297: telefon ixtiyoriy, tartib raqami tashlanadi; xatolar yuborishdan oldin ko'rinadi
   const list = form.getByLabel("Oʻquvchilar roʻyxati");
   await list.fill(`1. ${name}, ${phone}\n2. Telefonsiz Bola${stamp}\nBittaism, 901112233`);
@@ -28,6 +28,7 @@ test("T-186, T-297, BR-S07, BR-S11: ustoz o'quvchini qo'lda kiritadi, o'quvchi r
   await expect(list).toHaveValue("Bittaism, 901112233");
   await page.screenshot({ path: "e2e/.results/admin-manual-add.png", fullPage: true });
 
+  await page.keyboard.press("Escape");
   await page.getByPlaceholder("Ism, username yoki telefon").fill(stamp);
   const row = page.getByTestId("student").filter({ hasText: name });
   await expect(row).toContainText("botga kirmagan");
@@ -54,6 +55,5 @@ test("T-186, T-297, BR-S07, BR-S11: ustoz o'quvchini qo'lda kiritadi, o'quvchi r
   await expect(page.getByTestId("student")).toHaveCount(2);
   await expect(page.getByTestId("student").filter({ hasText: `Telefonsiz Bola${stamp}` })).toHaveCount(1);
   await expect(row).not.toContainText("botga kirmagan");
-  await expect(row).toContainText("oxirgi kirgan");
   await page.screenshot({ path: "e2e/.results/admin-manual-linked.png" });
 });

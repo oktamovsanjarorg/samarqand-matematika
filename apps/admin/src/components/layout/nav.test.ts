@@ -27,7 +27,7 @@ describe("R-06 menyu: yon menyu, pastki 5 tab va Yana", () => {
     expect(teacher().map((g) => labels(g.items))).toEqual([
       ["Bugun", "Guruhlar", "Bot foydalanuvchilar", "Toʻlovlar", "Xabarlar", "Testlar", "Offline testlar"],
       ["Statistika", "Eʼlon yuborish", "AI yordamchi"],
-      ["Ota-onalar", "Sozlamalar", "Axlat qutisi"],
+      ["Sozlamalar", "Axlat qutisi"],
     ]);
     expect(labels(teacher().flatMap((g) => g.items))).not.toContain("Davomat");
   });
@@ -40,7 +40,7 @@ describe("R-06 menyu: yon menyu, pastki 5 tab va Yana", () => {
     expect(moreGroups(teacher()).map((g) => labels(g.items))).toEqual([
       ["Xabarlar", "Testlar", "Offline testlar"],
       ["Statistika", "Eʼlon yuborish", "AI yordamchi"],
-      ["Ota-onalar", "Sozlamalar", "Axlat qutisi"],
+      ["Sozlamalar", "Axlat qutisi"],
     ]);
   });
 

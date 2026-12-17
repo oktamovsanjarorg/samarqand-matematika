@@ -16,23 +16,29 @@ export function Sheet(props: {
 }) {
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
-  const { open, onClose } = props;
+  const { open } = props;
+  // onClose har renderda yangi bo'lishi mumkin: effektga kirsa, maydonga yozayotganda fokus ko'chib ketardi
+  const close = useRef(props.onClose);
+  useEffect(() => {
+    close.current = props.onClose;
+  });
   useEffect(() => {
     if (!open) return;
     const before = document.activeElement as HTMLElement | null;
-    panel.current?.focus();
-    const onKey = (e: globalThis.KeyboardEvent) => e.key === "Escape" && onClose();
+    // Ichida autoFocus maydon bo'lsa fokus shunda qoladi
+    if (!panel.current?.contains(document.activeElement)) panel.current?.focus();
+    const onKey = (e: globalThis.KeyboardEvent) => e.key === "Escape" && close.current();
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
       before?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-text/45 md:items-center"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onClick={(e) => e.target === e.currentTarget && props.onClose()}
     >
       <div
         ref={panel}

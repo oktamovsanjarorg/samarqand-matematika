@@ -35,7 +35,7 @@ type Draft = Omit<Todo, "key" | "title"> & { title: (n: number) => string };
 
 const drafts = (d: AdminDashboard): Draft[] => [
   {
-    to: "/students?filter=new",
+    to: "/students/review",
     count: d.todo.newStudents,
     name: "Yangi oʻquvchilar",
     title: (n) => `${n} ta yangi oʻquvchi`,
@@ -59,7 +59,7 @@ const drafts = (d: AdminDashboard): Draft[] => [
     Icon: Receipt,
   },
   {
-    to: "/parents",
+    to: "/students/review#ota-ona",
     count: d.todo.pendingParents,
     name: "Ota-ona soʻrovlari",
     title: (n) => `${n} ta ota-ona soʻrovi`,

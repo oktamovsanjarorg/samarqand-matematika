@@ -76,6 +76,8 @@ export interface AdminStudentRow {
   groupName: string | null;
   /** Faol obuna tugash vaqti; obuna yo'q yoki tugagan bo'lsa null (T-110) */
   paidUntil: string | null;
+  /** R-08: obuna qachon tugagan (faol obuna yo'q, lekin oldin bo'lgan); aks holda null */
+  expiredAt: string | null;
   /** Tasdiqlangan ota-onalar telefoni (T-123): ustoz qo'ng'iroq qilishi uchun */
   parentPhones: string[];
   /** Ustoz yozgan ota-ona raqamlari (T-224, T-280): shu raqamli odam botga kirsa ota-ona bo'lib ulanadi */
