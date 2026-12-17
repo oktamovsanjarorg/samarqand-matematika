@@ -15,6 +15,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { StudentMergeService } from "./student-merge.service";
 import { PhoneMatchService } from "./phone-match.service";
 import { StudentPickService } from "./student-pick.service";
+import { hasPractice } from "./has-practice";
 
 /** Telegram raqami "998901234567" yoki "+998 90..." ko'rinishida keladi: "+" va raqamlar qoladi */
 export const normalizePhone = (raw: string) => `+${raw.replace(/\D/g, "")}`;
@@ -47,6 +48,8 @@ export class ProfileService {
         needsOnboarding: false,
         match: null,
         access: { full, accepted: full, parentApproved: full, paid: full, mode: "AUTO" },
+        // T-351: o'quvchi ko'rinishidagi xodim hamma narsani ko'radi
+        hasPractice: role === "STUDENT" && (await hasPractice(this.prisma, { userId, all: true })),
       };
     }
     const profile = await this.prisma.studentProfile.upsert({
@@ -59,6 +62,7 @@ export class ProfileService {
       this.access.facts(userId),
       user.phone ? this.match.pending(userId) : null,
     ]);
+    const full = isFullAccess(facts);
     return {
       fullName: profile.fullName,
       hasPhone: !!user.phone,
@@ -66,12 +70,13 @@ export class ProfileService {
       needsOnboarding: !profile.fullName || !user.phone || !!match,
       match,
       access: {
-        full: isFullAccess(facts),
+        full,
         accepted: facts.accepted,
         parentApproved: facts.approvedParents > 0,
         paid: facts.paid,
         mode: facts.mode,
       },
+      hasPractice: await hasPractice(this.prisma, { userId, full }),
     };
   }
 

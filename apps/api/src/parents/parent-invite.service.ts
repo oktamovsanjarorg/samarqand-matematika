@@ -7,7 +7,7 @@ import { PrismaService } from "../prisma/prisma.service";
 
 /**
  * T-231: ota-ona havolasi (t.me/<bot>?start=p_<kod>). O'quvchi /ota bilan oladi, ustoz esa kartadan
- * nusxalaydi. Ota-ona ochganda bot avval "...ning ota-onasimisiz?" deb so'raydi, keyin raqamni.
+ * nusxalaydi (ilovada o'quvchi o'zi ham). Ota-ona ochganda bot avval "...ning ota-onasimisiz?" deb so'raydi, keyin raqamni.
  */
 @Injectable()
 export class ParentInviteService {
@@ -36,8 +36,8 @@ export class ParentInviteService {
     throw new Error("Ota-ona kodi yaratilmadi");
   }
 
-  /** Ustoz kartasi: qo'lda kiritilgan (Telegram'siz) o'quvchi uchun ham ishlaydi */
-  async forAdmin(userId: string): Promise<ParentInvite> {
+  /** Ustoz kartasi va o'quvchining o'zi; qo'lda kiritilgan (Telegram'siz) o'quvchi uchun ham ishlaydi */
+  async forStudent(userId: string): Promise<ParentInvite> {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
     if (user?.role !== "STUDENT") throw new NotFoundException("Oʻquvchi topilmadi");
     const profile = await this.prisma.studentProfile.upsert({
