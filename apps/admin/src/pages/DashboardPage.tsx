@@ -99,7 +99,7 @@ export function DashboardPage() {
             <div className="flex flex-col gap-2.5 lg:gap-3.5">
               {canOpen("/students", perms) && <AttentionBlock />}
               {teacher && <IncomeBlock />}
-              <ActivityBlock s={d.data.stats} />
+              <ActivityBlock s={d.data.stats} teacher={teacher} />
               <AdviceList />
               <InviteCard />
             </div>

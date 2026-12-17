@@ -21,8 +21,8 @@ export function IncomeBlock() {
   const { paying, accepted, unpaid } = q.data.now;
   const share = accepted ? Math.round((paying / accepted) * 100) : 0;
   return (
-    <Block title={`${monthName(month)} tushumi`} action={more("/payments", "Toʻlovlar")}>
-      <div data-testid="income">
+    <Block title={`${monthName(month)} tushumi`} action={more("/payments", "Toʻlovlar")} testId="income">
+      <div>
         <p>
           <span className="text-[28px] font-bold tabular-nums">{formatSum(sum)}</span> soʻm
         </p>
@@ -48,12 +48,21 @@ function Line({ label, value }: { label: string; value: string | number }) {
 }
 
 /** R-06: qisqa faollik: bugun kirgan, 7 kunda faol, ota-onasi ulangan (T-105) */
-export function ActivityBlock({ s }: { s: AdminDashboard["stats"] }) {
+export function ActivityBlock({ s, teacher }: { s: AdminDashboard["stats"]; teacher: boolean }) {
   return (
     <Block title="Faollik" action={more("/stats", "Statistika")} testId="activity">
       <Line label="Bugun ilovaga kirgan" value={s.activeToday} />
       <Line label="7 kunda faol" value={s.activeWeek} />
       <Line label="Ota-onasi ulangan" value={`${s.parentsLinked} / ${s.students}`} />
+      {/* T-137: eslatma e'loni faqat ustozga (yordamchida e'lon sahifasi yo'q) */}
+      {teacher && s.parentsLinked < s.students && (
+        <Link
+          to="/broadcast?audience=unlinked"
+          className="inline-flex min-h-tap items-center text-sub font-semibold text-link"
+        >
+          Ulanmaganlarga eslatma
+        </Link>
+      )}
     </Block>
   );
 }

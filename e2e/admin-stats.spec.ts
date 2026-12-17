@@ -45,14 +45,15 @@ test("T-211, BR-B05: ustozga to'lov statistikasi; bosh sahifada shu oy tushumi",
     await prisma.$disconnect();
   }
   await loginAdmin(page, request);
-  const tiles = page.getByRole("region", { name: "Toʻlovlar" });
-  await expect(tiles).toContainText("Shu oy tushumi");
-  await expect(tiles).toContainText("Faol obunasi bor");
+  // R-06: Bugun sahifasida shu oy tushumi va faol to'lovi borlar ulushi
+  const tiles = page.getByTestId("income");
+  await expect(tiles).toContainText(/tushumi/);
+  await expect(tiles).toContainText("Faol toʻlovi bor");
   await expect(page.getByRole("region", { name: "Ishni boshlash" })).toHaveCount(0);
   await tiles.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "e2e/.results/admin-dashboard-payments.png", fullPage: true });
 
-  await tiles.getByRole("link", { name: "Batafsil statistika" }).click();
+  await page.getByTestId("activity").getByRole("link", { name: "Statistika" }).click();
   await expect(page).toHaveURL(/\/admin\/stats$/);
   const section = page.getByRole("region", { name: "Toʻlovlar statistikasi" });
   await expect(section).toContainText("Tushum");
