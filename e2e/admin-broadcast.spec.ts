@@ -28,6 +28,7 @@ test("T-116: ustoz guruhga eʼlon yozadi, kimga borishini koʻradi va tasdiqlab 
   await adminNav(page, "Guruhlar");
   await page.getByRole("link", { name: `${E2E_PREFIX}Eʼlon ${stamp}` }).click();
   await page.screenshot({ path: "e2e/.results/admin-group-broadcast-link.png" });
+  await page.getByRole("tab", { name: "Sozlash" }).click();
   await page.getByRole("link", { name: "Guruhga eʼlon" }).click();
   await expect(page.getByLabel("Guruh", { exact: true })).toHaveValue(g.id);
   await page.getByLabel("Eʼlon matni").fill("Ertaga dars soat 15:00 da");

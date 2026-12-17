@@ -25,7 +25,7 @@ test("BR-B09, T-216: guruh sahifasida kim toʻlamagani koʻrinadi, naqd shu yerd
   });
   await apiPost(request, `/admin/groups/${g.id}/students`, admin, { userIds: ids });
 
-  await loginAdmin(page, request, `groups/${g.id}`);
+  await loginAdmin(page, request, `groups/${g.id}?bolim=oquvchilar`);
   const members = page.getByTestId("members");
   await expect(members.getByRole("heading", { name: /Oʻquvchilar/ })).toContainText("toʻlamagan: 2");
   const anvar = members.getByRole("listitem").filter({ hasText: names[0] });
@@ -63,13 +63,14 @@ test("T-291, BR-B05: ustoz guruhga oylik narx qo'yadi; naqd to'lov summasi shu n
   });
   await apiPost(request, `/admin/groups/${g.id}/students`, admin, { userIds: ids });
 
-  await loginAdmin(page, request, `groups/${g.id}`);
-  const box = page.getByTestId("group-price");
-  await box.getByLabel("Guruh oylik narxi").fill("320000");
+  // R-07: narx Sozlash bo'limidagi bitta formada
+  await loginAdmin(page, request, `groups/${g.id}?bolim=sozlash`);
+  const box = page.getByTestId("group-settings");
+  await box.getByLabel("Oylik narx, soʻm").fill("320000");
   await box.getByRole("button", { name: "Saqlash" }).click();
-  await expect(box).toContainText("Saqlandi: 320 000 soʻm");
-  await box.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: "e2e/.results/admin-group-price.png" });
+  await expect(box).toContainText("Saqlandi: oylik narx 320 000 soʻm");
+  await page.screenshot({ path: "e2e/.results/admin-group-price.png", fullPage: true });
+  await page.getByRole("tab", { name: "Oʻquvchilar" }).click();
 
   const row = page.getByTestId("members").getByRole("listitem").filter({ hasText: name });
   await row.getByRole("button", { name: `${name}: naqd toʻlov` }).click();

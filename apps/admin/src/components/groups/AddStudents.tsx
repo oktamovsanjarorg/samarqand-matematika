@@ -66,14 +66,14 @@ export function AddStudents({ groupId }: { groupId: string }) {
   });
   const rows = found.data?.filter((s) => s.groupId !== groupId) ?? [];
   return (
-    <section className="card space-y-2">
-      <h2 className="font-bold">Oʻquvchi qoʻshish</h2>
+    <section className="space-y-2 bg-section px-4 py-3.5 md:rounded-block">
+      <h2 className="text-block">Oʻquvchi qoʻshish</h2>
       <input
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder="Ism, username yoki telefon"
         aria-label="Oʻquvchini qidirish"
-        className="min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm"
+        className="min-h-btn w-full rounded-ctl border border-field bg-section px-3 text-base outline-none focus:border-2 focus:border-link"
       />
       {found.data && rows.length === 0 && (
         <p className="text-sm text-hint">{found.data.length ? "Topilganlar shu guruhda" : "Topilmadi"}</p>
