@@ -1,0 +1,807 @@
+/* Samarqand matematika: redesign mockup'lari uchun yagona dizayn tizimi.
+   Ranglar packages/ui-tokens/tokens.css dan; yangisi faqat --tile (feruza). Ilova kodi emas, faqat maket. */
+@font-face {
+  font-family: "Commissioner";
+  src: url("fonts/commissioner-latin.woff2") format("woff2");
+  font-weight: 100 900;
+}
+:root {
+  --surface: #e6f0fa;
+  --section: #ffffff;
+  --text: #111827;
+  --hint: #525965;
+  --line: #d5e0ec;
+  --brand: #154276;
+  --link: #1969c4;
+  --tile: #0e7480;
+  --danger: #b91c1c;
+  --success: #137333;
+  --accent: #8a5e0c;
+  --soft: #e9eff6;
+  --gap: 10px;
+  --r-block: 14px;
+  --r-ctl: 10px;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #c3cfdc;
+  color: var(--text);
+  font:
+    400 15px/1.42 "Commissioner",
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+p,
+h1,
+h2,
+h3,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+}
+svg {
+  flex-shrink: 0;
+  display: block;
+}
+
+/* Maket taxtasi */
+.board {
+  display: flex;
+  gap: 28px;
+  padding: 28px;
+  width: max-content;
+  align-items: stretch;
+}
+.state {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.state > .cap {
+  font-size: 14px;
+  font-weight: 600;
+  color: #22344a;
+}
+.phone {
+  width: 390px;
+  min-height: 800px;
+  flex: 1;
+  background: var(--surface);
+  border-radius: 26px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.desk {
+  width: 1280px;
+  min-height: 800px;
+  background: var(--surface);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+}
+
+/* Tepa qator: Telegram oynasi (ilova) va panel sarlavhasi */
+.tg {
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--link);
+}
+.tg b {
+  color: var(--text);
+  font-weight: 600;
+}
+.page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding-bottom: 14px;
+}
+.head {
+  padding: 6px 16px 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.head .grow {
+  flex: 1;
+  min-width: 0;
+}
+h1 {
+  font-size: 23px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+h2 {
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 650;
+}
+h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.sub {
+  color: var(--hint);
+  font-size: 13.5px;
+}
+.sm {
+  font-size: 13.5px;
+}
+.xs {
+  font-size: 12.5px;
+}
+.b {
+  font-weight: 600;
+}
+.hint {
+  color: var(--hint);
+}
+.link {
+  color: var(--link);
+  font-weight: 600;
+  font-size: 14px;
+}
+.ok {
+  color: var(--success);
+}
+.bad {
+  color: var(--danger);
+}
+.warn {
+  color: var(--accent);
+}
+.brand {
+  color: var(--brand);
+}
+.num {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Blok: telefonda chetdan chetga, kompyuterda yumaloq */
+.block {
+  background: var(--section);
+  padding: 14px 16px;
+}
+.block.flush {
+  padding: 0;
+}
+.block > .bh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.block.flush > .bh {
+  padding: 14px 16px 4px;
+  margin: 0;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.stack.s {
+  gap: 4px;
+}
+.rowx {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rowx.sb {
+  justify-content: space-between;
+}
+.rowx.wrap {
+  flex-wrap: wrap;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Ro'yxat qatori */
+.li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 16px;
+  position: relative;
+}
+.li + .li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 16px;
+  height: 1px;
+  background: var(--line);
+}
+.li.ic + .li.ic::before {
+  left: 60px;
+}
+.li .t {
+  font-weight: 550;
+  line-height: 1.3;
+}
+.li .ico {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  color: var(--brand);
+}
+.li .val {
+  font-weight: 650;
+  text-align: right;
+}
+.li.on {
+  background: var(--soft);
+}
+
+/* Tugmalar */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: var(--r-ctl);
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+}
+.btn.w {
+  display: flex;
+  width: 100%;
+}
+.btn.sec {
+  background: #fff;
+  color: var(--brand);
+}
+.block .btn.sec,
+.foot .btn.sec,
+.sheet .btn.sec {
+  background: var(--soft);
+}
+.btn.inv {
+  background: #fff;
+  color: var(--brand);
+}
+.btn.red {
+  background: #f9e8e8;
+  color: var(--danger);
+}
+.btn.sm {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.btn.off {
+  opacity: 0.45;
+}
+.icb {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--brand);
+  position: relative;
+}
+.icb .dot {
+  position: absolute;
+  top: 5px;
+  right: 3px;
+}
+.dot {
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-grid;
+  place-items: center;
+}
+
+/* Bitta tanlagich: hamma joyda shu */
+.seg {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-ctl);
+  background: #d3e0ee;
+}
+.seg > * {
+  flex: 1;
+  min-height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #38475a;
+  text-align: center;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+.seg > .on {
+  background: #fff;
+  color: var(--brand);
+}
+.segw {
+  padding: 0 16px;
+}
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow: hidden;
+  padding: 0 16px;
+}
+.chip {
+  flex-shrink: 0;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 13px;
+  border-radius: 19px;
+  background: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.chip.on {
+  background: var(--brand);
+  color: #fff;
+}
+.block .chips {
+  padding: 0;
+  flex-wrap: wrap;
+}
+.block .chip {
+  background: var(--soft);
+}
+.block .chip.on {
+  background: var(--brand);
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--soft);
+  color: var(--hint);
+  white-space: nowrap;
+}
+.tag.ok {
+  background: #e5f1e9;
+  color: var(--success);
+}
+.tag.bad {
+  background: #f9e8e8;
+  color: var(--danger);
+}
+.tag.warn {
+  background: #f5eee0;
+  color: var(--accent);
+}
+
+/* Maydonlar */
+.field {
+  min-height: 48px;
+  border-radius: var(--r-ctl);
+  border: 1px solid #b9c8d8;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 13px;
+  font-size: 16px;
+}
+.field.ph {
+  color: #66707d;
+}
+.field.focus {
+  border: 2px solid var(--link);
+}
+.lab {
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+
+/* Hero: bitta asosiy narsa. Logodagi panjara chizig'i fon */
+.hero {
+  background: var(--brand);
+  color: #fff;
+  padding: 16px;
+  position: relative;
+  overflow: hidden;
+}
+.hero > * {
+  position: relative;
+}
+.hero .truss {
+  position: absolute;
+  right: -34px;
+  bottom: -30px;
+  width: 210px;
+  opacity: 0.14;
+}
+.hero .sub {
+  color: #d6e3f1;
+}
+.hero .big {
+  font-size: 25px;
+  line-height: 1.18;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.hero .btn {
+  margin-top: 14px;
+}
+
+/* Panjara: logodagi uchburchaklar. Har uchburchak bitta dars, savol yoki hafta */
+.panj {
+  display: block;
+}
+.leg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12.5px;
+  color: var(--hint);
+}
+.leg span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ava {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 600;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.ava.l {
+  width: 56px;
+  height: 56px;
+  font-size: 19px;
+}
+.bar {
+  height: 7px;
+  border-radius: 4px;
+  background: #dbe5ef;
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--brand);
+}
+.bar i.bad {
+  background: var(--danger);
+}
+.note {
+  padding: 11px 13px;
+  border-radius: var(--r-ctl);
+  background: var(--soft);
+  font-size: 13.5px;
+}
+.note.warn {
+  background: #f5eee0;
+}
+.note.bad {
+  background: #f9e8e8;
+}
+
+/* Pastki menyu */
+.nav {
+  margin-top: auto;
+  display: flex;
+  background: #fff;
+  border-top: 1px solid var(--line);
+  padding: 4px 2px 8px;
+}
+.nav > * {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding-top: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--hint);
+  position: relative;
+}
+.nav .on {
+  color: var(--brand);
+}
+.nav .on::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  width: 0;
+  height: 0;
+  border: 7px solid transparent;
+  border-top-color: var(--brand);
+  border-bottom: 0;
+}
+.nav .dot {
+  position: absolute;
+  top: 0;
+  left: calc(50% + 7px);
+}
+.foot {
+  margin-top: auto;
+  background: #fff;
+  border-top: 1px solid var(--line);
+  padding: 10px 16px 14px;
+}
+
+/* Suhbat */
+.chat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  justify-content: flex-end;
+}
+.chat.wall {
+  background: #c9d6e3;
+}
+.msg {
+  max-width: 84%;
+  padding: 8px 12px;
+  border-radius: 14px 14px 14px 4px;
+  background: #fff;
+  align-self: flex-start;
+}
+.msg.me {
+  align-self: flex-end;
+  background: #dcebfb;
+  border-radius: 14px 14px 4px 14px;
+}
+.msg .tm {
+  display: block;
+  text-align: right;
+  font-size: 11.5px;
+  color: #1e548c;
+}
+.day {
+  align-self: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #38475a;
+}
+
+/* Oyna (pastdan chiqadi) */
+.shade {
+  position: absolute;
+  inset: 0;
+  background: rgb(17 24 39 / 0.45);
+  display: flex;
+  align-items: flex-end;
+}
+.sheet {
+  width: 100%;
+  background: #fff;
+  border-radius: 18px 18px 0 0;
+  padding: 18px 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Formula */
+.math {
+  font-family: "Cambria Math", "Latin Modern Math", "STIX Two Math", "DejaVu Serif", serif;
+  font-size: 1.1em;
+}
+.fr {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: middle;
+  text-align: center;
+  line-height: 1.15;
+  font-size: 0.86em;
+  margin: 0 2px;
+}
+.fr i {
+  font-style: normal;
+  padding: 0 4px;
+}
+.fr i + i {
+  border-top: 1.5px solid currentColor;
+}
+
+/* Jadval */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--hint);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #e6edf4;
+  vertical-align: middle;
+}
+tr:last-child td {
+  border-bottom: 0;
+}
+.r {
+  text-align: right;
+}
+.c {
+  text-align: center;
+}
+
+/* Kompyuter */
+.side {
+  width: 216px;
+  background: #fff;
+  border-right: 1px solid var(--line);
+  padding: 16px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.side .brandr {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 8px 14px;
+  font-weight: 700;
+  color: var(--brand);
+  line-height: 1.15;
+}
+.side .it {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-weight: 550;
+  font-size: 14.5px;
+  color: #2c3a4c;
+}
+.side .it.on {
+  background: var(--brand);
+  color: #fff;
+}
+.side .it .dot {
+  margin-left: auto;
+}
+.side .sep {
+  height: 1px;
+  background: var(--line);
+  margin: 10px;
+}
+.dmain {
+  flex: 1;
+  min-width: 0;
+  padding: 22px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.dmain .head {
+  padding: 0;
+}
+.dmain .block {
+  border-radius: var(--r-block);
+  overflow: hidden;
+}
+.dmain .segw,
+.dmain .chips {
+  padding: 0;
+}
+.cols {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+}
+
+/* O'tish maydoni: rasm va yuklanish */
+.skel {
+  background: #d3dee9;
+  border-radius: 8px;
+}
+.photo {
+  border-radius: 10px;
+  background: #f4f1e8;
+  border: 1px solid #d9d4c4;
+  color: #5b5a54;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 13px;
+  padding: 12px;
+}
+.qgrid {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 5px;
+}
+.qgrid span {
+  height: 34px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--soft);
+  color: var(--hint);
+}
+.qgrid .a {
+  background: #cfdded;
+  color: var(--brand);
+}
+.qgrid .now {
+  background: var(--brand);
+  color: #fff;
+}
+.qgrid .g {
+  background: #e5f1e9;
+  color: var(--success);
+}
+.qgrid .w {
+  background: #f9e8e8;
+  color: var(--danger);
+  box-shadow: inset 0 0 0 1.5px var(--danger);
+}
