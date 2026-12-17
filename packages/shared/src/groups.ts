@@ -97,6 +97,8 @@ export interface AttendanceMonth {
     /** Guruhda hozir yo'q, lekin shu oyda belgisi bor */
     left: boolean;
     marks: Record<string, AttendanceStatus>;
+    /** 48-band: boshqa (avvalgi) guruhda qo'yilgan belgi: sana → o'sha guruh nomi. Davomat o'quvchiga ergashadi */
+    elsewhere?: Record<string, string>;
     counts: Record<AttendanceStatus, number>;
   }[];
 }

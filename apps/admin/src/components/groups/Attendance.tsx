@@ -4,9 +4,11 @@ import { useMemo, useState, type ReactNode } from "react";
 import { api, ApiError } from "../../lib/api";
 import { draftChanges, initialDraft, type Draft, type MarkDraft } from "../../lib/attendance-draft";
 import { useLocalDraft } from "../../lib/draft";
+import { useSearchParams } from "react-router-dom";
 import { tashkentToday } from "../../lib/groups";
 import { Button } from "../ui";
 import { AttendanceRow } from "./AttendanceRow";
+import { DayPicker, initialDay } from "./DayPicker";
 
 const PRESENT: MarkDraft = { status: "PRESENT", homework: null, note: "" };
 
@@ -128,8 +130,8 @@ function Sheet({ groupId, sheet }: { groupId: string; sheet: AttendanceSheet }) 
  * T-219: kelganga uy vazifasi (bajarilgan, bajarilmagan, chala) va izoh, kelmaganga izoh
  */
 export function Attendance({ groupId, title = "Davomat" }: { groupId: string; title?: ReactNode }) {
-  const today = tashkentToday();
-  const [date, setDate] = useState(today);
+  const [params] = useSearchParams();
+  const [date, setDate] = useState(() => initialDay(params.get("sana")));
   const sheet = useQuery({
     queryKey: ["attendance", groupId, date],
     queryFn: () => api.get<AttendanceSheet>(`/admin/groups/${groupId}/attendance?date=${date}`),
@@ -137,17 +139,8 @@ export function Attendance({ groupId, title = "Davomat" }: { groupId: string; ti
   });
   return (
     <section className="card space-y-2" data-testid="attendance">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-bold">{title}</h2>
-        <input
-          type="date"
-          value={date}
-          max={today}
-          onChange={(e) => setDate(e.target.value)}
-          aria-label="Sana"
-          className="min-h-11 rounded-xl border border-hint/25 bg-section px-3 text-sm"
-        />
-      </div>
+      <h2 className="font-bold">{title}</h2>
+      <DayPicker date={date} onChange={setDate} />
       {sheet.data?.rows.length === 0 && <p className="text-sm text-hint">Guruhda oʻquvchi yoʻq</p>}
       {sheet.data && sheet.data.rows.length > 0 && <Sheet key={date} groupId={groupId} sheet={sheet.data} />}
       {sheet.error && <p className="text-sm text-danger">{sheet.error.message}</p>}

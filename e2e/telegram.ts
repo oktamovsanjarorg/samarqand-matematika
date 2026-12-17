@@ -42,12 +42,13 @@ export async function openAsTelegram(
   user: TgUser,
   path = "/",
   /** scriptDelayMs (T-365): haqiqiy Telegram'dagidek initData va mavzu manzilda (#) ham bor, skript shuncha kechikadi */
-  opts: Theme | { theme?: Theme; scriptDelayMs?: number; oldClient?: boolean } = "light",
+  opts: Theme | { theme?: Theme; scriptDelayMs?: number; oldClient?: boolean; platform?: string } = "light",
 ) {
   const {
     theme = "light",
     scriptDelayMs = null,
     oldClient = false,
+    platform = "unknown",
   } = typeof opts === "string" ? { theme: opts } : opts;
   const initData = signInitData(
     { auth_date: String(Math.floor(Date.now() / 1000)), user: JSON.stringify(user) },
@@ -61,12 +62,16 @@ export async function openAsTelegram(
     setBackgroundColor(c) { (window.__tgColors ||= []).push("bg " + c); },
     setBottomBarColor(c) { (window.__tgColors ||= []).push("bar " + c); },
     disableVerticalSwipes() { window.__swipesOff = true; },
-    isVersionAtLeast() { return ${!oldClient}; }, onEvent() {},
+    isVersionAtLeast() { return ${!oldClient}; },
+    platform: ${JSON.stringify(platform)}, isFullscreen: false, __on: {},
+    onEvent(e, cb) { (this.__on[e] ||= []).push(cb); },
+    offEvent(e, cb) { this.__on[e] = (this.__on[e] || []).filter((f) => f !== cb); },
+    requestFullscreen() { this.isFullscreen = true; (this.__on.fullscreenChanged || []).forEach((f) => f()); },
     BackButton: { show() {}, hide() {}, onClick() {}, offClick() {} },
     requestContact(cb) { window.__contactRequested = true; if (cb) cb(true); },
     openLink(url) { window.__openedLink = url; },
   } };`;
-  await page.route("https://telegram.org/js/telegram-web-app.js", async (r) => {
+  await page.route("**/assets/telegram-web-app-*.js", async (r) => {
     if (scriptDelayMs !== null) await new Promise((done) => setTimeout(done, scriptDelayMs));
     await r.fulfill({ contentType: "text/javascript", body: stub });
   });

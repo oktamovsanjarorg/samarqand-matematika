@@ -7,24 +7,27 @@ import { weeklyFixture } from "./weekly-fixture";
 let f: Awaited<ReturnType<typeof weeklyFixture>>;
 let planId: string;
 let groupId: string;
+let freeGroupId: string;
 beforeAll(async () => {
   f = await weeklyFixture();
   planId = (await f.prisma.plan.create({ data: { name: "Prognoz", priceUzs: 1, durationDays: 30 } })).id;
   groupId = (await f.prisma.group.create({ data: { name: "Prognoz guruhi", priceUzs: 300_000 } })).id;
+  freeGroupId = (await f.prisma.group.create({ data: { name: "Prognoz narxsiz guruhi" } })).id;
 });
 afterAll(async () => {
   await f.prisma.payment.deleteMany({ where: { planId } });
   await f.prisma.subscription.deleteMany({ where: { planId } });
   await f.prisma.plan.delete({ where: { id: planId } });
-  await f.prisma.studentProfile.updateMany({ where: { groupId }, data: { groupId: null } });
-  await f.prisma.group.delete({ where: { id: groupId } });
+  await f.prisma.group.deleteMany({ where: { id: { in: [groupId, freeGroupId] } } });
   await f.cleanup();
 });
 
 const NOW = new Date("2031-03-10T07:00:00Z");
-async function student(opts: { group?: boolean; endsAt?: string; paid?: [number, string] }) {
+/** group: "priced" — narxli guruh, "free" — narxsiz guruh, yo'q — guruhsiz (hisobga kirmaydi) */
+async function student(opts: { group?: "priced" | "free"; endsAt?: string; paid?: [number, string] }) {
   const s = await f.student(false);
-  const data = { acceptedAt: new Date(), accessMode: "AUTO" as const, groupId: opts.group ? groupId : null };
+  const group = opts.group === "priced" ? groupId : opts.group === "free" ? freeGroupId : null;
+  const data = { acceptedAt: new Date(), accessMode: "AUTO" as const, groupId: group };
   await f.prisma.studentProfile.upsert({
     where: { userId: s.id },
     update: data,
@@ -48,15 +51,21 @@ async function student(opts: { group?: boolean; endsAt?: string; paid?: [number,
 }
 
 describe("kutilayotgan tushum (T-364)", () => {
-  it("BR-B11: to'lamagan va shu oy tugaydiganlar; narx guruhdan, bo'lmasa oxirgi to'lovdan", async () => {
+  it("BR-B11: to'lamagan va shu oy tugaydiganlar (faqat guruhdagilar); narx guruhdan, bo'lmasa oxirgi to'lovdan", async () => {
     const svc = f.app.get(ForecastService);
     const before = await svc.get(NOW);
-    await student({ group: true }); // to'lamagan, guruh narxi 300 000
-    await student({ paid: [250_000, "2031-01-05T09:00:00Z"] }); // to'lamagan, oxirgi to'lovi 250 000
-    await student({}); // narxi noma'lum
-    await student({ group: true, endsAt: "2031-03-31T18:59:00Z", paid: [300_000, "2031-03-01T09:00:00Z"] }); // shu oy
-    await student({ group: true, endsAt: "2031-03-31T19:00:00Z" }); // Toshkentda 1-aprel: kirmaydi
-    const blocked = await student({ group: true });
+    await student({ group: "priced" }); // to'lamagan, guruh narxi 300 000
+    await student({ group: "free", paid: [250_000, "2031-01-05T09:00:00Z"] }); // oxirgi to'lovi 250 000
+    await student({ group: "free" }); // narxi noma'lum
+    await student({ paid: [400_000, "2031-01-05T09:00:00Z"] }); // guruhsiz: hisobga kirmaydi
+    // shu oy tugaydi
+    await student({
+      group: "priced",
+      endsAt: "2031-03-31T18:59:00Z",
+      paid: [300_000, "2031-03-01T09:00:00Z"],
+    });
+    await student({ group: "priced", endsAt: "2031-03-31T19:00:00Z" }); // Toshkentda 1-aprel: kirmaydi
+    const blocked = await student({ group: "priced" });
     await f.prisma.user.update({ where: { id: blocked.id }, data: { isBlocked: true } });
     const after = await svc.get(NOW);
     const diff = (a: { count: number; sumUzs: number }, b: typeof a) => [

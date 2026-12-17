@@ -46,9 +46,28 @@ export class AttendanceMonthService {
       r.marks[date] = m.status as AttendanceStatus;
       r.counts[m.status as AttendanceStatus] += 1;
     }
+    // 48-band: guruhga ko'chib kelgan o'quvchining shu oydagi avvalgi guruhdagi belgilari ham ko'rinadi
+    const moved = await this.prisma.attendance.findMany({
+      where: {
+        userId: { in: g.students.map((s) => s.userId) },
+        groupId: { not: groupId },
+        date: bounds(month),
+      },
+      select: { userId: true, date: true, status: true, group: { select: { name: true } } },
+      orderBy: { date: "asc" },
+    });
+    for (const m of moved) {
+      const date = m.date.toISOString().slice(0, 10);
+      const r = rows.get(m.userId);
+      if (!r || r.marks[date]) continue;
+      dates.add(date);
+      r.marks[date] = m.status as AttendanceStatus;
+      r.elsewhere = { ...r.elsewhere, [date]: m.group.name };
+      r.counts[m.status as AttendanceStatus] += 1;
+    }
     return {
       month,
-      dates: [...dates],
+      dates: [...dates].sort(),
       rows: [...rows.values()].sort(
         (a, b) => Number(a.left) - Number(b.left) || a.name.localeCompare(b.name),
       ),

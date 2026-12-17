@@ -28,7 +28,7 @@ async function loginTwoHoursLater(owner: boolean) {
   return app.inject({ method: "POST", url: "/api/auth/telegram", payload: { initData } });
 }
 
-describe("xodim kirishining muddati (T-393, BR-A06)", () => {
+describe("xodim kirishining muddati (T-395, BR-A06)", () => {
   it("BR-A06: ruxsat yo'q: 1 soatdan eski initData bilan xodim token olmaydi", async () => {
     const res = await loginTwoHoursLater(true);
     expect(res.statusCode).toBe(401);

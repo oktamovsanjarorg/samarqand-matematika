@@ -2,7 +2,9 @@
 
 import { SURFACE } from "@samarqand/ui-tokens/chrome";
 
-interface TgWebApp {
+type TgEvent = "themeChanged" | "activated" | "deactivated" | "fullscreenChanged";
+
+export interface TgWebApp {
   initData: string;
   /** android, ios, tdesktop, weba ... (T-190: xato xabarida) */
   platform?: string;
@@ -16,9 +18,12 @@ interface TgWebApp {
   /** Bot API 7.10+: pastki panel (MainButton atrofi) */
   setBottomBarColor?(color: string): void;
   isVersionAtLeast?(v: string): boolean;
-  /** activated/deactivated: Bot API 8.0+ (T-193) */
-  onEvent(event: "themeChanged" | "activated" | "deactivated", cb: () => void): void;
-  offEvent?(event: "themeChanged" | "activated" | "deactivated", cb: () => void): void;
+  /** activated/deactivated, fullscreenChanged: Bot API 8.0+ (T-193) */
+  onEvent(event: TgEvent, cb: () => void): void;
+  offEvent?(event: TgEvent, cb: () => void): void;
+  /** Bot API 8.0+: to'liq ekran (kompyuterda kichik oyna o'rniga) */
+  isFullscreen?: boolean;
+  requestFullscreen?(): void;
   /** Bot API 6.1+: tepadagi "orqaga" tugmasi */
   BackButton?: { show(): void; hide(): void; onClick(cb: () => void): void; offClick(cb: () => void): void };
   /** Bot API 6.9+: raqamni botga ulashish oynasi. Raqam botga xabar bo'lib boradi */

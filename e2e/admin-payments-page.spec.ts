@@ -19,8 +19,13 @@ test("T-220, BR-B09: to'lovlar sahifasida statistika, o'quvchini qidirib naqd ki
   const names = [`Dilshod Sahifa${stamp}`, `Elyor Sahifa${stamp}`];
   for (const fullName of names) await createStudent(request, { fullName });
   const found = await request.get(`${API}/admin/students?filter=all&q=${stamp}`, { headers: admin });
-  for (const s of (await found.json()) as { id: string }[])
-    await apiPost(request, `/admin/students/${s.id}/accept`, admin, {});
+  const ids = ((await found.json()) as { id: string }[]).map((s) => s.id);
+  for (const id of ids) await apiPost(request, `/admin/students/${id}/accept`, admin, {});
+  // To'lovlar ro'yxatida faqat guruhdagi o'quvchilar
+  const g = await apiPost<{ id: string }>(request, "/admin/groups", admin, {
+    name: `${E2E_PREFIX}Sahifa ${stamp}`,
+  });
+  await apiPost(request, `/admin/groups/${g.id}/students`, admin, { userIds: ids });
 
   await loginAdmin(page, request, "payments");
   await expect(page.getByLabel("Toʻlovlar statistikasi")).toContainText("Shu oy tushumi");

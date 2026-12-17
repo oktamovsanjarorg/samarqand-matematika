@@ -30,7 +30,7 @@ export type StudentTrash = Omit<Full, "telegramId" | "messages" | "followUps" | 
   messages?: Full["messages"];
   /** T-361 dan oldin o'chirilganlarda yo'q */
   followUps?: Full["followUps"];
-  /** T-393 dan oldin o'chirilganlarda yo'q */
+  /** T-395 dan oldin o'chirilganlarda yo'q */
   quickAttempts?: Full["quickAttempts"];
 };
 

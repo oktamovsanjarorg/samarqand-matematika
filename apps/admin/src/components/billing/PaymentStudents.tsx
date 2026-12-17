@@ -13,14 +13,14 @@ import { ListBar } from "../SortMenu";
 import { useSort } from "../../lib/sort";
 import { PAY_STUDENT_SORTS } from "../../lib/sorts";
 
-const FILTERS: Record<PaymentStudentFilter, string> = {
+/** «Tugayapti» tabi yashirilgan (Sanjar, 2026-12-15): eski havola (?filter=expiring) hali ishlaydi */
+const FILTERS: Partial<Record<PaymentStudentFilter, string>> = {
   all: "Hammasi",
   unpaid: "Toʻlamagan",
-  expiring: "Tugayapti",
   paid: "Toʻlagan",
 };
 const EMPTY: Record<PaymentStudentFilter, string> = {
-  all: "Qabul qilingan oʻquvchi topilmadi",
+  all: "Guruhda oʻquvchi topilmadi",
   unpaid: "Hamma toʻlagan",
   expiring: "Yaqin kunlarda obunasi tugaydigan oʻquvchi yoʻq",
   paid: "Faol obunasi bor oʻquvchi topilmadi",
@@ -30,7 +30,7 @@ const METHOD = { CASH: "naqd", CARD: "karta" } as const;
 function FilterTabs(p: { value: PaymentStudentFilter; onChange: (f: PaymentStudentFilter) => void }) {
   return (
     <div className="flex max-w-full overflow-x-auto rounded-xl bg-section p-1" role="tablist">
-      {(Object.keys(FILTERS) as PaymentStudentFilter[]).map((f) => (
+      {(Object.entries(FILTERS) as [PaymentStudentFilter, string][]).map(([f, label]) => (
         <button
           key={f}
           type="button"
@@ -39,32 +39,37 @@ function FilterTabs(p: { value: PaymentStudentFilter; onChange: (f: PaymentStude
           onClick={() => p.onChange(f)}
           className={`min-h-10 shrink-0 rounded-lg px-3 text-sm font-semibold ${p.value === f ? "bg-brand text-white" : "text-hint"}`}
         >
-          {FILTERS[f]}
+          {label}
         </button>
       ))}
     </div>
   );
 }
 
+/**
+ * Telefonda (Sanjar skrinshoti, 2026-12-15): 1-qator — avatar va matn butun kenglikda (har biri bitta
+ * qator), 2-qator — holat belgisi va «Naqd» matn ostida. `sm` dan kengda — hammasi bir qatorda.
+ */
 function Row({ s, debt }: { s: PaymentStudentRow; debt: boolean }) {
   const last = s.lastPayment;
   return (
     <li className="flex flex-wrap items-center gap-2 py-2 text-sm" data-testid="pay-student">
       <Avatar name={s.name} small />
-      <div className="min-w-0 flex-1">
-        <StudentLink id={s.id} className="font-semibold text-link hover:underline">
+      <div className="min-w-0 basis-[calc(100%-2.5rem)] sm:flex-1 sm:basis-0">
+        <StudentLink id={s.id} className="block truncate font-semibold text-link hover:underline">
           {s.name}
         </StudentLink>
-        <p className="text-xs text-hint">
+        <p className="truncate text-xs text-hint">
           {[s.groupName ?? "Guruhsiz", s.phone].filter(Boolean).join(" · ")}
         </p>
         {last && (
-          <p className="text-xs text-hint">
-            Oxirgi toʻlov: {formatDate(last.at).slice(0, 10)},{" "}
-            <span className="whitespace-nowrap">{formatSum(last.amountUzs)} soʻm</span> {METHOD[last.method]}
+          <p className="truncate text-xs text-hint">
+            Oxirgi toʻlov: {formatDate(last.at).slice(0, 10)}, {formatSum(last.amountUzs)} soʻm{" "}
+            {METHOD[last.method]}
           </p>
         )}
       </div>
+      <span aria-hidden className="w-8 shrink-0 sm:hidden" />
       <MemberPay id={s.id} name={s.name} paidUntil={s.paidUntil} />
       {debt && <Debtor s={s} />}
     </li>

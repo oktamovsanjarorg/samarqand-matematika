@@ -39,7 +39,7 @@ async function studentWithResults() {
   return { s, attemptId: a.id as string };
 }
 
-describe("tiklashda natijalar yo'qolmaydi (T-393, BR-S08)", () => {
+describe("tiklashda natijalar yo'qolmaydi (T-395, BR-S08)", () => {
   it("BR-S08: tez test natijasi va AI shubha belgisi o'quvchi bilan qaytadi", async () => {
     const { s, attemptId } = await studentWithResults();
     expect((await f.call("DELETE", `/admin/students/${s.id}`, f.teacher)).statusCode).toBe(204);

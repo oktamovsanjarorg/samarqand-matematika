@@ -23,7 +23,7 @@ async function topic() {
 }
 const idsOf = (v: AttemptView) => v.questions.map((x) => x.question.id);
 
-describe("yopilmagan haftalik test savollari mavzu testida ochilmaydi (T-393, BR-W08)", () => {
+describe("yopilmagan haftalik test savollari mavzu testida ochilmaydi (T-395, BR-W08)", () => {
   it("BR-W08: yangi urinishga haftalikdagi savol kirmaydi", async () => {
     const { topicId, qids } = await topic();
     await f.weekly([qids[0] ?? ""]);

@@ -2,6 +2,7 @@ import { BarChart3, BookOpen, Bot, ClipboardList, Home, MessageCircle, User } fr
 import { Suspense, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../store/auth";
+import { ExpandBanner } from "./ExpandBanner";
 import { PageBoundary } from "./PageBoundary";
 import { StaffViewBar } from "./StaffViewBar";
 
@@ -87,6 +88,7 @@ export function AppLayout() {
   return (
     // fixed: hujjat siljisa (iOS "rezina" aylantirish) ham pastki menyu joyida qoladi
     <div className="fixed inset-0 flex flex-col pt-safe-top">
+      <ExpandBanner />
       <StaffViewBar />
       <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
         {/* T-131: lazy sahifa yuklanguncha navigatsiya joyida qoladi */}
