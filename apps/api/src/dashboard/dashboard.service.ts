@@ -1,3 +1,4 @@
+import { IN_GROUP } from "../billing/in-group";
 import { submittedCount } from "../weekly/submitted-count";
 import { filterWhere } from "../students/admin-students.service";
 import { backupStaleSince } from "./backup-status";
@@ -45,7 +46,7 @@ export class DashboardService {
       p.studentProfile.count({
         where: { user: { role: "STUDENT" }, parents: { some: { status: "APPROVED" } } },
       }),
-      p.user.count({ where: { role: "STUDENT", ...filterWhere("expiring", now) } }),
+      p.user.count({ where: { role: "STUDENT", AND: [filterWhere("expiring", now), IN_GROUP] } }),
       retryGrowth(p, now),
     ]);
     return {
