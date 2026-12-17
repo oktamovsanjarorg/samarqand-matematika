@@ -1,20 +1,14 @@
-import { ATTENDANCE_STATUSES, type AttendanceMonth, type AttendanceStatus } from "@samarqand/shared";
+import { ATTENDANCE_STATUSES, type AttendanceMonth } from "@samarqand/shared";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import { downloadTable, type ExportFormat } from "../../lib/download";
 import { ATTENDANCE_LABELS, tashkentToday } from "../../lib/groups";
 import { ExportButton } from "../ExportButton";
 import { StudentLink } from "../BackNav";
+import { MarkMenu, SHORT, TONE, useMonthMark, type MarkTarget } from "./MarkMenu";
 
-/** Jadvaldagi qisqa belgi: + keldi, Y yo'q (kelmadi), K kechikdi */
-const SHORT: Record<AttendanceStatus, string> = { PRESENT: "+", ABSENT: "Y", LATE: "K" };
-const TONE: Record<AttendanceStatus, string> = {
-  PRESENT: "text-success",
-  ABSENT: "text-danger",
-  LATE: "text-accent",
-};
 const day = (date: string) => date.slice(8);
 const human = (date: string) => date.split("-").reverse().slice(0, 2).join(".");
 
@@ -35,53 +29,75 @@ function exportCsv(groupName: string, m: AttendanceMonth, format: ExportFormat) 
 
 const CELL = "border-b border-hint/10 px-1.5 py-2 text-center tabular-nums";
 
-/** Bitta kun belgisi; `from` — avvalgi guruhda qo'yilgan (48-band) */
-function MarkCell({ s, from }: { s?: AttendanceStatus; from?: string }) {
+type Row = AttendanceMonth["rows"][number];
+
+/**
+ * Bitta kun belgisi. Bosilsa shu yerda tahrirlanadi (menyu ochiladi). `from`: avvalgi guruhda qo'yilgan
+ * (48-band), u bu guruhda tahrirlanmaydi
+ */
+function MarkCell(p: { r: Row; date: string; open: boolean; onOpen: (t: MarkTarget) => void }) {
+  const s = p.r.marks[p.date];
+  const from = p.r.elsewhere?.[p.date];
+  const label = s ? ATTENDANCE_LABELS[s] : "Belgi yoʻq";
   return (
     <td
-      className={`${CELL} font-bold ${s ? TONE[s] : "text-hint"} ${from ? "bg-hint/10 opacity-60" : ""}`}
+      className={`${CELL} !p-0.5 ${from ? "bg-hint/10 opacity-60" : ""}`}
       data-elsewhere={from ? "1" : undefined}
     >
-      {s ? (
-        <abbr
-          title={from ? `${ATTENDANCE_LABELS[s]} — avvalgi guruhda: ${from}` : ATTENDANCE_LABELS[s]}
-          className="no-underline"
-        >
-          {SHORT[s]}
-        </abbr>
-      ) : (
-        "·"
-      )}
+      <button
+        type="button"
+        disabled={!!from}
+        aria-haspopup="dialog"
+        aria-expanded={p.open}
+        aria-label={`${p.r.name}, ${human(p.date)}: ${label}${from ? ` — avvalgi guruhda: ${from}` : ""}`}
+        title={from ? `${label} — avvalgi guruhda: ${from}` : `${label}. Oʻzgartirish uchun bosing`}
+        onClick={(e) =>
+          p.onOpen({ userId: p.r.userId, name: p.r.name, date: p.date, status: s, anchor: e.currentTarget })
+        }
+        className={`flex min-h-9 w-full min-w-8 items-center justify-center rounded-lg font-bold transition-colors enabled:hover:bg-brand/10 enabled:focus-visible:bg-brand/10 disabled:cursor-default ${s ? TONE[s] : "text-hint"} ${p.open ? "bg-brand/15 ring-2 ring-brand" : ""}`}
+      >
+        {s ? SHORT[s] : "·"}
+      </button>
     </td>
   );
 }
 
+/** 50-band: kun bosilsa o'sha kunning to'liq varag'i (uy vazifasi, izoh) ochiladi */
+function GridHead({ m, groupId }: { m: AttendanceMonth; groupId: string }) {
+  return (
+    <thead>
+      <tr className="text-xs text-hint">
+        <th className="sticky left-0 bg-section px-2 py-2 text-left font-semibold">Oʻquvchi</th>
+        {m.dates.map((d) => (
+          <th key={d} className="px-0.5 py-1 font-semibold">
+            <Link
+              to={`/attendance?group=${groupId}&sana=${d}`}
+              title={`${human(d)} — tuzatish`}
+              className="tap inline-flex min-h-9 min-w-7 items-center justify-center rounded-lg text-link underline decoration-dotted"
+            >
+              {day(d)}
+            </Link>
+          </th>
+        ))}
+        {ATTENDANCE_STATUSES.map((s) => (
+          <th key={s} className={`px-1.5 py-2 font-semibold ${TONE[s]}`} title={ATTENDANCE_LABELS[s]}>
+            {SHORT[s]}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+}
+
 function Grid({ m, groupId }: { m: AttendanceMonth; groupId: string }) {
+  const [target, setTarget] = useState<MarkTarget | null>(null);
+  const save = useMonthMark(groupId, m.month);
+  const close = useCallback(() => setTarget(null), []);
+  const isOpen = (r: Row, d: string) => target?.userId === r.userId && target.date === d;
   return (
     <div className="overflow-x-auto" data-testid="attendance-month">
       <table className="w-full text-sm">
-        <thead>
-          <tr className="text-xs text-hint">
-            <th className="sticky left-0 bg-section px-2 py-2 text-left font-semibold">Oʻquvchi</th>
-            {m.dates.map((d) => (
-              <th key={d} className="px-0.5 py-1 font-semibold">
-                {/* 50-band: kun bosilsa o'sha kun davomati tuzatish uchun ochiladi */}
-                <Link
-                  to={`/attendance?group=${groupId}&sana=${d}`}
-                  title={`${human(d)} — tuzatish`}
-                  className="tap inline-flex min-h-9 min-w-7 items-center justify-center rounded-lg text-link underline decoration-dotted"
-                >
-                  {day(d)}
-                </Link>
-              </th>
-            ))}
-            {ATTENDANCE_STATUSES.map((s) => (
-              <th key={s} className={`px-1.5 py-2 font-semibold ${TONE[s]}`} title={ATTENDANCE_LABELS[s]}>
-                {SHORT[s]}
-              </th>
-            ))}
-          </tr>
-        </thead>
+        <GridHead m={m} groupId={groupId} />
         <tbody>
           {m.rows.map((r) => (
             <tr key={r.userId} data-testid="month-row">
@@ -93,7 +109,7 @@ function Grid({ m, groupId }: { m: AttendanceMonth; groupId: string }) {
                 {r.left && <span className="block text-xs font-normal text-hint">guruhdan chiqqan</span>}
               </th>
               {m.dates.map((d) => (
-                <MarkCell key={d} s={r.marks[d]} from={r.elsewhere?.[d]} />
+                <MarkCell key={d} r={r} date={d} open={isOpen(r, d)} onOpen={setTarget} />
               ))}
               {ATTENDANCE_STATUSES.map((s) => (
                 <td key={s} className={`${CELL} bg-hint/5`}>
@@ -104,7 +120,25 @@ function Grid({ m, groupId }: { m: AttendanceMonth; groupId: string }) {
           ))}
         </tbody>
       </table>
-      <p className="px-2 pt-2 text-xs text-hint">Kun raqamini bosing — oʻsha kun davomatini tuzatasiz.</p>
+      {save.error && (
+        <p className="px-2 pt-2 text-sm text-danger" role="alert">
+          {save.error.message}
+        </p>
+      )}
+      <p className="px-2 pt-2 text-xs text-hint">
+        Katakni bosing — belgini shu yerning oʻzida oʻzgartirasiz. Kun raqami esa oʻsha kunning toʻliq
+        varagʻini (uy vazifasi, izoh) ochadi.
+      </p>
+      {target && (
+        <MarkMenu
+          target={target}
+          onClose={close}
+          onPick={(status) => {
+            save.mutate({ userId: target.userId, date: target.date, status });
+            setTarget(null);
+          }}
+        />
+      )}
       {m.rows.some((r) => r.elsewhere) && (
         <p className="px-2 pt-2 text-xs text-hint">
           Xira katakchalar — oʻquvchining avvalgi guruhidagi davomati (guruh almashganda tarix saqlanadi).

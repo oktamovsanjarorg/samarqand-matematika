@@ -7,11 +7,13 @@ import { ExportButton } from "../components/ExportButton";
 import { ManualAdd } from "../components/students/ManualAdd";
 import { Inbox } from "../components/students/Inbox";
 import { StudentRow } from "../components/students/StudentRow";
+import { GroupRail, type RailItem } from "../components/groups/GroupRail";
 import { Chip, EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
 import { activeGroups, bumpGroupUsage, byUsage, readGroupUsage, useGroups } from "../lib/groups";
 import { exportStudents } from "../lib/students-export";
-import { useSort } from "../lib/sort";
+import { useSort, type SortState } from "../lib/sort";
+import type { ExportFormat } from "../lib/download";
 import { STUDENT_SORTS } from "../lib/students-sort";
 import { byWho, countWho, parseWho, type Who } from "../lib/students-who";
 import { SortMenu } from "../components/SortMenu";
@@ -31,31 +33,22 @@ const EMPTY: Record<ListFilter, string> = {
 };
 
 /**
- * Guruh chiplari. T-297: ko'p bosilgan guruh oldinda. Tartib sahifa ochilganda olinadi, bosganda
- * chiplar sakramasin
+ * Guruh tanlovi elementlari: "Hammasi", guruhlar, "Guruhsiz". T-297: ko'p bosilgan guruh oldinda. Tartib
+ * sahifa ochilganda olinadi, bosganda ro'yxat sakramasin
  */
-function GroupChips({ value, onChange }: { value: string; onChange: (g: string) => void }) {
+function useGroupItems(): [RailItem[], (id: string) => void] {
   const groups = useGroups();
   const [usage] = useState(readGroupUsage);
-  const pick = (id: string) => {
-    bumpGroupUsage(id);
-    onChange(id);
-  };
-  return (
-    <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Guruhlar">
-      <Chip on={!value} onClick={() => onChange("")}>
-        Hammasi
-      </Chip>
-      {byUsage(activeGroups(groups.data), usage).map((g) => (
-        <Chip key={g.id} on={value === g.id} onClick={() => pick(g.id)}>
-          {g.name} <span className="font-normal tabular-nums">{g.studentCount}</span>
-        </Chip>
-      ))}
-      <Chip on={value === "none"} onClick={() => onChange("none")}>
-        Guruhsiz
-      </Chip>
-    </div>
-  );
+  const items: RailItem[] = [
+    { id: "", name: "Hammasi" },
+    ...byUsage(activeGroups(groups.data), usage).map((g) => ({
+      id: g.id,
+      name: g.name,
+      count: g.studentCount,
+    })),
+    { id: "none", name: "Guruhsiz" },
+  ];
+  return [items, (id) => id && id !== "none" && bumpGroupUsage(id)];
 }
 
 function FilterTabs({ value, onChange }: { value: ListFilter; onChange: (f: ListFilter) => void }) {
@@ -148,6 +141,30 @@ function StudentList(p: {
   );
 }
 
+/** Qidiruv, saralash va yuklab olish (ro'yxat bo'sh bo'lsa yuklab olish yo'q) */
+function ListTools(p: {
+  q: string;
+  onQ: (q: string) => void;
+  sort: SortState<AdminStudentRow>;
+  onExport?: (f: ExportFormat) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <label className="flex min-h-11 min-w-[12rem] flex-1 items-center gap-2 rounded-xl border border-hint/25 bg-section px-3">
+        <Search size={16} className="text-hint" />
+        <input
+          value={p.q}
+          onChange={(e) => p.onQ(e.target.value)}
+          placeholder="Ism, username yoki telefon"
+          className="w-full bg-transparent text-sm outline-none"
+        />
+      </label>
+      <SortMenu sort={p.sort} />
+      {p.onExport && <ExportButton onExport={p.onExport} />}
+    </div>
+  );
+}
+
 /** Guruh, to'lov tabi va "kimlar" (T-387) URL'da; boshqa parametrlar (saralash) saqlanadi. Bo'sh qiymat o'chiriladi */
 function withParam(prev: URLSearchParams, key: string, value: string) {
   const next = new URLSearchParams(prev);
@@ -180,6 +197,7 @@ function useListParams() {
 export function StudentsPage() {
   const { params, asked, filter, setFilter, who, setWho, group, setGroup } = useListParams();
   const groups = useGroups();
+  const [groupItems, bump] = useGroupItems();
   const sort = useSort("students", STUDENT_SORTS);
   const [q, setQ] = useState("");
   const query = useDeferredValue(q.trim());
@@ -190,6 +208,10 @@ export function StudentsPage() {
         `/admin/students?filter=${filter}&q=${encodeURIComponent(query)}&group=${encodeURIComponent(group)}`,
       ),
   });
+  const rows = list.data;
+  const exportRows = rows?.length
+    ? (f: ExportFormat) => exportStudents(sort.apply(byWho(rows, who)), filter, f)
+    : undefined;
   return (
     <div className="space-y-4">
       <PageTitle title="Bot foydalanuvchilar">
@@ -201,30 +223,25 @@ export function StudentsPage() {
         startOpen={params.get("add") === "1"}
       />
       <Inbox groups={groups.data ?? []} open={asked === "new"} />
-      <GroupChips value={group} onChange={setGroup} />
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex min-h-11 min-w-[12rem] flex-1 items-center gap-2 rounded-xl border border-hint/25 bg-section px-3">
-          <Search size={16} className="text-hint" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Ism, username yoki telefon"
-            className="w-full bg-transparent text-sm outline-none"
-          />
-        </label>
-        <SortMenu sort={sort} />
-        {!!list.data?.length && (
-          <ExportButton onExport={(f) => exportStudents(sort.apply(byWho(list.data, who)), filter, f)} />
-        )}
-      </div>
-      <StudentList
-        list={list}
-        filter={filter}
-        who={who}
-        onWho={setWho}
-        showGroup={group === "" || group === "none"}
-        sort={sort.apply}
-      />
+      <GroupRail
+        label="Guruhlar"
+        items={groupItems}
+        value={group}
+        onChange={(id) => {
+          bump(id);
+          setGroup(id);
+        }}
+      >
+        <ListTools q={q} onQ={setQ} sort={sort} onExport={exportRows} />
+        <StudentList
+          list={list}
+          filter={filter}
+          who={who}
+          onWho={setWho}
+          showGroup={group === "" || group === "none"}
+          sort={sort.apply}
+        />
+      </GroupRail>
     </div>
   );
 }
