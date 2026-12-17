@@ -1,6 +1,7 @@
 import { Bot, type CommandContext, type Context } from "grammy";
 import { loadBotEnv } from "./env";
 import {
+  looksLikeKey,
   parseNewStudentMerge,
   parseParentApprove,
   type ParentApproveResult,
@@ -16,7 +17,6 @@ import {
   ADMIN_NOT_STAFF,
   MESSAGE_FAILED,
   MESSAGE_REPLIES,
-  MESSAGE_TEXT_ONLY,
   PARENT_ONLY_STUDENT,
   PARENT_REPLIES,
   PHONE_REPLIES,
@@ -30,6 +30,7 @@ import {
 import { describeBotError } from "./log";
 import { approveOutcome } from "./parent-approve";
 import { parentInvite } from "./parent-invite";
+import { quickAttach } from "./quick-attach";
 import { createPendingStore } from "./pending";
 import {
   linkRowsOnly,
@@ -51,6 +52,8 @@ const logError = (where: string, e: unknown) => console.error(`${where}: ${descr
 // T-248: eski botdan qolgan pastki klaviatura birinchi xabarda olib tashlanadi (handler'lardan oldin)
 bot.use(keyboardCleaner((e) => logError("eski klaviatura", e)));
 const askParent = parentInvite(bot, { api, pending: pendingParents, logError });
+// T-342: xodim kalit yoki test rasmini yuborsa "Qaysi testga biriktiray?" (qa: tugmalari shu yerda)
+const quick = quickAttach(bot, { api, logError });
 
 /** T-155: ustozning yordamchi taklif havolasi t.me/<bot>?start=s_<kod> */
 async function acceptStaffInvite(ctx: CommandContext<Context>, code: string) {
@@ -208,15 +211,16 @@ bot.on("message:text", async (ctx) => {
   if (ctx.chat.type !== "private") return;
   const { text } = ctx.message;
   if (text.startsWith("/")) return void (await ctx.reply(UNKNOWN_COMMAND));
+  if (looksLikeKey(text) && (await quick.keyText(ctx, text))) return;
   const r = await api.message(profileOf(ctx.from), text.slice(0, 5000)).catch((e: unknown) => {
     logError("ustozga xabar", e);
     return null;
   });
   await ctx.reply(r ? MESSAGE_REPLIES[r.status] : MESSAGE_FAILED);
 });
-// Rasm, ovoz va boshqalar hozircha yetkazilmaydi: jim qolmaymiz
-bot.on(["message:media", "message:sticker"], async (ctx) => {
-  if (ctx.chat.type === "private") await ctx.reply(MESSAGE_TEXT_ONLY);
+// T-342: xodimning rasmi testga biriktiriladi; boshqalarniki hozircha yetkazilmaydi, jim qolmaymiz
+bot.on(["message:media", "message:document", "message:sticker"], async (ctx) => {
+  if (ctx.chat.type === "private") await quick.media(ctx);
 });
 
 // T-248: eski bot xabarlaridagi tugmalar (yuqoridagi handler'lar tanimagan): "eskirgan" va tugmalar olib tashlanadi

@@ -1,6 +1,6 @@
 import type { AdminQuickTestRow } from "@samarqand/shared";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Library, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Badge, EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
@@ -11,7 +11,7 @@ const TONES = { draft: "hint", upcoming: "accent", open: "success", closed: "bra
 function Row({ t }: { t: AdminQuickTestRow }) {
   const todo = [
     t.keyMissing ? `kalitda ${t.keyMissing} ta yoʻq` : null,
-    t.pageCount ? null : "fayl yoʻq",
+    t.pageCount || t.fromBank ? null : "fayl yoʻq",
   ].filter(Boolean);
   return (
     <li>
@@ -41,16 +41,25 @@ export function QuickListPage() {
   return (
     <div className="space-y-4">
       <PageTitle title="Testlar">
-        <Link
-          to="/tests/new"
-          className="tap flex min-h-11 items-center gap-1 rounded-xl bg-brand px-4 text-sm font-semibold text-white"
-        >
-          <Plus size={18} /> Yangi test
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to="/tests/new?from=bank"
+            className="tap flex min-h-11 items-center gap-1 rounded-xl border border-brand/30 px-4 text-sm font-semibold text-brand"
+          >
+            <Library size={18} /> Bankdan
+          </Link>
+          <Link
+            to="/tests/new"
+            className="tap flex min-h-11 items-center gap-1 rounded-xl bg-brand px-4 text-sm font-semibold text-white"
+          >
+            <Plus size={18} /> Yangi test
+          </Link>
+        </div>
       </PageTitle>
       <p className="text-sm text-hint">
         Test faylini (PDF yoki rasm) yuklang va faqat toʻgʻri javoblarni yozing. Oʻquvchi ilovada javob
-        varaqasini toʻldiradi, natija darhol hisoblanadi.
+        varaqasini toʻldiradi, natija darhol hisoblanadi. Yoki «Bankdan»: savollar bankidan mavzu va qiyinlik
+        boʻyicha test yigʻing.
       </p>
       {list.isPending && <SkeletonList rows={3} />}
       {list.isError && <ErrorState message={list.error.message} onRetry={() => list.refetch()} />}

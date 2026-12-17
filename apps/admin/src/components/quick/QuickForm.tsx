@@ -131,7 +131,7 @@ const customized = (d: QuickDraft) =>
   d.showResult !== "NOW" ||
   d.showAnswers !== "AFTER_CLOSE";
 
-function Advanced({ d, set }: { d: QuickDraft; set: Set }) {
+function Advanced({ d, set, locked }: { d: QuickDraft; set: Set; locked?: boolean }) {
   const [open, setOpen] = useState(() => customized(d));
   return (
     <section className="rounded-xl border border-hint/15">
@@ -146,7 +146,7 @@ function Advanced({ d, set }: { d: QuickDraft; set: Set }) {
       </button>
       {open && (
         <div className="space-y-4 border-t border-hint/15 p-3">
-          <SectionsEditor d={d} set={set} />
+          {!locked && <SectionsEditor d={d} set={set} />}
           <GroupPicks d={d} set={set} />
           <TimeFields d={d} set={set} />
           <div className="grid gap-3 sm:grid-cols-2">
@@ -168,7 +168,8 @@ function Advanced({ d, set }: { d: QuickDraft; set: Set }) {
 }
 
 /** Test sozlamalari: ekranda ikki maydon (nom, savollar soni), qolgani yopiq bo'limda (utest 2.1) */
-export function QuickForm({ d, set }: { d: QuickDraft; set: Set }) {
+/** locked: bankdan yig'ilgan testda (T-343) savollar soni va bo'limlar bankka bog'langan */
+export function QuickForm({ d, set, locked }: { d: QuickDraft; set: Set; locked?: boolean }) {
   return (
     <div className="space-y-4">
       <Labeled label="Test nomi">
@@ -180,8 +181,12 @@ export function QuickForm({ d, set }: { d: QuickDraft; set: Set }) {
           className={`${field} text-base`}
         />
       </Labeled>
-      <CountStepper d={d} set={set} />
-      <Advanced d={d} set={set} />
+      {locked ? (
+        <p className="text-sm text-hint">{d.questionCount} ta savol, savollar bankidan</p>
+      ) : (
+        <CountStepper d={d} set={set} />
+      )}
+      <Advanced d={d} set={set} locked={locked} />
     </div>
   );
 }
