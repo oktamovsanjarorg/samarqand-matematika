@@ -51,6 +51,7 @@ export * from "./sort";
 export * from "./quick";
 export * from "./quick-bank";
 export * from "./quick-key";
+export * from "./quick-bot";
 export * from "./quick-views";
 export * from "./pan-zoom";
 export * from "./pan-zoom-dom";
