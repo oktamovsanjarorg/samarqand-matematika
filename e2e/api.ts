@@ -19,13 +19,18 @@ export async function adminLink(request: APIRequestContext) {
   return url as string;
 }
 
+/** R-06: admin karkasi: telefonda pastki menyuning "Yana" tabi, kompyuterda yon menyu */
+export function adminShell(page: Page) {
+  return page
+    .getByRole("navigation", { name: "Pastki menyu" })
+    .getByRole("link", { name: "Yana", exact: true })
+    .or(page.getByRole("navigation", { name: "Boʻlimlar" }))
+    .first();
+}
+
 export async function loginAdmin(page: Page, request: APIRequestContext, path = "") {
   await page.goto(await adminLink(request));
-  // Kirgandan keyin admin karkasi: telefonda menyu tugmasi, kompyuterda yon panel
-  const shell = page
-    .getByRole("button", { name: "Menyu", exact: true })
-    .or(page.getByRole("navigation", { name: "Boʻlimlar" }));
-  await expect(shell.first()).toBeVisible();
+  await expect(adminShell(page)).toBeVisible();
   if (path) await page.goto(`http://127.0.0.1:5191/admin/${path}`);
 }
 
@@ -113,16 +118,21 @@ export async function grantFree(request: APIRequestContext, admin: Record<string
   expect(patch.ok()).toBe(true);
 }
 
-/** Admin bo'limiga o'tish: telefonda avval menyu ochiladi */
+/** R-06: telefonda pastki tabdagi qisqa nom */
+const TAB_LABEL: Record<string, string> = { "Bot foydalanuvchilar": "Oʻquvchilar" };
+
+/** Admin bo'limiga o'tish: telefonda pastki tab yoki "Yana" sahifasi, kompyuterda yon menyu (R-06) */
 export async function adminNav(page: Page, label: string) {
-  const menu = page.getByRole("button", { name: "Menyu", exact: true });
-  if (await menu.isVisible()) await menu.click();
-  const nav = page.getByRole("navigation", { name: "Boʻlimlar" });
-  const link = nav.getByRole("link", { name: label, exact: true });
-  // T-368: kam ishlatiladiganlar yig'ilgan "Boshqa" ichida
-  const more = nav.getByRole("button", { name: "Boshqa" });
-  if (!(await link.isVisible()) && (await more.getAttribute("aria-expanded")) === "false") await more.click();
-  await link.click();
+  const bottom = page.getByRole("navigation", { name: "Pastki menyu" });
+  if (await bottom.isVisible()) {
+    const tab = bottom.getByRole("link", { name: TAB_LABEL[label] ?? label, exact: true });
+    if (await tab.count()) return tab.click();
+    await bottom.getByRole("link", { name: "Yana", exact: true }).click();
+  }
+  await page
+    .getByRole("navigation", { name: "Boʻlimlar" })
+    .getByRole("link", { name: label, exact: true })
+    .click();
 }
 
 /** Bot /start s_<kod> dagidek: yordamchi taklif havolasini ishlatish (T-155) */

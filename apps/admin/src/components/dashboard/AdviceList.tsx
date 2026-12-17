@@ -26,7 +26,7 @@ export function AdviceList() {
   const list = useDismissed("maslahat:", open);
   if (!open?.length) return null;
   return (
-    <section className="space-y-2" aria-label="Maslahatlar">
+    <section className="space-y-2 px-4 md:px-0" aria-label="Maslahatlar">
       <h2 className="flex items-center gap-2 font-bold">
         <Lightbulb size={18} className="text-accent" /> Maslahatlar
       </h2>

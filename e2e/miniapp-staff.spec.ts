@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { E2E_OWNER } from "../playwright.config";
 import { violations } from "./axe";
+import { adminShell } from "./api";
 import { newTgId, openAsTelegram, openPanelAsTelegram } from "./telegram";
 
 test("T-158, T-168, BR-A06: ustoz Mini App'ni ochsa to'g'ridan-to'g'ri admin panel, o'quvchi ko'rinishi yo'q", async ({
@@ -10,8 +11,8 @@ test("T-158, T-168, BR-A06: ustoz Mini App'ni ochsa to'g'ridan-to'g'ri admin pan
   await expect(page).toHaveURL(/127\.0\.0\.1:5191\/admin\/?$/);
   // initData manzil satrida qolmaydi
   expect(page.url()).not.toContain("tg=");
-  await page.getByRole("button", { name: "Menyu", exact: true }).click();
-  // T-209: "AI yordamchi" pastki panelda ham bor: ochilgan menyu ichida tekshiriladi
+  // R-06: "AI yordamchi" telefonda "Yana" sahifasida
+  await page.getByRole("navigation", { name: "Pastki menyu" }).getByRole("link", { name: "Yana" }).click();
   const menu = page.getByRole("navigation", { name: "Boʻlimlar" });
   await expect(menu.getByRole("link", { name: "AI yordamchi" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Oʻquvchi koʻrinishi" })).toHaveCount(0);
@@ -89,7 +90,7 @@ test("T-366: panelga kirish paytida bitta logotip ekrani turadi, kirgan xodim es
   await expect(page.locator("#splash")).toBeVisible();
   await expect(page.locator("#root img")).toHaveCount(0);
   await page.screenshot({ path: "e2e/.results/admin-login-splash.png" });
-  await expect(page.getByRole("button", { name: "Menyu", exact: true })).toBeVisible();
+  await expect(adminShell(page)).toBeVisible();
   await expect(page.locator("#splash")).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem("samarqand-staff-tg"))).toBe(String(id));
 });
@@ -127,7 +128,7 @@ test("T-367, T-392: tungi Telegram'da ham panel och ko'k: logotip shu fonda davo
     .evaluate((el) => getComputedStyle(el).animationDelay);
   expect(Number.parseFloat(delay)).toBeLessThan(0);
   await page.screenshot({ path: "e2e/.results/admin-login-splash-tg-dark.png" });
-  await expect(page.getByRole("button", { name: "Menyu", exact: true })).toBeVisible();
+  await expect(adminShell(page)).toBeVisible();
   await expect(splash).toBeHidden();
   // T-392: Telegram tungi bo'lsa ham panel yorug', matn to'q, axe toza
   await expect(page.locator("html")).not.toHaveAttribute("data-scheme", "dark");
@@ -162,7 +163,7 @@ for (const [theme, bg] of [
       document.addEventListener("readystatechange", () => requestAnimationFrame(look), { once: true });
     });
     await openPanelAsTelegram(page, { id: newTgId(), first_name: "Ustoz", username: E2E_OWNER }, theme);
-    await expect(page.getByRole("button", { name: "Menyu", exact: true })).toBeVisible();
+    await expect(adminShell(page)).toBeVisible();
     await expect(page.locator("#splash")).toBeHidden();
     expect(pages).toEqual(["/admin/login"]);
     expect(await page.evaluate(() => (window as unknown as { colors: string[] }).colors)).toEqual([bg]);

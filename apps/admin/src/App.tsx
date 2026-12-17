@@ -12,6 +12,7 @@ import { SignInHint } from "./pages/SignInHint";
 /** T-132: kirish va bosh sahifadan boshqa sahifalar alohida chunk'larda yuklanadi */
 const AiPage = lazy(() => import("./pages/AiPage").then((m) => ({ default: m.AiPage })));
 const AgentPage = lazy(() => import("./pages/AgentPage").then((m) => ({ default: m.AgentPage })));
+const MorePage = lazy(() => import("./pages/MorePage").then((m) => ({ default: m.MorePage })));
 const StatsPage = lazy(() => import("./pages/StatsPage").then((m) => ({ default: m.StatsPage })));
 const TrashPage = lazy(() => import("./pages/TrashPage").then((m) => ({ default: m.TrashPage })));
 const ContentPage = lazy(() => import("./pages/ContentPage").then((m) => ({ default: m.ContentPage })));
@@ -100,6 +101,14 @@ const aiRoutes = (
   </>
 );
 
+/** R-06: telefondagi "Yana" tabi va statistika */
+const moreRoutes = (
+  <>
+    <Route path="more" element={<MorePage />} />
+    <Route path="stats" element={<StatsPage />} />
+  </>
+);
+
 export function App() {
   const [session, setSession] = useState(loadSession);
   const refresh = useCallback(() => setSession(loadSession()), []);
@@ -150,7 +159,7 @@ export function App() {
               <Route path="mocks/new" element={<MockEditPage />} />
               <Route path="mocks/:id" element={<MockEditPage />} />
               {aiRoutes}
-              <Route path="stats" element={<StatsPage />} />
+              {moreRoutes}
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           ) : (
