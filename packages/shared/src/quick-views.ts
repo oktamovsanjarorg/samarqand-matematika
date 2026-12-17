@@ -7,6 +7,7 @@ import type {
   QuickState,
   QuickTestInput,
 } from "./quick";
+import type { QuickBankQuestion } from "./quick-bank";
 
 /** Tez test: API javoblari (ustoz va o'quvchi ko'rinishi). Kalit faqat ustozga (BR-QT01) */
 
@@ -17,6 +18,8 @@ export interface AdminQuickTestRow {
   title: string;
   questionCount: number;
   pageCount: number;
+  /** T-343: savollar bankidan yig'ilgan (fayl kerak emas) */
+  fromBank: boolean;
   /** Kalitda yozilmagan savollar soni (0 bo'lsa nashrga tayyor) */
   keyMissing: number;
   window: QuickWindow;
@@ -31,6 +34,8 @@ export interface AdminQuickTestDetail extends QuickTestInput {
   key: QuickKey;
   keyVersion: number;
   pageCount: number;
+  /** T-343: bankdan olingan savollar (bo'sh = fayl testi) */
+  bank: QuickBankQuestion[];
   window: QuickWindow;
   publishedAt: string | null;
   announcedAt: string | null;
@@ -105,6 +110,8 @@ export interface QuickAttemptView {
   questionCount: number;
   sections: QuickSection[];
   pageCount: number;
+  /** T-343: bankdan yig'ilgan testda savol matnlari (KaTeX), javobsiz; fayl testida bo'sh */
+  bank: QuickBankQuestion[];
   answers: Record<string, string>;
   startedAt: string;
   deadlineAt: string | null;

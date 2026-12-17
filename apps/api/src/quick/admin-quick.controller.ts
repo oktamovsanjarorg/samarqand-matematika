@@ -1,9 +1,10 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Res } from "@nestjs/common";
-import { quickKeyBody, quickTestInput } from "@samarqand/shared";
+import { quickFromBankInput, quickKeyBody, quickTestInput } from "@samarqand/shared";
 import type { FastifyReply } from "fastify";
 import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { AdminQuickService } from "./admin-quick.service";
+import { QuickBankService } from "./quick-bank.service";
 import { QuickResultsService } from "./quick-results.service";
 
 /** Tez test (T-334): ustoz va TESTS huquqli yordamchi */
@@ -14,6 +15,7 @@ export class AdminQuickController {
   constructor(
     private readonly quick: AdminQuickService,
     private readonly results: QuickResultsService,
+    private readonly bank: QuickBankService,
   ) {}
 
   @Get()
@@ -24,6 +26,12 @@ export class AdminQuickController {
   @Post()
   create(@CurrentUser() u: JwtUser, @Body() body: unknown) {
     return this.quick.create(u.sub, parseBody(quickTestInput, body));
+  }
+
+  /** T-343: savollar bankidan mavzu va qiyinlik bo'yicha N ta savol */
+  @Post("from-bank")
+  fromBank(@CurrentUser() u: JwtUser, @Body() body: unknown) {
+    return this.bank.create(u.sub, parseBody(quickFromBankInput, body));
   }
 
   @Get(":id")
