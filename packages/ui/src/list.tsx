@@ -44,9 +44,9 @@ export function Row(props: RowProps) {
     <li
       data-testid={props.testId}
       className={cx(
-        "relative [&+&]:before:absolute [&+&]:before:right-0 [&+&]:before:top-0 [&+&]:before:h-px",
-        "[&+&]:before:bg-line [&+&]:before:content-['']",
-        props.icon ? "[&+&]:before:left-[60px]" : "[&+&]:before:left-4",
+        "relative before:absolute before:right-0 before:top-0 before:h-px before:bg-line before:content-['']",
+        "first:before:hidden",
+        props.icon ? "before:left-[60px]" : "before:left-4",
       )}
     >
       {props.onClick ? (
