@@ -47,7 +47,12 @@ export function BottomNav(props: { items: NavItem[]; active: string; link?: Link
           >
             {it.icon}
             {it.label}
-            {!!it.badge && <Count n={it.badge} className="absolute left-[calc(50%+7px)] top-0" />}
+            {/* Son tab nomiga qo'shilmaydi: "Oʻquvchilar" deb o'qiladi (soni sahifaning o'zida) */}
+            {!!it.badge && (
+              <span aria-hidden="true" className="absolute left-[calc(50%+7px)] top-0">
+                <Count n={it.badge} />
+              </span>
+            )}
           </Link>
         );
       })}

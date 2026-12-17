@@ -46,7 +46,7 @@ test("T-359, BR-X03: ustoz xabarni ko'radi, javob yozadi, suhbat navbatdan chiqa
   await parentWrites(request, s.tg, name);
 
   await loginAdmin(page, request);
-  await expect(page.getByTestId("todo").filter({ hasText: "Javob kutayotgan xabarlar" })).toBeVisible();
+  await expect(page.getByTestId("todo").filter({ hasText: "xabar javob kutyapti" })).toBeVisible();
   await adminNav(page, "Xabarlar");
   await page.getByLabel("Qidirish").fill(name);
   const rows = page.getByTestId("thread-row");

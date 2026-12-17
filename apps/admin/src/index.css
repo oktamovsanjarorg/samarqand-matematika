@@ -9,9 +9,10 @@
   #root {
     height: 100%;
   }
-  /* T-391: telefondagi tepa sarlavha balandligi (Xabarlar sahifasi balandligi shundan hisoblanadi) */
+  /* T-391, R-06: telefondagi tepa qator balandligi (Xabarlar sahifasi balandligi shundan hisoblanadi).
+     Oddiy rejimda tepa qator yo'q: sarlavha sahifaning o'zida */
   :root {
-    --top-bar: 53px;
+    --top-bar: 0px;
   }
   body {
     @apply bg-surface font-sans text-text antialiased;
@@ -41,37 +42,21 @@
 }
 
 /*
- * T-391: Telegram butun ekrani (lib/telegram.ts). Status qator ostida Telegram tugmalari qatori bor; sarlavha alohida
- * qavat bo'lmaydi: nom shu qatorning o'rtasida, chap va o'ngdagi Telegram tugmalariga tegmaydi. Menyu pastki panelda.
+ * T-391: Telegram butun ekrani (lib/telegram.ts). Status qator ostida Telegram tugmalari qatori bor: shu qator
+ * o'rtasida nom turadi, chap va o'ngdagi Telegram tugmalariga tegmaydi. Menyu pastki panelda (R-06: "Yana")
  */
 [data-tg-full] {
   --top-bar: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
 }
 [data-tg-full] .tg-bar {
+  display: flex;
   height: var(--top-bar);
   justify-content: center;
   padding-top: var(--tg-safe-area-inset-top, 0px);
-  padding-bottom: 0;
-  border-bottom-width: 0;
-}
-[data-tg-full] .tg-bar-menu,
-[data-tg-full] .tg-bar-logo {
-  display: none;
 }
 [data-tg-full] .tg-bar-title {
-  flex: none;
   max-width: calc(100% - 10rem);
   font-size: 0.8125rem;
-}
-/* Ochiladigan menyu ham Telegram tugmalari ostidan boshlanadi */
-[data-tg-full] .tg-safe-top {
-  padding-top: calc(var(--top-bar) + 0.5rem);
-}
-.tg-menu-tab {
-  display: none;
-}
-[data-tg-full] .tg-menu-tab {
-  display: flex;
 }
 
 /* Uzun formula tor ekranda sahifani kengaytirmasin: faqat formulaning o'zi suriladi */

@@ -1,16 +1,17 @@
 import { PrismaClient } from "@samarqand/db";
 import { expect, test, type Page } from "@playwright/test";
 import { E2E_OWNER } from "../playwright.config";
-import { createStudent, loginAdmin } from "./api";
+import { adminShell, createStudent, loginAdmin } from "./api";
 import { violations } from "./axe";
 import { newTgId, openAsTelegram } from "./telegram";
 
 const MINIAPP = /127\.0\.0\.1:5190\//;
 const ADMIN = /127\.0\.0\.1:5191\/admin\/?$/;
 
+/** R-06: ilovani ko'rish va chiqish telefonda "Yana" sahifasida */
 async function openMenu(page: Page) {
-  await page.getByRole("button", { name: "Menyu", exact: true }).click();
-  return page.getByRole("dialog", { name: "Menyu" });
+  await page.getByRole("navigation", { name: "Pastki menyu" }).getByRole("link", { name: "Yana" }).click();
+  return page.getByRole("list", { name: "Ilovani koʻrish va chiqish" });
 }
 
 test("BR-A07, T-351: ustoz Telegramʼda oʻquvchi va ota-ona koʻrinishiga oʻtadi, admin panelga qaytadi", async ({
@@ -22,12 +23,15 @@ test("BR-A07, T-351: ustoz Telegramʼda oʻquvchi va ota-ona koʻrinishiga oʻta
   await openAsTelegram(page, { id: newTgId(), first_name: "Ustoz", username: E2E_OWNER });
   await expect(page).toHaveURL(ADMIN);
   const menu = await openMenu(page);
-  // T-373: menyu ostida bitta qatorda: Oʻquvchi, Ota-ona, Chiqish
-  const views = menu.getByRole("group", { name: "Ilovani koʻrish" });
-  await expect(views.getByRole("button")).toHaveText(["Oʻquvchi", "Ota-ona"]);
+  // R-06: "Yana" oxirida: Oʻquvchi va Ota-ona sifatida koʻrish, Chiqish
+  await expect(menu.getByRole("button")).toHaveText([
+    "Oʻquvchi sifatida koʻrish",
+    "Ota-ona sifatida koʻrish",
+    "Chiqish",
+  ]);
   await expect(menu.getByRole("button", { name: "Chiqish" })).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "e2e/.results/staff-view-menu.png" });
-  await views.getByRole("button", { name: "Oʻquvchi" }).click();
+  await menu.getByRole("button", { name: "Oʻquvchi sifatida koʻrish" }).click();
 
   await expect(page).toHaveURL(MINIAPP);
   const bar = page.getByRole("group", { name: "Koʻrinish" });
@@ -76,7 +80,7 @@ test("BR-A07, T-351: ustoz Telegramʼda oʻquvchi va ota-ona koʻrinishiga oʻta
 
   await bar.getByRole("button", { name: "Admin" }).click();
   await expect(page).toHaveURL(ADMIN);
-  await expect(page.getByRole("button", { name: "Menyu", exact: true })).toBeVisible();
+  await expect(adminShell(page)).toBeVisible();
 });
 
 test("BR-A07, T-351: brauzerda oʻquvchi kartasidan uning ota-onasi koʻradigan sahifa, toʻlovsiz", async ({
@@ -129,9 +133,8 @@ test("T-378, BR-A07: oʻquvchilarni koʻra olmaydigan yordamchiga ota-ona koʻri
     await openAsTelegram(page, { id: tg, first_name: "Yordamchi" });
     await expect(page).toHaveURL(ADMIN);
     const menu = await openMenu(page);
-    const views = menu.getByRole("group", { name: "Ilovani koʻrish" });
-    await expect(views.getByRole("button")).toHaveText(["Oʻquvchi"]);
-    await views.getByRole("button", { name: "Oʻquvchi" }).click();
+    await expect(menu.getByRole("button")).toHaveText(["Oʻquvchi sifatida koʻrish", "Chiqish"]);
+    await menu.getByRole("button", { name: "Oʻquvchi sifatida koʻrish" }).click();
     await expect(page).toHaveURL(MINIAPP);
     await expect(page.getByRole("group", { name: "Koʻrinish" }).getByRole("button")).toHaveText([
       "Admin",

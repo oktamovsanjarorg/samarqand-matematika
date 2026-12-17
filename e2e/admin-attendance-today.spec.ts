@@ -37,9 +37,9 @@ test("T-217: Davomat bugun belgilanmagan guruhdan ochiladi, belgilangan guruhda 
   });
   expect(put.ok()).toBe(true);
 
-  // Bosh sahifa: "Bugun davomat qilingan guruhlar" dan Davomat bo'limiga
+  // R-06: Bugun sahifasi, "Bugungi darslar" blokidan hamma guruhlar davomatiga
   await loginAdmin(page, request, "");
-  await page.getByRole("link", { name: /^Davomat(ni koʻrish| qilish)$/ }).click();
+  await page.getByTestId("lessons-today").getByRole("link", { name: "Hamma guruhlar" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Davomat" })).toBeVisible();
 
   // Standart tanlov: bugun belgilanmagan guruh; tanlov manzilga yoziladi
