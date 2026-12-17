@@ -1,4 +1,10 @@
-import { attendanceNotifies, ERROR_CODES, type AttendanceSheet } from "@samarqand/shared";
+import {
+  attendanceNotifies,
+  ERROR_CODES,
+  type AttendanceSheet,
+  type AttendanceStatus,
+} from "@samarqand/shared";
+import { Button } from "@samarqand/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
 import { api, ApiError } from "../../lib/api";
@@ -6,7 +12,7 @@ import { draftChanges, initialDraft, type Draft, type MarkDraft } from "../../li
 import { useLocalDraft } from "../../lib/draft";
 import { useSearchParams } from "react-router-dom";
 import { tashkentToday } from "../../lib/groups";
-import { Button } from "../ui";
+import { AttendanceDone } from "./AttendanceDone";
 import { AttendanceRow } from "./AttendanceRow";
 import { DayPicker, initialDay } from "./DayPicker";
 
@@ -44,21 +50,55 @@ function useSave(groupId: string, sheet: AttendanceSheet, draft: Draft) {
   });
 }
 
-/** Telefonda holat tugmalar ustida alohida qator: uch tugma bir qatorga sig'adi */
-const STATUS = "order-first w-full text-xs lg:order-none lg:w-auto lg:text-sm";
+/** Pastki paneldagi hisob: "2 keldi, 1 kechikdi, 1 kelmadi, 2 qoldi" */
+function tally(sheet: AttendanceSheet, draft: Draft): string {
+  const marks = sheet.rows.map((r) => draft[r.userId]?.status);
+  const n = (s: AttendanceStatus) => marks.filter((m) => m === s).length;
+  const left = sheet.rows.filter((r) => !r.left && !draft[r.userId]).length;
+  const parts = [`${n("PRESENT")} keldi`, `${n("LATE")} kechikdi`, `${n("ABSENT")} kelmadi`];
+  return left ? `${parts.join(", ")}, ${left} qoldi` : parts.join(", ");
+}
 
-function Status(p: { dirty: boolean; saved: boolean; notifies: boolean }) {
-  if (p.dirty)
-    return (
-      <span className={`${STATUS} font-semibold text-accent`} data-testid="attendance-dirty">
-        Saqlanmagan oʻzgarishlar bor
-      </span>
-    );
-  if (!p.saved) return null;
+/**
+ * Pastda doim ko'rinadigan panel (T-356): hisob, "Qolganlar keldi" va bitta asosiy tugma. Tugma nima bo'lishini
+ * aytadi: bugun va kecha "Saqlash va xabar yuborish", eski kun (BR-G03) "Saqlash"
+ */
+function Footer(p: {
+  summary: string;
+  dirty: boolean;
+  notifies: boolean;
+  busy: boolean;
+  onSave: () => void;
+  onAll: () => void;
+  onDiscard: () => void;
+}) {
   return (
-    <span className={`${STATUS} text-success`}>
-      {p.notifies ? "Saqlandi. Oʻquvchilarga va ota-onalariga xabar boradi" : "Saqlandi"}
-    </span>
+    <div
+      className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 space-y-2 border-t border-line bg-section/95 px-4 py-2.5 backdrop-blur lg:bottom-0"
+      data-testid="attendance-actions"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-3 text-sub">
+        <span>{p.summary}</span>
+        <span className="flex gap-3">
+          {p.dirty && (
+            <button type="button" className="tap min-h-9 font-semibold text-hint" onClick={p.onDiscard}>
+              Bekor qilish
+            </button>
+          )}
+          <button type="button" className="tap min-h-9 font-semibold text-link" onClick={p.onAll}>
+            Qolganlar keldi
+          </button>
+        </span>
+      </div>
+      {p.dirty && (
+        <p className="text-cap text-accent" data-testid="attendance-dirty">
+          Saqlanmagan oʻzgarishlar bor
+        </p>
+      )}
+      <Button wide onClick={p.onSave} disabled={!p.dirty || p.busy}>
+        {p.notifies ? "Saqlash va xabar yuborish" : "Saqlash"}
+      </Button>
+    </div>
   );
 }
 
@@ -86,10 +126,17 @@ function Sheet({ groupId, sheet }: { groupId: string; sheet: AttendanceSheet }) 
   const notifies = attendanceNotifies(sheet.date, tashkentToday());
   return (
     <>
-      <ol className="divide-y divide-hint/10">
+      {save.isSuccess && !dirty && <AttendanceDone sheet={sheet} notifies={notifies} />}
+      {!notifies && (
+        <p className="px-4 pt-2 text-sub text-hint" data-testid="attendance-silent">
+          Eski sana: belgilar oʻquvchi va ota-onalarga xabar qilinmaydi
+        </p>
+      )}
+      <ol className="pt-1">
         {sheet.rows.map((r) => (
           <AttendanceRow
             key={r.userId}
+            id={r.userId}
             name={r.name}
             tag={r.left ? "Guruhdan chiqqan" : r.later ? "Keyin qoʻshilgan" : undefined}
             mark={draft.value[r.userId]}
@@ -97,39 +144,30 @@ function Sheet({ groupId, sheet }: { groupId: string; sheet: AttendanceSheet }) 
           />
         ))}
       </ol>
-      {!notifies && (
-        <p className="text-sm text-hint" data-testid="attendance-silent">
-          Eski sana: belgilar oʻquvchi va ota-onalarga xabar qilinmaydi
+      {save.error && (
+        <p role="alert" className="px-4 pb-2 text-sub text-danger">
+          {save.error.message}
         </p>
       )}
-      {/* T-356: uzun ro'yxatda ham "Saqlash" ko'rinib turadi; telefonda pastki panel (3.5rem) ustida */}
-      <div
-        className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex flex-wrap items-center gap-1 border-t border-hint/15 bg-section/95 px-4 py-2 backdrop-blur lg:bottom-0"
-        data-testid="attendance-actions"
-      >
-        <Button onClick={() => save.mutate()} busy={save.isPending} disabled={!dirty}>
-          Saqlash
-        </Button>
-        <Button variant="ghost" className="!px-2 lg:!px-4" onClick={allPresent}>
-          Qolganlar keldi
-        </Button>
-        {dirty && (
-          <Button variant="ghost" className="!px-2 lg:!px-4" onClick={draft.discard}>
-            Bekor qilish
-          </Button>
-        )}
-        <Status dirty={dirty} saved={save.isSuccess} notifies={notifies} />
-      </div>
-      {save.error && <p className="text-sm text-danger">{save.error.message}</p>}
+      <Footer
+        summary={tally(sheet, draft.value)}
+        dirty={dirty}
+        notifies={notifies}
+        busy={save.isPending}
+        onSave={() => save.mutate()}
+        onAll={allPresent}
+        onDiscard={draft.discard}
+      />
     </>
   );
 }
 
 /**
- * Davomat (T-055): kun tanlanadi, har o'quvchiga holat; kelmagan va kechikkanning ota-onasiga xabar.
- * T-219: kelganga uy vazifasi (bajarilgan, bajarilmagan, chala) va izoh, kelmaganga izoh
+ * Davomat (T-055, R-07 panel-04): kun tanlanadi, har o'quvchiga holat; kelmagan va kechikkanning ota-onasiga xabar.
+ * T-219: kelganga uy vazifasi va izoh, kelmaganga izoh. `side`: kun tanlagich yonida (masalan "Oylik jadval")
  */
-export function Attendance({ groupId, title = "Davomat" }: { groupId: string; title?: ReactNode }) {
+export function Attendance(p: { groupId: string; title?: ReactNode; side?: ReactNode }) {
+  const { groupId } = p;
   const [params] = useSearchParams();
   const [date, setDate] = useState(() => initialDay(params.get("sana")));
   const sheet = useQuery({
@@ -138,12 +176,17 @@ export function Attendance({ groupId, title = "Davomat" }: { groupId: string; ti
     enabled: !!date,
   });
   return (
-    <section className="card space-y-2" data-testid="attendance">
-      <h2 className="font-bold">{title}</h2>
-      <DayPicker date={date} onChange={setDate} />
-      {sheet.data?.rows.length === 0 && <p className="text-sm text-hint">Guruhda oʻquvchi yoʻq</p>}
+    <section className="bg-section md:rounded-block" data-testid="attendance">
+      <div className="space-y-1 px-3 pt-2">
+        {p.title && <h2 className="px-1 pt-1 text-block">{p.title}</h2>}
+        <DayPicker date={date} onChange={setDate} side={p.side} />
+      </div>
+      {sheet.isPending && <div className="mx-4 my-3 h-40 rounded-lg bg-track" aria-hidden="true" />}
+      {sheet.data?.rows.length === 0 && (
+        <p className="px-4 py-3.5 text-sub text-hint">Guruhda oʻquvchi yoʻq</p>
+      )}
       {sheet.data && sheet.data.rows.length > 0 && <Sheet key={date} groupId={groupId} sheet={sheet.data} />}
-      {sheet.error && <p className="text-sm text-danger">{sheet.error.message}</p>}
+      {sheet.error && <p className="px-4 py-3 text-sub text-danger">{sheet.error.message}</p>}
     </section>
   );
 }
