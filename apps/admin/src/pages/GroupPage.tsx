@@ -34,11 +34,38 @@ function Body({ g, tab }: { g: AdminGroupDetail; tab: Tab }) {
     );
   if (tab === "natijalar") return <GroupResults name={g.name} />;
   if (tab === "sozlash") return <GroupSettings g={g} />;
+  return <AttendanceTab g={g} />;
+}
+
+const VIEW = "tap inline-flex min-h-11 items-center px-1 text-sub font-semibold text-link";
+
+/** R-07 (panel-04, panel-05): kunlik varaq yoki oylik panjara (`?jadval=oy`), bitta havola bilan almashadi */
+function AttendanceTab({ g }: { g: AdminGroupDetail }) {
+  const [params, setParams] = useSearchParams();
+  if (params.get("jadval") !== "oy")
+    return (
+      <Attendance
+        groupId={g.id}
+        side={
+          <button
+            type="button"
+            className={VIEW}
+            onClick={() => setParams({ jadval: "oy" }, { replace: true })}
+          >
+            Oylik jadval
+          </button>
+        }
+      />
+    );
   return (
-    <div className="flex flex-col gap-2.5 px-4 md:px-0">
-      <Attendance groupId={g.id} />
+    <>
+      <div className="flex justify-end px-4 md:px-0">
+        <button type="button" className={VIEW} onClick={() => setParams({}, { replace: true })}>
+          Kunlik varaq
+        </button>
+      </div>
       <AttendanceMonthReport groupId={g.id} groupName={g.name} />
-    </div>
+    </>
   );
 }
 

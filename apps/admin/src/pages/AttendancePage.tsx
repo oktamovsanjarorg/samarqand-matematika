@@ -68,6 +68,14 @@ export function AttendancePage() {
             key={current.id}
             groupId={current.id}
             title={<GroupLink id={current.id}>{current.name}</GroupLink>}
+            side={
+              <Link
+                to={`/groups/${current.id}?jadval=oy`}
+                className="tap inline-flex min-h-11 items-center px-1 text-sub font-semibold text-link"
+              >
+                Oylik jadval
+              </Link>
+            }
           />
           {/* T-300: oylik jadval statistikaning "Davomat" bo'limida */}
           <Link

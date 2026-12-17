@@ -6,6 +6,7 @@ import {
 } from "@samarqand/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { api } from "../../lib/api";
 import { applyMonthMark } from "../../lib/attendance-month";
@@ -145,6 +146,7 @@ function StatusPick({
 /** Katak bosilganda: keldi / kelmadi / kechikdi yoki belgini olib tashlash. Tanlov darhol saqlanadi */
 export function MarkMenu(p: {
   target: MarkTarget;
+  groupId: string;
   onPick: (status: AttendanceStatus | null) => void;
   onClose: () => void;
 }) {
@@ -191,6 +193,13 @@ export function MarkMenu(p: {
       <p className="px-1 text-xs text-hint">
         {notifies ? "Oʻquvchi va ota-onasiga xabar boradi" : "Eski sana: xabar yuborilmaydi"}
       </p>
+      {/* 50-band: uy vazifasi va izoh kun varag'ida */}
+      <Link
+        to={`/groups/${p.groupId}?sana=${target.date}`}
+        className="tap flex min-h-10 items-center justify-center rounded-xl text-sm font-semibold text-link"
+      >
+        Kun varagʻini ochish
+      </Link>
     </div>
   );
 }

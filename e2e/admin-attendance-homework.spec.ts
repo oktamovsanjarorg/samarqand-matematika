@@ -25,6 +25,8 @@ test("T-219, T-223, BR-G02, BR-G03: keldi/kelmadi/kechikdi, uy vazifasi va izoh;
   const status = (n: string) => sheet.getByRole("radiogroup", { name: n, exact: true });
   const homework = (n: string) => sheet.getByRole("radiogroup", { name: `${n}: uy vazifasi` });
   const note = (n: string) => sheet.getByRole("textbox", { name: `${n}: izoh` });
+  // R-07: izoh maydoni faqat bosilganda ochiladi (24 kishilik guruhda sahifa qisqa)
+  const row = (n: string) => sheet.getByTestId("attendance-row").filter({ hasText: n });
 
   // T-223: ustoz tartibi, "Sababli" yo'q
   await expect(status(came).getByRole("radio")).toHaveText(["Keldi", "Kelmadi", "Kechikdi"]);
@@ -33,21 +35,22 @@ test("T-219, T-223, BR-G02, BR-G03: keldi/kelmadi/kechikdi, uy vazifasi va izoh;
   await expect(note(came)).toHaveCount(0);
 
   await status(came).getByRole("radio", { name: "Keldi" }).click();
-  await homework(came).getByRole("radio", { name: "Chala bajarilgan" }).click();
+  await homework(came).getByRole("radio", { name: "Chala" }).click();
+  await expect(note(came)).toHaveCount(0);
+  await row(came).getByRole("button", { name: "Izoh" }).click();
   await note(came).fill("2-misol qoldi");
   await status(absent).getByRole("radio", { name: "Kelmadi" }).click();
-  // Kelmaganda uy vazifasi so'ralmaydi, faqat izoh
+  // Kelmaganda uy vazifasi so'ralmaydi, faqat izoh (sababi)
   await expect(homework(absent)).toHaveCount(0);
+  await row(absent).getByRole("button", { name: "Sababi" }).click();
   await note(absent).fill("Kasal");
   await page.screenshot({ path: "e2e/.results/admin-attendance-homework.png", fullPage: true });
   await sheet.getByRole("button", { name: "Saqlash" }).click();
   await expect(sheet).toContainText("Saqlandi. Oʻquvchilarga va ota-onalariga xabar boradi");
 
   await page.reload();
-  await expect(homework(came).getByRole("radio", { name: "Chala bajarilgan" })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  );
+  await expect(homework(came).getByRole("radio", { name: "Chala" })).toHaveAttribute("aria-checked", "true");
+  // Yozilgan izoh qayta ochilganda ko'rinib turadi
   await expect(note(came)).toHaveValue("2-misol qoldi");
   await expect(status(absent).getByRole("radio", { name: "Kelmadi" })).toHaveAttribute(
     "aria-checked",
@@ -57,10 +60,7 @@ test("T-219, T-223, BR-G02, BR-G03: keldi/kelmadi/kechikdi, uy vazifasi va izoh;
 
   // Kechikdi ham kelgan hisoblanadi: uy vazifasi qoladi; kelmadi bo'lsa yo'qoladi
   await status(came).getByRole("radio", { name: "Kechikdi" }).click();
-  await expect(homework(came).getByRole("radio", { name: "Chala bajarilgan" })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  );
+  await expect(homework(came).getByRole("radio", { name: "Chala" })).toHaveAttribute("aria-checked", "true");
   await status(came).getByRole("radio", { name: "Kelmadi" }).click();
   await expect(homework(came)).toHaveCount(0);
   await expect(note(came)).toHaveValue("2-misol qoldi");
