@@ -71,7 +71,7 @@ export async function openAsTelegram(
     requestContact(cb) { window.__contactRequested = true; if (cb) cb(true); },
     openLink(url) { window.__openedLink = url; },
   } };`;
-  await page.route("https://telegram.org/js/telegram-web-app.js", async (r) => {
+  await page.route("**/assets/telegram-web-app-*.js", async (r) => {
     if (scriptDelayMs !== null) await new Promise((done) => setTimeout(done, scriptDelayMs));
     await r.fulfill({ contentType: "text/javascript", body: stub });
   });

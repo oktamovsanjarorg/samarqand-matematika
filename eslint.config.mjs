@@ -22,7 +22,14 @@ const DB = ["@samarqand/db", "@prisma/client", "@samarqand/db/*"];
 export default [
   js.configs.recommended,
   {
-    ignores: ["**/dist/**", "**/.turbo/**", "**/node_modules/**", "**/coverage/**", "**/*.d.ts"],
+    ignores: [
+      "**/dist/**",
+      "**/.turbo/**",
+      "**/node_modules/**",
+      "**/coverage/**",
+      "**/*.d.ts",
+      "**/public/assets/telegram-web-app-*.js",
+    ],
   },
   {
     files: ["**/*.ts", "**/*.tsx"],
