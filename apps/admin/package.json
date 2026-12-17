@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fontsource-variable/commissioner": "5.3.1",
+    "@samarqand/ui": "workspace:*",
     "@samarqand/ui-tokens": "workspace:*",
     "@tanstack/react-query": "5.105.2",
     "fflate": "0.8.2",
