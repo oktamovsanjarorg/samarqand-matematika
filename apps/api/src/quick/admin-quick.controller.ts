@@ -64,6 +64,11 @@ export class AdminQuickController {
     return this.results.admin(id);
   }
 
+  @Get(":id/attempts/:attemptId")
+  sheetOf(@Param("id") id: string, @Param("attemptId") attemptId: string) {
+    return this.results.sheet(id, attemptId);
+  }
+
   /** Sahifa rasmi: tana xom bayt (image/jpeg, png, webp) */
   @Post(":id/pages")
   addPage(@Param("id") id: string, @Body() body: unknown) {

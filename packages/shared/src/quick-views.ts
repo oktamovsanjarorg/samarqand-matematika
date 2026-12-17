@@ -73,6 +73,18 @@ export interface AdminQuickResults {
   items: QuickItemStat[];
 }
 
+/** O'quvchi javob varaqasi (T-340): ustozga har savol, javobi va kalit, siyosatdan qat'i nazar */
+export interface AdminQuickSheet {
+  attemptId: string;
+  name: string;
+  groupName: string | null;
+  startedAt: string;
+  submittedAt: string | null;
+  score: number | null;
+  maxScore: number | null;
+  rows: { q: number; state: QuickState; yours: string | null; expected: QuickExpected | null }[];
+}
+
 /** O'quvchi ro'yxatidagi qator */
 export interface StudentQuickRow {
   id: string;
