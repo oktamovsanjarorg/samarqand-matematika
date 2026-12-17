@@ -57,6 +57,17 @@ describe("ota-ona havolasi kartada va botda tasdiq (T-231)", () => {
     expect((await preview("00000000", tg)).json()).toEqual({ status: "invalid" });
   });
 
+  it("R-02: o'quvchi ilovada o'z havolasini oladi (kartadagi bilan bir xil); boshqa rolga 403", async () => {
+    const s = await f.student(false);
+    const mine = await f.call("GET", "/me/parent-invite", s.headers);
+    expect(mine.statusCode).toBe(200);
+    const body = mine.json() as ParentInvite;
+    expect(body.url).toBe(`https://t.me/${TEST_BOT_USERNAME}?start=p_${body.code}`);
+    expect(((await invite(s.id)).json() as ParentInvite).code).toBe(body.code);
+    expect((await f.call("GET", "/me/parent-invite", f.teacher)).statusCode).toBe(403);
+    expect((await f.call("GET", "/me/parent-invite", {})).statusCode).toBe(401);
+  });
+
   it("ruxsat yo'q: o'quvchi, STUDENTS huquqisiz yordamchi va kalitsiz bot so'rovi", async () => {
     const s = await f.student(false);
     expect((await invite(s.id, s.headers)).statusCode).toBe(403);

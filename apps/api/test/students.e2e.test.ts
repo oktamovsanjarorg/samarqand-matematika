@@ -59,6 +59,7 @@ describe("Onboarding", () => {
       match: null,
       needsOnboarding: true,
       access: { full: false, accepted: false, parentApproved: false, paid: false, mode: "AUTO" },
+      hasPractice: expect.any(Boolean),
     });
   });
 

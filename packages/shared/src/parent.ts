@@ -1,7 +1,7 @@
 import type { ChildQuickRow } from "./child-progress";
 import type { CardMockRow } from "./insights";
 import type { StudentOfflineResult } from "./offline";
-import type { MySchool } from "./profile";
+import type { MyAttendance, MySchool } from "./profile";
 import type { AttemptSummary } from "./stats";
 import { z } from "zod";
 import { telegramProfileSchema } from "./telegram-profile";
@@ -130,6 +130,9 @@ export interface ChildSummary {
   recent: AttemptSummary[];
   group: MySchool["group"];
   attendance: MySchool["attendance"];
+  /** Oxirgi belgilangan dars (30 kun ichida), "bugun bordimi" javobi */
+  lastLesson: MyAttendance | null;
+  nextLesson: MySchool["nextLesson"];
   weekly: ChildWeeklyRow[];
   /** Hozir ochiq haftalik va mock (T-138); to'liq kirishsiz farzandda bo'sh (BR-A04) */
   open: ChildOpenTest[];
