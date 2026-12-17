@@ -6,7 +6,7 @@ import { useBackButton } from "../../hooks/useBackButton";
 import { billingBase, useBilling } from "../../lib/billing";
 import { formatDay } from "../../lib/me";
 import { useChildren } from "../../lib/parent";
-import { uzDate } from "../../lib/time";
+import { uzDay } from "../../lib/today";
 import { PaymentHistory } from "../billing/PaymentHistory";
 import { ReceiptForm } from "../billing/ReceiptForm";
 import { ErrorState } from "../states";
@@ -27,7 +27,7 @@ function Status({ v, full }: { v: BillingView; full: boolean }) {
       testId={ends ? "active" : "billing-status"}
       label={ends ? `${left} kundan keyin tugaydi` : "Hozirgi holat"}
       value={
-        ends ? `${uzDate(`2000-${month}-${day}`)}gacha toʻlangan` : full ? "Hamma dars ochiq" : "Toʻlanmagan"
+        ends ? `${uzDay(`2000-${month}-${day}`)}gacha toʻlangan` : full ? "Hamma dars ochiq" : "Toʻlanmagan"
       }
     >
       <Truss width={170} className="pointer-events-none absolute -bottom-6 -right-3 opacity-15" />

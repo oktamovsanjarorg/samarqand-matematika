@@ -1,6 +1,7 @@
 import type { ChildDayMark, ChildResultRow, ChildSummary } from "@samarqand/shared";
 import { describe, expect, it } from "vitest";
-import { uzDate, uzDateWeekday } from "../../lib/time";
+import { uzDateWeekday } from "../../lib/time";
+import { uzDay } from "../../lib/today";
 import { lessonSentence, monthLessons, recentLessons, totalFacts } from "./lessons";
 import { lastSub, resultSub, scoreText } from "./results";
 
@@ -50,7 +51,7 @@ describe("BR-PA02: ota-ona darslar roʻyxati (T-352)", () => {
   });
 
   it("o'zbekcha sana", () => {
-    expect(uzDate("2026-12-08")).toBe("8-dekabr");
+    expect(uzDay("2026-12-08")).toBe("8-dekabr");
     expect(uzDateWeekday("2026-12-17")).toBe("17-dekabr, payshanba");
   });
 });

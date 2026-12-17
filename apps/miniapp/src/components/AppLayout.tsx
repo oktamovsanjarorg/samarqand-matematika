@@ -1,20 +1,40 @@
-import { BarChart3, BookOpen, Bot, ClipboardList, User } from "lucide-react";
+import { BottomNav, type LinkRender, type NavItem } from "@samarqand/ui";
+import { BarChart3, Bot, HeartHandshake, MessageCircle, PencilRuler, Sun, User } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
+import { useProfile } from "../lib/me";
+import { activeTab } from "../lib/tabs";
 import { useAuth } from "../store/auth";
 import { ExpandBanner } from "./ExpandBanner";
 import { PageBoundary } from "./PageBoundary";
-import { ParentNav } from "./ParentNav";
 import { StaffViewBar } from "./StaffViewBar";
 
-/** O'quvchi nima qiladi: test ishlaydi, dars o'qiydi, natijasini ko'radi, AI'dan so'raydi (T-345) */
-const STUDENT_TABS = [
-  { to: "/", label: "Testlar", Icon: ClipboardList },
-  { to: "/lessons", label: "Darslar", Icon: BookOpen },
-  { to: "/results", label: "Natijalar", Icon: BarChart3 },
-  { to: "/tutor", label: "AI yordamchi", Icon: Bot },
-  { to: "/profile", label: "Profil", Icon: User },
+const tab = (href: string, label: string, Icon: typeof Sun): NavItem => ({
+  href,
+  label,
+  icon: <Icon size={22} aria-hidden />,
+});
+
+/** R-03: "Mashq" faqat nashr qilingan test yoki dars bo'lsa chiqadi: bo'sh tab ko'rsatilmaydi */
+const studentTabs = (hasPractice: boolean): NavItem[] => [
+  tab("/", "Bugun", Sun),
+  ...(hasPractice ? [tab("/practice", "Mashq", PencilRuler)] : []),
+  tab("/results", "Natijalar", BarChart3),
+  tab("/tutor", "AI yordamchi", Bot),
+  tab("/profile", "Profil", User),
 ];
+// Ota-onaga mashq va AI kerak emas: Farzandim, ustozga yozish (T-360) va Profil (T-070)
+const PARENT_TABS = [
+  tab("/", "Farzandim", HeartHandshake),
+  tab("/messages", "Ustoz", MessageCircle),
+  tab("/profile", "Profil", User),
+];
+
+const routerLink: LinkRender = ({ href, children, ...rest }) => (
+  <Link to={href} {...rest}>
+    {children}
+  </Link>
+);
 
 /**
  * T-134: pastki tab sahifalari (T-131 da alohida chunk) brauzer bo'sh turganda oldindan yuklanadi:
@@ -25,7 +45,7 @@ function usePrefetchTabs(isParent: boolean) {
     const load = () => {
       void import("../pages/ProfilePage").catch(() => undefined);
       if (isParent) return void import("../pages/MessagesPage").catch(() => undefined);
-      void import("../pages/LessonsPage").catch(() => undefined);
+      void import("../pages/PracticePage").catch(() => undefined);
       void import("../pages/ResultsPage").catch(() => undefined);
       void import("../pages/TutorPage").catch(() => undefined);
     };
@@ -73,9 +93,10 @@ function useKeyboardOpen() {
   return open;
 }
 
-/** Pastki navigatsiya: o'quvchiga 5 tab, ota-onaga 3 (ParentNav) (docs/11-ux.md, T-345) */
+/** Pastki navigatsiya: o'quvchiga 4 yoki 5 tab, ota-onaga 3 (docs/11-ux.md) */
 export function AppLayout() {
   const isParent = useAuth((s) => s.user?.role === "PARENT");
+  const hasPractice = !!useProfile().data?.hasPractice;
   usePrefetchTabs(isParent);
   const { pathname } = useLocation();
   const keyboard = useKeyboardOpen();
@@ -92,32 +113,14 @@ export function AppLayout() {
           </Suspense>
         </PageBoundary>
       </main>
-      {isParent ? (
-        <div className={keyboard ? "hidden" : "shrink-0"}>
-          <ParentNav />
-        </div>
-      ) : (
-        <nav
-          aria-label="Pastki menyu"
-          className={`shrink-0 ${keyboard ? "hidden" : "grid"} grid-cols-5 border-t border-hint/15 bg-section pb-safe-bottom`}
-        >
-          {STUDENT_TABS.map(({ to, label, Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === "/"}
-              className={({ isActive }) =>
-                `tap flex min-h-14 flex-col items-center justify-center gap-0.5 px-0.5 text-center text-[11px] font-semibold leading-tight ${
-                  isActive ? "text-brand" : "text-hint"
-                }`
-              }
-            >
-              <Icon size={22} />
-              {label}
-            </NavLink>
-          ))}
-        </nav>
-      )}
+      <div className={keyboard ? "hidden" : "shrink-0"}>
+        <BottomNav
+          label="Pastki menyu"
+          items={isParent ? PARENT_TABS : studentTabs(hasPractice)}
+          active={activeTab(pathname, isParent)}
+          link={routerLink}
+        />
+      </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import type { ChildResultRow, ChildSummary } from "@samarqand/shared";
-import { uzDate } from "../../lib/time";
+import { uzDay } from "../../lib/today";
 
 const num = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
 
@@ -28,7 +28,7 @@ function gradeOf(r: ChildResultRow, s: ChildSummary) {
 export function resultSub(r: ChildResultRow, s: ChildSummary): string {
   if (r.missed) return "Topshirmagan";
   const p = placeOf(r, s);
-  return [uzDate(r.date), p && `${p.place}-oʻrin`, gradeOf(r, s)].filter(Boolean).join(", ");
+  return [uzDay(r.date), p && `${p.place}-oʻrin`, gradeOf(r, s)].filter(Boolean).join(", ");
 }
 
 /** Oxirgi test ostidagi gap: nechanchi o'rin va shu turdagi oldingisida qanday edi */

@@ -38,13 +38,13 @@ test("BR-A07, T-351: ustoz Telegramʼda oʻquvchi va ota-ona koʻrinishiga oʻta
   await expect(bar.getByRole("button")).toHaveText(["Admin", "Oʻquvchi", "Ota-ona"]);
   await expect(bar.getByRole("button", { name: "Oʻquvchi" })).toHaveAttribute("aria-pressed", "true");
   const nav = page.getByRole("navigation", { name: "Pastki menyu" });
-  await expect(nav.getByRole("link", { name: "Darslar" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "AI yordamchi" })).toBeVisible();
   // Token manzil satrida qolmaydi
   expect(page.url()).not.toContain("view=");
   await page.screenshot({ path: "e2e/.results/staff-view-student.png" });
   // Yangilansa ham shu ko'rinishda qoladi
   await page.reload();
-  await expect(nav.getByRole("link", { name: "Darslar" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "AI yordamchi" })).toBeVisible();
 
   // Almashganda sahifa qayta yuklanmaydi
   await page.evaluate(() => Object.assign(window, { sameDocument: true }));
@@ -71,7 +71,7 @@ test("BR-A07, T-351: ustoz Telegramʼda oʻquvchi va ota-ona koʻrinishiga oʻta
   await expect(child.getByRole("heading", { name })).toBeVisible();
   await page.screenshot({ path: "e2e/.results/staff-view-parent.png" });
   await bar.getByRole("button", { name: "Oʻquvchi" }).click();
-  await expect(nav.getByRole("link", { name: "Darslar" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "AI yordamchi" })).toBeVisible();
   await bar.getByRole("button", { name: "Ota-ona" }).click();
   await expect(child.getByRole("heading", { name })).toBeVisible();
   expect(await page.evaluate(() => "sameDocument" in window)).toBe(true);
@@ -116,7 +116,7 @@ test("BR-A07: oʻquvchida almashtirish paneli yoʻq, soxta koʻrinish tokeni hec
   await openAsTelegram(page, { id: s.tg, first_name: "Oddiy" }, `/#view=${fake}`);
   await expect(page.getByTestId("hero")).toBeVisible();
   await expect(
-    page.getByRole("navigation", { name: "Pastki menyu" }).getByRole("link", { name: "Darslar" }),
+    page.getByRole("navigation", { name: "Pastki menyu" }).getByRole("link", { name: "AI yordamchi" }),
   ).toBeVisible();
   await expect(page.getByTestId("staff-view")).toHaveCount(0);
 });

@@ -1,12 +1,12 @@
 import { Lock } from "lucide-react";
 import { useProfile } from "../lib/me";
 import { useAuth } from "../store/auth";
-import { AccessCard } from "./home/AccessCard";
+import { AccessSteps } from "./today/AccessSteps";
 
 /** O'quvchiga: aynan qaysi qadam qolgani (BR-A04, T-088). Profil kelmaguncha umumiy matn */
 function StudentSteps() {
   const access = useProfile().data?.access;
-  return access && !access.full ? <AccessCard access={access} /> : null;
+  return access && !access.full ? <AccessSteps access={access} hero /> : null;
 }
 
 export function Locked({ title }: { title: string }) {

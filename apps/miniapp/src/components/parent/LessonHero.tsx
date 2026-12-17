@@ -1,12 +1,12 @@
 import type { ChildSummary, NextLesson } from "@samarqand/shared";
 import { Hero } from "@samarqand/ui";
-import { uzDate } from "../../lib/time";
+import { uzDay } from "../../lib/today";
 import { todayKey } from "./growth";
 import { lessonSentence } from "./lessons";
 import { Truss } from "./Truss";
 
 const when = (n: NextLesson, today: string) =>
-  [n.date === today ? "bugun" : uzDate(n.date), n.time].filter(Boolean).join(", ");
+  [n.date === today ? "bugun" : uzDay(n.date), n.time].filter(Boolean).join(", ");
 
 /** Sahifadagi birinchi javob: bugungi (yoki oxirgi) dars bitta gapda, ustoz izohi va keyingi dars */
 export function LessonHero({ s }: { s: ChildSummary }) {
@@ -17,7 +17,7 @@ export function LessonHero({ s }: { s: ChildSummary }) {
     ? "Keyingi dars"
     : last.date === today
       ? "Bugungi dars"
-      : `Oxirgi dars, ${uzDate(last.date)}`;
+      : `Oxirgi dars, ${uzDay(last.date)}`;
   const value = last ? lessonSentence(last) : next && when(next, today);
   return (
     <Hero label={label} value={value} testId="child-lesson">

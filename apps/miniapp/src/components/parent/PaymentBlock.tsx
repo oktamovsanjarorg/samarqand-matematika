@@ -3,7 +3,7 @@ import { Block, List, Note, Row, Tag } from "@samarqand/ui";
 import { ChevronRight, Wallet } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { formatDay } from "../../lib/me";
-import { uzDate } from "../../lib/time";
+import { uzDay } from "../../lib/today";
 import { useAuth } from "../../store/auth";
 
 const MISSING = (a: ChildSummary["access"]) =>
@@ -16,7 +16,7 @@ const MISSING = (a: ChildSummary["access"]) =>
 /** "DD.MM" → Toshkent sanasi bo'yicha "12-yanvargacha" */
 const until = (iso: string) => {
   const [day, month] = formatDay(iso).split(".");
-  return `${uzDate(`2000-${month}-${day}`)}gacha`;
+  return `${uzDay(`2000-${month}-${day}`)}gacha`;
 };
 
 /** BR-A04: to'liq kirish holati va to'lov muddati; yetishmayotgan qadam aniq yoziladi (T-070, T-121) */

@@ -66,7 +66,7 @@ test("BR-W02, BR-W04, BR-W08: o'quvchi haftalik testni bir marta topshiradi, nat
   const s = await createStudent(request, { fullName: "Haftalik Oquvchi", phone: "998901112207" });
   await grantFree(request, admin, "Haftalik Oquvchi");
 
-  await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/");
+  await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/practice");
   await expect(page.getByTestId("weekly-home")).toBeVisible();
   await page.getByTestId("weekly-home").getByRole("link", { name: "Barchasi" }).click();
   const row = page.getByTestId("weekly-row").filter({ hasText: title });

@@ -1,4 +1,11 @@
-import type { Mistake, MyProfile, MyProgress, MySchool, MyStats } from "@samarqand/shared";
+import type {
+  Mistake,
+  MyProfile,
+  MyProgress,
+  MySchool,
+  MyStats,
+  StudentOfflineResult,
+} from "@samarqand/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../store/auth";
 import { api } from "./api";
@@ -43,6 +50,16 @@ export function useMistakes() {
 export function useSchool() {
   const isStudent = useAuth((s) => s.user?.role === "STUDENT");
   return useQuery({ queryKey: ["school"], queryFn: () => api<MySchool>("/me/school"), enabled: isStudent });
+}
+
+/** Qog'ozda yozilgan testlar natijasi (T-056c): faqat o'quvchida */
+export function useOfflineResults() {
+  const isStudent = useAuth((s) => s.user?.role === "STUDENT");
+  return useQuery({
+    queryKey: ["offline-results"],
+    queryFn: () => api<StudentOfflineResult[]>("/me/offline-results"),
+    enabled: isStudent,
+  });
 }
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", timeZone: "Asia/Tashkent" });
