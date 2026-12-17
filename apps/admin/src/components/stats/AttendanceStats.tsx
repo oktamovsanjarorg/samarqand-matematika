@@ -2,7 +2,7 @@ import type { MonthStats } from "@samarqand/shared";
 import { Link, useSearchParams } from "react-router-dom";
 import { activeGroups, useGroups } from "../../lib/groups";
 import { AttendanceMonthReport } from "../groups/AttendanceMonth";
-import { Chip } from "../ui";
+import { GroupRail } from "../groups/GroupRail";
 import { StatCard } from "./StatCard";
 import { percent } from "./StudyStats";
 
@@ -42,16 +42,14 @@ function GroupReport({ month }: { month: string }) {
     setParams(next, { replace: true });
   };
   return (
-    <div className="space-y-2">
-      <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Guruh">
-        {groups.map((g) => (
-          <Chip key={g.id} on={g.id === current.id} onClick={() => choose(g.id)}>
-            {g.name}
-          </Chip>
-        ))}
-      </div>
+    <GroupRail
+      label="Guruh"
+      items={groups.map((g) => ({ id: g.id, name: g.name, count: g.studentCount }))}
+      value={current.id}
+      onChange={choose}
+    >
       <AttendanceMonthReport key={current.id} groupId={current.id} groupName={current.name} month={month} />
-    </div>
+    </GroupRail>
   );
 }
 

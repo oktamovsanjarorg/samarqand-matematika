@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { GroupLink } from "../components/BackNav";
 import { Attendance } from "../components/groups/Attendance";
-import { Chip, EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
+import { GroupRail, type RailItem } from "../components/groups/GroupRail";
+import { EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
 import { useGroups } from "../lib/groups";
 
 /** T-253: qisman belgilangan guruh: hammasi emas, lekin kamida bittasi */
@@ -13,27 +14,15 @@ const partial = (g: AdminGroupRow) => !g.markedToday && g.markedTodayCount > 0;
 const chipCount = (g: AdminGroupRow) =>
   partial(g) ? `${g.markedTodayCount}/${g.studentCount}` : g.studentCount;
 
-function GroupPicker(p: { groups: AdminGroupRow[]; value: string; onChange: (id: string) => void }) {
-  const marked = p.groups.filter((g) => g.markedToday).length;
-  return (
-    <div className="space-y-1">
-      {/* relative: sr-only matn aylantiriladigan qatordan chiqib, sahifani kengaytirmasin */}
-      <div className="relative flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Guruh">
-        {p.groups.map((g) => (
-          <Chip key={g.id} on={g.id === p.value} onClick={() => p.onChange(g.id)}>
-            {g.markedToday && <Check size={14} className="-ml-1 mr-1 inline align-[-2px]" aria-hidden />}
-            {g.name} <span className="font-normal tabular-nums">{chipCount(g)}</span>
-            {g.markedToday && <span className="sr-only">, bugun belgilangan</span>}
-            {partial(g) && <span className="sr-only">, bugun qisman belgilangan</span>}
-          </Chip>
-        ))}
-      </div>
-      <p className="text-sm text-hint" data-testid="marked-today">
-        Bugun belgilangan: {marked}/{p.groups.length} guruh
-      </p>
-    </div>
-  );
-}
+/** Guruh tanlovi elementlari: ✓ bugun belgilangan, son: qisman bo'lsa "belgilangan/jami" */
+const railItems = (groups: AdminGroupRow[]): RailItem[] =>
+  groups.map((g) => ({
+    id: g.id,
+    name: g.name,
+    icon: g.markedToday ? <Check size={14} className="shrink-0" aria-hidden /> : undefined,
+    count: chipCount(g),
+    sr: g.markedToday ? ", bugun belgilangan" : partial(g) ? ", bugun qisman belgilangan" : undefined,
+  }));
 
 /** Tanlangan guruh: manzildagi, bo'lmasa bugun hali belgilanmagan birinchisi (T-217), bo'lmasa birinchisi */
 function pick(groups: AdminGroupRow[], id: string | null): AdminGroupRow | undefined {
@@ -64,12 +53,17 @@ export function AttendancePage() {
         />
       )}
       {current && (
-        <>
-          <GroupPicker
-            groups={groups}
-            value={current.id}
-            onChange={(id) => setParams({ group: id }, { replace: true })}
-          />
+        <GroupRail
+          label="Guruh"
+          items={railItems(groups)}
+          value={current.id}
+          onChange={(id) => setParams({ group: id }, { replace: true })}
+          footer={
+            <p className="text-sm text-hint lg:px-2 lg:pt-1 lg:text-xs" data-testid="marked-today">
+              Bugun belgilangan: {groups.filter((g) => g.markedToday).length}/{groups.length} guruh
+            </p>
+          }
+        >
           <Attendance
             key={current.id}
             groupId={current.id}
@@ -82,7 +76,7 @@ export function AttendancePage() {
           >
             <BarChart3 size={18} aria-hidden="true" /> Davomat statistikasi
           </Link>
-        </>
+        </GroupRail>
       )}
     </div>
   );

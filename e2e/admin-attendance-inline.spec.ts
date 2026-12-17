@@ -1,0 +1,92 @@
+import { expect, test, type APIRequestContext } from "@playwright/test";
+import { adminHeaders, apiPost, createStudent, loginAdmin } from "./api";
+import { E2E_PREFIX } from "./telegram";
+
+const API = "http://127.0.0.1:4300/api";
+const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tashkent" }).format(new Date());
+const human = (d: string) => d.split("-").reverse().slice(0, 2).join(".");
+
+/** Guruh, bitta o'quvchi va bugungi "Kelmadi" belgisi */
+async function setup(request: APIRequestContext) {
+  const admin = await adminHeaders(request);
+  const stamp = [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
+  const fullName = `Katak Tahrir${stamp}`;
+  await createStudent(request, { fullName });
+  const found = await request.get(`${API}/admin/students?filter=all&q=${encodeURIComponent(fullName)}`, {
+    headers: admin,
+  });
+  const [userId] = ((await found.json()) as { id: string }[]).map((s) => s.id);
+  const name = `${E2E_PREFIX}Katak ${stamp}`;
+  const g = await apiPost<{ id: string }>(request, "/admin/groups", admin, { name, schedule: null });
+  await apiPost(request, `/admin/groups/${g.id}/students`, admin, { userIds: [userId] });
+  const date = today();
+  const put = await request.put(`${API}/admin/groups/${g.id}/attendance`, {
+    headers: admin,
+    data: { date, marks: [{ userId, status: "ABSENT" }] },
+  });
+  expect(put.ok()).toBe(true);
+
+  return { admin, fullName, userId, name, g, date };
+}
+
+test("Oylik jadvalda katak shu yerning oʻzida tahrirlanadi; guruh tanlovi chapda", async ({
+  page,
+  request,
+}) => {
+  const { admin, fullName, userId, name, g, date } = await setup(request);
+  await loginAdmin(page, request, `stats?bolim=davomat&group=${g.id}`);
+  const report = page.getByLabel("Oylik davomat");
+  const row = report.getByTestId("month-row").filter({ hasText: fullName });
+  const cell = row.getByRole("button", { name: `${fullName}, ${human(date)}: Kelmadi` });
+  await expect(cell).toHaveText("Y");
+
+  // Katak bosiladi → menyu → "Kechikdi": jadval va jami sonlar darhol, server ham shu
+  await cell.click();
+  const menu = page.getByTestId("mark-menu");
+  await expect(menu).toContainText("Oʻquvchi va ota-onasiga xabar boradi");
+  await menu.getByRole("radio", { name: /Kechikdi/ }).click();
+  await expect(menu).toHaveCount(0);
+  await expect(row.getByRole("button", { name: /: Kechikdi$/ })).toHaveText("K");
+  await expect(row.getByRole("cell").last()).toHaveText("1");
+  await expect
+    .poll(async () => {
+      const r = await request.get(`${API}/admin/groups/${g.id}/attendance?date=${date}`, { headers: admin });
+      return ((await r.json()) as { rows: { status: string | null }[] }).rows[0]?.status;
+    })
+    .toBe("LATE");
+
+  // Esc menyuni yopadi, hech narsa o'zgarmaydi
+  await row.getByRole("button", { name: /: Kechikdi$/ }).click();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+
+  // Belgini olib tashlash
+  await row.getByRole("button", { name: /: Kechikdi$/ }).click();
+  await menu.getByRole("button", { name: "Belgini olib tashlash" }).click();
+  await expect(row.getByRole("button", { name: /: Belgi yoʻq$/ })).toHaveText("·");
+
+  // Telefonda guruhlar chiplar qatorida, sahifa yon tomonga kengaymaydi
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: "e2e/.results/admin-attendance-inline-mobile.png", fullPage: true });
+
+  // Kompyuterda guruhlar chap tomonda ustun bo'lib turadi, jadval o'ngda
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const rail = page.getByRole("group", { name: "Guruh" });
+  const railBox = await rail.boundingBox();
+  const reportBox = await report.boundingBox();
+  expect(railBox && reportBox && railBox.x + railBox.width <= reportBox.x).toBe(true);
+  await expect(rail.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
+  // Kunning yagona belgisi olib tashlansa ustun ham yo'qoladi (jadvalda faqat belgilangan kunlar). Qaytaramiz:
+  // kompyuterda menyu katak yonida ochiladi
+  await request.put(`${API}/admin/groups/${g.id}/attendance`, {
+    headers: admin,
+    data: { date, marks: [{ userId, status: "PRESENT" }] },
+  });
+  await page.reload();
+  await row.getByRole("button", { name: /: Keldi$/ }).click();
+  await expect(menu.getByRole("radio", { name: /Keldi/ })).toHaveAttribute("aria-checked", "true");
+  await page.screenshot({ path: "e2e/.results/admin-attendance-inline-desktop.png" });
+});
