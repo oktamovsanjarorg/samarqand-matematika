@@ -38,16 +38,22 @@ const WeeklyTestPage = lazy(() =>
   import("./pages/WeeklyTestPage").then((m) => ({ default: m.WeeklyTestPage })),
 );
 
-// Faqat dev: production bundle'ga tushmaydi
 const OfflineResultPage = lazy(() =>
   import("./pages/OfflineResultPage").then((m) => ({ default: m.OfflineResultPage })),
 );
+// R-01: dizayn tizimi ko'rgazmasi. Alohida chunk, kirishsiz ochiladi (ma'lumot so'ramaydi), staging'da ko'rish uchun
 const KitPage = lazy(() => import("./pages/KitPage").then((m) => ({ default: m.KitPage })));
 
 const LandingPage = lazy(() => import("./pages/LandingPage").then((m) => ({ default: m.LandingPage })));
 
 /** T-166: Telegram'dan tashqarida (oddiy brauzer) landing, ichida ilova; T-351: xodim brauzerda ham ko'ra oladi */
 export function App() {
+  if (window.location.pathname === "/_kit")
+    return (
+      <Suspense fallback={<Splash />}>
+        <KitPage />
+      </Suspense>
+    );
   if (!getInitData() && !viewToken())
     return (
       <Suspense fallback={<Splash />}>
@@ -97,16 +103,6 @@ function AppRoutes() {
         <Route path="messages" element={<MessagesPage />} />
         <Route path="mistakes" element={<MistakesPage />} />
       </Route>
-      {import.meta.env.DEV && (
-        <Route
-          path="_kit"
-          element={
-            <Suspense fallback={<Splash />}>
-              <KitPage />
-            </Suspense>
-          }
-        />
-      )}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
