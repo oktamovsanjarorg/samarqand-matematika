@@ -30,10 +30,10 @@ test("BR-S09, T-372: ilova ochiq turganda ajratilgan ota-onada bo'sh kabinet qol
   await page.clock.fastForward(61_000);
   // Ilova o'zi qayta kirishi istalgan payt boshlanadi: menyu tugmalari yo'qolgan bo'lsa bosilmaydi
   const start = page.getByPlaceholder("Masalan: Aziz Karimov");
-  for (const tab of ["Ustozga yozish", "Asosiy"])
+  for (const tab of ["Ustoz", "Farzandim"])
     if (!(await start.isVisible()))
       await page
-        .getByRole("link", { name: tab })
+        .getByRole("link", { name: tab, exact: true })
         .click({ timeout: 3000 })
         .catch(() => undefined);
   await expect(start).toBeVisible();

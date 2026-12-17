@@ -49,15 +49,15 @@ test("BR-A07, T-351: ustoz Telegramʼda oʻquvchi va ota-ona koʻrinishiga oʻta
   // Almashganda sahifa qayta yuklanmaydi
   await page.evaluate(() => Object.assign(window, { sameDocument: true }));
   await bar.getByRole("button", { name: "Ota-ona" }).click();
-  await expect(nav.getByRole("link")).toHaveText(["Asosiy", "Ustozga yozish", "Profil"]);
+  await expect(nav.getByRole("link")).toHaveText(["Farzandim", "Ustoz", "Profil"]);
   // T-378 (BR-S05): xodimga "Farzand ulanmagan" va farzand ulash yo'riqnomasi chiqmaydi
   await expect(page.getByText("Farzand ulanmagan")).toHaveCount(0);
   await nav.getByRole("link", { name: "Profil" }).click();
-  await expect(page.getByTestId("parent-children")).toContainText("Oʻquvchini Asosiy sahifada tanlang");
+  await expect(page.getByTestId("parent-children")).toContainText("Oʻquvchini Farzandim sahifasida tanlang");
   await expect(page.getByTestId("parent-add")).toHaveCount(0);
   await expect(page.getByText("ulanmagan")).toHaveCount(0);
   await page.screenshot({ path: "e2e/.results/staff-view-parent-profile.png" });
-  await nav.getByRole("link", { name: "Asosiy" }).click();
+  await nav.getByRole("link", { name: "Farzandim" }).click();
 
   // Istalgan o'quvchi shu yerning o'zida tanlanadi; boshqa ko'rinishga o'tib qaytsa ham joyida
   const search = page.getByRole("textbox", { name: "Oʻquvchini qidirish" });
@@ -101,7 +101,7 @@ test("BR-A07, T-351: brauzerda oʻquvchi kartasidan uning ota-onasi koʻradigan 
   const child = page.getByTestId("child");
   await expect(child).toContainText("Korinish Farzand");
   await expect(child.getByTestId("child-access")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Obunani toʻlash" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Toʻlov qilish" })).toHaveCount(0);
   await page.reload();
   await expect(child).toContainText("Korinish Farzand");
   await page.screenshot({ path: "e2e/.results/staff-view-child.png" });

@@ -61,7 +61,7 @@ async function remove(ids: string[]) {
   await prisma.$disconnect();
 }
 
-test("T-350, BR-PA02: ota-ona farzandining haftalik va oylik oʻsishini koʻradi", async ({
+test("T-350, BR-PA02: ota-ona farzandining shu oyi, testlari va butun davrini koʻradi", async ({
   page,
   request,
 }) => {
@@ -73,53 +73,38 @@ test("T-350, BR-PA02: ota-ona farzandining haftalik va oylik oʻsishini koʻradi
     await openAsTelegram(page, { id: parent.id, first_name: "Ota" }, "/profile");
     await page
       .getByTestId("parent-child")
-      .getByRole("link", { name: /Osish Farzand/ })
+      .getByRole("button", { name: /Osish Farzand/ })
       .click();
-    const growth = page.getByTestId("child-growth");
-    const period = growth.getByTestId("growth-period");
-    const head = growth.getByTestId("growth-headline");
-    await expect(head).toContainText("Shu hafta");
-    await expect(head).toContainText("80%");
-    await expect(head.getByTestId("growth-change")).toContainText("60% dan 80% ga oshdi");
-    // Kundalik: bugungi qatorda davomat, uy vazifasi va test natijasi
-    const today = period.getByTestId("diary-day").filter({ hasText: "Foizlar" });
-    await expect(today).toContainText("Keldi");
-    await expect(today).toContainText("Vazifa bajarilgan");
-    await expect(today).toContainText("8/10");
+    const child = page.getByTestId("child");
+    // Umumiy: shu oy panjarasi va oxirgi test
+    await expect(child.getByTestId("child-month")).toContainText("tasiga keldi");
+    await expect(child.getByTestId("child-last-test")).toContainText("Foizlar");
+    await expect(child.getByTestId("child-last-test")).toContainText("8/10");
     await page.waitForLoadState("networkidle");
-    await page.screenshot({ path: "e2e/.results/parent-growth-week.png" });
+    await page.screenshot({ path: "e2e/.results/parent-overview.png" });
 
-    // O'tgan hafta ustuni: natija va kelmagan darsi
-    await growth.getByRole("group", { name: "Testlar oʻrtachasi" }).getByRole("button").nth(6).click();
-    await expect(head).toContainText("60%");
-    await expect(head).toContainText("50% dan 60% ga oshdi");
-    await expect(period).toContainText("Kelmadi");
-    await page.screenshot({ path: "e2e/.results/parent-growth-prev.png" });
-
-    await growth.getByRole("button", { name: "Keyingi hafta" }).click();
-    await expect(head).toContainText("Shu hafta");
-    await expect(growth.getByRole("button", { name: "Keyingi hafta" })).toBeDisabled();
-
-    await growth.getByRole("button", { name: "Oylik" }).click();
-    await expect(head).toContainText("Shu oy");
-    await expect(growth.getByRole("group", { name: "Davomat" }).getByRole("button")).toHaveCount(6);
-    await page.screenshot({ path: "e2e/.results/parent-growth-month.png" });
-
-    // T-355: butun davr: uch haftaning hammasi va oylar jadvali
-    await growth.getByRole("button", { name: "Butun davr" }).click();
-    const all = growth.getByTestId("growth-all");
+    // T-355: boshqa oylar bitta havolada: butun davr yakuni va oylar jadvali
+    await child.getByRole("button", { name: "Oylar" }).click();
+    const all = page.getByTestId("growth-all");
     await expect(all).toContainText("63%");
     await expect(all).toContainText("2 tadan 2 ta");
     await expect(all.getByTestId("history-months").getByRole("row").nth(1)).toBeVisible();
     await page.screenshot({ path: "e2e/.results/parent-growth-all.png" });
+    await page.keyboard.press("Escape");
+    await expect(all).toHaveCount(0);
+
+    // Testlar: oylar bo'yicha o'rtacha va hamma natija, yangisi birinchi
+    await child.getByRole("tab", { name: "Testlar" }).click();
+    await expect(child.getByTestId("child-months")).toContainText("%");
+    const rows = child.getByTestId("child-test");
+    await expect(rows).toHaveCount(3);
+    await expect(rows.first()).toContainText("Foizlar");
+    await expect(rows.last()).toContainText("5/10");
+    await page.screenshot({ path: "e2e/.results/parent-tests.png" });
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
-
-    // Tez test natijasi Natijalar bo'limida ham bor
-    await page.getByTestId("child").getByRole("tab", { name: "Natijalar" }).click();
-    await expect(page.getByTestId("child-results")).toContainText("Foizlar");
   } finally {
     await remove(ids);
   }

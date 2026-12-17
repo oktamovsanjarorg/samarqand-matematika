@@ -1,133 +1,21 @@
-import type { ChildSummary, ChildView } from "@samarqand/shared";
-import { useQuery } from "@tanstack/react-query";
-import { Clock } from "lucide-react";
+import type { ChildView } from "@samarqand/shared";
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
-import { api } from "../../lib/api";
 import { useChildren } from "../../lib/parent";
 import { useAuth } from "../../store/auth";
 import { EmptyState, ErrorState } from "../states";
-import { ChildAttendance } from "./ChildAttendance";
-import { ChildGrowth } from "./ChildGrowth";
-import { ChildNotices } from "./ChildNotices";
-import { ChildResults } from "./ChildResults";
+import { Child, CHILD_TABS, type ChildTab } from "./Child";
+import { Loading, ParentScreen } from "./ParentScreen";
+import { PendingNote, PendingScreen } from "./Pending";
 import { PreviewSearch } from "./PreviewSearch";
-import { ChildTiles, type ChildTab } from "./ChildTiles";
-
-function PendingCard({ c }: { c: ChildView }) {
-  return (
-    <section className="card space-y-1" data-testid="child-pending">
-      <h2 className="font-extrabold">{c.name}</h2>
-      <p className="flex items-center gap-2 text-sm text-hint">
-        <Clock size={16} className="shrink-0" /> Ulanish soʻrovi ustoz tasdigʻini kutmoqda. Tasdiqlangach
-        natijalar shu yerda chiqadi.
-      </p>
-    </section>
-  );
-}
-
-const TABS: { id: ChildTab; label: string }[] = [
-  { id: "umumiy", label: "Umumiy" },
-  { id: "natijalar", label: "Natijalar" },
-  { id: "davomat", label: "Davomat" },
-];
-
-function Tabs({ value, onChange }: { value: ChildTab; onChange: (t: ChildTab) => void }) {
-  return (
-    <div
-      className="flex gap-1 rounded-xl border border-hint/15 bg-section p-1"
-      role="tablist"
-      aria-label="Farzand boʻlimlari"
-    >
-      {TABS.map((t) => (
-        <button
-          key={t.id}
-          type="button"
-          role="tab"
-          aria-selected={value === t.id}
-          onClick={() => onChange(t.id)}
-          className={`min-h-11 flex-1 rounded-lg text-sm font-bold ${value === t.id ? "bg-brand-soft text-brand" : "text-hint"}`}
-        >
-          {t.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** Bir nechta farzand: bittasi ochiq turadi, qolganlari bir bosishda (T-350) */
-function Switcher(p: { list: ChildView[]; value: string; onChange: (id: string) => void }) {
-  return (
-    <div className="flex gap-2 overflow-x-auto p-0.5" role="group" aria-label="Farzandlar">
-      {p.list.map((c) => {
-        const on = c.studentId === p.value;
-        return (
-          <button
-            key={c.studentId}
-            type="button"
-            aria-pressed={on}
-            onClick={() => p.onChange(c.studentId)}
-            className={`tap min-h-11 shrink-0 rounded-xl border px-4 text-sm font-bold ${
-              on ? "border-brand bg-brand text-white" : "border-hint/25 bg-section"
-            }`}
-          >
-            {c.name}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function Loading() {
-  return (
-    <div className="space-y-4" aria-busy="true">
-      <div className="skeleton h-14" />
-      <div className="skeleton h-20" />
-      <div className="skeleton h-64" />
-    </div>
-  );
-}
-
-/** Farzand sahifasi (T-069, T-303, T-350): nima qilish kerak, holati, bo'limlar */
-function Child(p: { c: ChildView; tab: ChildTab; setTab: (t: ChildTab) => void }) {
-  const id = p.c.studentId;
-  const q = useQuery({
-    queryKey: ["child", id],
-    queryFn: () => api<ChildSummary>(`/me/children/${id}`),
-  });
-  return (
-    <section className="space-y-4" data-testid="child">
-      <div className="px-1">
-        <h2 className="break-words text-2xl font-extrabold leading-tight">{p.c.name}</h2>
-        {q.data && (
-          <p className="flex flex-wrap gap-x-4 text-sm text-hint">
-            <span>{q.data.group ? q.data.group.name : "Guruhga biriktirilmagan"}</span>
-            {q.data.group?.schedule && <span>{q.data.group.schedule}</span>}
-          </p>
-        )}
-      </div>
-      {q.isPending && <Loading />}
-      {q.isError && !q.data && <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />}
-      {q.data && (
-        <>
-          <ChildNotices s={q.data} studentId={id} />
-          <ChildTiles s={q.data} open={p.setTab} />
-          <Tabs value={p.tab} onChange={p.setTab} />
-          {p.tab === "umumiy" && <ChildGrowth studentId={id} />}
-          {p.tab === "natijalar" && <ChildResults s={q.data} />}
-          {p.tab === "davomat" && <ChildAttendance studentId={id} />}
-        </>
-      )}
-    </section>
-  );
-}
 
 const NotLinked = () => (
-  <EmptyState
-    title="Farzand ulanmagan"
-    hint="Farzandingiz botga /ota yozib, sizga havola yuborsin. Oʻsha havolani oching."
-  />
+  <div className="px-4 pt-4">
+    <EmptyState
+      title="Farzand ulanmagan"
+      hint="Farzandingiz botga /ota yozib, sizga havola yuborsin. Oʻsha havolani oching."
+    />
+  </div>
 );
 
 /**
@@ -140,37 +28,48 @@ export function ParentHome() {
   // T-378: xodimga "Farzand ulanmagan" hech qachon chiqmaydi: u farzand ulamaydi, o'quvchini tanlaydi
   const staff = useAuth((s) => !!s.user?.staffView);
   return (
-    <div className="space-y-5">
-      {pick && <PreviewSearch onPicked={(child) => setParams({ child }, { replace: true })} />}
+    <ParentScreen>
+      {pick && (
+        <div className="px-4 pt-4">
+          <PreviewSearch onPicked={(child) => setParams({ child }, { replace: true })} />
+        </div>
+      )}
       <Children empty={staff ? null : <NotLinked />} />
-    </div>
+    </ParentScreen>
+  );
+}
+
+function Approved({ list, pending }: { list: ChildView[]; pending: ChildView[] }) {
+  const [params, setParams] = useSearchParams();
+  const current = list.find((c) => c.studentId === params.get("child")) ?? list[0];
+  if (!current) return null;
+  const tab = CHILD_TABS.find((t) => t.value === params.get("tab"))?.value ?? "umumiy";
+  const go = (child: string, next: ChildTab) => setParams({ child, tab: next }, { replace: true });
+  return (
+    <>
+      <Child
+        key={current.studentId}
+        child={current}
+        others={list.filter((c) => c !== current)}
+        tab={tab}
+        onTab={(t) => go(current.studentId, t)}
+        onPick={(id) => go(id, tab)}
+      />
+      {pending.map((c) => (
+        <PendingNote key={c.studentId} child={c} />
+      ))}
+    </>
   );
 }
 
 function Children({ empty }: { empty: ReactNode }) {
   const children = useChildren();
-  const [params, setParams] = useSearchParams();
   if (children.isPending) return <Loading />;
   if (children.isError && !children.data)
     return <ErrorState message={children.error.message} onRetry={() => void children.refetch()} />;
   if (!children.data.length) return empty;
   const approved = children.data.filter((c) => c.status === "APPROVED");
-  const current = approved.find((c) => c.studentId === params.get("child")) ?? approved[0];
-  const tab = TABS.find((t) => t.id === params.get("tab"))?.id ?? "umumiy";
-  const go = (child: string, next: ChildTab) => setParams({ child, tab: next }, { replace: true });
-  return (
-    <div className="space-y-5">
-      {current && approved.length > 1 && (
-        <Switcher list={approved} value={current.studentId} onChange={(id) => go(id, tab)} />
-      )}
-      {current && (
-        <Child key={current.studentId} c={current} tab={tab} setTab={(t) => go(current.studentId, t)} />
-      )}
-      {children.data
-        .filter((c) => c.status !== "APPROVED")
-        .map((c) => (
-          <PendingCard key={c.studentId} c={c} />
-        ))}
-    </div>
-  );
+  const pending = children.data.filter((c) => c.status !== "APPROVED");
+  if (!approved.length) return <PendingScreen rows={pending} />;
+  return <Approved list={approved} pending={pending} />;
 }

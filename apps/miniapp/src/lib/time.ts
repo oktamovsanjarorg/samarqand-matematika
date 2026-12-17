@@ -65,3 +65,11 @@ export function uzToday(now: Date): string {
   const w = WEEKDAYS[d.getUTCDay()] ?? "";
   return `${w.charAt(0).toUpperCase()}${w.slice(1)}, ${d.getUTCDate()}-${MONTHS[d.getUTCMonth()]}`;
 }
+
+/** "2026-12-08" → "8-dekabr" */
+export const uzDate = (date: string) =>
+  `${Number(date.slice(8, 10))}-${MONTHS[Number(date.slice(5, 7)) - 1] ?? ""}`;
+
+/** "2026-12-17" → "17-dekabr, payshanba" */
+export const uzDateWeekday = (date: string) =>
+  `${uzDate(date)}, ${WEEKDAYS[new Date(date).getUTCDay()] ?? ""}`;

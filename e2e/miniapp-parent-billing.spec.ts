@@ -36,8 +36,9 @@ test("T-121, BR-B07: ota-ona kabinetdan farzandi uchun chek yuboradi, ustoz kim 
 
   await openAsTelegram(page, { id: parent.id, first_name: "Ona" }, "/");
   const child = page.getByTestId("child").filter({ hasText: "Tolov Farzand" });
-  await child.getByRole("link", { name: "Obunani toʻlash" }).click();
-  await expect(page.getByRole("heading", { name: "Farzand obunasi" })).toBeVisible();
+  await child.getByRole("link", { name: "Toʻlov qilish" }).click();
+  await expect(page.getByRole("heading", { name: "Toʻlov", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /Karta orqali toʻlash/ }).click();
   await page.getByRole("radio", { name: new RegExp(plan) }).click();
   await expect(page.getByTestId("card")).toContainText("8600 0000 0000 0000");
   await page.getByLabel("Chek rasmi").setInputFiles({ name: "chek.png", mimeType: "image/png", buffer: PNG });

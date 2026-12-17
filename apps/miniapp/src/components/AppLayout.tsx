@@ -1,9 +1,10 @@
-import { BarChart3, BookOpen, Bot, ClipboardList, Home, MessageCircle, User } from "lucide-react";
+import { BarChart3, BookOpen, Bot, ClipboardList, User } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../store/auth";
 import { ExpandBanner } from "./ExpandBanner";
 import { PageBoundary } from "./PageBoundary";
+import { ParentNav } from "./ParentNav";
 import { StaffViewBar } from "./StaffViewBar";
 
 /** O'quvchi nima qiladi: test ishlaydi, dars o'qiydi, natijasini ko'radi, AI'dan so'raydi (T-345) */
@@ -12,12 +13,6 @@ const STUDENT_TABS = [
   { to: "/lessons", label: "Darslar", Icon: BookOpen },
   { to: "/results", label: "Natijalar", Icon: BarChart3 },
   { to: "/tutor", label: "AI yordamchi", Icon: Bot },
-  { to: "/profile", label: "Profil", Icon: User },
-];
-// Ota-onaga darslar, testlar va AI kerak emas: Asosiy, ustozga yozish (T-360) va Profil (T-070)
-const PARENT_TABS = [
-  { to: "/", label: "Asosiy", Icon: Home },
-  { to: "/messages", label: "Ustozga yozish", Icon: MessageCircle },
   { to: "/profile", label: "Profil", Icon: User },
 ];
 
@@ -78,10 +73,9 @@ function useKeyboardOpen() {
   return open;
 }
 
-/** Pastki navigatsiya: o'quvchiga 5 tab, ota-onaga 3 (docs/11-ux.md, T-345) */
+/** Pastki navigatsiya: o'quvchiga 5 tab, ota-onaga 3 (ParentNav) (docs/11-ux.md, T-345) */
 export function AppLayout() {
   const isParent = useAuth((s) => s.user?.role === "PARENT");
-  const tabs = isParent ? PARENT_TABS : STUDENT_TABS;
   usePrefetchTabs(isParent);
   const { pathname } = useLocation();
   const keyboard = useKeyboardOpen();
@@ -98,26 +92,32 @@ export function AppLayout() {
           </Suspense>
         </PageBoundary>
       </main>
-      <nav
-        aria-label="Pastki menyu"
-        className={`shrink-0 ${keyboard ? "hidden" : "grid"} ${isParent ? "grid-cols-3" : "grid-cols-5"} border-t border-hint/15 bg-section pb-safe-bottom`}
-      >
-        {tabs.map(({ to, label, Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === "/"}
-            className={({ isActive }) =>
-              `tap flex min-h-14 flex-col items-center justify-center gap-0.5 px-0.5 text-center text-[11px] font-semibold leading-tight ${
-                isActive ? "text-brand" : "text-hint"
-              }`
-            }
-          >
-            <Icon size={22} />
-            {label}
-          </NavLink>
-        ))}
-      </nav>
+      {isParent ? (
+        <div className={keyboard ? "hidden" : "shrink-0"}>
+          <ParentNav />
+        </div>
+      ) : (
+        <nav
+          aria-label="Pastki menyu"
+          className={`shrink-0 ${keyboard ? "hidden" : "grid"} grid-cols-5 border-t border-hint/15 bg-section pb-safe-bottom`}
+        >
+          {STUDENT_TABS.map(({ to, label, Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === "/"}
+              className={({ isActive }) =>
+                `tap flex min-h-14 flex-col items-center justify-center gap-0.5 px-0.5 text-center text-[11px] font-semibold leading-tight ${
+                  isActive ? "text-brand" : "text-hint"
+                }`
+              }
+            >
+              <Icon size={22} />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+      )}
     </div>
   );
 }

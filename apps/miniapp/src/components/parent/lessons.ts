@@ -1,7 +1,6 @@
-import type { ChildDayMark, ChildPeriod } from "@samarqand/shared";
-import { dayMonth } from "./growth";
+import type { AttendanceStatus, ChildDayMark, ChildPeriod, HomeworkStatus } from "@samarqand/shared";
 
-/** Darslar ro'yxati filtri (T-352) */
+/** Davomat bo'limidagi filtr (T-352) */
 export const LESSON_FILTERS = [
   { id: "all", label: "Hammasi", match: () => true },
   { id: "absent", label: "Kelmagan", match: (d: ChildDayMark) => d.status === "ABSENT" },
@@ -16,40 +15,52 @@ export function recentLessons(days: ChildDayMark[], today: string, n = 30): Chil
   return days.filter((d) => d.date >= from).sort((a, b) => b.date.localeCompare(a.date));
 }
 
-/** Uy vazifasi: faqat ustoz belgilagan darslar sanaladi, belgilanmagani "qilmagan" emas */
-export function homeworkText(days: ChildDayMark[]): string {
-  const marked = days.filter((d) => d.homework).length;
-  if (!marked) return "Uy vazifasi hali belgilanmagan";
-  const done = days.filter((d) => d.homework === "DONE").length;
-  return `Uy vazifasi: ${marked} tadan ${done} tasini bajargan`;
+const CAME: Record<AttendanceStatus, string> = {
+  PRESENT: "Darsga keldi",
+  LATE: "Darsga kechikdi",
+  ABSENT: "Darsga kelmadi",
+};
+const HOMEWORK: Record<HomeworkStatus, string> = {
+  DONE: "vazifa qilingan",
+  PARTIAL: "vazifa chala",
+  NOT_DONE: "vazifa qilinmagan",
+};
+
+/** "Bugun bordimi" javobi bitta gapda. Kelmagan kunda vazifa aytilmaydi */
+export const lessonSentence = (d: Pick<ChildDayMark, "status" | "homework">) =>
+  d.status !== "ABSENT" && d.homework ? `${CAME[d.status]}, ${HOMEWORK[d.homework]}` : CAME[d.status];
+
+/** Bir oy darslari, eskidan yangiga. Kechikkan ham "keldi"; belgilanmagan vazifa "qilmagan" emas */
+export function monthLessons(days: ChildDayMark[], today: string) {
+  const month = today.slice(0, 7);
+  const rows = days.filter((d) => d.date.startsWith(month)).sort((a, b) => a.date.localeCompare(b.date));
+  const count = (match: (d: ChildDayMark) => boolean) => rows.filter(match).length;
+  return {
+    rows,
+    came: count((d) => d.status !== "ABSENT"),
+    late: count((d) => d.status === "LATE"),
+    homeworkMarked: count((d) => d.homework !== null),
+    homeworkDone: count((d) => d.homework === "DONE"),
+  };
 }
 
 export interface MonthFact {
   label: string;
   value: string;
-  /** Aynan qaysi kunlar: "03.12, 08.12" */
-  dates?: string;
 }
 
-/** Oy yakuni (T-352): sanoq va uning ostida kunlari (butun davrda sanasiz, T-355: ro'yxat juda uzun). Chala va bajarilmagan vazifa faqat bo'lsa chiqadi */
-export function monthFacts(p: ChildPeriod, days: ChildDayMark[], withDates = true): MonthFact[] {
-  const counted = (label: string, match: (d: ChildDayMark) => boolean): MonthFact => {
-    const found = days.filter(match);
-    return {
-      label,
-      value: `${found.length} marta`,
-      ...(withDates && { dates: found.map((d) => dayMonth(d.date)).join(", ") }),
-    };
-  };
+/** Butun davr yakuni (T-355). Chala va bajarilmagan vazifa faqat bo'lsa chiqadi */
+export function totalFacts(p: ChildPeriod): MonthFact[] {
   const { done, partial, notDone } = p.homework;
   const homework = done + partial + notDone;
+  const times = (label: string, n: number) => ({ label, value: `${n} marta` });
   return [
-    { label: "Keldi", value: `${p.attendance.came - p.attendance.late} marta` },
-    counted("Kechikdi", (d) => d.status === "LATE"),
-    counted("Kelmadi", (d) => d.status === "ABSENT"),
+    times("Keldi", p.attendance.came - p.attendance.late),
+    times("Kechikdi", p.attendance.late),
+    times("Kelmadi", p.attendance.absent),
     { label: "Vazifa bajarilgan", value: homework ? `${homework} tadan ${done} ta` : "Belgilanmagan" },
-    ...(partial ? [counted("Vazifa chala", (d) => d.homework === "PARTIAL")] : []),
-    ...(notDone ? [counted("Vazifa bajarilmagan", (d) => d.homework === "NOT_DONE")] : []),
+    ...(partial ? [times("Vazifa chala", partial)] : []),
+    ...(notDone ? [times("Vazifa bajarilmagan", notDone)] : []),
     { label: "Topshirgan testlari", value: `${p.tests} ta` },
   ];
 }

@@ -28,7 +28,7 @@ test("T-360, BR-X01, BR-X03: ota-ona ustozga yozadi, javob ilovada xodim ismisiz
   );
 
   await openAsTelegram(page, { id: parent.id, first_name: "Ota" });
-  await page.getByRole("link", { name: "Ustozga yozish" }).click();
+  await page.getByRole("link", { name: "Ustoz", exact: true }).click();
   await expect(page.getByText("Farzandingiz haqida savolingiz")).toBeVisible();
   await page.getByLabel("Ustozga xabar").fill("Farzandim darsga qatnashyaptimi?");
   await page.getByRole("button", { name: "Yuborish" }).click();
