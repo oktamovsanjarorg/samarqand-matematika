@@ -1,5 +1,8 @@
 # Contabo `apps1`: 443 umumiy edge (repo apps1-edge) orqali PROXY protocol bilan keladi.
-# Shu tufayli Caddy mijozning haqiqiy IP'sini ko'radi (rate limit to'g'ri ishlaydi). HTTP/3 yo'q.
+# Shu tufayli Caddy mijozning haqiqiy IP'sini ko'radi (rate limit to'g'ri ishlaydi).
+# T-394 HTTP/3: `h3` shu yerda faqat Alt-Svc e'lon qilish uchun. QUIC (UDP 443) nginx'dan o'tmaydi, uni onatili
+# edge-caddy qabul qiladi va TCP + PROXY v2 bilan shu :443 ga uzatadi (sherzodabduxalimov infra/edge/http3-boshqa-loyihalar.caddy).
+# U ishlamasa ham brauzer o'zi TCP'ga qaytadi.
 servers :443 {
 	listener_wrappers {
 		proxy_protocol {
@@ -8,7 +11,7 @@ servers :443 {
 		}
 		tls
 	}
-	protocols h1 h2
+	protocols h1 h2 h3
 }
 metrics {
 	per_host
