@@ -52,9 +52,16 @@ export function ScheduleControls({
   });
   if (!open)
     return (
-      <Button variant="secondary" onClick={() => setOpen(true)} disabled={!ready}>
-        <CalendarClock size={16} /> Vaqtini belgilash
-      </Button>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        disabled={!ready}
+        aria-label="Vaqtini belgilash"
+        title="Vaqtini belgilash"
+        className="tap grid min-h-btn w-14 shrink-0 place-items-center rounded-ctl bg-soft text-brand disabled:opacity-40"
+      >
+        <CalendarClock size={20} aria-hidden="true" />
+      </button>
     );
   return (
     <div className="flex w-full flex-wrap items-end gap-2 rounded-xl bg-brand/5 p-3">
@@ -91,11 +98,12 @@ export function ScheduledList() {
   });
   if (!q.data?.length) return null;
   return (
-    <section className="card space-y-2" aria-label="Rejalashtirilgan eʼlonlar">
-      <h2 className="flex items-center gap-2 font-bold">
-        <CalendarClock size={18} className="text-brand" /> Rejalashtirilgan eʼlonlar
-      </h2>
-      <ul className="divide-y divide-hint/10 text-sm">
+    <section
+      className="space-y-2 bg-section px-4 py-3.5 md:rounded-block"
+      aria-label="Rejalashtirilgan eʼlonlar"
+    >
+      <h2 className="text-block">Rejalashtirilgan</h2>
+      <ul className="divide-y divide-line text-sm">
         {q.data.map((r) => (
           <li key={r.id} className="flex items-start gap-2 py-2" data-testid="scheduled-row">
             <div className="min-w-0 flex-1 space-y-1">

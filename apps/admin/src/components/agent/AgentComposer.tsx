@@ -22,11 +22,9 @@ export function AgentComposer(p: {
         aria-label="AI yordamchiga xabar"
         value={p.text}
         maxLength={AGENT_MESSAGE_MAX}
-        rows={3}
+        rows={2}
         disabled={p.locked}
-        placeholder={
-          p.locked ? "Avval amalni tasdiqlang yoki rad eting" : "Masalan: yangi oʻquvchilarni qabul qil"
-        }
+        placeholder={p.locked ? "Avval amalni tasdiqlang yoki rad eting" : "Nima qilish kerak?"}
         onChange={(e) => p.setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey) {
@@ -34,7 +32,7 @@ export function AgentComposer(p: {
             p.onSend(p.text);
           }
         }}
-        className="min-h-11 flex-1 resize-y rounded-xl border border-hint/25 bg-section px-3 py-2"
+        className="min-h-11 flex-1 resize-y rounded-ctl border border-field bg-section px-3 py-2 outline-none focus:border-link"
       />
       <Button type="submit" aria-label="Yuborish" busy={p.busy} disabled={!p.text.trim() || p.locked}>
         <Send size={16} />
