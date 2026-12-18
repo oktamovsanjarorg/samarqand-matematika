@@ -4,11 +4,8 @@ import type { InlineKeyboardButton } from "grammy/types";
 /** T-342: "Qaysi testga biriktiray?" xabari matnlari va tugmalari (sof funksiyalar) */
 
 export const QA_PREFIX = "qa:";
-export const NO_QUICK_TESTS =
-  "Hali tez test yoʻq. Avval panelda test yarating (nom va savollar soni), keyin shu yerga yuboring.";
 export const PDF_HINT =
   "PDF faylni panelda yuklang: u yerda sahifalar rasmga aylantiriladi. Botga esa sahifalarni rasm qilib yuborish mumkin.";
-export const IMAGES_ONLY = "Testga faqat rasm (JPG, PNG, WEBP) yoki PDF biriktiriladi.";
 
 export type AttachPayload =
   { kind: "key"; text: string; answers: number } | { kind: "pages"; fileIds: string[] };

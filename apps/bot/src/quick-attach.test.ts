@@ -2,7 +2,7 @@ import type { QuickTarget } from "@samarqand/shared";
 import type { Message } from "grammy/types";
 import { describe, expect, it } from "vitest";
 import { createAttachStore } from "./attach-store";
-import { fileOf } from "./quick-attach";
+import { fileOf, fromBot } from "./quick-attach";
 import { attachOutcome, menuKeyboard, menuText, orderTargets, parsePick } from "./quick-attach-text";
 
 const t = (id: string, questionCount: number, title = `Test ${id}`): QuickTarget => ({
@@ -95,5 +95,17 @@ describe("T-342 fayl turi", () => {
     });
     expect(fileOf(msg({ document: { file_id: "d", mime_type: "application/pdf" } })).kind).toBe("pdf");
     expect(fileOf(msg({ voice: { file_id: "v" } })).kind).toBe("other");
+  });
+});
+
+describe("T-342 botning o'z xabari qayta yuborilsa so'ralmaydi", () => {
+  const msg = (m: object) => ({ message_id: 1, ...m }) as unknown as Message;
+  it("botdan forward yoki via_bot — o'zimizniki; boshqa joydan forward — yo'q", () => {
+    const user = (id: number) => ({ forward_origin: { type: "user", date: 0, sender_user: { id } } });
+    expect(fromBot(msg(user(42)), 42)).toBe(true);
+    expect(fromBot(msg({ via_bot: { id: 42 } }), 42)).toBe(true);
+    expect(fromBot(msg(user(7)), 42)).toBe(false);
+    expect(fromBot(msg({ forward_origin: { type: "channel", date: 0 } }), 42)).toBe(false);
+    expect(fromBot(msg({}), 42)).toBe(false);
   });
 });
