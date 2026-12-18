@@ -80,7 +80,11 @@ function Preview({ c }: { c: AdminStudentCard }) {
         Toʻliq kartani ochish
       </Link>
       <CashSheet
-        student={paying ? { id: s.id, name, groupName: s.groupName, paidUntil: c.paidUntil } : null}
+        student={
+          paying
+            ? { id: s.id, name, groupName: s.groupName, paidUntil: c.paidUntil, price: c.priceUzs }
+            : null
+        }
         onClose={() => setPaying(false)}
       />
     </div>

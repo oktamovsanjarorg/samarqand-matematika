@@ -1,4 +1,5 @@
 import type { FollowUpView } from "./debtors";
+import type { StudentDiscount } from "./discount";
 import { z } from "zod";
 import type { PaymentMethod, PaymentStatus } from "./billing-consts";
 
@@ -38,6 +39,10 @@ export type CashPaymentInput = z.infer<typeof cashPaymentBody>;
 export interface GroupPaidRow {
   userId: string;
   paidUntil: string | null;
+  /** T-398: to'lov qilmaydi (FREE): qarzdor sanalmaydi */
+  free: boolean;
+  /** T-398: o'quvchining oylik narxi (guruh narxi chegirma bilan); guruhda narx yo'q bo'lsa null */
+  priceUzs: number | null;
 }
 
 export interface PlanView {
@@ -114,6 +119,11 @@ export interface PaymentStudentRow {
   /** R-08: tasdiqlangan ota-ona raqami (qarzdorga qo'ng'iroq) */
   parentPhone: string | null;
   groupName: string | null;
+  /** T-398: to'lov qilmaydi (FREE) va shaxsiy chegirma */
+  free: boolean;
+  discount: StudentDiscount | null;
+  /** T-398: oylik narxi (guruh narxi chegirma bilan): naqd formada standart summa */
+  priceUzs: number | null;
   /** Faol obuna tugashi; null: hozir to'lanmagan */
   paidUntil: string | null;
   /** R-08: qarz qachondan (tugagan obunaning oxiri); faol yoki hech to'lamaganda null */

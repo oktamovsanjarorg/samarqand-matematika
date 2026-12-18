@@ -3,6 +3,7 @@ import type { AdminStudentCard } from "@samarqand/shared";
 import { isFullAccess } from "../access/access-rules";
 import { AccessService } from "../access/access.service";
 import { MY_PAYMENT_SELECT, toMyPayment } from "../billing/payments.service";
+import { monthlyPrice, PRICE_SELECT } from "../billing/student-price";
 import { AttentionService } from "../insights/attention.service";
 import { StudentInsightsService } from "../insights/student-insights.service";
 import { mockHistory } from "../mock/mock-history";
@@ -39,7 +40,7 @@ export class StudentCardService {
   async get(id: string): Promise<AdminStudentCard> {
     const student = await this.students.get(id);
     const now = new Date();
-    const [facts, reasons, recs, stats, school, offline, paidUntil, weekly, payments, mocks] =
+    const [facts, reasons, recs, stats, school, offline, paidUntil, weekly, payments, mocks, price] =
       await Promise.all([
         this.access.facts(id),
         this.attention.forStudent(id),
@@ -56,6 +57,7 @@ export class StudentCardService {
           select: MY_PAYMENT_SELECT,
         }),
         mockHistory(this.prisma, id, { now, take: 6 }),
+        this.prisma.studentProfile.findUnique({ where: { userId: id }, select: PRICE_SELECT }),
       ]);
     return {
       student,
@@ -67,6 +69,7 @@ export class StudentCardService {
         mode: facts.mode,
       },
       paidUntil,
+      priceUzs: monthlyPrice(price),
       reasons,
       weak: recs.items,
       stats,

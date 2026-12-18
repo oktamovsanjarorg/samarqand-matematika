@@ -129,12 +129,14 @@ export class PaymentStatsService {
 
   private async now(now: Date) {
     const u = this.prisma.user;
-    const [accepted, paying, unpaid, expiring] = await Promise.all([
+    const free = { role: "STUDENT", student: { acceptedAt: { not: null }, accessMode: "FREE" } } as const;
+    const [accepted, paying, unpaid, expiring, freeCount] = await Promise.all([
       u.count({ where: { AND: [ACCEPTED, IN_GROUP] } }),
       u.count({ where: { AND: [ACCEPTED, IN_GROUP], subscriptions: { some: { endsAt: { gt: now } } } } }),
       u.count({ where: { role: "STUDENT", AND: [filterWhere("unpaid", now), IN_GROUP] } }),
       u.count({ where: { role: "STUDENT", AND: [filterWhere("expiring", now), IN_GROUP] } }),
+      u.count({ where: { AND: [free, IN_GROUP], isBlocked: false } }),
     ]);
-    return { accepted, paying, unpaid, expiring };
+    return { accepted, paying, unpaid, expiring, free: freeCount };
   }
 }

@@ -1,8 +1,9 @@
 import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@samarqand/db";
-import type { PaymentStudentFilter, PaymentStudentRow } from "@samarqand/shared";
+import { discountOf, type PaymentStudentFilter, type PaymentStudentRow } from "@samarqand/shared";
 import { FOLLOW_UP_SELECT, toFollowUp } from "./debtors.service";
 import { IN_GROUP } from "./in-group";
+import { monthlyPrice } from "./student-price";
 import { personName, PERSON_SELECT } from "../common/person";
 import { PrismaService } from "../prisma/prisma.service";
 import { filterWhere, searchWhere } from "../students/admin-students.service";
@@ -15,7 +16,10 @@ const SELECT = {
   student: {
     select: {
       fullName: true,
-      group: { select: { name: true } },
+      accessMode: true,
+      discountPct: true,
+      discountUzs: true,
+      group: { select: { name: true, priceUzs: true } },
       parents: { where: { status: "APPROVED" }, take: 1, select: { phone: true } },
     },
   },
@@ -52,6 +56,9 @@ function openFollowUps(u: Row, active: boolean) {
 const studentOf = (u: Row) => ({
   groupName: u.student?.group?.name ?? null,
   parentPhone: u.student?.parents[0]?.phone ?? null,
+  free: u.student?.accessMode === "FREE",
+  discount: discountOf(u.student),
+  priceUzs: monthlyPrice(u.student),
 });
 
 function toRow(u: Row, now: Date): PaymentStudentRow {

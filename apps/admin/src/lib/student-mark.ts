@@ -1,4 +1,5 @@
 import { EXPIRING_DAYS, type AdminStudentRow } from "@samarqand/shared";
+import { discountText } from "./discount";
 import { formatDate } from "./labels";
 
 const DAY_MS = 86_400_000;
@@ -20,6 +21,7 @@ type Fields = Pick<
   | "blocked"
   | "acceptedAt"
   | "accessMode"
+  | "discount"
   | "paidUntil"
   | "expiredAt"
   | "linked"
@@ -50,9 +52,15 @@ function expiring(s: Fields, now: number): StudentMark | null {
   return { tone: "warn", text: `toʻlov ${shortDay(s.paidUntil)} gacha` };
 }
 
+function discounted(s: Fields): StudentMark | null {
+  const text = discountText(s.discount);
+  return text ? { tone: "neutral", text } : null;
+}
+
 /**
  * R-08 (panel-07): ro'yxatda faqat muammo belgilanadi, bitta eng muhimi. Tartib: bloklangan, kirish yopiq,
- * ochiq qarz, botga kirmagan, to'lov, tugayotgan obuna, ota-ona. Muammo bo'lmasa "bepul" (T-298) yoki hech narsa
+ * ochiq qarz, botga kirmagan, to'lov, tugayotgan obuna, ota-ona. Muammo bo'lmasa "bepul" (T-298), chegirma
+ * (T-398, "−20%") yoki hech narsa
  */
 export function studentMark(s: Fields, now = Date.now()): StudentMark | null {
   if (s.blocked) return { tone: "bad", text: "bloklangan" };
@@ -62,6 +70,6 @@ export function studentMark(s: Fields, now = Date.now()): StudentMark | null {
     money(s, now) ??
     expiring(s, now) ??
     parent(s) ??
-    (s.accessMode === "FREE" ? { tone: "neutral", text: "bepul" } : null)
+    (s.accessMode === "FREE" ? { tone: "neutral", text: "bepul" } : discounted(s))
   );
 }

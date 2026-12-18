@@ -14,6 +14,7 @@ import {
 import { dayMonth, daysUntil } from "../notify/when";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { monthlyPrice, PRICE_SELECT } from "./student-price";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Necha kun oldin eslatiladi */
@@ -115,7 +116,7 @@ export class SubscriptionReminders implements OnModuleInit, OnModuleDestroy {
         id: true,
         userId: true,
         endsAt: true,
-        user: { select: { student: { select: { group: { select: { priceUzs: true } } } } } },
+        user: { select: { student: { select: PRICE_SELECT } } },
       },
     });
     if (!rows.length) return [];
@@ -127,7 +128,7 @@ export class SubscriptionReminders implements OnModuleInit, OnModuleDestroy {
     const last = new Map(latest.map((l) => [l.userId, l._max.endsAt?.getTime() ?? 0]));
     return rows
       .filter((r) => r.endsAt.getTime() >= (last.get(r.userId) ?? 0))
-      .map(({ user, ...r }) => ({ ...r, price: user.student?.group?.priceUzs ?? null }));
+      .map(({ user, ...r }) => ({ ...r, price: monthlyPrice(user.student) }));
   }
 
   private howToPay(path: string) {

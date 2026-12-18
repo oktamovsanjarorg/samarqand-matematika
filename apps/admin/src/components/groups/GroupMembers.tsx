@@ -2,6 +2,7 @@ import {
   matchesSearch,
   time,
   type AdminGroupDetail,
+  type GroupPaidRow,
   type GroupStudent,
   type SortOption,
 } from "@samarqand/shared";
@@ -24,14 +25,20 @@ const NAME_SORTS: SortOption<Member>[] = [
 ];
 
 /** T-320: a'zolarni saralash; obuna variantlari faqat to'lov huquqi borga (obuna holati shunda keladi) */
-function memberSorts(paid: Map<string, string | null> | null): SortOption<Member>[] {
+function memberSorts(paid: Map<string, GroupPaidRow> | null): SortOption<Member>[] {
   if (!paid) return NAME_SORTS;
   return [
     ...NAME_SORTS,
-    { id: "debt", label: "Toʻlamaganlar birinchi", value: (m) => Boolean(paid.get(m.s.id)), dir: "asc" },
-    { id: "paid", label: "Obuna tugashi", value: (m) => time(paid.get(m.s.id)), dir: "asc" },
+    { id: "debt", label: "Toʻlamaganlar birinchi", value: (m) => !owes(paid, m.s.id), dir: "asc" },
+    { id: "paid", label: "Obuna tugashi", value: (m) => time(paid.get(m.s.id)?.paidUntil), dir: "asc" },
   ];
 }
+
+/** T-398: bepul o'quvchi qarzdor sanalmaydi */
+const owes = (paid: Map<string, GroupPaidRow>, id: string) => {
+  const r = paid.get(id);
+  return !r?.paidUntil && !r?.free;
+};
 
 /**
  * R-07 (panel-06, Oʻquvchilar): a'zolar, qidiruv va saralash. T-216: obuna holati va naqd to'lov faqat to'lov
@@ -44,7 +51,7 @@ export function GroupMembers({ g }: { g: AdminGroupDetail }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["groups"] }),
   });
   const paid = useGroupPaid(g.id, usePermissions().includes("PAYMENTS"));
-  const unpaid = paid ? g.students.filter((s) => !paid.get(s.id)).length : 0;
+  const unpaid = paid ? g.students.filter((s) => owes(paid, s.id)).length : 0;
   // T-301: katta guruhda ism yoki telefon bo'yicha; tartib raqami asl ro'yxatdagicha qoladi
   const [q, setQ] = useState("");
   const sort = useSort("group-members", memberSorts(paid), "msort");
@@ -80,9 +87,7 @@ export function GroupMembers({ g }: { g: AdminGroupDetail }) {
               </StudentLink>
               {s.phone && <span className="block text-sub text-hint">{s.phone}</span>}
             </span>
-            {paid && (
-              <MemberPay id={s.id} name={s.name} paidUntil={paid.get(s.id) ?? null} price={g.priceUzs} />
-            )}
+            {paid && <MemberPay id={s.id} name={s.name} row={paid.get(s.id)} />}
             <button
               type="button"
               onClick={() => remove.mutate(s.id)}

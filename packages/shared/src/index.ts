@@ -10,6 +10,7 @@ export * from "./child-progress";
 export * from "./phone-match";
 export * from "./stats";
 export * from "./billing";
+export * from "./discount";
 export * from "./broadcast";
 export * from "./weekly";
 export * from "./ai";

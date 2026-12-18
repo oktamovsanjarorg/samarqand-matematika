@@ -293,6 +293,9 @@ model StudentProfile {
   matchDeclinedAt DateTime?     @db.Timestamptz
   /// T-277: o'quvchi ilovada "Men shu o'quvchiman" deb tanlagan qo'lda kiritilgan yozuv; ustoz tasdiqlaguncha birlashmaydi
   claimedManualId String?
+  /// T-398: shaxsiy chegirma guruh oylik narxidan: foiz (1..99) yoki summa (so'm). Ikkalasidan biri yoki hech biri
+  discountPct     Int?
+  discountUzs     Int?
   createdAt       DateTime      @default(now()) @db.Timestamptz
   updatedAt       DateTime      @updatedAt @db.Timestamptz
 

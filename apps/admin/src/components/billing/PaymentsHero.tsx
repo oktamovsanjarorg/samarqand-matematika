@@ -53,7 +53,9 @@ function Counts() {
         <p className="text-title">
           {now.paying} <span className="text-sub text-hint">/ {now.accepted}</span>
         </p>
-        <p className="text-sub text-hint">oʻquvchi toʻlagan</p>
+        <p className="text-sub text-hint">
+          oʻquvchi toʻlagan{now.free > 0 ? `, yana ${now.free} tasi bepul` : ""}
+        </p>
       </Block>
       <Block title="Yaqinda tugaydi">
         <p className="text-title">{now.expiring}</p>

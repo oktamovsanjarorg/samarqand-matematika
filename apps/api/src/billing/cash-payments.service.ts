@@ -6,6 +6,7 @@ import { cashPaymentParentText, cashPaymentText } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { MY_PAYMENT_SELECT, toMyPayment } from "./payments.service";
+import { monthlyPrice, PRICE_SELECT } from "./student-price";
 import { extendSubscription, uzDay } from "./subscription-extend";
 
 /**
@@ -70,6 +71,7 @@ export class CashPaymentsService {
       where: { groupId },
       select: {
         userId: true,
+        ...PRICE_SELECT,
         user: {
           select: {
             subscriptions: {
@@ -85,6 +87,8 @@ export class CashPaymentsService {
     return rows.map((r) => ({
       userId: r.userId,
       paidUntil: r.user.subscriptions[0]?.endsAt.toISOString() ?? null,
+      free: r.accessMode === "FREE",
+      priceUzs: monthlyPrice(r),
     }));
   }
 

@@ -5,6 +5,7 @@ import { Banknote, MessageCircle, Pencil, Phone } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
+import { discountText } from "../../lib/discount";
 import { formatDate } from "../../lib/labels";
 import { usePermissions } from "../../lib/permissions";
 import { GroupLink } from "../BackNav";
@@ -26,7 +27,8 @@ function Flags({ s }: { s: Student }) {
         <Tag>yangi</Tag>
       )}
       {s.blocked && <Tag tone="bad">bloklangan</Tag>}
-      {s.accessMode === "FREE" && <Tag tone="ok">bepul ochiq</Tag>}
+      {s.accessMode === "FREE" && <Tag tone="ok">bepul</Tag>}
+      {s.accessMode !== "FREE" && s.discount && <Tag>{`chegirma ${discountText(s.discount)}`}</Tag>}
       {s.accessMode === "CLOSED" && <Tag tone="bad">kirish yopiq</Tag>}
     </p>
   );

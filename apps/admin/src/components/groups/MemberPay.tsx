@@ -14,18 +14,28 @@ export function useGroupPaid(groupId: string, enabled: boolean) {
     queryFn: () => api.get<GroupPaidRow[]>(`/admin/groups/${groupId}/payments`),
     enabled,
   });
-  return q.data ? new Map(q.data.map((r) => [r.userId, r.paidUntil])) : null;
+  return q.data ? new Map(q.data.map((r) => [r.userId, r])) : null;
 }
 
-/** A'zo qatorida obuna holati va naqd to'lovni shu yerning o'zida qayd etish (BR-B09) */
-export function MemberPay(p: { id: string; name: string; paidUntil: string | null; price?: number | null }) {
-  const { id, name, paidUntil } = p;
+const NO_ROW = { paidUntil: null, free: false, priceUzs: null };
+
+function PaidBadge({ row }: { row: Omit<GroupPaidRow, "userId"> }) {
+  if (row.paidUntil) return <Badge tone="success">{`${formatDate(row.paidUntil).slice(0, 5)} gacha`}</Badge>;
+  return row.free ? <Badge>Bepul</Badge> : <Badge tone="danger">Toʻlov qilinmagan</Badge>;
+}
+
+/**
+ * A'zo qatorida obuna holati va naqd to'lovni shu yerning o'zida qayd etish (BR-B09). T-398: bepul o'quvchi
+ * qarzdor emas, naqd summa o'quvchining chegirmali narxi
+ */
+export function MemberPay(p: { id: string; name: string; row?: Omit<GroupPaidRow, "userId"> }) {
+  const { id, name } = p;
+  const row = p.row ?? NO_ROW;
+  const paidUntil = row.paidUntil;
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Badge tone={paidUntil ? "success" : "danger"}>
-        {paidUntil ? `${formatDate(paidUntil).slice(0, 5)} gacha` : "Toʻlov qilinmagan"}
-      </Badge>
+      <PaidBadge row={row} />
       <button
         type="button"
         onClick={() => setOpen(true)}
@@ -36,7 +46,7 @@ export function MemberPay(p: { id: string; name: string; paidUntil: string | nul
         <Banknote size={16} /> Naqd
       </button>
       <CashSheet
-        student={open ? { id, name, paidUntil, price: p.price } : null}
+        student={open ? { id, name, paidUntil, price: row.priceUzs } : null}
         onClose={() => setOpen(false)}
       />
     </>

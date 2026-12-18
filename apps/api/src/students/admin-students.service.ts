@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "@samarqand/db";
 import {
+  discountOf,
   EXPIRING_DAYS,
   parseSearch,
   type AdminStudentPatch,
@@ -39,6 +40,8 @@ const SELECT = {
     select: {
       fullName: true,
       accessMode: true,
+      discountPct: true,
+      discountUzs: true,
       acceptedAt: true,
       groupId: true,
       parentPhones: true,
@@ -120,6 +123,7 @@ const toRow = (u: Row, att = NO_ATTENDANCE): AdminStudentRow => ({
   fullName: u.student?.fullName ?? null,
   phone: u.phone,
   accessMode: u.student?.accessMode ?? "AUTO",
+  discount: discountOf(u.student),
   acceptedAt: iso(u.student?.acceptedAt),
   groupName: u.student?.group?.name ?? null,
   paidUntil: activeUntil(u),

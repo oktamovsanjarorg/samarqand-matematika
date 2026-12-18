@@ -6,6 +6,7 @@ const ok = {
   blocked: false,
   acceptedAt: "2026-09-01T00:00:00Z",
   accessMode: "AUTO" as const,
+  discount: null,
   paidUntil: "2027-01-01T00:00:00Z",
   expiredAt: null,
   linked: true,
@@ -37,5 +38,11 @@ describe("studentMark (R-08)", () => {
     expect(mark({ parentPhones: [], parentsPending: 1 })).toBe("ota-ona kutilmoqda");
     expect(mark({ accessMode: "CLOSED" })).toBe("kirish yopiq");
     expect(mark({ acceptedAt: null })).toBe("qabul qilinmagan");
+  });
+
+  it("BR-B12: chegirma muammo bo'lmasa kichik belgi bo'lib chiqadi", () => {
+    expect(mark({ discount: { pct: 20, uzs: null } })).toBe("−20%");
+    expect(mark({ discount: { pct: null, uzs: 50_000 } })).toBe("−50 000 soʻm");
+    expect(mark({ paidUntil: null, discount: { pct: 20, uzs: null } })).toBe("toʻlov qilinmagan");
   });
 });

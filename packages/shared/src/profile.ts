@@ -2,6 +2,7 @@ import type { AttendanceStatus, HomeworkStatus } from "./groups";
 import { z } from "zod";
 import type { PhoneMatch } from "./phone-match";
 import { telegramProfileSchema } from "./telegram-profile";
+import type { StudentDiscount } from "./discount";
 
 import { STUDENT_ACCESS, type StudentAccess } from "./student-consts";
 
@@ -72,6 +73,8 @@ export interface AdminStudentRow {
   fullName: string | null;
   phone: string | null;
   accessMode: StudentAccess;
+  /** T-398: shaxsiy chegirma guruh narxidan; yo'q bo'lsa null */
+  discount: StudentDiscount | null;
   acceptedAt: string | null;
   /** Offline guruh nomi (T-054) */
   groupName: string | null;

@@ -2,6 +2,7 @@ import { formatSum, type PaymentStudentRow } from "@samarqand/shared";
 import { Avatar, Button, Tag } from "@samarqand/ui";
 import { Phone } from "lucide-react";
 import { debtLine } from "../../lib/debt";
+import { discountText } from "../../lib/discount";
 import { tashkentToday } from "../../lib/groups";
 import { formatDate } from "../../lib/labels";
 import { StudentLink } from "../BackNav";
@@ -9,10 +10,10 @@ import { StudentLink } from "../BackNav";
 const METHOD = { CASH: "naqd", CARD: "karta" } as const;
 const TONE = { bad: "text-danger", warn: "text-accent" } as const;
 
-/** Qarzdorda: qarz holati va oxirgi yozuv; to'laganda: guruh va oxirgi to'lov */
+/** Qarzdorda: qarz holati va oxirgi yozuv; to'laganda yoki bepulda: guruh va oxirgi to'lov. T-398: chegirma */
 function Info({ s }: { s: PaymentStudentRow }) {
-  const group = s.groupName ?? "Guruhsiz";
-  if (s.paidUntil) {
+  const group = [s.groupName ?? "Guruhsiz", discountText(s.discount)].filter(Boolean).join(", ");
+  if (s.paidUntil || s.free) {
     const last = s.lastPayment;
     return (
       <>
@@ -53,9 +54,9 @@ export function PayRow(p: { s: PaymentStudentRow; onCash: () => void; onFollowUp
         </StudentLink>
         <Info s={s} />
       </span>
-      {s.paidUntil ? (
-        <Tag tone="ok">{`${formatDate(s.paidUntil).slice(0, 5)} gacha`}</Tag>
-      ) : (
+      {s.free && <Tag>Bepul</Tag>}
+      {s.paidUntil && <Tag tone="ok">{`${formatDate(s.paidUntil).slice(0, 5)} gacha`}</Tag>}
+      {!s.paidUntil && !s.free && (
         <button
           type="button"
           onClick={p.onFollowUp}
