@@ -81,9 +81,8 @@ export function StaffSection() {
   const remove = useMutation({ mutationFn: (id: string) => api.del(`/admin/staff/${id}`), ...opts });
   const error = add.error ?? remove.error;
   return (
-    <section className="card space-y-3">
+    <section className="space-y-3 bg-section px-4 py-3.5 md:rounded-block">
       <div>
-        <h2 className="font-bold">Yordamchilar</h2>
         <p className="text-sm text-hint">
           Har bir yordamchiga qaysi boʻlimlar ochiqligini belgilang. Tariflar, karta, tushum, jurnal, eʼlon va
           yordamchilar faqat ustozda. Yordamchi admin panelga botdagi /admin orqali kiradi.

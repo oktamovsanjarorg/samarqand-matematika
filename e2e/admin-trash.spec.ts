@@ -29,7 +29,7 @@ test("T-099, BR-C06: o'chirilgan dars axlat qutisidan konspekti bilan tiklanadi"
   const row = page.getByTestId("trash-row").filter({ hasText: lesson });
   await expect(row).toContainText("Dars");
   await expect(row).toContainText(`${course} · Kasrlar`);
-  await expect(row).toContainText("30 kundan keyin butunlay oʻchadi");
+  await expect(row).toContainText("yana 30 kun");
   await page.screenshot({ path: "e2e/.results/admin-trash.png", fullPage: true });
   await row.getByRole("button", { name: "Tiklash" }).click();
   await expect(row).toBeHidden();
