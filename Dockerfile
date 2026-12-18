@@ -15,6 +15,7 @@ COPY packages/db/package.json packages/db/
 COPY packages/shared/package.json packages/shared/
 COPY packages/math/package.json packages/math/
 COPY packages/ui-tokens/package.json packages/ui-tokens/
+COPY packages/ui/package.json packages/ui/
 RUN pnpm install --frozen-lockfile --ignore-scripts=false
 COPY . .
 RUN pnpm build

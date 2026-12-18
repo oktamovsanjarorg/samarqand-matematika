@@ -9,7 +9,7 @@ test("T-173: sayt sahifasi statik HTML: SEO teglari, bo'limlar, bot havolasi; WC
 }) => {
   // Google skriptsiz ham hamma matnni ko'radi: kontent build paytida HTML'da
   const raw = await (await request.get(`${SITE}/`)).text();
-  expect(raw).toContain("Matematikani tizimli oʻrganing");
+  expect(raw).toContain("Matematika darsi. Natijasi koʻrinib turadi.");
   expect(raw).toContain('<meta name="description"');
   expect(raw).toContain('rel="canonical"');
   expect(raw).toContain('"@type":"EducationalOrganization"');
@@ -20,11 +20,13 @@ test("T-173: sayt sahifasi statik HTML: SEO teglari, bo'limlar, bot havolasi; WC
     }),
   );
   await page.goto(`${SITE}/`);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Matematikani tizimli oʻrganing");
-  for (const h of ["Oʻquvchi uchun hamma narsa bir ilovada", "Qanday boshlash", "Ota-onalar uchun"])
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "Matematika darsi. Natijasi koʻrinib turadi.",
+  );
+  for (const h of ["Ota-ona va oʻquvchi nimani koʻradi", "Koʻp beriladigan savollar"])
     await expect(page.getByRole("heading", { level: 2, name: h })).toBeVisible();
   // Skript bot havolasini hamma tugmaga qo'yadi
-  const bot = page.getByRole("link", { name: "Telegramʼda boshlash" });
+  const bot = page.getByRole("link", { name: /Kirish|Telegramʼda ochish/ });
   await expect(bot).toHaveCount(2);
   for (const a of await bot.all()) await expect(a).toHaveAttribute("href", "https://t.me/sinov_bot");
 
@@ -32,7 +34,10 @@ test("T-173: sayt sahifasi statik HTML: SEO teglari, bo'limlar, bot havolasi; WC
   await expect(page.locator('a[href*="admin"]')).toHaveCount(0);
   await expect(page.getByText(/ustoz va yordamchilar|boshqaruv paneli|sayt xaritasi/i)).toHaveCount(0);
   await page.getByText("Ilova oʻrnatish kerakmi?").click();
-  await expect(page.getByText("Platforma Telegram ichida ochiladi")).toBeVisible();
+  await expect(page.getByText("Hammasi Telegram ichida ochiladi")).toBeVisible();
+  // R-12: panjara: har uchburchak bitta dars, so'z bilan xulosa yonida
+  await expect(page.getByRole("img", { name: /16 ta darsning 15 tasiga/ })).toHaveCount(1);
+  await expect(page.getByText("Har uchburchak bitta dars")).toBeVisible();
   expect(await violations(page, "landing")).toEqual([]);
   await page.screenshot({ path: "e2e/.results/landing-site.png", fullPage: true });
 });
@@ -40,7 +45,7 @@ test("T-173: sayt sahifasi statik HTML: SEO teglari, bo'limlar, bot havolasi; WC
 test("T-173: API javob bermasa tugmalar ilova manzilida qoladi", async ({ page }) => {
   await page.route("**/api/public/landing", (r) => r.fulfill({ status: 503 }));
   await page.goto(`${SITE}/`);
-  await expect(page.getByRole("link", { name: "Telegramʼda boshlash" }).first()).toHaveAttribute(
+  await expect(page.getByRole("link", { name: /Kirish|Telegramʼda ochish/ }).first()).toHaveAttribute(
     "href",
     /\/$/,
   );
@@ -66,6 +71,7 @@ test("T-173: kompyuter ekranida menyu va telefon ko'rinishi", async ({ page }) =
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`${SITE}/`);
   await expect(page.getByRole("navigation", { name: "Boʻlimlar" })).toBeVisible();
-  await expect(page.getByText("Ketma-ket kunlar", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ota-onalar uchun" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: "Har darsdan keyin" })).toBeVisible();
   await page.screenshot({ path: "e2e/.results/landing-site-desktop.png", fullPage: true });
 });
