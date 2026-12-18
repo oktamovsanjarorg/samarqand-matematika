@@ -82,6 +82,38 @@ describe("To'lov va obuna", () => {
     expect((await call("GET", "/billing", {})).statusCode).toBe(401);
   });
 
+  it("onlayn to'lov o'chiq: ko'rinishda karta yo'q, chek 403, izoh qaytadi, faqat ustoz o'zgartiradi", async () => {
+    const id = await plan();
+    const s = await student();
+    await call("PUT", "/admin/billing-card", teacher, {
+      number: "8600 1234 5678 9012",
+      holder: "Karta Egasi",
+    });
+    expect(
+      (await call("PUT", "/admin/billing-options", assistant, { online: false, note: "" })).statusCode,
+    ).toBe(403);
+    expect(
+      (await call("PUT", "/admin/billing-options", teacher, { online: true, note: "x".repeat(301) }))
+        .statusCode,
+    ).toBe(400);
+    try {
+      await call("PUT", "/admin/billing-options", teacher, { online: true, note: "Ismni yozing" });
+      const on = (await call("GET", "/billing", s.headers)).json();
+      expect(on).toMatchObject({ online: true, cardNote: "Ismni yozing" });
+      expect(on.card).not.toBeNull();
+
+      await call("PUT", "/admin/billing-options", teacher, { online: false, note: "Ismni yozing" });
+      const off = (await call("GET", "/billing", s.headers)).json();
+      expect(off).toMatchObject({ online: false, card: null, cardNote: null });
+      const res = await upload(s.headers, id, PNG);
+      expect(res.statusCode).toBe(403);
+      expect(res.json().message).toContain("oʻchirilgan");
+      expect(await prisma.payment.count({ where: { userId: s.id } })).toBe(0);
+    } finally {
+      await call("PUT", "/admin/billing-options", teacher, { online: true, note: "" });
+    }
+  });
+
   it("karta: 16 raqam, bo'sh joylar olib tashlanadi, auditga faqat oxirgi 4 ta", async () => {
     expect(
       (await call("PUT", "/admin/billing-card", teacher, { number: "1234", holder: "Ustoz" })).statusCode,

@@ -56,6 +56,11 @@ export function ReceiptForm({ view, base }: { view: BillingView; base: string })
       </Block>
       <Block title={`2. Shu kartaga ${formatSum(price ?? 0)} soʻm oʻtkazing`}>
         <CardBox card={view.card} />
+        {view.cardNote && (
+          <p className="mt-3 whitespace-pre-line text-sub" data-testid="card-note">
+            {view.cardNote}
+          </p>
+        )}
       </Block>
       <Block title="3. Chekni yuboring">
         <div className="space-y-3">

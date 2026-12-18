@@ -1,6 +1,9 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import {
+  billingOptionsInput,
   cardInput,
+  DEFAULT_BILLING_OPTIONS,
+  type BillingOptions,
   type AdminPlan,
   type BillingCard,
   type PlanInput,
@@ -10,6 +13,7 @@ import { AuditService } from "../audit/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
 
 export const CARD_KEY = "billing.card";
+export const OPTIONS_KEY = "billing.options";
 const PLAN_SELECT = { id: true, name: true, priceUzs: true, durationDays: true, description: true } as const;
 
 /** Tariflar va to'lov kartasi (ustoz sozlaydi). Karta raqami auditga to'liq yozilmaydi */
@@ -58,6 +62,28 @@ export class PlansService {
     const row = await this.prisma.appSetting.findUnique({ where: { key: CARD_KEY } });
     const parsed = cardInput.safeParse(row?.value);
     return parsed.success ? parsed.data : null;
+  }
+
+  async options(): Promise<BillingOptions> {
+    const row = await this.prisma.appSetting.findUnique({ where: { key: OPTIONS_KEY } });
+    const parsed = billingOptionsInput.safeParse(row?.value);
+    return parsed.success ? parsed.data : DEFAULT_BILLING_OPTIONS;
+  }
+
+  async saveOptions(actorId: string, input: BillingOptions): Promise<BillingOptions> {
+    await this.prisma.appSetting.upsert({
+      where: { key: OPTIONS_KEY },
+      update: { value: input },
+      create: { key: OPTIONS_KEY, value: input },
+    });
+    await this.audit.log({
+      actorId,
+      action: "billing.options",
+      entity: "AppSetting",
+      entityId: OPTIONS_KEY,
+      data: { online: input.online },
+    });
+    return input;
   }
 
   async saveCard(actorId: string, card: BillingCard): Promise<BillingCard> {

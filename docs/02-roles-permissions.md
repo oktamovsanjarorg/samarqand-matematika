@@ -18,45 +18,45 @@ O'quvchining pullik kontentga kirishi rol bilan emas, BR-A04 shartlari bilan bel
 
 ✅ ruxsat · — yo'q (403)
 
-| Endpoint guruhi                                                                                               | TEACHER | ASSISTANT | STUDENT | PARENT |
-| ------------------------------------------------------------------------------------------------------------- | :-----: | :-------: | :-----: | :----: |
-| `admin/courses`, `topics`, `lessons`, `reorder` (kontent)                                                     |   ✅    |    ✅     |    —    |   —    |
-| `admin/topics/:id/questions`, `admin/questions` (savollar)                                                    |   ✅    |    ✅     |    —    |   —    |
-| `admin/trash` (axlat qutisi, tiklash)                                                                         |   ✅    |    ✅     |    —    |   —    |
-| `admin/students` (ro'yxat, karta, qabul, kirish rejimi)                                                       |   ✅    |    ✅     |    —    |   —    |
-| `admin/parent-links` (ota-ona so'rovlari)                                                                     |   ✅    |    ✅     |    —    |   —    |
-| `admin/payments` (cheklar, tasdiq, rad, qarzdorlar BR-B10), `admin/students/:id/cash-payments` (naqd, BR-B09) |   ✅    |    ✅     |    —    |   —    |
-| `admin/plans` o'zgartirish, `admin/billing-card` (tarif, karta)                                               |   ✅    |     —     |    —    |   —    |
-| `admin/exam-templates` o'qish                                                                                 |   ✅    |    ✅     |    —    |   —    |
-| `admin/exam-templates` yaratish va tahrirlash                                                                 |   ✅    |     —     |    —    |   —    |
-| `admin/weekly` (test, natija, tekshiruv navbati, ball)                                                        |   ✅    |    ✅     |    —    |   —    |
-| `admin/mocks` (mock, natijalar)                                                                               |   ✅    |    ✅     |    —    |   —    |
-| `admin/quick-tests` (tez test, kalit, sahifalar, natijalar)                                                   |   ✅    |    ✅     |    —    |   —    |
-| `admin/groups` (guruh, a'zolar, davomat)                                                                      |   ✅    |    ✅     |    —    |   —    |
-| `admin/offline-tests` (CSV import)                                                                            |   ✅    |    ✅     |    —    |   —    |
-| `admin/tutor/chats` (o'quvchi suhbatlari)                                                                     |   ✅    |    ✅     |    —    |   —    |
-| `admin/messages` (o'quvchi va ota-onalar bilan yozishma, T-358)                                               |   ✅    |    ✅     |    —    |   —    |
-| `admin/dashboard`, `admin/attention`                                                                          |   ✅    |    ✅     |    —    |   —    |
-| `admin/audit` (jurnal)                                                                                        |   ✅    |     —     |    —    |   —    |
-| `admin/staff` (yordamchilar)                                                                                  |   ✅    |     —     |    —    |   —    |
-| `admin/income`, `admin/income/forecast` (tushum, T-109, T-364)                                                |   ✅    |     —     |    —    |   —    |
-| `admin/salaries`, `admin/staff/:id/salary`, `admin/staff/:id/salaries` (yordamchilar oyligi, t1218)           |   ✅    |     —     |    —    |   —    |
-| `admin/broadcast` (eʼlon, rasm, sinov, qaytarib olish; T-116, T-362)                                          |   ✅    |     —     |    —    |   —    |
-| `me/profile`, `me/name`, `me/stats`, `me/mistakes`, `me/recommendations`, `me/offline-results`                |    —    |     —     |   ✅    |   —    |
-| `topics/:id/attempts`, `attempts/*` (mavzu testi)                                                             |    —    |     —     |   ✅    |   —    |
-| `billing` (tarif tanlash, chek yuborish)                                                                      |    —    |     —     |   ✅    |   —    |
-| `weekly`, `weekly-attempts/*`, `weekly-ranking`                                                               |   ✅    |    ✅     |   ✅    |   —    |
-| `mocks`, `mock-attempts/*`                                                                                    |   ✅    |    ✅     |   ✅    |   —    |
-| `quick-tests`, `quick-attempts/*` (faqat o'ziga ochilgani, BR-QT05)                                           |   ✅    |    ✅     |   ✅    |   —    |
-| `tutor/chats` (AI yordamchi)                                                                                  |   ✅    |    ✅     |   ✅    |   —    |
-| `me/children`, `me/children/:id` (ota-ona kabineti)                                                           |    —    |     —     |    —    |   ✅   |
-| `me/children/:id/billing` (farzand uchun toʻlov, T-120)                                                       |    —    |     —     |    —    |   ✅   |
-| `me/messages` (ustozga yozish; ko'rish rejimida yuborilmaydi)                                                 |    —    |     —     |   ✅    |   ✅   |
-| `auth/view` (ilovani o'quvchi yoki ota-ona ko'rinishida ochish, BR-A07)                                       |   ✅    |    ✅     |    —    |   —    |
-| `auth/view` + `studentId` (o'quvchi ilovasini o'quvchi ko'zi bilan, faqat o'qish, 30 daqiqa, BR-A08)          |   ✅    |     —     |    —    |   —    |
-| `me`, `courses`, `lessons/:id`                                                                                |   ✅    |    ✅     |   ✅    |   ✅   |
-| `me/school` (davomat vazifa va izoh bilan, keyingi dars; BR-G02)                                              |    —    |     —     |   ✅    |   —    |
-| `me/parent-invite` (o'z ota-ona havolasi, BR-S11 oqimi)                                                       |    —    |     —     |   ✅    |   —    |
+| Endpoint guruhi                                                                                                      | TEACHER | ASSISTANT | STUDENT | PARENT |
+| -------------------------------------------------------------------------------------------------------------------- | :-----: | :-------: | :-----: | :----: |
+| `admin/courses`, `topics`, `lessons`, `reorder` (kontent)                                                            |   ✅    |    ✅     |    —    |   —    |
+| `admin/topics/:id/questions`, `admin/questions` (savollar)                                                           |   ✅    |    ✅     |    —    |   —    |
+| `admin/trash` (axlat qutisi, tiklash)                                                                                |   ✅    |    ✅     |    —    |   —    |
+| `admin/students` (ro'yxat, karta, qabul, kirish rejimi)                                                              |   ✅    |    ✅     |    —    |   —    |
+| `admin/parent-links` (ota-ona so'rovlari)                                                                            |   ✅    |    ✅     |    —    |   —    |
+| `admin/payments` (cheklar, tasdiq, rad, qarzdorlar BR-B10), `admin/students/:id/cash-payments` (naqd, BR-B09)        |   ✅    |    ✅     |    —    |   —    |
+| `admin/plans` o'zgartirish, `admin/billing-card`, `admin/billing-options` (tarif, karta, onlayn to'lov kaliti, izoh) |   ✅    |     —     |    —    |   —    |
+| `admin/exam-templates` o'qish                                                                                        |   ✅    |    ✅     |    —    |   —    |
+| `admin/exam-templates` yaratish va tahrirlash                                                                        |   ✅    |     —     |    —    |   —    |
+| `admin/weekly` (test, natija, tekshiruv navbati, ball)                                                               |   ✅    |    ✅     |    —    |   —    |
+| `admin/mocks` (mock, natijalar)                                                                                      |   ✅    |    ✅     |    —    |   —    |
+| `admin/quick-tests` (tez test, kalit, sahifalar, natijalar)                                                          |   ✅    |    ✅     |    —    |   —    |
+| `admin/groups` (guruh, a'zolar, davomat)                                                                             |   ✅    |    ✅     |    —    |   —    |
+| `admin/offline-tests` (CSV import)                                                                                   |   ✅    |    ✅     |    —    |   —    |
+| `admin/tutor/chats` (o'quvchi suhbatlari)                                                                            |   ✅    |    ✅     |    —    |   —    |
+| `admin/messages` (o'quvchi va ota-onalar bilan yozishma, T-358)                                                      |   ✅    |    ✅     |    —    |   —    |
+| `admin/dashboard`, `admin/attention`                                                                                 |   ✅    |    ✅     |    —    |   —    |
+| `admin/audit` (jurnal)                                                                                               |   ✅    |     —     |    —    |   —    |
+| `admin/staff` (yordamchilar)                                                                                         |   ✅    |     —     |    —    |   —    |
+| `admin/income`, `admin/income/forecast` (tushum, T-109, T-364)                                                       |   ✅    |     —     |    —    |   —    |
+| `admin/salaries`, `admin/staff/:id/salary`, `admin/staff/:id/salaries` (yordamchilar oyligi, t1218)                  |   ✅    |     —     |    —    |   —    |
+| `admin/broadcast` (eʼlon, rasm, sinov, qaytarib olish; T-116, T-362)                                                 |   ✅    |     —     |    —    |   —    |
+| `me/profile`, `me/name`, `me/stats`, `me/mistakes`, `me/recommendations`, `me/offline-results`                       |    —    |     —     |   ✅    |   —    |
+| `topics/:id/attempts`, `attempts/*` (mavzu testi)                                                                    |    —    |     —     |   ✅    |   —    |
+| `billing` (tarif tanlash, chek yuborish)                                                                             |    —    |     —     |   ✅    |   —    |
+| `weekly`, `weekly-attempts/*`, `weekly-ranking`                                                                      |   ✅    |    ✅     |   ✅    |   —    |
+| `mocks`, `mock-attempts/*`                                                                                           |   ✅    |    ✅     |   ✅    |   —    |
+| `quick-tests`, `quick-attempts/*` (faqat o'ziga ochilgani, BR-QT05)                                                  |   ✅    |    ✅     |   ✅    |   —    |
+| `tutor/chats` (AI yordamchi)                                                                                         |   ✅    |    ✅     |   ✅    |   —    |
+| `me/children`, `me/children/:id` (ota-ona kabineti)                                                                  |    —    |     —     |    —    |   ✅   |
+| `me/children/:id/billing` (farzand uchun toʻlov, T-120)                                                              |    —    |     —     |    —    |   ✅   |
+| `me/messages` (ustozga yozish; ko'rish rejimida yuborilmaydi)                                                        |    —    |     —     |   ✅    |   ✅   |
+| `auth/view` (ilovani o'quvchi yoki ota-ona ko'rinishida ochish, BR-A07)                                              |   ✅    |    ✅     |    —    |   —    |
+| `auth/view` + `studentId` (o'quvchi ilovasini o'quvchi ko'zi bilan, faqat o'qish, 30 daqiqa, BR-A08)                 |   ✅    |     —     |    —    |   —    |
+| `me`, `courses`, `lessons/:id`                                                                                       |   ✅    |    ✅     |   ✅    |   ✅   |
+| `me/school` (davomat vazifa va izoh bilan, keyingi dars; BR-G02)                                                     |    —    |     —     |   ✅    |   —    |
+| `me/parent-invite` (o'z ota-ona havolasi, BR-S11 oqimi)                                                              |    —    |     —     |   ✅    |   —    |
 
 ### Yordamchi huquqlari (T-198)
 
