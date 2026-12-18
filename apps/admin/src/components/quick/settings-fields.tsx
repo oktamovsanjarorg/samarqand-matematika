@@ -1,11 +1,19 @@
 import { formatDate } from "../../lib/labels";
 import { fromLocalInput } from "../../lib/weekly";
 import type { QuickDraft } from "../../lib/quick";
-import { CountStepper, field, GroupPicks, Labeled, PolicySelect, TimeFields } from "./QuickForm";
+import {
+  CountStepper,
+  DraftRequired,
+  field,
+  GroupPicks,
+  Labeled,
+  PolicySelect,
+  TimeFields,
+} from "./QuickForm";
 import { SectionsEditor } from "./SectionsEditor";
 import { POLICY_LABELS } from "@samarqand/shared";
 
-export type Field = "title" | "questions" | "groups" | "time" | "duration" | "result" | "answers";
+export type Field = "title" | "questions" | "groups" | "time" | "duration" | "result" | "answers" | "draft";
 
 type Set = (p: Partial<QuickDraft>) => void;
 
@@ -23,6 +31,7 @@ export function valueOf(f: Field, d: QuickDraft, groupNames: string[]): string {
     duration: () => (d.durationMin ? `${d.durationMin} daqiqa` : "Cheklovsiz"),
     result: () => POLICY_LABELS[d.showResult],
     answers: () => POLICY_LABELS[d.showAnswers],
+    draft: () => (d.draftRequired ? "Majburiy" : "Ixtiyoriy"),
   };
   return values[f]();
 }
@@ -35,6 +44,7 @@ export const TITLES: Record<Field, string> = {
   duration: "Ishlash vaqti",
   result: "Natija",
   answers: "Toʻgʻri javoblar",
+  draft: "Qoralama rasmi",
 };
 
 /** Oynadagi maydon: bitta sozlama */
@@ -60,6 +70,8 @@ export function Editor({ f, d, set }: { f: Field; d: QuickDraft; set: Set }) {
       );
     case "groups":
       return <GroupPicks d={d} set={set} />;
+    case "draft":
+      return <DraftRequired d={d} set={set} />;
     case "time":
     case "duration":
       return <TimeFields d={d} set={set} only={f} />;

@@ -129,7 +129,7 @@ export function QuickSettings({ t }: { t: AdminQuickTestDetail }) {
   return (
     <>
       <Rows t={t} fields={main} open={setEdit} />
-      <Rows t={t} title="Oʻquvchi nimani koʻradi" fields={["result", "answers"]} open={setEdit} />
+      <Rows t={t} title="Oʻquvchi nimani koʻradi" fields={["result", "answers", "draft"]} open={setEdit} />
       {t.publishedAt && <Unpublish t={t} />}
       <Danger t={t} />
       {edit && <EditSheet t={t} f={edit} onClose={() => setEdit(null)} />}

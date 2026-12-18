@@ -11,6 +11,7 @@ import type {
 import { personName } from "../common/person";
 import { RANKED } from "../common/ranked";
 import { PrismaService } from "../prisma/prisma.service";
+import { QuickDraftService } from "./quick-draft.service";
 import { gradeQuick } from "./quick-grade";
 import { asAnswers, asKey, asSections, windowOf } from "./quick-views";
 
@@ -32,7 +33,10 @@ function allowed(p: QuickPolicy, closed: boolean, what: string): string | null {
 /** Natijalar: o'quvchiga siyosat bo'yicha (T-339), ustozga to'liq va savol tahlili (T-340) */
 @Injectable()
 export class QuickResultsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly drafts: QuickDraftService,
+  ) {}
 
   private async place(testId: string, score: number) {
     const [above, of] = await Promise.all([
@@ -125,6 +129,7 @@ export class QuickResultsService {
       submittedAt: a.submittedAt?.toISOString() ?? null,
       score: a.submittedAt ? a.score : null,
       maxScore: a.maxScore,
+      draft: await this.drafts.adminView(a.id),
       rows: states.map((state, i) => ({
         q: i + 1,
         state,

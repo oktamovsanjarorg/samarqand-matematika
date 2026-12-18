@@ -1,8 +1,9 @@
-import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post, Put, Res } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Res } from "@nestjs/common";
 import { quickAnswerBody } from "@samarqand/shared";
 import type { FastifyReply } from "fastify";
 import { CurrentUser, JwtUser, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
+import { QuickDraftService } from "./quick-draft.service";
 import { QuickResultsService } from "./quick-results.service";
 import { QuickService } from "./quick.service";
 
@@ -13,6 +14,7 @@ export class QuickController {
   constructor(
     private readonly quick: QuickService,
     private readonly results: QuickResultsService,
+    private readonly drafts: QuickDraftService,
   ) {}
 
   @Get("quick-tests")
@@ -62,5 +64,30 @@ export class QuickController {
   @Get("quick-attempts/:id/result")
   result(@CurrentUser() u: JwtUser, @Param("id") id: string) {
     return this.results.student(u.sub, id);
+  }
+
+  /** Qoralama rasmi (T-404): tana rasm baytlari (image/jpeg, png, webp) */
+  @Post("quick-attempts/:id/draft-photos")
+  addDraft(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
+    return this.drafts.add(u.sub, id, body);
+  }
+
+  @Delete("quick-attempts/:id/draft-photos/:photoId")
+  @HttpCode(204)
+  removeDraft(@CurrentUser() u: JwtUser, @Param("id") id: string, @Param("photoId") photoId: string) {
+    return this.drafts.remove(u.sub, id, photoId);
+  }
+}
+
+/** Qoralama rasmini ko'rish: o'quvchi, ota-onasi va xodim (boshqalarga yopiq) */
+@Roles("STUDENT", "PARENT", "TEACHER", "ASSISTANT")
+@Controller()
+export class QuickDraftPhotoController {
+  constructor(private readonly drafts: QuickDraftService) {}
+
+  @Get("quick-draft-photos/:photoId")
+  async photo(@CurrentUser() u: JwtUser, @Param("photoId") photoId: string, @Res() res: FastifyReply) {
+    const r = await this.drafts.read({ id: u.sub, role: u.role }, photoId);
+    return res.header("Content-Type", r.type).header("Cache-Control", "private, no-store").send(r.body);
   }
 }

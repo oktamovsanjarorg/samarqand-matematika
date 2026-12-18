@@ -5,6 +5,10 @@ interface Props {
   /** Javobsiz savollar raqamlari */
   blank: number[];
   warning?: string;
+  /** Eslatma (masalan, qoralamani yuklang) */
+  hint?: string;
+  /** Topshirib bo'lmaydi (sabab warning'da) */
+  blocked?: boolean;
   busy: boolean;
   error?: string;
   onSubmit: () => void;
@@ -48,7 +52,7 @@ export function SubmitSheet(p: Props) {
           <Button variant="secondary" className="flex-1" onClick={p.onCancel}>
             Qaytish
           </Button>
-          <Button className="flex-1" onClick={p.onSubmit} disabled={p.busy}>
+          <Button className="flex-1" onClick={p.onSubmit} disabled={p.busy || p.blocked}>
             {p.busy ? "Yuborilmoqda…" : "Topshirish"}
           </Button>
         </div>
@@ -56,6 +60,11 @@ export function SubmitSheet(p: Props) {
     >
       <Blank blank={p.blank} onJump={p.onJump} />
       <p className="text-sub text-hint">Topshirilgandan keyin javoblarni oʻzgartirib boʻlmaydi.</p>
+      {p.hint && (
+        <p className="text-sub font-semibold text-brand" data-testid="submit-hint">
+          {p.hint}
+        </p>
+      )}
       {p.warning && <p className="text-sub font-semibold text-danger">{p.warning}</p>}
       {p.error && (
         <p className="text-sub text-danger" role="alert">

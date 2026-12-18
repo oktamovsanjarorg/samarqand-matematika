@@ -86,6 +86,8 @@ export const quickTestInput = z
     durationMin: z.number().int().min(1).max(600).nullable().default(null),
     showResult: z.enum(QUICK_POLICIES).default("NOW"),
     showAnswers: z.enum(QUICK_POLICIES).default("AFTER_CLOSE"),
+    /** T-404: qoralama rasmini yuklash majburiy (topshirishdan oldin kamida 1 rasm) */
+    draftRequired: z.boolean().default(false),
   })
   .superRefine((v, ctx) => {
     const err = sectionsError(v.sections, v.questionCount);

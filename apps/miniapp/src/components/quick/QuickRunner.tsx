@@ -3,6 +3,7 @@ import { Button } from "@samarqand/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { post } from "../../lib/api";
+import { useDraftPhotos } from "../../lib/draft-photos";
 import { questionsOf } from "../../lib/quick";
 import { Foot } from "../Foot";
 import { Countdown } from "../mock/Countdown";
@@ -11,6 +12,7 @@ import { SubmitSheet } from "../test/SubmitSheet";
 import { TopBar } from "../test/TopBar";
 import { AnswerSheet } from "./AnswerSheet";
 import { BankSheet } from "./BankSheet";
+import { DraftPhotos } from "./DraftPhotos";
 import { PagesViewer } from "./PagesViewer";
 import { useAnswers } from "./useAnswers";
 
@@ -29,7 +31,8 @@ function useQuickRun(v: QuickAttemptView, onDone: () => void) {
     },
     onSuccess: onDone,
   });
-  return { a, total: all.length, blank, submit, confirming, setConfirming };
+  const draft = useDraftPhotos(v.id, v.draftPhotos);
+  return { a, total: all.length, blank, submit, confirming, setConfirming, draft };
 }
 
 /** Yechish ekrani (ilova-05): fayl tepada, javob varaqasi pastda, bitta ekranda; vaqt va holat tepada (T-338) */
@@ -57,6 +60,7 @@ export function QuickRunner(props: { v: QuickAttemptView; skew: number; onDone: 
           <AnswerSheet sections={v.sections} answers={r.a.answers} set={r.a.set} />
         </>
       )}
+      <DraftPhotos draft={r.draft} required={v.draftRequired} />
       {r.submit.error && <p className="px-4 text-sub text-danger">{r.submit.error.message}</p>}
       <Foot>
         <Button wide disabled={r.submit.isPending} onClick={() => r.setConfirming(true)}>
@@ -67,6 +71,17 @@ export function QuickRunner(props: { v: QuickAttemptView; skew: number; onDone: 
         <SubmitSheet
           blank={r.blank}
           busy={r.submit.isPending}
+          blocked={v.draftRequired && r.draft.ids.length === 0}
+          warning={
+            v.draftRequired && r.draft.ids.length === 0
+              ? "Qoralamangiz rasmini yuklang: bu testda majburiy."
+              : undefined
+          }
+          hint={
+            r.draft.ids.length === 0 && !v.draftRequired
+              ? "Qoralamangizni yuklang: yechim yoʻlingiz tekshiriladi."
+              : undefined
+          }
           error={r.submit.error?.message}
           onSubmit={() => r.submit.mutate()}
           onCancel={() => r.setConfirming(false)}

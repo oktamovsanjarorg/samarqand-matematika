@@ -1,4 +1,4 @@
-import type { SolutionVerdict, TutorMode } from "@samarqand/shared";
+import type { DraftVerdict, SolutionVerdict, TutorMode } from "@samarqand/shared";
 
 export interface SolutionPhotoInput {
   type: "image/jpeg" | "image/png" | "image/webp";
@@ -11,6 +11,15 @@ export interface SolutionCheckInput {
   modelSolution: string;
   correctAnswer: string | null;
   studentAnswer: string | null;
+  photos: SolutionPhotoInput[];
+}
+
+/** Qoralama tekshiruvi (T-404): bitta urinishning hamma javoblangan savollari va qoralama rasmlari */
+export interface DraftCheckInput {
+  questions: { q: number; text: string | null; correctAnswer: string | null; studentAnswer: string }[];
+  /** Fayl testida savollar sahifalari (bankdan yig'ilgan testda bo'sh) */
+  pages: SolutionPhotoInput[];
+  /** O'quvchi yuklagan qoralama rasmlari */
   photos: SolutionPhotoInput[];
 }
 
@@ -32,6 +41,8 @@ export interface TutorInput {
 export interface AiProvider {
   readonly name: string;
   checkSolution(input: SolutionCheckInput): Promise<SolutionVerdict | null>;
+  /** Qoralamani savollar bo'yicha tahlil qiladi. null: AI o'chiq yoki hukm berolmadi */
+  checkDraft(input: DraftCheckInput): Promise<DraftVerdict | null>;
   /** null: AI o'chiq yoki javob bermadi */
   tutor(input: TutorInput): Promise<string | null>;
 }
@@ -42,6 +53,9 @@ export const AI_PROVIDER = Symbol("AI_PROVIDER");
 export class DisabledAiProvider implements AiProvider {
   readonly name = "off";
   checkSolution(): Promise<null> {
+    return Promise.resolve(null);
+  }
+  checkDraft(): Promise<null> {
     return Promise.resolve(null);
   }
   tutor(): Promise<null> {
