@@ -190,7 +190,7 @@ test.describe("Admin: ota-onalar", () => {
 });
 
 test.describe("Admin: oʻquvchi mezoni", () => {
-  test("BR-S12: qabul qilinmagan begona «tasdiqlanmagan» va oʻquvchilar sonida yoʻq", async ({
+  test("BR-S12: qabul qilinmagan begona «qabul qilinmagan» belgili va oʻquvchilar sonida yoʻq", async ({
     page,
     request,
   }) => {
@@ -199,10 +199,11 @@ test.describe("Admin: oʻquvchi mezoni", () => {
     await loginAdmin(page, request, "students");
     await page.getByPlaceholder("Ism, username yoki telefon").fill(name);
     const row = page.getByTestId("student").filter({ hasText: name });
-    await expect(row).toContainText("tasdiqlanmagan");
+    await expect(row).toContainText("qabul qilinmagan");
     await expect(page.getByText("0 ta oʻquvchi")).toBeVisible();
     await page.screenshot({ path: "e2e/.results/admin-students-guest.png" });
-    await page.getByRole("button", { name: "Guruhsiz", exact: true }).click();
+    // R-08: guruh tanlovi "Filtr va saralash" oynasida
+    await studentFilters(page, (f) => f.getByRole("button", { name: "Guruhsiz", exact: true }).click());
     await expect(row).toHaveCount(0);
   });
 });

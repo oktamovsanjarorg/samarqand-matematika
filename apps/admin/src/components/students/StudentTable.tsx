@@ -61,7 +61,7 @@ function Row(p: { s: AdminStudentRow; active: boolean; onSelect: () => void }) {
 /** R-08 (panel-09): kompyuterda jadval va yonida tanlangan o'quvchining qisqa kartasi */
 export function StudentTable({ rows }: { rows: AdminStudentRow[] }) {
   const [picked, setPicked] = useState<string | null>(null);
-  const selected = rows.find((s) => s.id === picked && s.role === "STUDENT");
+  const selected = rows.find((s) => s.id === picked && s.role !== "PARENT");
   return (
     <div className="flex items-start gap-4">
       <section className="min-w-0 flex-1 overflow-x-auto rounded-block bg-section">
