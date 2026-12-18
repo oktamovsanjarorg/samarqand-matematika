@@ -45,3 +45,28 @@ export interface ReviewQueue {
   closesAt: string;
   items: ReviewItem[];
 }
+
+/** Kartadagi bitta haftalik test natijasi: o'quvchi javobi, to'g'ri javob, ball, yuklagan yechim rasmlari */
+export interface WeeklyStudentItem {
+  order: number;
+  question: QuestionView;
+  response: unknown;
+  correctAnswer: unknown;
+  /** Yakuniy ball (ustoz qarori ustun, rasmsiz to'g'ri javob 0, BR-W04, W06) */
+  points: number;
+  /** Savolga hech narsa yozilmagan */
+  blank: boolean;
+  note: string | null;
+  /** Yechim rasmlari (yuklangan tartibda) */
+  photos: string[];
+}
+
+export interface WeeklyStudentResult {
+  testId: string;
+  title: string;
+  closesAt: string;
+  submitted: boolean;
+  score: number;
+  total: number;
+  items: WeeklyStudentItem[];
+}

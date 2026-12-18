@@ -48,10 +48,18 @@ export class AdminWeeklyController {
     return this.weekly.standings(id);
   }
 
+  @Perm("TESTS", "STUDENTS")
   @Get("photos/:photoId")
   async photo(@Param("photoId") photoId: string, @Res() res: FastifyReply) {
     const r = await this.photos.read(photoId);
     return res.header("Content-Type", r.type).header("Cache-Control", "private, no-store").send(r.body);
+  }
+
+  /** O'quvchi kartasi: shu o'quvchining batafsil natijasi (javoblar, ball, yechim rasmlari) */
+  @Perm("TESTS", "STUDENTS")
+  @Get(":id/students/:userId")
+  studentResult(@Param("id") id: string, @Param("userId") userId: string) {
+    return this.review.studentResult(id, userId);
   }
 
   /** Ustoz navbati: shubhalilar birinchi (BR-W05) */

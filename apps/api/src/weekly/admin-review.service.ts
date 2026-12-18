@@ -10,6 +10,7 @@ import {
   type ReviewItem,
   type ReviewQueue,
   type SolutionVerdict,
+  type WeeklyStudentResult,
 } from "@samarqand/shared";
 import type { Prisma } from "@samarqand/db";
 import { AuditService } from "../audit/audit.service";
@@ -129,6 +130,46 @@ export class AdminReviewService {
       (p, q) => rank(p) - rank(q) || p.student.name.localeCompare(q.student.name) || p.order - q.order,
     );
     return { testId: t.id, title: t.title, closesAt: t.closesAt.toISOString(), items };
+  }
+
+  /** O'quvchi kartasi: bitta o'quvchining testdagi javoblari, balli va yuklagan yechim rasmlari */
+  async studentResult(testId: string, userId: string): Promise<WeeklyStudentResult> {
+    const t = await this.prisma.weeklyTest.findUnique({
+      where: { id: testId },
+      select: { title: true, closesAt: true },
+    });
+    const a = await this.prisma.weeklyAttempt.findUnique({
+      where: { weeklyTestId_userId: { weeklyTestId: testId, userId } },
+      select: {
+        submittedAt: true,
+        score: true,
+        answers: { orderBy: { order: "asc" }, include: ANSWER_INCLUDE },
+      },
+    });
+    if (!t || !a) throw new NotFoundException("Natija topilmadi");
+    const items = a.answers.map((x) => {
+      const detail = toDetail(x.question);
+      const photos = x.photos.length;
+      return {
+        order: x.order,
+        question: toView(x.question),
+        response: x.response,
+        correctAnswer: "answer" in detail ? detail.answer : null,
+        points: answerPoints({ teacherPoints: x.teacherPoints, result: x.result, photos }),
+        blank: x.response === null || x.response === undefined,
+        note: x.teacherNote,
+        photos: x.photos.map((p) => p.id),
+      };
+    });
+    return {
+      testId,
+      title: t.title,
+      closesAt: t.closesAt.toISOString(),
+      submitted: !!a.submittedAt,
+      score: a.score ?? 0,
+      total: items.length,
+      items,
+    };
   }
 
   /** Ustoz bali: urinish bali qayta hisoblanadi (o'quvchi oyna yopilgach ko'radi) */

@@ -1,9 +1,10 @@
-import type { AdminStudentCard } from "@samarqand/shared";
+import type { AdminStudentCard, StudentOfflineResult } from "@samarqand/shared";
 import { Block } from "@samarqand/ui";
-import { AlertTriangle, CheckCircle2, Circle } from "lucide-react";
-import type { ReactNode } from "react";
+import { AlertTriangle, CheckCircle2, ChevronRight, Circle } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { formatDate, paidLabel } from "../../lib/labels";
 import { fmtDay } from "../../lib/offline";
+import { OfflineResultSheet } from "./OfflineResultSheet";
 
 export function Section({
   title,
@@ -101,26 +102,36 @@ export function StudySection({ c }: { c: AdminStudentCard }) {
   );
 }
 
-/** Offline (qog'ozdagi) testlar (T-056) */
+/** Offline (qog'ozdagi) testlar (T-056): qatorni bosganda batafsil natija ochiladi */
 export function OfflineSection({ c }: { c: AdminStudentCard }) {
+  const [open, setOpen] = useState<StudentOfflineResult | null>(null);
   if (!c.offline.length) return null;
   return (
     <Section title="Offline testlar" testId="card-offline">
       <ul className="divide-y divide-hint/10 text-sm">
         {c.offline.map((o) => (
-          <li key={o.id} className="flex items-center gap-2 py-1.5">
-            <span className="min-w-0 flex-1 truncate">{o.title}</span>
-            <span className="text-xs text-hint">{fmtDay(o.date)}</span>
-            <span className="font-bold tabular-nums">
-              {o.score}
-              {o.grade ? ` · ${o.grade}` : ""}
-            </span>
-            <span className="text-xs text-hint">
-              {o.place}/{o.participants}-oʻrin
-            </span>
+          <li key={o.id}>
+            <button
+              type="button"
+              onClick={() => setOpen(o)}
+              aria-label={`${o.title}: batafsil natija`}
+              className="tap flex min-h-10 w-full items-center gap-2 py-1.5 text-left"
+            >
+              <span className="min-w-0 flex-1 truncate font-semibold text-link">{o.title}</span>
+              <span className="text-xs text-hint">{fmtDay(o.date)}</span>
+              <span className="font-bold tabular-nums">
+                {o.score}
+                {o.grade ? ` · ${o.grade}` : ""}
+              </span>
+              <span className="text-xs text-hint">
+                {o.place}/{o.participants}-oʻrin
+              </span>
+              <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-hint" />
+            </button>
           </li>
         ))}
       </ul>
+      {open && <OfflineResultSheet userId={c.student.id} row={open} onClose={() => setOpen(null)} />}
     </Section>
   );
 }
