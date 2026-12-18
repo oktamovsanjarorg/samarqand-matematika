@@ -1,30 +1,18 @@
-import {
-  ERROR_CODES,
-  type WeeklyAttemptView,
-  type WeeklyOpen,
-  type WeeklyResult,
-  type WeeklyWaiting,
-} from "@samarqand/shared";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ERROR_CODES, type WeeklyAttemptView, type WeeklyOpen, type WeeklyWaiting } from "@samarqand/shared";
+import { useQuery } from "@tanstack/react-query";
 import { Clock } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { Locked } from "../components/Locked";
-import { ShareResultButton } from "../components/ShareResultButton";
 import { ErrorState, TestSkeleton } from "../components/states";
-import { ResultItem } from "../components/test/ResultItem";
 import { Runner } from "../components/test/Runner";
-import { TutorPanel } from "../components/tutor/TutorPanel";
-import { RankingCard } from "../components/weekly/RankingCard";
 import { WaitingScreen } from "../components/test/WaitingScreen";
-import { PhotoThumb, SolutionPhotos } from "../components/weekly/SolutionPhotos";
+import { SolutionPhotos } from "../components/weekly/SolutionPhotos";
+import { WeeklyResultView } from "../components/weekly/WeeklyResultView";
 import { useBackButton } from "../hooks/useBackButton";
 import { ApiError, post } from "../lib/api";
 import { usePhotos } from "../lib/photos";
-import { weeklyCard } from "../lib/share-data";
 import { formatStamp, timeLeft } from "../lib/time";
 import { useWeeklySubmit, weeklyKey } from "../lib/weekly";
-
-const backLink = "tap flex h-12 items-center justify-center rounded-xl border border-hint/25 font-semibold";
 
 /** BR-W08: topshirilgan, oyna ochiq: na ball, na to'g'ri javob */
 function Waiting({ v }: { v: WeeklyWaiting }) {
@@ -34,73 +22,6 @@ function Waiting({ v }: { v: WeeklyWaiting }) {
       closesAt={v.closesAt}
       back={{ to: "/weekly", text: "Haftalik testlar" }}
     />
-  );
-}
-
-/** Rasmlar va ustoz izohi; to'g'ri javob + rasm yo'q bo'lsa sarlavhaning o'zi aytadi */
-function ItemExtras({ item, attemptId }: { item: WeeklyResult["items"][number]; attemptId: string }) {
-  return (
-    <>
-      {item.noPhoto && item.result !== "CORRECT" && (
-        <p className="text-sm font-semibold text-danger">Yechim rasmi yoʻq: 0 ball</p>
-      )}
-      {!item.noPhoto && (
-        <div className="flex flex-wrap gap-2">
-          {item.photos.map((id, k) => (
-            <PhotoThumb key={id} id={id} n={k + 1} />
-          ))}
-        </div>
-      )}
-      {item.feedback && (
-        <p className="rounded-xl bg-brand/5 p-3 text-sm" data-testid="feedback">
-          <b>Ustoz izohi: </b>
-          {item.feedback}
-        </p>
-      )}
-      {item.result !== "CORRECT" && (
-        <TutorPanel
-          label="Xatoni tushuntir"
-          input={{ mode: "REVIEW", attemptId, questionId: item.question.id }}
-        />
-      )}
-    </>
-  );
-}
-
-function Result({ r }: { r: WeeklyResult }) {
-  const qc = useQueryClient();
-  return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-extrabold">Natija</h1>
-      <div className="card space-y-1 text-center" data-testid="score">
-        <p className="text-sm text-hint">{r.title}</p>
-        <p className="text-4xl font-extrabold text-brand">
-          {r.score}/{r.total}
-        </p>
-        <p className="text-sm text-hint">{r.submittedAt ? "Ball" : "Test topshirilmagan: 0 ball"}</p>
-      </div>
-      {r.submittedAt && <ShareResultButton card={() => weeklyCard(qc, r)} />}
-      <RankingCard path={`/weekly/${r.weeklyTestId}/ranking`} heading="Reyting" />
-      <ol className="space-y-3">
-        {r.items.map((item, i) => (
-          <ResultItem
-            key={item.question.id}
-            item={item}
-            n={i + 1}
-            zero={
-              item.noPhoto && item.result === "CORRECT" && item.points === 0
-                ? "Yechim rasmi yoʻq · 0 ball"
-                : undefined
-            }
-          >
-            <ItemExtras item={item} attemptId={r.id} />
-          </ResultItem>
-        ))}
-      </ol>
-      <Link to="/weekly" className={backLink}>
-        Haftalik testlar
-      </Link>
-    </div>
   );
 }
 
@@ -151,6 +72,6 @@ export function WeeklyTestPage() {
   if (!q.data) return <TestSkeleton />;
   const v = q.data;
   if (v.status === "WAITING") return <Waiting v={v} />;
-  if (v.status === "RESULT") return <Result r={v} />;
+  if (v.status === "RESULT") return <WeeklyResultView r={v} />;
   return <WeeklyRunner v={v} testId={id} />;
 }

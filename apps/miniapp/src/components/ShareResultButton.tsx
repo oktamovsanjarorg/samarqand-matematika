@@ -1,3 +1,4 @@
+import { Button } from "@samarqand/ui";
 import { useMutation } from "@tanstack/react-query";
 import { Share2 } from "lucide-react";
 import { api } from "../lib/api";
@@ -16,15 +17,16 @@ export function ShareResultButton({ card }: { card: () => ShareCardData }) {
     },
   });
   return (
-    <div className="space-y-2">
-      <button
-        type="button"
+    <div className="space-y-2 px-4 md:px-0">
+      <Button
+        variant="secondary"
+        wide
+        icon={<Share2 size={18} aria-hidden />}
         onClick={() => send.mutate()}
         disabled={send.isPending}
-        className="tap flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand font-semibold text-white disabled:opacity-60"
       >
-        <Share2 size={18} aria-hidden /> {send.isPending ? "Yuborilmoqda…" : "Natijani ulashish"}
-      </button>
+        {send.isPending ? "Yuborilmoqda…" : "Natijani ulashish"}
+      </Button>
       {send.isSuccess && (
         <p className="text-center text-sm text-success" role="status">
           Rasm botga yuborildi. Chatdan doʻstlaringizga ulashing.

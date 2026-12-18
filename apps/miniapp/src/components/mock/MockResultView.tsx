@@ -1,55 +1,42 @@
 import type { MockResult } from "@samarqand/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
 import { mockCard } from "../../lib/share-data";
+import { formatStamp } from "../../lib/time";
+import { Actions } from "../result/Actions";
+import { Answers } from "../result/Answers";
+import { itemCell } from "../result/cells";
+import { ResultScreen, ScoreHero } from "../result/ResultScreen";
+import { Sections, type SectionRow } from "../result/Sections";
 import { ShareResultButton } from "../ShareResultButton";
 import { ResultItem } from "../test/ResultItem";
 
-const backLink = "tap flex h-12 items-center justify-center rounded-xl border border-hint/25 font-semibold";
-
-/** Bo'limlar bo'yicha: to'g'rilar va xom ball */
-function Sections({ r }: { r: MockResult }) {
-  return (
-    <section className="card space-y-2" data-testid="mock-sections">
-      <h2 className="font-bold">Boʻlimlar</h2>
-      <ul className="divide-y divide-hint/10">
-        {r.sections.map((s) => (
-          <li key={s.title} className="flex items-center gap-2 py-2 text-sm">
-            <span className="min-w-0 flex-1">{s.title}</span>
-            <span className="text-hint">
-              {s.correct}/{s.total}
-            </span>
-            <b className="w-20 text-right tabular-nums">
-              {s.raw}/{s.maxRaw}
-            </b>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
+const sectionRows = (r: MockResult): SectionRow[] =>
+  r.sections.map((s) => ({
+    title: s.title,
+    ratio: `${s.correct}/${s.total}`,
+    value: `${s.raw}/${s.maxRaw}`,
+    percent: s.maxRaw ? Math.round((s.raw / s.maxRaw) * 100) : 0,
+  }));
 
 /** Oyna yopilgach: shkala balli (taxminiy, BR-M05), daraja, bo'limlar va savollar */
 export function MockResultView({ r }: { r: MockResult }) {
   const qc = useQueryClient();
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-extrabold">Natija</h1>
-      <div className="card space-y-1 text-center" data-testid="mock-score">
-        <p className="text-sm text-hint">{r.title}</p>
-        <p className="text-4xl font-extrabold text-brand">
-          {r.scaled}
-          <span className="text-lg text-hint">/{r.scaleMax}</span>
-        </p>
-        <p className="text-lg font-bold">{r.grade ? `Daraja: ${r.grade}` : "Daraja yoʻq"}</p>
-        <p className="text-sm text-hint">
+    <ResultScreen
+      title={r.title}
+      sub={`Sinov imtihoni${r.submittedAt ? `, ${formatStamp(r.submittedAt)}` : ""}`}
+    >
+      <ScoreHero testId="mock-score" value={String(r.scaled)} max={String(r.scaleMax)}>
+        <p className="font-semibold">{r.grade ? `Daraja: ${r.grade}` : "Daraja yoʻq"}</p>
+        <p className="text-sub">
           {r.submittedAt ? `Xom ball ${r.raw}/${r.maxRaw}` : "Mock ishlanmagan: 0 ball"}
           {r.approx && " · taxminiy baho (ishtirokchilar kam)"}
         </p>
-      </div>
+      </ScoreHero>
+      <Answers cells={r.items.map((i) => itemCell(i))} />
+      <Sections rows={sectionRows(r)} testId="mock-sections" />
       {r.submittedAt && <ShareResultButton card={() => mockCard(qc, r)} />}
-      <Sections r={r} />
-      <ol className="space-y-3">
+      <ol className="flex flex-col gap-2.5">
         {r.items.map((item, i) => (
           <ResultItem key={item.question.id} item={item} n={i + 1}>
             <p className="text-sm text-hint">
@@ -58,9 +45,7 @@ export function MockResultView({ r }: { r: MockResult }) {
           </ResultItem>
         ))}
       </ol>
-      <Link to="/mocks" className={backLink}>
-        Mocklar
-      </Link>
-    </div>
+      <Actions items={[{ to: "/mocks", icon: "list", title: "Mocklar" }]} />
+    </ResultScreen>
   );
 }

@@ -43,7 +43,7 @@ export function MistakesPage() {
               <RotateCcw size={16} /> Xatolarni ishlash
             </Link>
           </div>
-          <ul className="space-y-2">
+          <ul className="-mx-4 flex flex-col gap-2.5 md:mx-0">
             {g.items.map((m, i) => (
               <ResultItem key={m.item.question.id} item={m.item} n={i + 1}>
                 <p className="text-xs text-hint">

@@ -1,11 +1,12 @@
 import type { Ranking, RankRow } from "@samarqand/shared";
 import { useQuery } from "@tanstack/react-query";
+import { Block } from "@samarqand/ui";
 import { Trophy } from "lucide-react";
 import { api } from "../../lib/api";
 
 function Row({ r }: { r: RankRow }) {
   return (
-    <li className={`flex items-center gap-3 rounded-xl px-3 py-2 ${r.me ? "bg-brand/10 font-bold" : ""}`}>
+    <li className={`flex items-center gap-3 rounded-ctl px-3 py-2 ${r.me ? "bg-soft font-bold" : ""}`}>
       <span className={`w-7 text-center font-extrabold ${r.place <= 3 ? "text-accent" : "text-hint"}`}>
         {r.place}
       </span>
@@ -18,16 +19,16 @@ function Row({ r }: { r: RankRow }) {
 /** Reyting (BR-W10): top va o'quvchining o'z o'rni. Server faqat yopilgan testlar bo'yicha beradi (BR-W08) */
 export function RankingCard({ path, heading }: { path: string; heading: string }) {
   const q = useQuery({ queryKey: ["ranking", path], queryFn: () => api<Ranking>(path) });
-  if (q.isPending) return <div className="skeleton h-24" aria-busy="true" />;
+  if (q.isPending) return <div className="skeleton mx-4 h-24" aria-busy="true" />;
   if (q.isError || q.data.participants === 0) return null;
   const { top, me, participants } = q.data;
   const outside = me && !top.some((r) => r.me);
   return (
-    <section className="card space-y-2" data-testid="ranking">
-      <h2 className="flex items-center gap-2 font-bold">
-        <Trophy size={18} className="text-accent" /> {heading}
+    <Block testId="ranking">
+      <h2 className="mb-2 flex items-center gap-2 text-block">
+        <Trophy size={18} className="text-tile" /> {heading}
         {me && (
-          <span className="ml-auto text-sm font-semibold text-hint">
+          <span className="ml-auto text-sub text-hint">
             oʻrningiz: {me.place}/{participants}
           </span>
         )}
@@ -45,6 +46,6 @@ export function RankingCard({ path, heading }: { path: string; heading: string }
           </>
         )}
       </ol>
-    </section>
+    </Block>
   );
 }
