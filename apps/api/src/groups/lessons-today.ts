@@ -2,6 +2,7 @@ import { parseSchedule, type TodayLesson } from "@samarqand/shared";
 import { tashkentDate, tashkentDayStart } from "../common/time";
 import type { PrismaService } from "../prisma/prisma.service";
 import { markedTodayCounts } from "./marked-today";
+import { GROUP_MEMBERS } from "../common/student-where";
 
 const hhmm = (m: number) =>
   `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -17,7 +18,12 @@ export async function lessonsToday(prisma: PrismaService, now = new Date()): Pro
   const [groups, marked] = await Promise.all([
     prisma.group.findMany({
       where: { isActive: true, schedule: { not: null } },
-      select: { id: true, name: true, schedule: true, _count: { select: { students: true } } },
+      select: {
+        id: true,
+        name: true,
+        schedule: true,
+        _count: { select: { students: { where: GROUP_MEMBERS } } },
+      },
     }),
     markedTodayCounts(prisma, { now }),
   ]);
