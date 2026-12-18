@@ -145,3 +145,43 @@ test("T-378, BR-A07: oʻquvchilarni koʻra olmaydigan yordamchiga ota-ona koʻri
     await prisma.$disconnect();
   }
 });
+
+test("BR-A07: ega oʻquvchi ilovasini aynan oʻquvchidek koʻradi: tasma, faqat oʻqish, jurnal, 390px", async ({
+  page,
+  request,
+}) => {
+  const name = `Haqiqiy ${Math.random().toString(36).slice(2, 8).replace(/\d/g, "x")}ov`;
+  const s = await createStudent(request, { fullName: name, phone: "998901112399" });
+  const prisma = new PrismaClient();
+  const u = await prisma.user.findUniqueOrThrow({ where: { telegramId: BigInt(s.tg) } });
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route("**/assets/telegram-web-app-*.js", (r) =>
+      r.fulfill({ contentType: "text/javascript", body: "" }),
+    );
+    await loginAdmin(page, request, `students/${u.id}`);
+    await page.getByTestId("open-as-student").click();
+    await expect(page).toHaveURL(MINIAPP);
+    const banner = page.getByTestId("read-only-banner");
+    await expect(banner).toContainText(`👁 Koʻrish rejimi: ${name}`);
+    await expect(banner.getByRole("button", { name: "chiqish" })).toBeVisible();
+    // Oʻquvchining oʻz ilovasi: ota-ona/rol almashtirgichi yoʻq
+    await expect(page.getByTestId("staff-view")).toHaveCount(0);
+    await expect(page.getByTestId("hero")).toBeVisible();
+    await page.reload();
+    await expect(banner).toContainText(name);
+    await page.screenshot({ path: "e2e/.results/staff-view-read-only-390.png" });
+
+    // Yozuvchi amal serverda bloklanadi: xabar yuborib boʻlmaydi
+    await page.goto("http://127.0.0.1:5190/messages");
+    await expect(page.getByText("Koʻrish rejimida xabar yuborilmaydi.")).toBeVisible();
+    expect(await prisma.directMessage.count({ where: { userId: u.id } })).toBe(0);
+    const log = await prisma.auditLog.findMany({ where: { action: "staff.view_student", entityId: u.id } });
+    expect(log).toHaveLength(1);
+
+    await banner.getByRole("button", { name: "chiqish" }).click();
+    await expect(page).toHaveURL(ADMIN);
+  } finally {
+    await prisma.$disconnect();
+  }
+});

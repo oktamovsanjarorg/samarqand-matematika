@@ -23,12 +23,36 @@ function Choice(p: { label: string; on: boolean; onClick: () => void }) {
   );
 }
 
+/** Ustoz o'quvchi ilovasini aynan o'quvchidek ko'rmoqda: doimiy tasma, o'zgartirib bo'lmaydi */
+function ReadOnlyBanner({ name }: { name: string }) {
+  return (
+    <div
+      data-testid="read-only-banner"
+      role="status"
+      className="flex shrink-0 items-center justify-between gap-3 bg-brand px-4 py-2 text-xs font-semibold text-white"
+    >
+      <span className="min-w-0 truncate">👁 Koʻrish rejimi: {name}</span>
+      <button
+        type="button"
+        className="tap shrink-0 rounded-full bg-white/20 px-3 py-1"
+        onClick={() => {
+          endView();
+          window.location.replace(adminHomeUrl());
+        }}
+      >
+        chiqish
+      </button>
+    </div>
+  );
+}
+
 /** T-351, T-373: faqat xodimga, sahifa tepasida: admin panel, o'quvchi va ota-ona ko'rinishi orasida almashish */
 export function StaffViewBar() {
   const user = useAuth((s) => s.user);
   const navigate = useNavigate();
   const open = useSwitchView();
   if (!user?.staffView) return null;
+  if (user.staffView.readOnly) return <ReadOnlyBanner name={user.staffView.studentName ?? ""} />;
   // Bosilgan zahoti belgilanadi, javob kutilmaydi
   const now = open.isPending ? open.variables.view : user.role;
   const go = (view: ViewRole) => {

@@ -36,8 +36,6 @@ describe("BR-A07, T-351: xodim ilovani boshqa rol ko'rinishida ochadi", () => {
     expect((await f.call("POST", "/auth/view", s.headers, { view: "STUDENT" })).statusCode).toBe(403);
     expect((await f.call("POST", "/auth/view", {}, { view: "STUDENT" })).statusCode).toBe(401);
     expect((await f.call("POST", "/auth/view", f.teacher, { view: "TEACHER" })).statusCode).toBe(400);
-    const mixed = { view: "STUDENT", studentId: s.id };
-    expect((await f.call("POST", "/auth/view", f.teacher, mixed)).statusCode).toBe(400);
   });
 
   it("o'quvchi ko'rinishi: onboarding'siz, to'liq kirish; admin yopiq; bazadagi rol o'zgarmaydi", async () => {

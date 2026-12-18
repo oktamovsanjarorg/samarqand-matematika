@@ -25,6 +25,7 @@ export type AuditQuery = z.infer<typeof auditQuery>;
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "admin.login": "Admin panelga kirdi",
   "staff.view": "Ilovani boshqa rol koʻrinishida ochdi",
+  "staff.view_student": "Oʻquvchi ilovasini oʻquvchi koʻzi bilan ochdi (faqat oʻqish)",
   "payment.remind": "Qarzdorlarga toʻlovni eslatdi",
   "message.reply": "Xabarga javob yozdi",
   "broadcast.send": "Eʼlon yubordi",

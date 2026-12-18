@@ -53,6 +53,7 @@ O'quvchining pullik kontentga kirishi rol bilan emas, BR-A04 shartlari bilan bel
 | `me/children/:id/billing` (farzand uchun toʻlov, T-120)                                                       |    —    |     —     |    —    |   ✅   |
 | `me/messages` (ustozga yozish; ko'rish rejimida yuborilmaydi)                                                 |    —    |     —     |   ✅    |   ✅   |
 | `auth/view` (ilovani o'quvchi yoki ota-ona ko'rinishida ochish, BR-A07)                                       |   ✅    |    ✅     |    —    |   —    |
+| `auth/view` + `studentId` (o'quvchi ilovasini o'quvchi ko'zi bilan, faqat o'qish, 30 daqiqa, BR-A08)          |   ✅    |     —     |    —    |   —    |
 | `me`, `courses`, `lessons/:id`                                                                                |   ✅    |    ✅     |   ✅    |   ✅   |
 | `me/school` (davomat vazifa va izoh bilan, keyingi dars; BR-G02)                                              |    —    |     —     |   ✅    |   —    |
 | `me/parent-invite` (o'z ota-ona havolasi, BR-S11 oqimi)                                                       |    —    |     —     |   ✅    |   —    |

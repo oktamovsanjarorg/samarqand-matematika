@@ -12,6 +12,12 @@ export interface JwtUser {
   view?: ViewRole;
   /** T-351: ota-ona ko'rinishida ustoz tanlagan o'quvchi (StudentProfile id) */
   child?: string;
+  /** Tokendagi o'quvchi (User id): ustoz uni aynan o'quvchidek ko'radi. Faqat TEACHER va faqat o'qish */
+  as?: string;
+  /** AuthGuard qo'yadi: `as` kuchda bo'lsa `sub` o'quvchi, `viewer` esa uni ko'rayotgan ustoz */
+  viewer?: string;
+  /** AuthGuard qo'yadi: so'rov o'qish rejimida, yozuvchi amallar rad etiladi */
+  readOnly?: boolean;
   /** AuthGuard qo'yadi: hisobning bazadagi xodim roli (ko'rinishda ham) */
   staffRole?: RoleName;
 }

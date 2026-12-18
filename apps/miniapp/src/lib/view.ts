@@ -68,3 +68,13 @@ export function viewOf(token: string): ViewRole | null {
     return null;
   }
 }
+
+/** Ustoz o'quvchi ilovasini aynan o'quvchidek, faqat o'qish rejimida ko'ryapti (tokenda `as`; imzoni server tekshiradi) */
+export function isReadOnlyToken(token: string): boolean {
+  try {
+    const part = (token.split(".")[1] ?? "").replace(/-/g, "+").replace(/_/g, "/");
+    return typeof (JSON.parse(atob(part)) as { as?: unknown }).as === "string";
+  } catch {
+    return false;
+  }
+}
