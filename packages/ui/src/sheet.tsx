@@ -47,7 +47,7 @@ export function Sheet(props: {
         aria-labelledby={id}
         tabIndex={-1}
         data-testid={props.testId}
-        className="flex max-h-[90vh] w-full flex-col gap-3.5 overflow-y-auto rounded-t-sheet bg-section px-4 pb-[calc(20px+var(--tg-safe-area-inset-bottom,0px))] pt-[18px] outline-none md:max-w-md md:rounded-sheet"
+        className="flex max-h-[90dvh] w-full flex-col gap-3.5 overflow-y-auto rounded-t-sheet bg-section px-4 pb-[calc(20px+var(--tg-safe-area-inset-bottom,0px))] pt-[18px] outline-none md:max-w-md md:rounded-sheet"
       >
         <h2 id={id} className="text-block">
           {props.title}

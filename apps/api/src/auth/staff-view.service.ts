@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/commo
 import { JwtService } from "@nestjs/jwt";
 import {
   effectivePermissions,
+  READ_ONLY_VIEW_TTL_SEC,
   type AuthResponse,
   type StaffViewBody,
   type ViewStudent,
@@ -30,6 +31,7 @@ export class StaffViewService {
 
   async open(u: JwtUser, { view, studentId }: StaffViewBody): Promise<AuthResponse> {
     if (!u.staffRole) throw new ForbiddenException("Ruxsat yoʻq");
+    if (view === "STUDENT" && studentId) return this.openStudent(u, studentId);
     // Sahifa yangilanganda ilova shu ko'rinishni qayta so'raydi: tanlangan o'quvchi saqlanadi
     const again = u.view === view && !studentId;
     const child = studentId ? await this.child(u.sub, studentId) : again ? u.child : undefined;
@@ -55,6 +57,58 @@ export class StaffViewService {
       token,
       expiresIn: `${left}s`,
       user: { ...me, role: view, permissions: [], staffView: { preview: !!child, pick } },
+      profile,
+    };
+  }
+
+  /**
+   * Ustoz ilovani tanlangan o'quvchining o'zidek ochadi: guard so'rovlarni o'quvchi sifatida bajaradi,
+   * lekin faqat o'qish (yozuvchi amal 403). Token 30 daqiqa; har ochilish jurnalga yoziladi.
+   */
+  async openStudent(u: JwtUser, studentId: string): Promise<AuthResponse> {
+    if (u.staffRole !== "TEACHER") throw new ForbiddenException("Ruxsat yoʻq");
+    const target = await this.prisma.user.findFirst({
+      where: { id: studentId, role: "STUDENT" },
+      select: { id: true },
+    });
+    if (!target) throw new NotFoundException("Oʻquvchi topilmadi");
+    const left = Math.max(1, (u.exp ?? 0) - Math.floor(Date.now() / 1000));
+    const ttl = Math.min(left, READ_ONLY_VIEW_TTL_SEC);
+    const token = await this.jwt.signAsync(
+      { sub: u.sub, role: u.staffRole, view: "STUDENT", as: studentId },
+      { expiresIn: ttl },
+    );
+    await this.audit.log({
+      actorId: u.sub,
+      action: "staff.view_student",
+      entity: "User",
+      entityId: studentId,
+      data: { readOnly: true, minutes: Math.ceil(ttl / 60) },
+    });
+    return { ...(await this.studentSession(studentId)), token, expiresIn: `${ttl}s` };
+  }
+
+  /** Ko'rinish ochiq turganda sahifa yangilansa: o'sha token, o'quvchining joriy holati; jurnalga qayta yozilmaydi */
+  async current(u: JwtUser, token: string): Promise<AuthResponse> {
+    if (!u.readOnly) throw new ForbiddenException("Ruxsat yoʻq");
+    const left = Math.max(1, (u.exp ?? 0) - Math.floor(Date.now() / 1000));
+    return { ...(await this.studentSession(u.sub)), token, expiresIn: `${left}s` };
+  }
+
+  private async studentSession(studentId: string): Promise<Omit<AuthResponse, "token" | "expiresIn">> {
+    const [me, profile] = await Promise.all([
+      this.users.me(studentId),
+      this.profile.my(studentId, "STUDENT"),
+    ]);
+    const studentName =
+      profile.fullName ?? ([me.firstName, me.lastName].filter(Boolean).join(" ") || "Oʻquvchi");
+    return {
+      user: {
+        ...me,
+        role: "STUDENT",
+        permissions: [],
+        staffView: { preview: true, pick: false, readOnly: true, studentName },
+      },
       profile,
     };
   }

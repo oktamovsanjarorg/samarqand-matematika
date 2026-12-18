@@ -1,13 +1,13 @@
-import { BottomNav, type LinkRender, type NavItem } from "@samarqand/ui";
+import { BottomNav, FullscreenToggle, type LinkRender, type NavItem } from "@samarqand/ui";
 import { BarChart3, Bot, HeartHandshake, MessageCircle, PencilRuler, Sun, User } from "lucide-react";
 import { useIsFetching } from "@tanstack/react-query";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useProfile } from "../lib/me";
+import { tg } from "../lib/telegram";
 import { activeTab } from "../lib/tabs";
 import { useAuth } from "../store/auth";
 import { useFoot } from "../store/foot";
-import { FullscreenToggle } from "./FullscreenToggle";
 import { PageBoundary } from "./PageBoundary";
 import { StaffViewBar } from "./StaffViewBar";
 
@@ -130,7 +130,7 @@ export function AppLayout() {
     // fixed: hujjat siljisa (iOS "rezina" aylantirish) ham pastki menyu joyida qoladi
     <div className="fixed inset-0 flex flex-col pt-safe-top">
       <PrefetchTabs isParent={isParent} />
-      <FullscreenToggle />
+      <FullscreenToggle app={tg} />
       <StaffViewBar />
       <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
         {/* T-131: lazy sahifa yuklanguncha navigatsiya joyida qoladi */}

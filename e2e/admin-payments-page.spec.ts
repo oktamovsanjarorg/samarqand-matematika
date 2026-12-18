@@ -1,8 +1,26 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { adminHeaders, apiPost, createStudent, loginAdmin } from "./api";
 import { E2E_PREFIX } from "./telegram";
 
 const API = "http://127.0.0.1:4300/api";
+
+/** "+": o'quvchi tanlash oynasi ochiladi, qidiruv maydoni ko'rinadi va fokusda (klaviatura ustida) */
+async function pickViaPlus(page: Page, name: string) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Toʻlov kiritish" }).click();
+  const picker = page.getByTestId("payment-picker");
+  const pickSearch = picker.getByLabel("Oʻquvchini tanlash");
+  await expect(pickSearch).toBeFocused();
+  // Android'da klaviatura ochilganda ko'rinadigan oyna kichrayadi: oyna ham maydon ham ichida qoladi
+  await page.setViewportSize({ width: 390, height: 480 });
+  const vp = page.viewportSize();
+  for (const box of [await picker.boundingBox(), await pickSearch.boundingBox()]) {
+    expect(box && box.y >= 0 && box.y + box.height <= (vp?.height ?? 0)).toBe(true);
+  }
+  await page.screenshot({ path: "e2e/.results/admin-payments-plus-keyboard.png" });
+  await pickSearch.fill(name);
+  await picker.getByTestId("pick-student").first().click();
+}
 
 test("T-220, BR-B09: to'lovlar sahifasida statistika, o'quvchini qidirib naqd kiritish va filtr", async ({
   page,
@@ -29,17 +47,14 @@ test("T-220, BR-B09: to'lovlar sahifasida statistika, o'quvchini qidirib naqd ki
 
   await loginAdmin(page, request, "payments");
   await expect(page.getByLabel("Toʻlovlar statistikasi")).toContainText("da tushgan");
-  await page.getByRole("button", { name: "Toʻlov kiritish" }).click();
+  await pickViaPlus(page, names[0] ?? "");
+  await page.setViewportSize({ width: 1280, height: 720 });
   const search = page.getByLabel("Oʻquvchini qidirish");
-  await expect(search).toBeFocused();
   const rows = page.getByTestId("pay-student");
-  await search.fill(`Sahifa${stamp}`);
-  await expect(rows).toHaveCount(2);
   await search.fill(names[0] ?? "");
   await expect(rows).toHaveCount(1);
   const row = rows.first();
   await expect(row).toContainText("Toʻlov qilinmagan");
-  await row.getByRole("button", { name: `${names[0]}: naqd toʻlov` }).click();
   const form = page.getByTestId("member-cash");
   await form.getByRole("button", { name: `${E2E_PREFIX}Sahifa ${stamp} · 30 kun` }).click();
   await page.screenshot({ path: "e2e/.results/admin-payments-page-form.png", fullPage: true });

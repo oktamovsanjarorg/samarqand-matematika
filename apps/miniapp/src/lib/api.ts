@@ -2,7 +2,7 @@ import { OFFLINE_MESSAGE, httpErrorMessage, type AuthResponse, type Me } from "@
 import { useAuth } from "../store/auth";
 import { takeEarlyLogin } from "./early-login";
 import { getInitData } from "./telegram";
-import { endView, viewOf, viewToken } from "./view";
+import { endView, isReadOnlyToken, viewOf, viewToken } from "./view";
 
 export class ApiError extends Error {
   constructor(
@@ -46,10 +46,12 @@ async function loginAsView(): Promise<AuthResponse | null> {
   const token = viewToken();
   const view = token && viewOf(token);
   if (!view) return null;
-  const res = await request("/api/auth/view", {
-    method: "POST",
+  // O'quvchi ko'zi bilan ko'rish (faqat o'qish): token o'sha qoladi, sessiya GET bilan tiklanadi
+  const readOnly = isReadOnlyToken(token);
+  const res = await request("/api/auth/view" + (readOnly ? "/current" : ""), {
+    method: readOnly ? "GET" : "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ view }),
+    ...(readOnly ? {} : { body: JSON.stringify({ view }) }),
   });
   if (res.ok) return (await res.json()) as AuthResponse;
   if (res.status !== 401 && res.status !== 403) throw await parseError(res);

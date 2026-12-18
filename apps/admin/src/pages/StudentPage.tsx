@@ -8,12 +8,13 @@ import { CashSheet } from "../components/billing/CashSheet";
 import { ExportButton } from "../components/ExportButton";
 import { StudentHead } from "../components/student/Head";
 import { StudentOverview } from "../components/student/Overview";
-import { StudentParents } from "../components/student/Parents";
+import { StudentParents, StudentView } from "../components/student/Parents";
 import { StudentSettings } from "../components/student/Settings";
 import { STUDENT_TABS, tabOf, type StudentTab } from "../components/student/Tabs";
 import { BillingTab } from "../components/students/BillingTab";
-import { OfflineSection, SchoolSection } from "../components/students/CardSections";
+import { OfflineSection } from "../components/students/CardSections";
 import { MocksSection, WeeklySection } from "../components/students/HistorySections";
+import { SchoolSection } from "../components/students/SchoolSection";
 import { Bleed } from "../components/today/LinkRow";
 import { EmptyState, ErrorState, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
@@ -76,6 +77,7 @@ function Card({ c }: { c: AdminStudentCard }) {
   return (
     <BackFrom label={name}>
       <StudentHead s={s} onPay={() => setPaying(true)} />
+      <StudentView studentId={s.id} />
       <Segment
         label="Oʻquvchi boʻlimlari"
         className="mx-4 md:mx-0"

@@ -15,35 +15,83 @@ export function chipDate(date: string): string {
   return m && d ? `${d.slice(0, 2)}.${m}` : date;
 }
 
+type ChipRow = { date: string; status: ChipStatus };
+/** Bosib o'zgartirish (xodim): `onPress` holatni almashtiradi, `changed` saqlanmagan o'zgarishni belgilaydi */
+export interface ChipsEdit {
+  onPress: (row: ChipRow) => void;
+  changed: (date: string) => boolean;
+}
+
+const CHIP = "inline-flex items-center gap-1 whitespace-nowrap rounded-md font-semibold";
+
+function ChipBody({ r }: { r: ChipRow }) {
+  return (
+    <>
+      <span aria-hidden="true">{LOOK[r.status].mark}</span>
+      <span className="tabular-nums">{chipDate(r.date)}</span>
+      <span className="sr-only">{LOOK[r.status].word}</span>
+    </>
+  );
+}
+
+/** Bosiladigan chip: barmoq uchun kattaroq, o'zgargani halqa va nuqta bilan ajralib turadi */
+function ChipButton({ r, edit }: { r: ChipRow; edit: ChipsEdit }) {
+  const changed = edit.changed(r.date);
+  return (
+    <button
+      type="button"
+      data-changed={changed ? "true" : undefined}
+      title={`${chipDate(r.date)}: ${LOOK[r.status].word}. Bosing: almashadi`}
+      onClick={() => edit.onPress(r)}
+      className={cx(
+        CHIP,
+        "relative min-h-10 select-none px-3 text-sub focus-visible:outline focus-visible:outline-2 focus-visible:outline-link",
+        LOOK[r.status].tone,
+        changed && "ring-2 ring-inset ring-link",
+      )}
+    >
+      <ChipBody r={r} />
+      {changed && (
+        <span aria-hidden="true" className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-link" />
+      )}
+    </button>
+  );
+}
+
 /**
  * Davomat belgilari: har dars uchun sana + belgi (✔️ keldi, 🕒 kechikdi, ❌ kelmadi); so'z tooltip va ekran o'quvchi uchun. Faqat rangga tayanmaydi.
  * `rows` tartibi saqlanadi: eskisi chapda, eng yangisi o'ngda (chaqiruvchi tartiblaydi).
+ * `edit` berilsa har chip tugma bo'ladi (admin kartasi).
  */
 export function AttendanceChips(props: {
-  rows: { date: string; status: ChipStatus }[];
+  rows: ChipRow[];
   label: string;
   onBrand?: boolean;
+  edit?: ChipsEdit;
 }) {
+  const { edit } = props;
   return (
     <ul aria-label={props.label} className="flex flex-wrap gap-1.5" data-testid="attendance-chips">
-      {props.rows.map((r) => {
-        const l = LOOK[r.status];
-        return (
+      {props.rows.map((r) =>
+        edit ? (
+          <li key={r.date} data-status={r.status}>
+            <ChipButton r={r} edit={edit} />
+          </li>
+        ) : (
           <li
             key={r.date}
             data-status={r.status}
-            title={`${chipDate(r.date)}: ${l.word}`}
+            title={`${chipDate(r.date)}: ${LOOK[r.status].word}`}
             className={cx(
-              "inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-cap font-semibold",
-              props.onBrand ? "bg-white/15 text-white" : l.tone,
+              CHIP,
+              "px-2 py-0.5 text-cap",
+              props.onBrand ? "bg-white/15 text-white" : LOOK[r.status].tone,
             )}
           >
-            <span aria-hidden="true">{l.mark}</span>
-            <span className="tabular-nums">{chipDate(r.date)}</span>
-            <span className="sr-only">{l.word}</span>
+            <ChipBody r={r} />
           </li>
-        );
-      })}
+        ),
+      )}
     </ul>
   );
 }

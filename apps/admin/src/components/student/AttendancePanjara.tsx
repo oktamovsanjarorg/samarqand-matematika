@@ -1,5 +1,5 @@
 import type { MyAttendance } from "@samarqand/shared";
-import { AttendanceChips, AttendanceChipsLegend } from "@samarqand/ui";
+import { AttendanceChips, AttendanceChipsLegend, type ChipsEdit } from "@samarqand/ui";
 
 /** "8 darsdan 7 tasiga keldi, vazifani 6 marta toʻliq qildi" (kechikkan ham kelgan) */
 export function attendanceText(rows: MyAttendance[]): string {
@@ -10,11 +10,14 @@ export function attendanceText(rows: MyAttendance[]): string {
   return checked ? `${base}, vazifani ${done} marta toʻliq qildi` : base;
 }
 
-/** Oxirgi 30 kun darslari: sana + belgi + so'z, eng yangisi o'ngda (serverdan yangisi birinchi keladi) */
-export function AttendancePanjara({ rows }: { rows: MyAttendance[]; side?: number }) {
+/**
+ * Oxirgi 30 kun darslari: sana + belgi + so'z, eng yangisi o'ngda (serverdan yangisi birinchi keladi).
+ * `edit` berilsa chiplar bosiladi (davomatni o'zgartira oladigan xodim)
+ */
+export function AttendancePanjara({ rows, edit }: { rows: MyAttendance[]; side?: number; edit?: ChipsEdit }) {
   return (
     <div className="space-y-1.5">
-      <AttendanceChips rows={[...rows].reverse()} label={attendanceText(rows)} />
+      <AttendanceChips rows={[...rows].reverse()} label={attendanceText(rows)} edit={edit} />
       <AttendanceChipsLegend />
     </div>
   );
