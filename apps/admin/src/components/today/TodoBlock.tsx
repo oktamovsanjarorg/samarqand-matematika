@@ -1,4 +1,4 @@
-import { EXPIRING_DAYS, type AdminDashboard } from "@samarqand/shared";
+import { EXPIRING_DAYS, type AdminDashboard, type StaffPermission } from "@samarqand/shared";
 import { Block, List } from "@samarqand/ui";
 import {
   CalendarClock,
@@ -29,6 +29,8 @@ interface Todo {
   title: string;
   hint: string;
   Icon: LucideIcon;
+  /** t1218: sahifadan tashqari huquq ("To'lovlar" ochiq, lekin cheklar va qarzdorlar faqat to'liq huquqda) */
+  perm?: StaffPermission;
 }
 
 type Draft = Omit<Todo, "key" | "title"> & { title: (n: number) => string };
@@ -57,6 +59,7 @@ const drafts = (d: AdminDashboard): Draft[] => [
     title: (n) => `${n} ta toʻlov cheki`,
     hint: "Chekni tekshirib tasdiqlang yoki rad eting",
     Icon: Receipt,
+    perm: "PAYMENTS",
   },
   {
     to: "/students/review#ota-ona",
@@ -82,6 +85,7 @@ const drafts = (d: AdminDashboard): Draft[] => [
     title: (n) => `${n} kishining toʻlov muddati tugayapti`,
     hint: `${EXPIRING_DAYS} kun ichida tugaydi: eslatib qoʻying`,
     Icon: CalendarClock,
+    perm: "PAYMENTS",
   },
   {
     to: "/tests",
@@ -116,7 +120,7 @@ export function TodoBlock({ d }: { d: AdminDashboard }) {
   // T-199: yordamchiga yopiq bo'limdagi ishlar ko'rsatilmaydi
   const list = useDismissed(
     "ish:",
-    todos(d).filter((t) => canOpen(t.to, perms)),
+    todos(d).filter((t) => canOpen(t.to, perms) && (!t.perm || perms.includes(t.perm))),
   );
   return (
     <Block title={list.shown.length ? "Kutayotgan ishlar" : undefined} flush testId="todos">

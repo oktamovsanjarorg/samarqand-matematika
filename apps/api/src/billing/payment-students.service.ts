@@ -76,7 +76,12 @@ function toRow(u: Row, now: Date): PaymentStudentRow {
 export class PaymentStudentsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(filter: PaymentStudentFilter, q?: string): Promise<PaymentStudentRow[]> {
+  /** t1218: `hidden` (faqat naqd huquqli yordamchi): oxirgi to'lov va qarz ishlari olib tashlanadi */
+  async list(
+    filter: PaymentStudentFilter,
+    q?: string,
+    opts?: { hidden: boolean },
+  ): Promise<PaymentStudentRow[]> {
     const now = new Date();
     const rows = await this.prisma.user.findMany({
       where: { role: "STUDENT", AND: [whereOf(filter, now), searchWhere(q), IN_GROUP] },
@@ -84,6 +89,7 @@ export class PaymentStudentsService {
       take: 200,
       select: SELECT,
     });
-    return rows.map((r) => toRow(r, now));
+    const list = rows.map((r) => toRow(r, now));
+    return opts?.hidden ? list.map((r) => ({ ...r, lastPayment: null, followUps: [] })) : list;
   }
 }

@@ -1,4 +1,4 @@
-import { ERROR_CODES, type Me, type StaffInvite, type StaffRow } from "@samarqand/shared";
+import { ERROR_CODES, STAFF_PERMISSIONS, type Me, type StaffInvite, type StaffRow } from "@samarqand/shared";
 import { internalKey } from "@samarqand/shared/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { INVITE_KEY } from "../src/staff/staff-invite.service";
@@ -70,7 +70,7 @@ describe("T-198 yordamchi huquqlari", () => {
     expect(((await f.call("GET", "/me", a.headers)).json() as Me).permissions).toEqual(["PAYMENTS"]);
     const rows = (await f.call("GET", "/admin/staff", f.teacher)).json() as StaffRow[];
     expect(rows.find((r) => r.id === a.id)?.permissions).toEqual(["PAYMENTS"]);
-    expect(rows.find((r) => r.role === "TEACHER")?.permissions).toHaveLength(6);
+    expect(rows.find((r) => r.role === "TEACHER")?.permissions).toHaveLength(STAFF_PERMISSIONS.length);
   });
 
   it("BR-A03: huquq o'zgarsa darhol kuchga kiradi (qayta kirishsiz), auditga yoziladi", async () => {

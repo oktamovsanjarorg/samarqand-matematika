@@ -38,8 +38,11 @@ function Info({ s }: { s: PaymentStudentRow }) {
   );
 }
 
-/** R-08 (panel-10): ism butun qolgan kenglikda, o'ngda qo'ng'iroq (yozuvlar bilan) va "Naqd" */
-export function PayRow(p: { s: PaymentStudentRow; onCash: () => void; onFollowUp: () => void }) {
+/**
+ * R-08 (panel-10): ism butun qolgan kenglikda, o'ngda qo'ng'iroq (yozuvlar bilan) va "Naqd".
+ * t1218: `onFollowUp` yo'q bo'lsa (to'lov statistikasi yashirin yordamchi) qarz bilan ishlash tugmasi chiqmaydi
+ */
+export function PayRow(p: { s: PaymentStudentRow; onCash: () => void; onFollowUp?: () => void }) {
   const { s } = p;
   return (
     <li
@@ -56,15 +59,17 @@ export function PayRow(p: { s: PaymentStudentRow; onCash: () => void; onFollowUp
       {s.paidUntil ? (
         <Tag tone="ok">{`${formatDate(s.paidUntil).slice(0, 5)} gacha`}</Tag>
       ) : (
-        <button
-          type="button"
-          onClick={p.onFollowUp}
-          aria-label={`${s.name}: belgilash`}
-          aria-haspopup="dialog"
-          className="tap grid h-11 w-10 shrink-0 place-items-center text-brand"
-        >
-          <Phone size={19} aria-hidden="true" />
-        </button>
+        p.onFollowUp && (
+          <button
+            type="button"
+            onClick={p.onFollowUp}
+            aria-label={`${s.name}: belgilash`}
+            aria-haspopup="dialog"
+            className="tap grid h-11 w-10 shrink-0 place-items-center text-brand"
+          >
+            <Phone size={19} aria-hidden="true" />
+          </button>
+        )
       )}
       <Button size="sm" variant="secondary" onClick={p.onCash} aria-label={`${s.name}: naqd toʻlov`}>
         Naqd

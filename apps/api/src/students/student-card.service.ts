@@ -36,7 +36,7 @@ export class StudentCardService {
     return r._max.endsAt?.toISOString() ?? null;
   }
 
-  async get(id: string): Promise<AdminStudentCard> {
+  async get(id: string, opts = { payments: true }): Promise<AdminStudentCard> {
     const student = await this.students.get(id);
     const now = new Date();
     const [facts, reasons, recs, stats, school, offline, paidUntil, weekly, payments, mocks] =
@@ -73,7 +73,7 @@ export class StudentCardService {
       school,
       offline,
       weekly,
-      payments: payments.map(toMyPayment),
+      payments: opts.payments ? payments.map(toMyPayment) : [],
       mocks,
     };
   }
