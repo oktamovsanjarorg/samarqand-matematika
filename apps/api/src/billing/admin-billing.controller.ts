@@ -9,6 +9,7 @@ import {
   PAYMENT_STUDENT_FILTERS,
   planInput,
   rejectPaymentBody,
+  studentPricingBody,
   type PaymentStatus,
   type PaymentStudentFilter,
 } from "@samarqand/shared";
@@ -22,6 +23,7 @@ import { ForecastService } from "./forecast.service";
 import { IncomeService } from "./income.service";
 import { PaymentStudentsService } from "./payment-students.service";
 import { PlansService } from "./plans.service";
+import { StudentPricingService } from "./student-pricing.service";
 
 const asStatus = (s?: string): PaymentStatus =>
   PAYMENT_STATUSES.includes(s as PaymentStatus) ? (s as PaymentStatus) : "PENDING";
@@ -39,6 +41,7 @@ export class AdminBillingController {
     private readonly students: PaymentStudentsService,
     private readonly debtors: DebtorsService,
     private readonly forecast: ForecastService,
+    private readonly pricing: StudentPricingService,
   ) {}
 
   /** To'lovlar sahifasidagi o'quvchilar (T-220): obuna holati, oxirgi to'lov, qidiruv */
@@ -72,6 +75,14 @@ export class AdminBillingController {
   @Perm("PAYMENTS")
   recordCash(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
     return this.cash.record(u.sub, id, parseBody(cashPaymentBody, body));
+  }
+
+  /** T-398 (BR-B12): bepul yoki chegirma; narx kabi faqat ustoz (BR-B05) */
+  @Put("students/:id/pricing")
+  @HttpCode(204)
+  @Roles("TEACHER")
+  async setPricing(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
+    await this.pricing.set(u.sub, id, parseBody(studentPricingBody, body));
   }
 
   @Get("payments")

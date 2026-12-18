@@ -5,9 +5,10 @@ import { PrismaService } from "../prisma/prisma.service";
 import { filterWhere } from "../students/admin-students.service";
 import { IN_GROUP } from "./in-group";
 import { monthBounds, tashkentMonth } from "./month-bounds";
+import { monthlyPrice, PRICE_SELECT } from "./student-price";
 
 const SELECT = {
-  student: { select: { group: { select: { priceUzs: true } } } },
+  student: { select: PRICE_SELECT },
   payments: {
     where: { status: "APPROVED" },
     orderBy: { reviewedAt: "desc" },
@@ -17,8 +18,8 @@ const SELECT = {
 } satisfies Prisma.UserSelect;
 type Row = Prisma.UserGetPayload<{ select: typeof SELECT }>;
 
-/** Kutilayotgan summa: guruh oylik narxi, bo'lmasa o'zining oxirgi to'lovi */
-const priceOf = (u: Row) => u.student?.group?.priceUzs ?? u.payments[0]?.amountUzs ?? null;
+/** Kutilayotgan summa: guruh oylik narxi chegirma bilan (T-398), bo'lmasa o'zining oxirgi to'lovi */
+const priceOf = (u: Row) => monthlyPrice(u.student) ?? u.payments[0]?.amountUzs ?? null;
 const total = (rows: Row[]) => ({
   count: rows.length,
   sumUzs: rows.reduce((s, u) => s + (priceOf(u) ?? 0), 0),

@@ -48,7 +48,10 @@ export function PayList({ rows, debt }: { rows: PaymentStudentRow[]; debt: boole
         </ul>
       </Block>
       {debt && <RemindDebtors rows={shown} />}
-      <CashSheet student={target ?? null} onClose={() => setCash(null)} />
+      <CashSheet
+        student={target ? { ...target, price: target.priceUzs } : null}
+        onClose={() => setCash(null)}
+      />
       <DebtorSheet student={rows.find((s) => s.id === follow) ?? null} onClose={() => setFollow(null)} />
     </>
   );

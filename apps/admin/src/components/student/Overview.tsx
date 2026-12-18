@@ -2,6 +2,7 @@ import type { AdminStudentCard } from "@samarqand/shared";
 import { Block, Note, Tag } from "@samarqand/ui";
 import { CalendarCheck, ChevronRight, Smartphone, Users, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
+import { discountText } from "../../lib/discount";
 import { formatDate } from "../../lib/labels";
 import { studentMark } from "../../lib/student-mark";
 import { StatusSection, StudySection } from "../students/CardSections";
@@ -10,6 +11,9 @@ import type { StudentTab } from "./Tabs";
 
 function paymentTag(c: AdminStudentCard) {
   if (c.student.accessMode === "FREE") return <Tag tone="ok">Bepul</Tag>;
+  const off = discountText(c.student.discount);
+  if (off && c.paidUntil)
+    return <Tag tone="ok">{`${formatDate(c.paidUntil).slice(0, 10)} gacha, ${off}`}</Tag>;
   if (c.paidUntil) return <Tag tone="ok">{`${formatDate(c.paidUntil).slice(0, 10)} gacha`}</Tag>;
   const mark = studentMark({ ...c.student, linked: true, acceptedAt: c.student.acceptedAt ?? "" });
   return <Tag tone="bad">{c.student.expiredAt && mark ? mark.text : "toʻlov qilinmagan"}</Tag>;

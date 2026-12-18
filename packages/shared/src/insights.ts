@@ -58,6 +58,8 @@ export interface AdminStudentCard {
   access: MyProfile["access"];
   /** Faol obuna qachongacha (T-094); faol obuna yo'q bo'lsa null */
   paidUntil: string | null;
+  /** T-398: oylik narxi (guruh narxi chegirma bilan); guruhda narx yo'q yoki bepul bo'lsa null */
+  priceUzs: number | null;
   reasons: AttentionReason[];
   weak: TopicRecommendation[];
   stats: MyStats;

@@ -3,6 +3,7 @@ import { AdminBillingController } from "./admin-billing.controller";
 import { AdminPaymentsService } from "./admin-payments.service";
 import { BillingController } from "./billing.controller";
 import { CashPaymentsService } from "./cash-payments.service";
+import { StudentPricingService } from "./student-pricing.service";
 import { DebtorsService } from "./debtors.service";
 import { ForecastService } from "./forecast.service";
 import { IncomeService } from "./income.service";
@@ -21,6 +22,7 @@ import { SubscriptionReminders } from "./subscription-reminders";
     PaymentsService,
     AdminPaymentsService,
     CashPaymentsService,
+    StudentPricingService,
     IncomeService,
     ForecastService,
     DebtorsService,

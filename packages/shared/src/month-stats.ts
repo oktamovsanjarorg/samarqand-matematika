@@ -46,8 +46,9 @@ export interface PaymentStats {
   receipts: { approved: number; rejected: number; pending: number };
   /** Eng oxirgi obunasi tanlangan oyda tugagan, ya'ni hozirgacha uzaytirmagan o'quvchilar */
   lapsed: number;
-  /** Hozirgi holat (oyga bog'liq emas): qabul qilinganlar, faol obunalilar, to'lamaganlar, tugayotganlar */
-  now: { accepted: number; paying: number; unpaid: number; expiring: number };
+  /** Hozirgi holat (oyga bog'liq emas): qabul qilinganlar, faol obunalilar, to'lamaganlar, tugayotganlar.
+   * T-398: free: guruhdagi to'lov qilmaydigan (bepul) o'quvchilar, accepted ichiga kirmaydi */
+  now: { accepted: number; paying: number; unpaid: number; expiring: number; free: number };
   /** T-290: faol guruhlar bo'yicha: qabul qilingan a'zolar, hozir to'laganlar, to'lamaganlar, oy tushumi */
   groups: PaymentGroupRow[];
 }

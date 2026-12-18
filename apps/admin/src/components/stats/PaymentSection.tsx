@@ -72,6 +72,7 @@ function Body({ s }: { s: PaymentStats }) {
             n={now.expiring}
             to="/payments?filter=expiring"
           />
+          {now.free > 0 && <Row title="Bepul (toʻlamaydi)" value={String(now.free)} />}
         </List>
       </Block>
       <PaymentGroups rows={s.groups} />
