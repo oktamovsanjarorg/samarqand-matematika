@@ -1,7 +1,7 @@
 import type { AdminOfflineTestDetail } from "@samarqand/shared";
 import { Block, List, Row, Sheet } from "@samarqand/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import { Download, Image as ImageIcon, Trash2, UserX } from "lucide-react";
+import { Download, Image as ImageIcon, UserX } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { exportOffline } from "../../../lib/offline-export";
@@ -89,7 +89,6 @@ export function Tools({ t }: { t: AdminOfflineTestDetail }) {
       </Block>
       <Block>
         <div className="flex items-center gap-2 text-danger">
-          <Trash2 size={18} aria-hidden="true" />
           <ConfirmDelete
             label="Testni oʻchirish"
             testId="delete-offline"
