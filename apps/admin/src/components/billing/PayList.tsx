@@ -25,7 +25,11 @@ export function PayList({ rows, debt }: { rows: PaymentStudentRow[]; debt: boole
   const [group, setGroup] = useState("");
   const [cash, setCash] = useState<string | null>(null);
   const [follow, setFollow] = useState<string | null>(null);
-  const sort = useSort("payment-students", PAY_STUDENT_SORTS);
+  // To'laganlarda "eng eski qarz" ma'nosiz: ular ism bo'yicha
+  const sort = useSort(
+    debt ? "payment-students" : "payment-paid",
+    debt ? PAY_STUDENT_SORTS : PAY_STUDENT_SORTS.slice(1),
+  );
   const shown = sort.apply(rows.filter((s) => !debt || !group || groupOf(s) === group));
   // Ro'yxat yangilansa oyna ham yangi ma'lumotni ko'rsatadi
   const target = rows.find((s) => s.id === cash);
