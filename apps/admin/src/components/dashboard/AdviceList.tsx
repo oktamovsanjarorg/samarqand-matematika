@@ -1,5 +1,5 @@
 import type { Advice } from "@samarqand/shared";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { ChevronRight, Lightbulb } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
@@ -15,9 +15,14 @@ const LEVEL = {
   info: { tone: "hint", text: "Maʼlumot" },
 } as const;
 
+export const adviceQuery = queryOptions({
+  queryKey: ["advisor"],
+  queryFn: () => api.get<Advice[]>("/admin/advisor"),
+});
+
 /** Maslahatchi (T-161): sinf va platforma bo'yicha faktli tavsiyalar; bo'sh bo'lsa ko'rinmaydi. ✕ yashiradi (T-357) */
 export function AdviceList() {
-  const q = useQuery({ queryKey: ["advisor"], queryFn: () => api.get<Advice[]>("/admin/advisor") });
+  const q = useQuery(adviceQuery);
   const perms = usePermissions();
   // T-199: yordamchi bajara olmaydigan maslahat (yopiq bo'limga havola) ko'rsatilmaydi
   const open = q.data

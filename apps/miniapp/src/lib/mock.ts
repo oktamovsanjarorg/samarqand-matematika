@@ -2,6 +2,7 @@ import type { MockAttemptView, StudentMockRow } from "@samarqand/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../store/auth";
 import { api, post } from "./api";
+import { FRESH_MS } from "./me";
 
 /** Mocklar ro'yxati: faqat o'quvchida */
 export function useMockList() {
@@ -10,7 +11,7 @@ export function useMockList() {
     queryKey: ["mocks"],
     queryFn: () => api<StudentMockRow[]>("/mocks"),
     enabled: isStudent,
-    staleTime: 0,
+    staleTime: FRESH_MS,
   });
 }
 

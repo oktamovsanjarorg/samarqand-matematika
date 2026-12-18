@@ -1,4 +1,6 @@
+import type { Me } from "@samarqand/shared";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import { useAuth } from "../store/auth";
 import { getInitData } from "./telegram";
 import { viewToken } from "./view";
 
@@ -12,6 +14,9 @@ import { viewToken } from "./view";
  * - Versiya build'ga bog'langan (shu modul fayli nomidagi hash): deploy'dan keyin eski shakldagi
  *   ma'lumot o'qilmaydi (ona tili loyihasida eski shakl oq ekran bergan).
  * - Faqat ro'yxatdagi kalitlar: test savollari, urinishlar, to'lov va AI suhbatlari keshlanmaydi.
+ * - t1218: kirgan foydalanuvchi (rol) ham saqlanadi: ota-ona keshdan ochilganda kirish tugashini kutmay o'z
+ *   sahifasini ko'radi (aks holda bir zum o'quvchi sahifasi chizilib, keraksiz so'rovlar va qayta kirish ketardi).
+ *   Token saqlanmaydi: so'rovlar baribir initData bilan kirishni kutadi.
  */
 const CACHED = new Set([
   "profile",
@@ -24,6 +29,8 @@ const CACHED = new Set([
   "school",
   "courses",
   "offline-results",
+  // t1218: "Bugun" tepadagi bloki shu ro'yxatni kutadi: keshda bo'lmasa har ochilishda skelet turardi
+  "quick-tests",
   "children",
   "child",
   "child-progress",
@@ -36,6 +43,7 @@ const SAVE_DELAY_MS = 1000;
 interface Saved {
   build: string;
   savedAt: number;
+  user?: Me | null;
   entries: { key: QueryKey; data: unknown; updatedAt: number }[];
 }
 
@@ -70,7 +78,8 @@ function write(qc: QueryClient, key: string): void {
     .getAll()
     .filter((q) => q.state.status === "success" && CACHED.has(String(q.queryKey[0])))
     .map((q) => ({ key: q.queryKey, data: q.state.data, updatedAt: q.state.dataUpdatedAt }));
-  const text = JSON.stringify({ build, savedAt: Date.now(), entries } satisfies Saved);
+  const user = useAuth.getState().user;
+  const text = JSON.stringify({ build, savedAt: Date.now(), user, entries } satisfies Saved);
   try {
     // Boshqa akkauntlar va eski versiyalar joy egallamasin
     for (const k of Object.keys(localStorage))
@@ -86,7 +95,9 @@ function write(qc: QueryClient, key: string): void {
 export function persistQueries(qc: QueryClient): void {
   const key = storageKey();
   if (!key) return;
-  for (const e of read(key)?.entries ?? []) qc.setQueryData(e.key, e.data, { updatedAt: e.updatedAt });
+  const saved = read(key);
+  if (saved?.user && !useAuth.getState().user) useAuth.setState({ user: saved.user });
+  for (const e of saved?.entries ?? []) qc.setQueryData(e.key, e.data, { updatedAt: e.updatedAt });
   let timer: ReturnType<typeof setTimeout> | undefined;
   qc.getQueryCache().subscribe((event) => {
     if (event.type !== "updated" || !CACHED.has(String(event.query.queryKey[0]))) return;

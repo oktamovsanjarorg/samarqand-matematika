@@ -1,6 +1,6 @@
 import type { AttentionRow } from "@samarqand/shared";
 import { Avatar, Block, List } from "@samarqand/ui";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { Phone } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../lib/api";
@@ -37,9 +37,14 @@ function Row({ r }: { r: AttentionRow }) {
   );
 }
 
+export const attentionQuery = queryOptions({
+  queryKey: ["attention"],
+  queryFn: () => api.get<AttentionRow[]>("/admin/attention"),
+});
+
 /** Ustozga: e'tibor kerak o'quvchilar va sabablari (T-063, BR-R02). Hech kim bo'lmasa blok chiqmaydi */
 export function AttentionBlock() {
-  const q = useQuery({ queryKey: ["attention"], queryFn: () => api.get<AttentionRow[]>("/admin/attention") });
+  const q = useQuery(attentionQuery);
   const [all, setAll] = useState(false);
   if (!q.data?.length) return null;
   const rows = all ? q.data : q.data.slice(0, SHOW);
