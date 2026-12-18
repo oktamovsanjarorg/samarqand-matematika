@@ -28,7 +28,7 @@ export function Thread({ list }: { list: MessageView[] }) {
   }, [lastId]);
   return (
     <div
-      className="chat-wall flex flex-1 flex-col justify-end gap-3 px-3 pt-2.5"
+      className="chat-wall -mb-2.5 flex flex-1 flex-col justify-end gap-3 px-3 pt-2.5"
       role="log"
       aria-label="Xabarlar"
       data-testid="messages"

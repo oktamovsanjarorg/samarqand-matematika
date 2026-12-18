@@ -41,7 +41,7 @@ interface FooterProps {
 /** Yozish maydoni; panelda qolgan savollar ham (sahifada u sarlavhada turadi) */
 function Footer(p: FooterProps) {
   return (
-    <div className={p.page ? `-mx-4 ${COMPOSER_BAR}` : "space-y-3"}>
+    <div className={p.page ? COMPOSER_BAR : "space-y-3"}>
       {p.open && <TutorComposer busy={p.busy} started={p.started} pickRef={p.pickRef} onSend={p.onSend} />}
       {!p.page && p.remaining !== undefined && (
         <p className="text-sub text-hint">Bugun yana {p.remaining} ta savol berish mumkin</p>
