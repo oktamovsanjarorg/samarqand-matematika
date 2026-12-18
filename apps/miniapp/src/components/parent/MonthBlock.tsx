@@ -1,11 +1,9 @@
 import type { ChildProgress } from "@samarqand/shared";
-import { Block, Panjara, PanjaraLegend, Sheet, type PanjaraCell } from "@samarqand/ui";
+import { AttendanceChips, AttendanceChipsLegend, Block, Sheet } from "@samarqand/ui";
 import { useCallback, useState } from "react";
 import { AllTime } from "./AllTime";
 import { hasData, monthName, todayKey } from "./growth";
 import { monthLessons } from "./lessons";
-
-const CELL = { PRESENT: "full", LATE: "half", ABSENT: "miss" } as const satisfies Record<string, PanjaraCell>;
 
 function Summary({ m }: { m: ReturnType<typeof monthLessons> }) {
   return (
@@ -40,14 +38,11 @@ export function MonthBlock({ d }: { d: ChildProgress }) {
     <Block title={monthName(today)} action={more} testId="child-month">
       {m.rows.length ? (
         <>
-          <Panjara
-            cells={m.rows.map((r) => CELL[r.status])}
-            label={`${m.rows.length} darsdan ${m.came} tasiga keldi`}
-          />
+          <AttendanceChips rows={m.rows} label={`${m.rows.length} darsdan ${m.came} tasiga keldi`} />
           <Summary m={m} />
           {m.came < m.rows.length || m.late > 0 ? (
             <div className="mt-2">
-              <PanjaraLegend kind="attendance" />
+              <AttendanceChipsLegend />
             </div>
           ) : null}
         </>

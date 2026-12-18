@@ -9,6 +9,7 @@ export { List, Row } from "./list";
 export { BottomNav, type LinkRender, type NavItem } from "./nav";
 export { EmptyState, ErrorState, Skeleton } from "./states";
 export { Tag } from "./tag";
+export { AttendanceChips, AttendanceChipsLegend, chipDate, type ChipStatus } from "./attendance-chips";
 export { Panjara, PanjaraLegend, trianglePoints, type PanjaraCell } from "./panjara";
 export { Segment, type SegmentOption } from "./segment";
 export { Sheet } from "./sheet";

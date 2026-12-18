@@ -3,18 +3,17 @@ import {
   Block,
   EmptyState,
   List,
+  AttendanceChips,
+  AttendanceChipsLegend,
   Panjara,
-  PanjaraLegend,
   Row,
   Skeleton,
   Tag,
-  type PanjaraCell,
 } from "@samarqand/ui";
 import type { ComponentProps } from "react";
 import { useSchool } from "../../lib/me";
 import { monthName, thisMonth, uzDay, weekdayName } from "../../lib/today";
 
-const CELL = { PRESENT: "full", LATE: "half", ABSENT: "miss" } as const satisfies Record<string, PanjaraCell>;
 const STATUS: Record<AttendanceStatus, string> = { PRESENT: "Keldi", LATE: "Kechikdi", ABSENT: "Kelmadi" };
 type Tone = ComponentProps<typeof Tag>["tone"];
 const HOMEWORK: Record<HomeworkStatus, { text: string; tone: Tone }> = {
@@ -35,13 +34,9 @@ function Month({ rows }: { rows: MyAttendance[] }) {
         </p>
         {missed > 0 && <Tag tone="bad">{missed} marta kelmagan</Tag>}
       </div>
-      <Panjara
-        cells={rows.map((r) => CELL[r.status])}
-        label={`Shu oy ${rows.length} darsdan ${came} tasiga keldingiz`}
-        side={34}
-      />
+      <AttendanceChips rows={rows} label={`Shu oy ${rows.length} darsdan ${came} tasiga keldingiz`} />
       <div className="mt-2.5">
-        <PanjaraLegend kind="attendance" />
+        <AttendanceChipsLegend />
       </div>
     </Block>
   );
