@@ -1,7 +1,5 @@
-import type { AttendanceStatus, MyAttendance } from "@samarqand/shared";
-import { Panjara, type PanjaraCell } from "@samarqand/ui";
-
-const CELL: Record<AttendanceStatus, PanjaraCell> = { PRESENT: "full", LATE: "half", ABSENT: "miss" };
+import type { MyAttendance } from "@samarqand/shared";
+import { AttendanceChips, AttendanceChipsLegend } from "@samarqand/ui";
 
 /** "8 darsdan 7 tasiga keldi, vazifani 6 marta toʻliq qildi" (kechikkan ham kelgan) */
 export function attendanceText(rows: MyAttendance[]): string {
@@ -12,15 +10,12 @@ export function attendanceText(rows: MyAttendance[]): string {
   return checked ? `${base}, vazifani ${done} marta toʻliq qildi` : base;
 }
 
-/** Oxirgi 30 kun darslari, eskisi chapda (serverdan yangisi birinchi keladi) */
-export function AttendancePanjara({ rows, side }: { rows: MyAttendance[]; side?: number }) {
+/** Oxirgi 30 kun darslari: sana + belgi + so'z, eng yangisi o'ngda (serverdan yangisi birinchi keladi) */
+export function AttendancePanjara({ rows }: { rows: MyAttendance[]; side?: number }) {
   return (
-    <div className="flex flex-wrap">
-      <Panjara
-        cells={[...rows].reverse().map((a) => CELL[a.status])}
-        label={attendanceText(rows)}
-        side={side ?? 22}
-      />
+    <div className="space-y-1.5">
+      <AttendanceChips rows={[...rows].reverse()} label={attendanceText(rows)} />
+      <AttendanceChipsLegend />
     </div>
   );
 }

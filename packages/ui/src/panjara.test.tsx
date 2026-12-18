@@ -1,6 +1,6 @@
 import { renderToStaticMarkup as html } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Panjara, PanjaraLegend, Segment, Sheet, trianglePoints } from "./index";
+import { AttendanceChips, Panjara, PanjaraLegend, Segment, Sheet, chipDate, trianglePoints } from "./index";
 
 describe("Panjara", () => {
   it("geometriya maketdagidek: juftlari uchi tepada, toqlari pastda", () => {
@@ -48,5 +48,23 @@ describe("Segment va Sheet", () => {
     expect(out).toContain('role="dialog"');
     expect(out).toContain('aria-modal="true"');
     expect(out).toMatch(/aria-labelledby="([^"]+)".*id="\1"/);
+  });
+});
+
+describe("AttendanceChips", () => {
+  it("har dars: sana, belgi va so'z (rangdan tashqari)", () => {
+    expect(chipDate("2026-12-12")).toBe("12.12");
+    const rows = [
+      { date: "2026-12-10", status: "ABSENT" as const },
+      { date: "2026-12-12", status: "PRESENT" as const },
+      { date: "2026-12-14", status: "LATE" as const },
+    ];
+    const out = html(<AttendanceChips rows={rows} label="3 darsdan 2 tasiga keldi" />);
+    expect(out).toContain('aria-label="3 darsdan 2 tasiga keldi"');
+    expect(out).toContain("12.12");
+    expect(out).toContain("🕒");
+    expect(out).toContain("kechikdi");
+    expect(out).toContain("kelmadi");
+    expect(out.indexOf("10.12")).toBeLessThan(out.indexOf("14.12"));
   });
 });
