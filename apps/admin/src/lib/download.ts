@@ -8,8 +8,8 @@ export const csvTime = (iso: string | null) =>
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 /** Fayl nomi: test nomidan, xavfli belgilarsiz */
-const fileName = (title: string, ext = "xlsx") =>
-  `${title.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "natijalar"}.${ext}`;
+export const safeName = (title: string) => title.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "natijalar";
+const fileName = (title: string, ext = "xlsx") => `${safeName(title)}.${ext}`;
 
 /**
  * Jadvalni Excel (.xlsx) qilib brauzerda yasab yuklab beradi (T-076, T-154) va Telegram'ga yuboradi (T-309).

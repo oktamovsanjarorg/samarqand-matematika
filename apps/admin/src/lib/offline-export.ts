@@ -1,5 +1,7 @@
 import { sectionScores, type AdminOfflineTestDetail, type CsvCell } from "@samarqand/shared";
-import { csvPhone, downloadTable, type ExportFormat } from "./download";
+import { dropEmptyColumns, legendLines, offlineReport } from "./offline-report";
+import { csvPhone, downloadTable, safeName, type ExportFormat } from "./download";
+import { saveAndSend } from "./send-file";
 
 const MARK: Record<string, string> = { c: "+", w: "−" };
 const round = (x: number) => Math.round(x * 10) / 10;
@@ -42,7 +44,7 @@ export function offlineRows(t: AdminOfflineTestDetail): CsvCell[][] {
     ]),
     ...qs.map((_, i) => MARK[r.answers[i] ?? ""] ?? null),
   ]);
-  return [head, ...body];
+  return dropEmptyColumns([head, ...body]);
 }
 
 const fmt = (x: number) => String(round(x)).replace(".", ",");
@@ -63,40 +65,16 @@ export function offlineIntro(t: AdminOfflineTestDetail): string[] {
 }
 
 /**
- * T-389: PDF uchun qisqa jadval (chop etish sahifasidagi ustunlar): o'rin, ism, to'g'ri/xato/bo'sh, foiz, ball,
- * daraja, har fan bo'limida to'g'ri/jami. Har savol ustuni qog'ozga sig'maydi, u Excel'da
+ * Excel: tepada nom, xulosa va izoh (har ustun nimani anglatadi), keyin jadval; bo'sh ustunlar yashiriladi.
+ * PDF: yangi dizayn (offline-pdf.ts), brauzerda yasaladi
  */
-export function offlinePdfRows(t: AdminOfflineTestDetail): CsvCell[][] {
-  const w = t.rasch.items.map((i) => i.w);
-  const head = [
-    "№",
-    "Ism",
-    "Toʻgʻri",
-    "Xato",
-    "Boʻsh",
-    "Foiz",
-    "Ball",
-    "Daraja",
-    ...t.sections.map((s) => s.title),
-  ];
-  const body = t.rows.map((r) => [
-    r.rank,
-    r.userName ?? r.name,
-    r.correct,
-    r.wrong,
-    r.blank,
-    `${fmt(r.percent)}%`,
-    round(r.score),
-    r.grade,
-    ...sectionScores(t.sections, r.answers, r.score, w).map((s) => `${s.correct}/${s.max}`),
-  ]);
-  return [head, ...body];
+export function exportOffline(t: AdminOfflineTestDetail, format: ExportFormat = "xlsx") {
+  const name = `${t.title} ${t.date}`;
+  if (format === "pdf") {
+    void import("./offline-pdf").then(async ({ offlinePdf }) => {
+      saveAndSend(await offlinePdf(offlineReport(t)), `${safeName(name)}.pdf`);
+    });
+    return;
+  }
+  downloadTable(format, name, offlineRows(t), [...offlineIntro(t), "", ...legendLines(offlineReport(t))]);
 }
-
-export const exportOffline = (t: AdminOfflineTestDetail, format: ExportFormat = "xlsx") =>
-  downloadTable(
-    format,
-    `${t.title} ${t.date}`,
-    format === "pdf" ? offlinePdfRows(t) : offlineRows(t),
-    offlineIntro(t),
-  );
