@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query } from "@nestjs/common";
 import {
+  attendanceBatchBody,
   attendanceBody,
   attendanceMonthQuery,
   groupInput,
@@ -12,6 +13,7 @@ import {
 import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { AttendanceMonthService } from "./attendance-month.service";
+import { AttendanceBatchService } from "./attendance-batch.service";
 import { AttendanceService } from "./attendance.service";
 import { GroupsService } from "./groups.service";
 
@@ -23,6 +25,7 @@ export class GroupsController {
   constructor(
     private readonly groups: GroupsService,
     private readonly attendance: AttendanceService,
+    private readonly batch: AttendanceBatchService,
     private readonly month: AttendanceMonthService,
   ) {}
 
@@ -94,6 +97,12 @@ export class GroupsController {
     // T-253: varaq ochilganda ko'rilgan belgi vaqti: oraliqda o'zgargan bo'lsa 409
     const since = q.since === undefined ? undefined : parseBody(z.string().datetime(), q.since);
     return this.attendance.unmark(u.sub, id, { userId, date, since });
+  }
+
+  /** Oylik jadvaldan ommaviy saqlash: bitta so'rov, bitta tranzaksiya */
+  @Put(":id/attendance/batch")
+  markBatch(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
+    return this.batch.apply(u.sub, id, parseBody(attendanceBatchBody, body));
   }
 
   @Put(":id/attendance")

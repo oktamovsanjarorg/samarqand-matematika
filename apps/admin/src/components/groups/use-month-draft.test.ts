@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextStatus } from "./use-month-mark";
+import { nextStatus } from "./use-month-draft";
 
 describe("nextStatus: bir bosish aylanishi", () => {
   it("bo'sh → keldi → kelmadi → kechikdi → keldi", () => {
