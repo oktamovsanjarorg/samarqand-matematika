@@ -22,6 +22,7 @@ import { IS_PUBLIC, JwtUser, PERMS_KEY, ROLES_KEY } from "./decorators";
 
 interface AuthRequest {
   headers?: { authorization?: string };
+  method?: string;
   user?: JwtUser;
 }
 
@@ -44,6 +45,33 @@ function asUser(payload: JwtUser, db: { role: RoleName; permissions: StaffPermis
   return { ...user, role: payload.view, view: payload.view, permissions: [], ...(child ? { child } : {}) };
 }
 
+const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/**
+ * "O'quvchi ko'zi bilan" ko'rish: faqat bazadagi roli TEACHER bo'lgan ustoz, faqat mavjud o'quvchi.
+ * So'rov o'quvchi sifatida (`sub` = o'quvchi) bajariladi: o'sha servislar, o'sha javoblar. Yozish yo'q.
+ */
+function asStudent(user: JwtUser, payload: JwtUser, student: string): JwtUser {
+  const out: JwtUser = {
+    sub: student,
+    role: "STUDENT",
+    permissions: [],
+    view: "STUDENT",
+    as: student,
+    viewer: payload.sub,
+    readOnly: true,
+    ...(user.staffRole ? { staffRole: user.staffRole } : {}),
+  };
+  if (payload.exp) out.exp = payload.exp;
+  return out;
+}
+
+/** O'qish rejimida faqat o'qiydigan so'rovlar o'tadi: yozuvchi amal serverning o'zida rad etiladi */
+function assertRead(method: string | undefined): void {
+  if (!READ_METHODS.has((method ?? "").toUpperCase()))
+    throw new ForbiddenException("Koʻrish rejimida oʻzgartirib boʻlmaydi");
+}
+
 /** Global guard: JWT tekshiradi, keyin @Roles() bo'yicha ruxsatni tekshiradi */
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -60,8 +88,10 @@ export class AuthGuard implements CanActivate {
 
     const req = ctx.switchToHttp().getRequest<AuthRequest>();
     const payload = await this.credentials(req.headers?.authorization);
-    const { role, permissions = [], ...user } = asUser(payload, await this.current(payload.sub));
+    const db = await this.current(payload.sub);
+    const { role, permissions = [], ...user } = await this.resolve(payload, db);
     req.user = { ...user, role, permissions };
+    if (user.readOnly) assertRead(req.method);
 
     const roles = this.reflector.getAllAndOverride<RoleName[] | undefined>(ROLES_KEY, targets);
     if (roles?.length && !roles.includes(role)) throw new ForbiddenException("Ruxsat yoʻq");
@@ -72,6 +102,22 @@ export class AuthGuard implements CanActivate {
         message: "Bu boʻlimga ruxsatingiz yoʻq. Ustozdan soʻrang",
       });
     return true;
+  }
+
+  private async resolve(
+    payload: JwtUser,
+    db: { role: RoleName; permissions: StaffPermission[] },
+  ): Promise<JwtUser> {
+    const user = asUser(payload, db);
+    if (!payload.as) return user;
+    // Token ustoz uchun berilgan; roli olingan yoki o'quvchi o'chirilgan bo'lsa ko'rinish darhol yopiladi
+    if (db.role !== "TEACHER") throw new ForbiddenException("Ruxsat yoʻq");
+    const target = await this.prisma.user.findUnique({
+      where: { id: payload.as },
+      select: { role: true },
+    });
+    if (target?.role !== "STUDENT") throw new UnauthorizedException("Oʻquvchi topilmadi");
+    return asStudent(user, payload, payload.as);
   }
 
   private credentials(header: string | undefined): Promise<JwtUser> {

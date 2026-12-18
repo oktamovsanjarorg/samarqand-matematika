@@ -1,6 +1,7 @@
 import type { AdminStudentCard } from "@samarqand/shared";
 import { Block } from "@samarqand/ui";
 import { Eye, Phone } from "lucide-react";
+import { loadSession } from "../../lib/session";
 import { useStaffView } from "../../lib/staff-view";
 import { ParentInvite } from "../students/ParentInvite";
 
@@ -23,6 +24,23 @@ function ParentView({ studentId }: { studentId: string }) {
       className="tap flex min-h-11 items-center gap-2 text-sm font-semibold text-link disabled:opacity-50"
     >
       <Eye size={18} aria-hidden="true" /> Ota-ona koʻradigan sahifani ochish
+    </button>
+  );
+}
+
+/** Ega: ilovani AYNAN shu o'quvchi ko'rgandek ochadi (faqat o'qish, 30 daqiqa, jurnalga yoziladi) */
+export function StudentView({ studentId }: { studentId: string }) {
+  const open = useStaffView();
+  if (loadSession()?.user.role !== "TEACHER") return null;
+  return (
+    <button
+      type="button"
+      data-testid="open-as-student"
+      disabled={open.isPending}
+      onClick={() => open.mutate({ view: "STUDENT", studentId })}
+      className="tap mx-4 flex min-h-11 items-center gap-2 text-sm font-semibold text-link disabled:opacity-50 md:mx-0"
+    >
+      <Eye size={18} aria-hidden="true" /> Ilovani oʻquvchi koʻzi bilan ochish (faqat koʻrish)
     </button>
   );
 }
