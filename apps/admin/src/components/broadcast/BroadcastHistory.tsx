@@ -103,10 +103,10 @@ export function BroadcastHistory({ onReuse }: { onReuse: (r: BroadcastLogRow) =>
   if (q.error) return <p className="text-sm text-danger">{q.error.message}</p>;
   if (!q.data.length) return null;
   return (
-    <section className="card space-y-2" aria-label="Yuborilgan eʼlonlar">
-      <h2 className="font-bold">Yuborilgan eʼlonlar</h2>
+    <section className="space-y-1 bg-section px-4 py-3.5 md:rounded-block" aria-label="Yuborilgan eʼlonlar">
+      <h2 className="text-block">Yuborilgan eʼlonlar</h2>
       <p className="text-xs text-hint">{RECALL_HOURS} soat ichida qaytarib olsa boʻladi</p>
-      <ul className="divide-y divide-hint/10 text-sm">
+      <ul className="divide-y divide-line text-sm">
         {q.data.map((r) => (
           <Row key={r.id} r={r} onReuse={onReuse} />
         ))}

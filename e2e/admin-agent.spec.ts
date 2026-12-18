@@ -61,10 +61,10 @@ test("T-156: ustoz yozadi, agent amalni tasdiqqa chiqaradi, tasdiqlangach bajari
   await page.screenshot({ path: "e2e/.results/admin-agent-confirm.png", fullPage: true });
 
   // T-177: suhbatlar bo'limiga o'tib qaytilsa, tasdiq kutayotgan amal yo'qolmaydi
-  const tabs = page.getByRole("navigation", { name: "AI yordamchi" });
-  await tabs.getByRole("link", { name: "Oʻquvchilar suhbatlari" }).click();
+  const tabs = page.getByRole("tablist", { name: "AI yordamchi" });
+  await tabs.getByRole("tab", { name: "Oʻquvchilar suhbati" }).click();
   await expect(page).toHaveURL(/\/admin\/ai\/chats$/);
-  await tabs.getByRole("link", { name: "Buyruq va savol" }).click();
+  await tabs.getByRole("tab", { name: "Buyruq" }).click();
   await expect(confirm).toContainText("Kurs yaratish: Algebra");
 
   await confirm.getByRole("button", { name: "Tasdiqlash" }).click();

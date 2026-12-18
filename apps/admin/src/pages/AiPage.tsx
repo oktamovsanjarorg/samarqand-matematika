@@ -1,13 +1,15 @@
+import { Segment } from "@samarqand/ui";
 import { Suspense } from "react";
-import { NavLink, Outlet } from "react-router-dom";
-import { PageTitle, SkeletonList } from "../components/ui";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Bleed, PageHead } from "../components/today/LinkRow";
+import { SkeletonList } from "../components/ui";
 import { useAgentChat, useAgentStatus, type AiContext } from "../lib/agent";
 import { usePermissions } from "../lib/permissions";
 
 const TABS = [
-  { to: "/ai", label: "Buyruq va savol", end: true },
+  { value: "/ai", label: "Buyruq" },
   // T-199: o'quvchilar suhbatlari yordamchida "AI suhbatlar" huquqi bilan
-  { to: "/ai/chats", label: "Oʻquvchilar suhbatlari", end: false, perm: "CHATS" as const },
+  { value: "/ai/chats", label: "Oʻquvchilar suhbati", perm: "CHATS" as const },
 ];
 
 /** AI yordamchi (T-177): ustozning agenti va o'quvchilar suhbatlari bitta bo'limda */
@@ -18,28 +20,27 @@ export function AiPage() {
   const context: AiContext = { status, agent };
   const perms = usePermissions();
   const tabs = TABS.filter((t) => !t.perm || perms.includes(t.perm));
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  // Bitta suhbat sahifasi (panel-22): sarlavha va tablarsiz, o'z boshi bilan
+  const reading = pathname.startsWith("/ai/chats/");
   return (
-    <div className="space-y-4">
-      <PageTitle title="AI yordamchi" />
-      <nav aria-label="AI yordamchi" className="flex gap-1 rounded-xl bg-section p-1">
-        {tabs.map((t) => (
-          <NavLink
-            key={t.to}
-            to={t.to}
-            end={t.end}
-            className={({ isActive }) =>
-              `tap flex min-h-11 flex-1 items-center justify-center rounded-lg px-3 text-center text-sm font-semibold ${
-                isActive ? "bg-brand text-white" : "text-hint"
-              }`
-            }
-          >
-            {t.label}
-          </NavLink>
-        ))}
-      </nav>
+    <Bleed>
+      {!reading && (
+        <>
+          <PageHead title="AI yordamchi" />
+          <Segment
+            label="AI yordamchi"
+            options={tabs}
+            value={pathname.startsWith("/ai/chats") ? "/ai/chats" : "/ai"}
+            onChange={(to) => void navigate(to)}
+            className="mx-4 md:mx-0"
+          />
+        </>
+      )}
       <Suspense fallback={<SkeletonList rows={3} />}>
         <Outlet context={context} />
       </Suspense>
-    </div>
+    </Bleed>
   );
 }

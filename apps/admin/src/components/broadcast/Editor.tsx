@@ -13,7 +13,7 @@ function Tool({ Icon, label, onClick }: { Icon: LucideIcon; label: string; onCli
     <button
       type="button"
       onClick={onClick}
-      className="tap flex min-h-11 items-center gap-1 rounded-xl border border-hint/25 px-3 text-sm font-semibold"
+      className="tap flex min-h-[38px] items-center gap-1 rounded-full bg-soft px-[13px] text-sub font-semibold"
     >
       <Icon size={16} aria-hidden="true" /> {label}
     </button>
@@ -111,7 +111,7 @@ export function Editor({ d, onChange }: { d: Draft; onChange: Change }) {
           maxLength={BROADCAST_MAX}
           rows={6}
           placeholder="Masalan: Ertaga dars soat 15:00 da boshlanadi"
-          className="w-full rounded-xl border border-hint/25 bg-section p-3 text-sm"
+          className="w-full rounded-ctl border border-field bg-section p-3 text-base outline-none focus:border-link"
         />
         <span
           className={`block text-right text-xs ${d.text.length > max ? "font-semibold text-danger" : "text-hint"}`}

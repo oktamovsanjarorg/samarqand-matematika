@@ -32,7 +32,7 @@ test("T-296: tugatilgan guruh roʻyxatda pastda, tanlovlarda chiqmaydi", async (
   await expect(chips).not.toContainText(done);
 
   await loginAdmin(page, request, "broadcast");
-  const select = page.getByRole("combobox", { name: "Guruh" });
-  await expect(select.locator("option", { hasText: live })).toHaveCount(1);
-  await expect(select.locator("option", { hasText: done })).toHaveCount(0);
+  const targets = page.getByRole("group", { name: "Guruh", exact: true });
+  await expect(targets).toContainText(live);
+  await expect(targets).not.toContainText(done);
 });

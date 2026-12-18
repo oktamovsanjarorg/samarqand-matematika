@@ -1,4 +1,5 @@
 import type { BillingCard } from "@samarqand/shared";
+import { Button } from "@samarqand/ui";
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 
@@ -13,20 +14,22 @@ export function CardBox({ card }: { card: BillingCard }) {
       setTimeout(() => setCopied(false), 2000);
     });
   };
+  const Icon = copied ? Check : Copy;
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-brand p-4 text-white" data-testid="card">
+    <div className="flex items-center gap-3" data-testid="card">
       <div className="min-w-0 flex-1">
-        <p className="font-mono text-lg font-bold tracking-wider">{groups(card.number)}</p>
-        <p className="text-sm opacity-80">{card.holder}</p>
+        <p className="text-lg font-bold tabular-nums">{groups(card.number)}</p>
+        <p className="text-sub text-hint">{card.holder}</p>
       </div>
-      <button
-        type="button"
-        onClick={copy}
+      <Button
+        variant="secondary"
+        size="sm"
         aria-label="Karta raqamini nusxalash"
-        className="tap flex h-11 w-11 items-center justify-center rounded-xl bg-white/15"
+        icon={<Icon size={16} aria-hidden />}
+        onClick={copy}
       >
-        {copied ? <Check size={18} /> : <Copy size={18} />}
-      </button>
+        Nusxa
+      </Button>
     </div>
   );
 }
