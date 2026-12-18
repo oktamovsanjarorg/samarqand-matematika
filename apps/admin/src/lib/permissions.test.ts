@@ -26,7 +26,7 @@ describe("T-199 yordamchi huquqlari (admin)", () => {
     expect(only).toEqual(["Bugun", "Toʻlovlar", "Statistika", "AI yordamchi"]);
     expect(labels("ASSISTANT")).not.toContain("Sozlamalar");
     expect(labels("TEACHER")).toContain("Sozlamalar");
-    expect(labels("ASSISTANT", ["GROUPS"])).toEqual(expect.arrayContaining(["Offline testlar", "Guruhlar"]));
+    expect(labels("ASSISTANT", ["GROUPS"])).toEqual(expect.arrayContaining(["Testlar", "Guruhlar"]));
     expect(labels("ASSISTANT", ["GROUPS"])).not.toContain("Oʻquvchilar");
   });
 });

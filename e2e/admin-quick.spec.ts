@@ -12,6 +12,7 @@ test("T-335, T-336, BR-QT06: ustoz test yaratadi, kalitni yozadi, PDF yuklaydi v
   await loginAdmin(page, request);
   await adminNav(page, "Testlar");
   await page.getByRole("link", { name: "Yangi test" }).click();
+  await page.getByRole("link", { name: "Ilovada, faylim bor" }).click();
 
   // Ekranda ikki maydon: nom va savollar soni (− / +)
   await page.getByLabel("Test nomi").fill(title);

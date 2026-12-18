@@ -1,6 +1,5 @@
 import {
   time,
-  type AdminOfflineTestRow,
   type AdminTutorChatRow,
   type PaymentStudentRow,
   type SortOption,
@@ -8,25 +7,6 @@ import {
 } from "@samarqand/shared";
 
 /** T-320: sahifalardagi ro'yxatlarni saralash variantlari (birinchisi standart) */
-
-type TestRow = { title: string; opensAt: string; closesAt: string; questionCount: number; submitted: number };
-
-/** Haftalik test va sinov imtihonlari */
-export const TEST_SORTS: SortOption<TestRow>[] = [
-  { id: "opens", label: "Ochilish sanasi", value: (t) => time(t.opensAt), dir: "desc" },
-  { id: "title", label: "Nomi", value: (t) => t.title, dir: "asc" },
-  { id: "submitted", label: "Topshirganlar soni", value: (t) => t.submitted, dir: "desc" },
-  { id: "questions", label: "Savollar soni", value: (t) => t.questionCount, dir: "desc" },
-];
-
-export const OFFLINE_SORTS: SortOption<AdminOfflineTestRow>[] = [
-  { id: "date", label: "Test sanasi", value: (t) => time(t.date), dir: "desc" },
-  { id: "title", label: "Nomi", value: (t) => t.title, dir: "asc" },
-  { id: "avg", label: "Oʻrtacha natija", value: (t) => t.avgPercent, dir: "desc" },
-  { id: "count", label: "Qatnashchilar soni", value: (t) => t.count, dir: "desc" },
-  { id: "unmatched", label: "Moslanmaganlar", value: (t) => t.count - t.matched || null, dir: "desc" },
-  { id: "group", label: "Guruh nomi", value: (t) => t.groupName, dir: "asc" },
-];
 
 export const PAY_STUDENT_SORTS: SortOption<PaymentStudentRow>[] = [
   { id: "oldest", label: "Eng eski qarz", value: (s) => time(s.expiredAt), dir: "asc" },

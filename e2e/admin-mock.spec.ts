@@ -12,8 +12,7 @@ test("BR-M01: ustoz shablondan mock tuzadi, har bo'limga faqat mos turdagi savol
 }) => {
   const s = await seedMockBase(request);
   const title = `${E2E_PREFIX}Dekabr mock ${s.stamp}`;
-  await loginAdmin(page, request, "mocks");
-  await page.getByRole("link", { name: "Yangi mock" }).click();
+  await loginAdmin(page, request, "mocks/new");
   await page.getByLabel("Nomi").fill(title);
   await page.getByLabel("Shablon").selectOption({ label: `${E2E_PREFIX}Shablon ${s.stamp}` });
   await expect(page.getByText("Vaqt: 30 daqiqa")).toBeVisible();

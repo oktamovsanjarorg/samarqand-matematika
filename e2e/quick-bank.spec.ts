@@ -36,8 +36,8 @@ test("T-343, BR-QT01: ustoz bankdan test yig'adi, o'quvchi KaTeX savollarni yech
   const title = `${E2E_PREFIX}Bankdan test ${Date.now()}`;
   await loginAdmin(page, request);
   await adminNav(page, "Testlar");
-  await page.getByRole("link", { name: "Bankdan" }).click();
-  await expect(page.getByRole("tab", { name: "Savollar bankidan" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("link", { name: "Yangi test" }).click();
+  await page.getByRole("link", { name: "Ilovada, savollar bankidan" }).click();
   await page.getByLabel("Test nomi").fill(title);
   await page.getByRole("button", { name: new RegExp(topic) }).click();
   await page.getByLabel("Savollar soni").fill("3");

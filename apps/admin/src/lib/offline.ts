@@ -2,8 +2,12 @@ import type { AdminOfflineTestDetail, AdminOfflineTestRow } from "@samarqand/sha
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
 
-export const useOfflineTests = () =>
-  useQuery({ queryKey: ["offline"], queryFn: () => api.get<AdminOfflineTestRow[]>("/admin/offline-tests") });
+export const useOfflineTests = (enabled = true) =>
+  useQuery({
+    queryKey: ["offline"],
+    queryFn: () => api.get<AdminOfflineTestRow[]>("/admin/offline-tests"),
+    enabled,
+  });
 
 export const useOfflineTest = (id: string) =>
   useQuery({

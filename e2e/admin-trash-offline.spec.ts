@@ -22,7 +22,7 @@ test("T-260, BR-C06: o'chirilgan offline test axlat qutisidan natijalari bilan t
     "30 kun ichida «Axlat qutisi»dan tiklash mumkin",
   );
   await page.getByRole("button", { name: "Ha, oʻchirish" }).click();
-  await expect(page).toHaveURL(/\/admin\/offline$/);
+  await expect(page).toHaveURL(/\/admin\/tests$/);
   await expect(page.getByText(title)).toBeHidden();
 
   await page.goto("http://127.0.0.1:5191/admin/trash");
