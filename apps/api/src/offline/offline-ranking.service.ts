@@ -8,6 +8,7 @@ import {
   offlineResultRetracted,
   offlineResultText,
 } from "../notify/messages";
+import { previousResult } from "./previous-result";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 
@@ -83,6 +84,7 @@ export class OfflineRankingService {
       select: {
         title: true,
         publishedAt: true,
+        date: true,
         scaleMax: true,
         results: { select: { id: true, userId: true, score: true, grade: true, notifiedAt: true } },
       },
@@ -105,7 +107,7 @@ export class OfflineRankingService {
       };
       const button = this.notify.appButton("Natijani ochish", `offline/${r.id}`);
       if (await this.notify.toUser(r.userId, offlineResultText(t.title, msg), button)) students++;
-      parents += await this.toParents(r.userId, t.title, msg, button);
+      parents += await this.toParents(r.userId, t, msg, button);
     }
     const now = new Date();
     await this.prisma.offlineResult.updateMany({
@@ -168,7 +170,7 @@ export class OfflineRankingService {
 
   private async toParents(
     userId: string,
-    title: string,
+    test: { title: string; date: Date },
     msg: Parameters<typeof offlineParentReport>[2],
     button: ReturnType<NotifyService["appButton"]>,
   ): Promise<number> {
@@ -176,10 +178,13 @@ export class OfflineRankingService {
       where: { status: "APPROVED", student: { userId } },
       select: { parentId: true, student: { select: { user: { select: PERSON_SELECT } } } },
     });
+    if (!links.length) return 0;
+    const history = { date: test.date, previous: await previousResult(this.prisma, userId, test.date) };
     const sent = await Promise.all(
-      links.map((l) =>
-        this.notify.toUser(l.parentId, offlineParentReport(personName(l.student.user), title, msg), button),
-      ),
+      links.map((l) => {
+        const text = offlineParentReport(personName(l.student.user), test.title, msg, history);
+        return this.notify.toUser(l.parentId, text, button);
+      }),
     );
     return sent.filter(Boolean).length;
   }

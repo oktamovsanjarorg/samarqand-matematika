@@ -38,6 +38,7 @@ export const cell = (text: RichText, align: RichCell["align"] = "left"): RichCel
  * Vidjet kartochkasidagi faktlar bilan bir xil (T-304), faqat Telegram'ning o'z ko'rinishida
  */
 export function richCard(c: WidgetCard): RichMessage {
+  if (c.headline) return headlineCard(c, c.headline);
   const value = c.percent === undefined ? c.value : `${c.value} (${Math.round(c.percent)}%)`;
   const rows: RichCell[][] = [
     [cell("Natija"), cell({ type: "bold", text: [MARK[c.tone], " ", value].join("").trim() }, "right")],
@@ -53,4 +54,18 @@ export function richCard(c: WidgetCard): RichMessage {
       { type: "table", is_bordered: true, is_striped: true, cells: rows },
     ],
   };
+}
+
+/** R-12: sarlavha javobning o'zi, ostida sana va (bo'lsa) qo'shimcha qatorlar */
+function headlineCard(c: WidgetCard, headline: string): RichMessage {
+  const blocks: RichBlock[] = [{ type: "heading", size: 3, text: headline }];
+  if (c.note) blocks.push({ type: "paragraph", text: c.note });
+  if (c.rows?.length)
+    blocks.push({
+      type: "table",
+      is_bordered: true,
+      is_striped: true,
+      cells: c.rows.map(([k, v]) => [cell(k), cell(v, "right")]),
+    });
+  return { blocks };
 }

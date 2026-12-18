@@ -1,5 +1,6 @@
 import { ATTENDANCE_LABELS, HOMEWORK_LABELS } from "@samarqand/shared";
-import type { AttendanceNotice } from "./attendance-messages";
+import { attendanceHeadline, type AttendanceNotice } from "./attendance-messages";
+import { plainDay } from "./plain-date";
 import type { CardTone, WidgetCard } from "./widget-card";
 
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
@@ -53,15 +54,16 @@ const ATT_TONE = { PRESENT: "good", LATE: "warn", ABSENT: "bad" } as const;
 
 /** T-304: ota-onaga davomat kartochkasi: holat, sana va guruh, uy vazifasi va izoh */
 export function attendanceParentCard(n: AttendanceNotice & { child: string }): WidgetCard {
-  const rows: [string, string][] = [["Guruh", n.group]];
+  const rows: [string, string][] = [];
   if (n.homework) rows.push(["Uy vazifasi", HOMEWORK_LABELS[n.homework]]);
-  if (n.note) rows.push(["Izoh", n.note]);
+  if (n.note) rows.push(["Ustoz", n.note]);
   return {
     kicker: n.correction ? "Davomat (tuzatish)" : "Davomat",
     title: n.child,
     value: ATTENDANCE_LABELS[n.status],
     tone: ATT_TONE[n.status],
-    note: n.date,
+    headline: attendanceHeadline(n),
+    note: `${plainDay(n.date)}, ${n.group}`,
     rows,
   };
 }

@@ -38,7 +38,7 @@ describe("T-306 boy xabar kartochkasi", () => {
     expect(cells[0]?.[1]?.text).toEqual({ type: "bold", text: "✅ 18/25 (72%)" });
   });
 
-  it("davomat: sana ism yonida, jadvalda holat, guruh va izoh", () => {
+  it("R-12: davomat kartochkasida sarlavha javobning o'zi, ostida sana va guruh, jadvalda uy vazifasi va izoh", () => {
     const rich = richCard(
       attendanceParentCard({
         child: "Vali",
@@ -50,17 +50,11 @@ describe("T-306 boy xabar kartochkasi", () => {
         correction: false,
       }),
     );
-    expect(rich.blocks[1]).toEqual({
-      type: "paragraph",
-      text: [{ type: "bold", text: "Vali" }, " · 07.12.2026"],
-    });
+    expect(rich.blocks[0]).toEqual({ type: "heading", size: 3, text: "Vali darsga kelmadi" });
+    expect(rich.blocks[1]).toEqual({ type: "paragraph", text: "Dushanba, 7-dekabr, Kechki" });
     const table = rich.blocks[2];
     const rows = table?.type === "table" ? table.cells.map((r) => r.map((c) => c.text)) : [];
-    expect(rows).toEqual([
-      ["Natija", { type: "bold", text: "❌ Kelmadi" }],
-      ["Guruh", "Kechki"],
-      ["Izoh", "kasal"],
-    ]);
+    expect(rows).toEqual([["Ustoz", "kasal"]]);
   });
 
   it("Telegram qabul qilsa faqat boy xabar ketadi; rad etsa o'sha matn oddiy xabar bo'lib ketadi", async () => {

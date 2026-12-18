@@ -81,11 +81,10 @@ bot.command("start", async (ctx) => {
       : null;
   const { text, keyboard } = startMessage({
     firstName: ctx.from?.first_name ?? "",
-    brand: env.BRAND_NAME,
     miniappUrl: env.MINIAPP_URL,
     panelUrl: seen?.panelUrl ?? null,
   });
-  await ctx.reply(text, { reply_markup: keyboard });
+  await ctx.reply(text, { parse_mode: "HTML", reply_markup: keyboard });
 });
 
 // Kirish havolasi faqat shaxsiy chatda beriladi: guruhda boshqalar ko'rib qolmasligi uchun
