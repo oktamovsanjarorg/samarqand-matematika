@@ -5,15 +5,17 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { BackLink } from "../components/BackNav";
 import { ConfirmDelete } from "../components/ConfirmDelete";
+import { BankQuestions } from "../components/quick/BankQuestions";
 import { KeyEditor } from "../components/quick/KeyEditor";
 import { PagesEditor } from "../components/quick/PagesEditor";
 import { QuickForm } from "../components/quick/QuickForm";
 import { QuickResults } from "../components/quick/QuickResults";
+import { QuickStats } from "../components/quick/QuickStats";
 import { Badge, Button, ErrorState, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
 import { bodyOf, draftOf, WINDOW_LABELS, type QuickDraft } from "../lib/quick";
 
-type Tab = "key" | "file" | "settings" | "results";
+type Tab = "key" | "file" | "settings" | "results" | "stats";
 
 function Step({ done, children }: { done: boolean; children: string }) {
   return (
@@ -52,11 +54,19 @@ function PublishBox({ t }: { t: AdminQuickTestDetail }) {
     <section className="card space-y-3">
       <ul className="space-y-1">
         <Step done={!missing}>{missing ? `Kalit: ${missing} ta savol javobi yoʻq` : "Kalit tayyor"}</Step>
-        <Step done={t.pageCount > 0}>
-          {t.pageCount ? `Fayl: ${t.pageCount} ta sahifa` : "Fayl yuklanmagan"}
+        <Step done={t.pageCount > 0 || t.bank.length > 0}>
+          {t.bank.length
+            ? `Savollar bankidan: ${t.bank.length} ta`
+            : t.pageCount
+              ? `Fayl: ${t.pageCount} ta sahifa`
+              : "Fayl yuklanmagan"}
         </Step>
       </ul>
-      <Button onClick={() => publish.mutate()} busy={publish.isPending} disabled={!!missing || !t.pageCount}>
+      <Button
+        onClick={() => publish.mutate()}
+        busy={publish.isPending}
+        disabled={!!missing || (!t.pageCount && !t.bank.length)}
+      >
         Nashr qilish va oʻquvchilarga yuborish
       </Button>
       {publish.error && <p className="text-sm text-danger">{publish.error.message}</p>}
@@ -78,7 +88,7 @@ function Settings({ t }: { t: AdminQuickTestDetail }) {
   const navigate = useNavigate();
   return (
     <div className="space-y-4">
-      <QuickForm d={d} set={(p) => setD((prev) => ({ ...prev, ...p }))} />
+      <QuickForm d={d} set={(p) => setD((prev) => ({ ...prev, ...p }))} locked={t.bank.length > 0} />
       <Button onClick={() => save.mutate()} busy={save.isPending}>
         Saqlash
       </Button>
@@ -109,10 +119,13 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "file", label: "Fayl" },
   { id: "settings", label: "Sozlamalar" },
   { id: "results", label: "Natijalar" },
+  { id: "stats", label: "Statistika" },
 ];
 
 function Body({ t }: { t: AdminQuickTestDetail }) {
-  const [tab, setTab] = useState<Tab>(t.publishedAt ? "results" : t.key.some((k) => !k) ? "key" : "file");
+  const [tab, setTab] = useState<Tab>(
+    t.publishedAt ? "results" : t.key.some((k) => !k) || t.bank.length ? "key" : "file",
+  );
   return (
     <>
       <div className="max-w-full overflow-x-auto">
@@ -130,16 +143,17 @@ function Body({ t }: { t: AdminQuickTestDetail }) {
               onClick={() => setTab(x.id)}
               className={`min-h-10 whitespace-nowrap rounded-lg px-3.5 text-sm font-bold ${tab === x.id ? "bg-section shadow-sm" : "text-hint"}`}
             >
-              {x.label}
+              {x.id === "file" && t.bank.length ? "Savollar" : x.label}
               {x.id === "results" && t.submitted > 0 ? ` (${t.submitted})` : ""}
             </button>
           ))}
         </div>
       </div>
       {tab === "key" && <KeyEditor key={`${t.questionCount}:${JSON.stringify(t.sections)}`} t={t} />}
-      {tab === "file" && <PagesEditor t={t} />}
+      {tab === "file" && (t.bank.length ? <BankQuestions t={t} /> : <PagesEditor t={t} />)}
       {tab === "settings" && <Settings t={t} />}
       {tab === "results" && <QuickResults id={t.id} title={t.title} />}
+      {tab === "stats" && <QuickStats id={t.id} />}
     </>
   );
 }

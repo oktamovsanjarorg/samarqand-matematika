@@ -832,6 +832,8 @@ model QuickTest {
   keyVersion    Int            @default(1)
   /// Test sahifalari: MEDIA_DIR ichidagi rasm yo'llari tartib bilan
   pages         String[]       @default([])
+  /// T-343: savollar bankidan yig'ilgan test. Savol nusxasi [{id, text, options}] (javobsiz); bo'sh = fayl testi
+  bank          Json           @default("[]")
   groupIds      String[]       @default([])
   opensAt       DateTime?      @db.Timestamptz
   closesAt      DateTime?      @db.Timestamptz

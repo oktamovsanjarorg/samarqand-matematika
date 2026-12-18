@@ -2,18 +2,24 @@ import { ConflictException, Injectable, NotFoundException } from "@nestjs/common
 import type { QuickPolicy } from "@samarqand/db";
 import type {
   AdminQuickResults,
+  AdminQuickSheet,
   QuickItemStat,
   QuickKey,
   QuickResultView,
   QuickState,
 } from "@samarqand/shared";
+import { personName } from "../common/person";
 import { RANKED } from "../common/ranked";
 import { PrismaService } from "../prisma/prisma.service";
 import { gradeQuick } from "./quick-grade";
 import { asAnswers, asKey, asSections, windowOf } from "./quick-views";
 
-const fullName = (u: { firstName: string; lastName: string | null }) =>
-  [u.firstName, u.lastName].filter(Boolean).join(" ");
+/** Ism ro'yxatdagi to'liq ism bo'yicha (Telegram ismi emas), guruh bilan */
+const USER = {
+  firstName: true,
+  lastName: true,
+  student: { select: { fullName: true, group: { select: { name: true } } } },
+} as const;
 
 /** Siyosat ruxsat beradimi; bermasa o'quvchiga tushuntirish */
 function allowed(p: QuickPolicy, closed: boolean, what: string): string | null {
@@ -78,21 +84,13 @@ export class QuickResultsService {
       // T-351: xodimning sinov urinishi natijalarga va o'rtachaga kirmaydi
       where: { testId, ...RANKED },
       orderBy: [{ score: { sort: "desc", nulls: "last" } }, { submittedAt: "asc" }],
-      include: {
-        user: {
-          select: {
-            firstName: true,
-            lastName: true,
-            student: { select: { group: { select: { name: true } } } },
-          },
-        },
-      },
+      include: { user: { select: USER } },
     });
     let rank = 0;
     const rows = attempts.map((a) => ({
       attemptId: a.id,
       userId: a.userId,
-      name: fullName(a.user),
+      name: personName(a.user),
       groupName: a.user.student?.group?.name ?? null,
       submittedAt: a.submittedAt?.toISOString() ?? null,
       score: a.submittedAt ? a.score : null,
@@ -107,6 +105,33 @@ export class QuickResultsService {
       ? Math.round((done.reduce((s, a) => s + (a.score ?? 0), 0) / done.length) * 10) / 10
       : null;
     return { rows, average, items: itemStats(asKey(t.answerKey, t.questionCount), done) };
+  }
+
+  /** Bitta o'quvchining javob varaqasi: joriy kalit bo'yicha (kalit tuzatilgan bo'lsa ham to'g'ri) */
+  async sheet(testId: string, attemptId: string): Promise<AdminQuickSheet> {
+    const a = await this.prisma.quickAttempt.findFirst({
+      where: { id: attemptId, testId },
+      include: { test: true, user: { select: USER } },
+    });
+    if (!a) throw new NotFoundException("Urinish topilmadi");
+    const key = asKey(a.test.answerKey, a.test.questionCount);
+    const answers = asAnswers(a.answers);
+    const { states } = gradeQuick(asSections(a.test.sections), key, answers);
+    return {
+      attemptId: a.id,
+      name: personName(a.user),
+      groupName: a.user.student?.group?.name ?? null,
+      startedAt: a.startedAt.toISOString(),
+      submittedAt: a.submittedAt?.toISOString() ?? null,
+      score: a.submittedAt ? a.score : null,
+      maxScore: a.maxScore,
+      rows: states.map((state, i) => ({
+        q: i + 1,
+        state,
+        yours: answers[String(i + 1)] ?? null,
+        expected: key[i] ?? null,
+      })),
+    };
   }
 }
 

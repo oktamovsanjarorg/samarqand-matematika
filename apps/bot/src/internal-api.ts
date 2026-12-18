@@ -5,6 +5,9 @@ import type {
   ParentLinkResult,
   ParentPreview,
   PendingStudentsResult,
+  QuickAttachBody,
+  QuickAttachResult,
+  QuickTargetsResult,
   StaffInviteStatus,
   StudentMergeBody,
   StudentMergeResult,
@@ -19,12 +22,12 @@ export function createInternalApi(opts: { baseUrl: string; botToken: string; fet
   const key = internalKey(opts.botToken);
   const doFetch = opts.fetchFn ?? fetch;
 
-  async function post<T>(path: string, body: object): Promise<T> {
+  async function post<T>(path: string, body: object, timeoutMs = 10_000): Promise<T> {
     const res = await doFetch(`${base}/internal/${path}`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-internal-key": key },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) throw new Error(`API ${res.status}`);
     return (await res.json()) as T;
@@ -60,6 +63,10 @@ export function createInternalApi(opts: { baseUrl: string; botToken: string; fet
       post<{ status: BotMessageStatus }>("message", { from, text }),
     /** T-197: /yangi: qabul kutayotganlar xodimga tugmalar bilan qayta yuboriladi */
     pendingStudents: (from: TelegramProfile) => post<PendingStudentsResult>("pending-students", { from }),
+    /** T-342: xodim kalit yoki rasm yubordi: biriktirish mumkin bo'lgan tez testlar */
+    quickTargets: (from: TelegramProfile) => post<QuickTargetsResult>("quick-targets", { from }),
+    /** T-342: "Qaysi testga biriktiray?" tugmasi; API rasmlarni Telegram'dan yuklab oladi (10 tagacha), uzoqroq kutiladi */
+    quickAttach: (body: QuickAttachBody) => post<QuickAttachResult>("quick-attach", body, 120_000),
   };
 }
 

@@ -53,6 +53,7 @@ const parentStep = (s: AdminStudentRow): Step => {
 function StatusBadges({ s }: { s: AdminStudentRow }) {
   return (
     <>
+      {s.role === "GUEST" && <Badge tone="accent">tasdiqlanmagan</Badge>}
       {s.blocked && <Badge tone="danger">bloklangan</Badge>}
       {s.acceptedAt && s.accessMode === "FREE" && <Badge tone="success">bepul</Badge>}
       {s.acceptedAt && s.accessMode === "CLOSED" && <Badge tone="danger">kirish yopiq</Badge>}

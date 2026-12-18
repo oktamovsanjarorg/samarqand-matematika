@@ -1,3 +1,4 @@
+import { GROUP_MEMBERS } from "../common/student-where";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { ATTENDANCE_STATUSES, type AttendanceMonth, type AttendanceStatus } from "@samarqand/shared";
 import { personName, PERSON_SELECT } from "../common/person";
@@ -23,7 +24,9 @@ export class AttendanceMonthService {
   async get(groupId: string, month: string): Promise<AttendanceMonth> {
     const g = await this.prisma.group.findUnique({
       where: { id: groupId },
-      select: { students: { select: { userId: true, user: { select: PERSON_SELECT } } } },
+      select: {
+        students: { where: GROUP_MEMBERS, select: { userId: true, user: { select: PERSON_SELECT } } },
+      },
     });
     if (!g) throw new NotFoundException("Guruh topilmadi");
     const marks = await this.prisma.attendance.findMany({

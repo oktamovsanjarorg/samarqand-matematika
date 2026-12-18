@@ -11,6 +11,7 @@ import { tashkentDayStart } from "../common/time";
 import { lessonsToday } from "../groups/lessons-today";
 import { fullyMarked, markedTodayCounts } from "../groups/marked-today";
 import { PrismaService } from "../prisma/prisma.service";
+import { GROUP_MEMBERS, STUDENT_WHERE } from "../common/student-where";
 
 const DAY = 24 * 3600_000;
 
@@ -37,14 +38,14 @@ export class DashboardService {
       expiringSoon,
       retry,
     ] = await Promise.all([
-      p.user.count({ where: { role: "STUDENT" } }),
-      p.user.count({ where: { role: "STUDENT", lastSeenAt: { gte: dayStart } } }),
-      p.user.count({ where: { role: "STUDENT", lastSeenAt: { gte: new Date(now.getTime() - 7 * DAY) } } }),
+      p.user.count({ where: STUDENT_WHERE }),
+      p.user.count({ where: { ...STUDENT_WHERE, lastSeenAt: { gte: dayStart } } }),
+      p.user.count({ where: { ...STUDENT_WHERE, lastSeenAt: { gte: new Date(now.getTime() - 7 * DAY) } } }),
       p.group.count({ where: { isActive: true } }),
       this.fullyMarkedGroups(now),
       this.lastWeekly(now),
       p.studentProfile.count({
-        where: { user: { role: "STUDENT" }, parents: { some: { status: "APPROVED" } } },
+        where: { user: STUDENT_WHERE, parents: { some: { status: "APPROVED" } } },
       }),
       p.user.count({ where: { role: "STUDENT", AND: [filterWhere("expiring", now), IN_GROUP] } }),
       retryGrowth(p, now),
@@ -71,7 +72,7 @@ export class DashboardService {
     const [groups, marked] = await Promise.all([
       this.prisma.group.findMany({
         where: { isActive: true },
-        select: { id: true, _count: { select: { students: true } } },
+        select: { id: true, _count: { select: { students: { where: GROUP_MEMBERS } } } },
       }),
       markedTodayCounts(this.prisma, { now }),
     ]);

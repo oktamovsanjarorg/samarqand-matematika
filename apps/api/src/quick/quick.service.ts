@@ -10,7 +10,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { MediaStore } from "../storage/media-store";
 import { QuickAudience } from "./quick-audience";
 import { QuickRegrade } from "./quick-regrade";
-import { asAnswers, asSections, deadlineOf, iso, windowOf } from "./quick-views";
+import { asAnswers, asBank, asSections, deadlineOf, iso, windowOf } from "./quick-views";
 
 /** Muddat tugagach javob yozish uchun kichik zaxira (tarmoq kechikishi) */
 const GRACE_MS = 15_000;
@@ -74,6 +74,7 @@ export class QuickService {
       questionCount: t.questionCount,
       sections: asSections(t.sections),
       pageCount: t.pages.length,
+      bank: asBank(t.bank),
       answers: asAnswers(a.answers),
       startedAt: a.startedAt.toISOString(),
       deadlineAt: iso(a.deadlineAt),
