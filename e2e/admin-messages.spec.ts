@@ -48,10 +48,12 @@ test("T-359, BR-X03: ustoz xabarni ko'radi, javob yozadi, suhbat navbatdan chiqa
   await loginAdmin(page, request);
   await expect(page.getByTestId("todo").filter({ hasText: "xabar javob kutyapti" })).toBeVisible();
   await adminNav(page, "Xabarlar");
+  await expect(page.getByRole("tab", { name: /^Javob kutyapti/ })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("button", { name: "Qidiruvni ochish" }).click();
   await page.getByLabel("Qidirish").fill(name);
   const rows = page.getByTestId("thread-row");
   await expect(rows).toHaveCount(2);
-  await expect(rows.filter({ hasText: "Ota-ona" })).toContainText("Farzandim bugun kasal");
+  await expect(rows.filter({ hasText: "ota-onasi" })).toContainText("Farzandim bugun kasal");
   // Telefonda uzun xabar ro'yxatni ekrandan toshirmaydi: son ko'rinib turadi
   await expect(rows.first().getByLabel("1 ta javobsiz xabar")).toBeInViewport({ ratio: 1 });
   const extra = () => document.documentElement.scrollWidth - document.documentElement.clientWidth;
@@ -73,9 +75,11 @@ test("T-359, BR-X03: ustoz xabarni ko'radi, javob yozadi, suhbat navbatdan chiqa
   await page.screenshot({ path: "e2e/.results/admin-messages-thread.png" });
   expect(await violations(page, "/messages/:id")).toEqual([]);
 
+  await expect(page.getByRole("link", { name: "Davomatini koʻrish" })).toBeVisible();
   await page.setViewportSize({ width: 1366, height: 860 });
+  await page.getByRole("button", { name: "Qidiruvni ochish" }).click();
   await page.getByLabel("Qidirish").fill(name);
-  await page.getByRole("button", { name: "Javob kutmoqda" }).click();
+  await page.getByRole("tab", { name: /^Javob kutyapti/ }).click();
   await expect(rows).toHaveCount(1);
   await rows.click();
   await expect(log).toContainText("Farzandim bugun kasal");
@@ -103,7 +107,7 @@ test("T-359, T-382: o'quvchi sahifasidan yangi suhbat; bot xabari va ilovadagi i
   // T-382: bot yuborgani va ilovadagi ishlar ham shu suhbatda
   const log = page.getByTestId("messages");
   await expect(log).toContainText("Hali yozishma yoʻq");
-  await expect(log).toContainText("🤖 Bot");
+  await expect(log).toContainText("Bot yubordi");
   await expect(log).toContainText("Botga kirdi");
   await page.screenshot({ path: "e2e/.results/admin-messages-activity.png" });
   await page.getByLabel("Javob matni").fill("Ertaga darsga keling");
