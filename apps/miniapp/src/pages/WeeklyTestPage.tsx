@@ -6,7 +6,7 @@ import {
   type WeeklyWaiting,
 } from "@samarqand/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Clock, Hourglass } from "lucide-react";
+import { Clock } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { Locked } from "../components/Locked";
 import { ShareResultButton } from "../components/ShareResultButton";
@@ -15,6 +15,7 @@ import { ResultItem } from "../components/test/ResultItem";
 import { Runner } from "../components/test/Runner";
 import { TutorPanel } from "../components/tutor/TutorPanel";
 import { RankingCard } from "../components/weekly/RankingCard";
+import { WaitingScreen } from "../components/test/WaitingScreen";
 import { PhotoThumb, SolutionPhotos } from "../components/weekly/SolutionPhotos";
 import { useBackButton } from "../hooks/useBackButton";
 import { ApiError, post } from "../lib/api";
@@ -28,19 +29,11 @@ const backLink = "tap flex h-12 items-center justify-center rounded-xl border bo
 /** BR-W08: topshirilgan, oyna ochiq: na ball, na to'g'ri javob */
 function Waiting({ v }: { v: WeeklyWaiting }) {
   return (
-    <div className="space-y-4">
-      <div className="card flex flex-col items-center gap-3 py-8 text-center" data-testid="waiting">
-        <Hourglass size={32} className="text-brand" />
-        <p className="font-bold">Test topshirildi</p>
-        <p className="text-sm text-hint">
-          Natija va toʻgʻri javoblar oyna yopilgach chiqadi: <b>{formatStamp(v.closesAt)}</b>. Bot xabar
-          beradi.
-        </p>
-      </div>
-      <Link to="/weekly" className={backLink}>
-        Haftalik testlar
-      </Link>
-    </div>
+    <WaitingScreen
+      label={`Test topshirildi, ${formatStamp(v.submittedAt)}`}
+      closesAt={v.closesAt}
+      back={{ to: "/weekly", text: "Haftalik testlar" }}
+    />
   );
 }
 
@@ -113,7 +106,7 @@ function Result({ r }: { r: WeeklyResult }) {
 
 function Deadline({ closesAt }: { closesAt: string }) {
   return (
-    <p className="flex items-center gap-2 rounded-xl bg-brand/5 px-3 py-2 text-sm" data-testid="deadline">
+    <p className="flex items-center gap-2 px-4 text-sub text-hint" data-testid="deadline">
       <Clock size={16} className="shrink-0 text-brand" />
       Yopilishiga {timeLeft(closesAt, new Date())} qoldi · bir marta topshiriladi
     </p>
@@ -131,7 +124,7 @@ function WeeklyRunner({ v, testId }: { v: WeeklyOpen; testId: string }) {
       trackAway
       kicker="Haftalik test"
       title={v.title}
-      banner={<Deadline closesAt={v.closesAt} />}
+      note={<Deadline closesAt={v.closesAt} />}
       extra={(qid) => <SolutionPhotos qid={qid} photos={photos} />}
       warning={
         photos.missing ? `Yechim rasmi yoʻq savollar: ${photos.missing} ta. Ular 0 ball boʻladi.` : undefined
@@ -143,7 +136,7 @@ function WeeklyRunner({ v, testId }: { v: WeeklyOpen; testId: string }) {
 
 export function WeeklyTestPage() {
   const { id = "" } = useParams();
-  useBackButton("/weekly");
+  useBackButton("/practice");
   const q = useQuery({
     queryKey: weeklyKey(id),
     queryFn: () => post<WeeklyAttemptView>(`/weekly/${id}/attempts`),

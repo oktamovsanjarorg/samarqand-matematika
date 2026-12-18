@@ -67,9 +67,10 @@ test("T-343, BR-QT01: ustoz bankdan test yig'adi, o'quvchi KaTeX savollarni yech
   await expect(sheet.locator(".katex").first()).toBeVisible();
   await page.getByRole("radio", { name: "1-savol: B" }).click();
   await page.getByLabel("2-savol javobi").fill("4");
-  await expect(page.getByTestId("save-state")).toHaveText("● saqlandi");
+  await expect(page.getByTestId("save-state")).toHaveText("Saqlandi");
   await expect(page.getByTestId("filled")).toHaveText("2/2");
   await page.screenshot({ path: "e2e/.results/miniapp-quick-bank.png", fullPage: true });
   await page.getByRole("button", { name: "Topshirish" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Topshirish" }).click();
   await expect(page.getByTestId("quick-score")).toContainText("2 / 2");
 });

@@ -43,12 +43,17 @@ const PLACEHOLDER = { numeric: "Son: 12 yoki 3/4", expression: "Ifoda: 2(x+1)", 
 /** T-343: savollar bankidan yig'ilgan test — savol matni formulalar bilan, javob shu yerning o'zida */
 export function BankSheet({ bank, sections, answers, set }: Props) {
   return (
-    <ol className="space-y-3" aria-label="Savollar" data-testid="bank-sheet">
+    <ol className="flex flex-col gap-2.5" aria-label="Savollar" data-testid="bank-sheet">
       {questionsOf(sections).map(({ q, s }) => {
         const b = bank[q - 1];
         const value = answers[String(q)] ?? "";
         return (
-          <li key={q} className="card space-y-3" data-testid="bank-question">
+          <li
+            key={q}
+            id={`q-${q}`}
+            className="space-y-3 bg-section px-4 py-3.5 md:rounded-block"
+            data-testid="bank-question"
+          >
             <div className="flex gap-2">
               <span className={`font-bold ${value ? "text-brand" : "text-hint"}`}>{q}.</span>
               <MathText text={b?.text ?? ""} className="min-w-0 flex-1 break-words" />
