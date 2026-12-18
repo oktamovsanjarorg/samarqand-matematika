@@ -1,10 +1,11 @@
 import { EXPIRING_DAYS, formatSum, type PaymentStats } from "@samarqand/shared";
+import { Block, List, Row } from "@samarqand/ui";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
+import { LinkRow } from "../today/LinkRow";
 import { ErrorState, SkeletonList } from "../ui";
 import { IncomeChart } from "./IncomeChart";
 import { PaymentGroups } from "./PaymentGroups";
-import { StatCard } from "./StatCard";
 
 /** To'lov statistikasi (T-211): faqat ustozga, API ham faqat ustozga beradi (BR-B05) */
 export const usePaymentStats = (month: string) =>
@@ -25,59 +26,50 @@ export function incomeOf(s: PaymentStats) {
   };
 }
 
-const listLink = (n: number, filter: string) =>
-  n > 0 ? { to: `/students?filter=${filter}`, text: "Roʻyxat" } : undefined;
+const list = (filter: string) => `/students?filter=${filter}`;
 
-/** Hozirgi holat: oy tanloviga bog'liq emas */
-export function NowTiles({ now }: { now: PaymentStats["now"] }) {
-  return (
-    <>
-      <StatCard
-        wide
-        value={`${now.paying}/${now.accepted}`}
-        label="Hozir faol obunasi bor"
-        hint={`qabul qilingan ${now.accepted} oʻquvchidan`}
-      />
-      <StatCard value={now.unpaid} label="Hozir toʻlamagan" link={listLink(now.unpaid, "unpaid")} />
-      <StatCard
-        value={now.expiring}
-        label={`${EXPIRING_DAYS} kunda obunasi tugaydi`}
-        link={listLink(now.expiring, "expiring")}
-      />
-    </>
-  );
+function CountRow(p: { title: string; n: number; to?: string; bad?: boolean }) {
+  const value = <span className={p.bad && p.n > 0 ? "text-danger" : undefined}>{p.n}</span>;
+  if (p.to && p.n > 0) return <LinkRow to={p.to} title={p.title} value={value} />;
+  return <Row title={p.title} value={value} />;
 }
 
-/** T-300: bo'limning boshi: shu oy tushumi katta va alohida */
-function Hero({ s }: { s: PaymentStats }) {
+/** Tanlangan oy tushumi: grafik, summa va o'tgan oyga nisbatan o'zgarish */
+function Income({ s }: { s: PaymentStats }) {
   const income = incomeOf(s);
   return (
-    <div className="card space-y-1 bg-brand text-white" data-testid="income-hero">
-      <p className="text-sm font-semibold opacity-80">Tushum</p>
-      <p className="text-3xl font-extrabold tabular-nums sm:text-4xl">{income.value}</p>
-      <p className="text-sm opacity-80">{income.hint}</p>
-    </div>
+    <Block title="Oylik tushum" testId="income-hero">
+      <IncomeChart months={s.months} />
+      <p className="mt-2 text-sub text-hint">
+        Tushum: <b className="text-text">{income.value}</b>, {income.hint}
+      </p>
+    </Block>
   );
 }
 
 function Body({ s }: { s: PaymentStats }) {
   const r = s.receipts;
   const sent = r.approved + r.rejected + r.pending;
+  const now = s.now;
   return (
     <>
-      <Hero s={s} />
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
-        <StatCard
-          value={s.payers.first}
-          label="Birinchi marta toʻlagan"
-          hint={`${s.payers.renewed} kishi obunasini uzaytirgan`}
-        />
-        <StatCard value={s.lapsed} label="Obunasi tugab, uzaytirmagan" />
-        <NowTiles now={s.now} />
-      </div>
+      <Income s={s} />
+      <Block title="Shu oyda" flush>
+        <List>
+          <CountRow title="Birinchi marta toʻlagan" n={s.payers.first} />
+          <CountRow title="Uzaytirgan" n={s.payers.renewed} />
+          <CountRow title="Uzaytirmagan" n={s.lapsed} bad />
+        </List>
+      </Block>
+      <Block title="Hozir" flush>
+        <List>
+          <Row title="Faol toʻlovi bor" value={`${now.paying}/${now.accepted}`} />
+          <CountRow title="Toʻlamagan" n={now.unpaid} to={list("unpaid")} bad />
+          <CountRow title={`${EXPIRING_DAYS} kunda tugaydi`} n={now.expiring} to={list("expiring")} />
+        </List>
+      </Block>
       <PaymentGroups rows={s.groups} />
-      <IncomeChart months={s.months} />
-      <p className="text-sm text-hint" data-testid="receipts">
+      <p className="px-4 text-sub text-hint md:px-0" data-testid="receipts">
         {sent === 0
           ? "Bu oyda chek yuborilmagan"
           : `Bu oyda ${sent} ta chek yuborilgan: ${r.approved} tasdiqlangan, ${r.rejected} rad etilgan, ${r.pending} kutilmoqda`}
@@ -86,11 +78,11 @@ function Body({ s }: { s: PaymentStats }) {
   );
 }
 
-/** Statistika sahifasida "To'lovlar" bo'limi */
+/** Statistika sahifasida "To'lov" bo'limi */
 export function PaymentSection({ month }: { month: string }) {
   const q = usePaymentStats(month);
   return (
-    <section className="space-y-3" aria-label="Toʻlovlar statistikasi">
+    <section className="flex flex-col gap-2.5" aria-label="Toʻlovlar statistikasi">
       {q.isPending && <SkeletonList rows={2} />}
       {q.isError && <ErrorState message={q.error.message} onRetry={() => q.refetch()} />}
       {q.data && <Body s={q.data} />}

@@ -1,46 +1,23 @@
 import type { MonthStats } from "@samarqand/shared";
+import { Segment } from "@samarqand/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AttendanceStats } from "../components/stats/AttendanceStats";
 import { PaymentSection } from "../components/stats/PaymentSection";
 import { StudyStats } from "../components/stats/StudyStats";
-import { EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
+import { Bleed, PageHead } from "../components/today/LinkRow";
+import { EmptyState, ErrorState, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
 import { tashkentToday } from "../lib/groups";
 import { loadSession } from "../lib/session";
 
 type Part = "tolov" | "oqish" | "davomat";
-const LABELS: Record<Part, string> = { tolov: "Toʻlovlar", oqish: "Oʻquv natijalari", davomat: "Davomat" };
+const LABELS: Record<Part, string> = { tolov: "Toʻlov", oqish: "Oʻqish", davomat: "Davomat" };
 
 /** To'lovlar faqat ustozga (BR-B05): ustozda birinchi bo'lim, yordamchida yo'q */
 const partsFor = (teacher: boolean): Part[] =>
   teacher ? ["tolov", "oqish", "davomat"] : ["oqish", "davomat"];
-
-function PartTabs(p: { parts: Part[]; value: Part; onChange: (v: Part) => void }) {
-  return (
-    <div className="max-w-full overflow-x-auto">
-      <div
-        className="flex w-max gap-1 rounded-xl bg-hint/10 p-1"
-        role="tablist"
-        aria-label="Statistika boʻlimlari"
-      >
-        {p.parts.map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            aria-selected={p.value === t}
-            onClick={() => p.onChange(t)}
-            className={`min-h-10 whitespace-nowrap rounded-lg px-4 text-sm font-bold ${p.value === t ? "bg-section text-text shadow-sm" : "text-hint hover:text-text"}`}
-          >
-            {LABELS[t]}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 function MonthPart({ part, month }: { part: Exclude<Part, "tolov">; month: string }) {
   const q = useQuery({
@@ -71,19 +48,25 @@ export function StatsPage() {
     setParams(next, { replace: true });
   };
   return (
-    <div className="space-y-4">
-      <PageTitle title="Statistika">
+    <Bleed>
+      <PageHead title="Statistika">
         <input
           type="month"
           value={month}
           max={current}
           onChange={(e) => setMonth(e.target.value)}
           aria-label="Oy"
-          className="min-h-11 rounded-xl border border-hint/25 bg-section px-3 text-sm"
+          className="min-h-11 rounded-full bg-section px-3.5 text-sm font-semibold"
         />
-      </PageTitle>
-      <PartTabs parts={parts} value={part} onChange={choose} />
+      </PageHead>
+      <Segment
+        label="Statistika boʻlimlari"
+        options={parts.map((value) => ({ value, label: LABELS[value] }))}
+        value={part}
+        onChange={choose}
+        className="mx-4 md:mx-0"
+      />
       {part === "tolov" ? <PaymentSection month={month} /> : <MonthPart part={part} month={month} />}
-    </div>
+    </Bleed>
   );
 }

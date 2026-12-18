@@ -10,15 +10,14 @@ export function compactSum(n: number): string {
   return String(n);
 }
 
-/** Oylik tushum ustunlari (T-211): tanlangan oy to'q rangda, oldingilari och */
+/** Oylik tushum ustunlari (T-211, panel-20): tanlangan oy to'q rangda, oldingilari och */
 export function IncomeChart({ months }: { months: PaymentStats["months"] }) {
   const max = Math.max(1, ...months.map((m) => m.sumUzs));
   const empty = months.every((m) => m.sumUzs === 0);
   return (
-    <section className="card space-y-3" aria-label="Oylik tushum grafigi">
-      <h3 className="font-bold">Oxirgi {months.length} oy tushumi</h3>
-      {empty && <p className="text-sm text-hint">Bu oylarda toʻlov tasdiqlanmagan</p>}
-      <ol className={`flex items-end gap-2 ${empty ? "h-0" : "h-36"}`}>
+    <>
+      {empty && <p className="text-sub text-hint">Bu oylarda toʻlov tasdiqlanmagan</p>}
+      <ol className={`flex items-end gap-3 ${empty ? "h-0" : "h-32"}`}>
         {months.map((m, i) => (
           <li
             key={m.month}
@@ -26,22 +25,23 @@ export function IncomeChart({ months }: { months: PaymentStats["months"] }) {
             data-testid="month-bar"
             aria-label={`${short(m.month)}: ${formatSum(m.sumUzs)} soʻm, ${m.count} ta toʻlov`}
           >
-            <span className="text-xs font-semibold tabular-nums">{m.sumUzs ? compactSum(m.sumUzs) : ""}</span>
+            <span className="whitespace-nowrap text-cap tabular-nums">
+              {m.sumUzs ? compactSum(m.sumUzs) : ""}
+            </span>
             <div
-              className={`w-full rounded-t ${i === months.length - 1 ? "bg-brand" : "bg-brand/40"}`}
+              className={`w-full rounded-t ${i === months.length - 1 ? "bg-brand" : "bg-brand/30"}`}
               style={{ height: `${(m.sumUzs / max) * 100}%` }}
             />
           </li>
         ))}
       </ol>
-      <ol className="flex gap-2 text-center text-[11px] text-hint" aria-hidden>
+      <ol className="mt-1 flex gap-3 text-center text-cap text-hint" aria-hidden>
         {months.map((m) => (
           <li key={m.month} className="min-w-0 flex-1">
-            <span className="block">{short(m.month)}</span>
-            <span className="block tabular-nums">{m.count} ta</span>
+            {short(m.month)}
           </li>
         ))}
       </ol>
-    </section>
+    </>
   );
 }
