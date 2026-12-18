@@ -31,11 +31,11 @@ test("T-065: profilda guruh, davomat, ota-ona holati va natijalar tarixi", async
   }
   await openAsTelegram(page, { id: s.tg, first_name: "Profil" }, "/profile");
   const school = page.getByTestId("school");
-  await expect(school).toContainText("Profil guruhi");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Profil Egasi");
+  await expect(page.getByText("Profil guruhi")).toBeVisible();
   await expect(school).toContainText("Du, Chor, Ju 15:00");
-  await expect(school).toContainText("Oxirgi 30 kun:keldi 1kechikdi 1kelmadi 1");
-  await expect(school).toContainText("Ota-ona ulanmagan");
-  await expect(page.getByRole("link", { name: /Obuna va toʻlovlar/ })).toBeVisible();
+  await expect(page.getByTestId("family")).toContainText("Ota-onam ulanmagan");
+  await expect(school.getByRole("button", { name: /Toʻlov/ })).toBeVisible();
   await page.screenshot({ path: "e2e/.results/miniapp-profile-school.png", fullPage: true });
   // R-04: davomat "Natijalar" tabida
   await page

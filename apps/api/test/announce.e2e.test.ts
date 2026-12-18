@@ -28,7 +28,9 @@ describe("test ochilganda xabar (T-080)", () => {
     await f.tick();
     await f.tick();
     expect(about(full.telegramId, t1)).toHaveLength(1);
-    expect(about(full.telegramId, t1)[0]).toMatch(/gacha ishlang/);
+    expect(about(full.telegramId, t1)[0]).toMatch(
+      /^<b>Yangi haftalik test: .+<\/b>\n\d+ savol\. .+ gacha ochiq\./,
+    );
     expect(about(full.telegramId, t2)).toEqual([]);
     expect(about(closed.telegramId, t1)).toEqual([]);
 

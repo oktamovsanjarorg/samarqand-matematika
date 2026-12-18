@@ -1,11 +1,10 @@
-import type { MyProfile, ParentInvite } from "@samarqand/shared";
+import type { MyProfile } from "@samarqand/shared";
 import { Block, cx, Hero, List, Row } from "@samarqand/ui";
-import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Circle, CircleCheck, Lock, Send } from "lucide-react";
 import { Link } from "react-router-dom";
-import { api } from "../../lib/api";
 import { useSchool } from "../../lib/me";
-import { tg } from "../../lib/telegram";
+import { useParentInvite } from "../../lib/parent-invite";
+import { shareParentLink } from "../../lib/share";
 import { accessPlan, type AccessAction } from "../../lib/today";
 import { useAuth } from "../../store/auth";
 import { LogoMark } from "../LogoMark";
@@ -31,21 +30,14 @@ const COPY: Record<AccessAction, { title: string; text: string }> = {
 /** Ota-ona havolasini Telegram ulashish oynasida ochadi; havola oldindan olinadi, bosilganda kutilmaydi */
 function ShareParent() {
   const user = useAuth((s) => s.user);
-  const invite = useQuery({
-    queryKey: ["parent-invite"],
-    queryFn: () => api<ParentInvite>("/me/parent-invite"),
-    enabled: !user?.staffView,
-  });
+  const invite = useParentInvite();
   if (user?.staffView) return null;
   const url = invite.data?.url;
   if (invite.data && !url)
     return <p className="mt-3 text-sub">Botga /ota yuboring va kelgan havolani ota-onangizga joʻnating.</p>;
   const share = () => {
     if (!url) return void invite.refetch();
-    const text = "Davomatim va natijalarimni shu havola orqali koʻrib turing";
-    const link = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
-    if (tg?.openTelegramLink) tg.openTelegramLink(link);
-    else window.open(link, "_blank", "noopener");
+    shareParentLink(url);
   };
   return (
     <>

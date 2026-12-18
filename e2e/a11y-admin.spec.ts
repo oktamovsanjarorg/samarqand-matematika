@@ -22,6 +22,10 @@ const PAGES = [
   "ai/chats",
   "stats",
   "settings",
+  "settings?bolim=tarif",
+  "settings?bolim=karta",
+  "settings?bolim=yordamchi",
+  "settings?bolim=imtihon",
   "audit",
   "trash",
 ];

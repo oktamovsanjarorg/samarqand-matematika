@@ -50,7 +50,7 @@ export class AttendanceReminder implements OnModuleInit, OnModuleDestroy {
       if (!(await this.claim(`attrem:${day}:${l.groupId}`))) continue;
       await this.notify.toStaff(
         attendanceReminderNote(l.name, l.time ?? "", l.marked, l.members),
-        this.notify.adminButton("Davomatni ochish", `attendance?group=${l.groupId}`),
+        this.notify.adminButton("Davomat olish", `attendance?group=${l.groupId}`),
         { perm: "GROUPS" },
       );
       sent++;

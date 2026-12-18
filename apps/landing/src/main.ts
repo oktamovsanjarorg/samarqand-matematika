@@ -1,4 +1,4 @@
-import "@fontsource-variable/manrope";
+import "@fontsource-variable/commissioner";
 import "./style.css";
 
 /**

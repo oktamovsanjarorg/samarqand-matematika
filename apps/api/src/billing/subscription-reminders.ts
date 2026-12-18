@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
+import { formatSum } from "@samarqand/shared";
 import { Ticker } from "../common/ticker";
 import { ENV, type Env } from "../config/env";
 import { PERSON_SELECT, personName } from "../common/person";
@@ -9,7 +10,8 @@ import {
   subscriptionEndingText,
   subscriptionOverdueParentText,
   subscriptionOverdueText,
-} from "../notify/messages";
+} from "../notify/subscription-texts";
+import { dayMonth, daysUntil } from "../notify/when";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 
@@ -19,17 +21,23 @@ export const RENEW_REMINDER_DAYS = 3;
 /** Tugaganidan necha kun keyin, hali to'lanmagan bo'lsa, yana eslatiladi (T-230) */
 export const OVERDUE_REMINDER_DAYS = 3;
 
-type Due = { id: string; userId: string; endsAt: Date };
+type Due = { id: string; userId: string; endsAt: Date; price: number | null };
 
 interface Stage {
   stage: 1 | 2 | 3;
   /** Obuna tugashi shu oraliqda bo'lsa (now ga nisbatan) */
   window: (now: Date) => { gt: Date; lte: Date };
-  student: (s: Due) => string;
-  parent: (child: string, s: Due) => string;
+  student: (s: Due, now: Date) => string;
+  parent: (child: string, s: Due, now: Date) => string;
 }
 
 const at = (now: Date, days: number) => new Date(now.getTime() + days * DAY);
+
+const ending = (s: Due, now: Date) => ({
+  days: daysUntil(s.endsAt, now),
+  until: dayMonth(s.endsAt),
+  price: s.price === null ? null : formatSum(s.price),
+});
 
 /**
  * Bosqichlar (BR-B06): 1) tugashiga 3 kun qolganda, 2) tugaganda, 3) tugaganiga 3 kun bo'lib hali
@@ -40,8 +48,8 @@ const STAGES: Stage[] = [
   {
     stage: 1,
     window: (now) => ({ gt: now, lte: at(now, RENEW_REMINDER_DAYS) }),
-    student: (s) => subscriptionEndingText(s.endsAt),
-    parent: (child, s) => subscriptionEndingParentText(child, s.endsAt),
+    student: (s, now) => subscriptionEndingText(ending(s, now)),
+    parent: (child, s, now) => subscriptionEndingParentText(child, ending(s, now)),
   },
   {
     stage: 2,
@@ -85,8 +93,8 @@ export class SubscriptionReminders implements OnModuleInit, OnModuleDestroy {
     for (const st of STAGES)
       for (const s of await this.due(st.stage, st.window(now)))
         if (await this.claim(s, st.stage)) {
-          await this.notify.toUser(s.userId, st.student(s), this.renew());
-          await this.toParents(s, st);
+          await this.notify.toUser(s.userId, st.student(s, now), this.howToPay("billing"));
+          await this.toParents(s, st, now);
         }
   }
 
@@ -103,7 +111,12 @@ export class SubscriptionReminders implements OnModuleInit, OnModuleDestroy {
           payments: { none: { status: "PENDING" } },
         },
       },
-      select: { id: true, userId: true, endsAt: true },
+      select: {
+        id: true,
+        userId: true,
+        endsAt: true,
+        user: { select: { student: { select: { group: { select: { priceUzs: true } } } } } },
+      },
     });
     if (!rows.length) return [];
     const latest = await this.prisma.subscription.groupBy({
@@ -112,11 +125,13 @@ export class SubscriptionReminders implements OnModuleInit, OnModuleDestroy {
       _max: { endsAt: true },
     });
     const last = new Map(latest.map((l) => [l.userId, l._max.endsAt?.getTime() ?? 0]));
-    return rows.filter((r) => r.endsAt.getTime() >= (last.get(r.userId) ?? 0));
+    return rows
+      .filter((r) => r.endsAt.getTime() >= (last.get(r.userId) ?? 0))
+      .map(({ user, ...r }) => ({ ...r, price: user.student?.group?.priceUzs ?? null }));
   }
 
-  private renew() {
-    return this.notify.appButton("Obunani uzaytirish", "billing");
+  private howToPay(path: string) {
+    return this.notify.appButton("Qanday toʻlash", path);
   }
 
   private async claim(s: Due, stage: Stage["stage"]): Promise<boolean> {
@@ -127,7 +142,7 @@ export class SubscriptionReminders implements OnModuleInit, OnModuleDestroy {
     return r.count > 0;
   }
 
-  private async toParents(s: Due, st: Stage) {
+  private async toParents(s: Due, st: Stage, now: Date) {
     const links = await this.prisma.parentLink.findMany({
       where: { status: "APPROVED", student: { userId: s.userId } },
       select: { parentId: true, studentId: true, student: { select: { user: { select: PERSON_SELECT } } } },
@@ -137,8 +152,8 @@ export class SubscriptionReminders implements OnModuleInit, OnModuleDestroy {
       links.map((l) =>
         this.notify.toUser(
           l.parentId,
-          st.parent(personName(l.student.user), s),
-          this.notify.appButton("Obunani toʻlash", `children/${l.studentId}/billing`),
+          st.parent(personName(l.student.user), s, now),
+          this.howToPay(`children/${l.studentId}/billing`),
         ),
       ),
     );

@@ -57,7 +57,7 @@ test("T-360, BR-X01, BR-X03: ota-ona ustozga yozadi, javob ilovada xodim ismisiz
 test("T-360: o'quvchi Profildan ustozga yozadi; bot tugmasi suhbatni ochadi", async ({ page, request }) => {
   const s = await createStudent(request, { fullName: `Xat Oquvchi${stamp()}`, phone: "998901112263" });
   await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/profile");
-  await page.getByRole("link", { name: /Ustozga yozish/ }).click();
+  await page.getByRole("button", { name: /Ustozga yozish/ }).click();
   await expect(page).toHaveURL(/\/messages$/);
   await page.screenshot({ path: "e2e/.results/miniapp-messages-empty.png" });
   for (let i = 1; i <= 12; i++) await apiPost(request, "/me/messages", s.headers, { text: `Savol ${i}` });

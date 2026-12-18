@@ -37,7 +37,7 @@ test("BR-T04: ustoz o'quvchining yordamchi bilan suhbatini ko'radi", async ({ pa
   await loginAdmin(page, request, "tutor");
   await expect(page).toHaveURL(/\/admin\/ai\/chats$/);
   await page.screenshot({ path: "e2e/.results/admin-tutor-list.png" });
-  await page.getByRole("tab", { name: "Erkin savol" }).click();
+  await page.getByRole("button", { name: "Erkin savol" }).click();
   const row = page.getByTestId("tutor-chat-row").filter({ hasText: "Suhbat Oquvchi" });
   await expect(row).toContainText("1 ta savol");
   await row.click();

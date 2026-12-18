@@ -15,7 +15,7 @@ test("T-086, BR-A05: ustoz o'quvchini qidirib yordamchi qiladi va qaytarib oladi
 }) => {
   const name = `Yordamchi ${letters(Date.now()).replace(/^./, (c) => c.toUpperCase())}`;
   await createStudent(request, { fullName: name });
-  await loginAdmin(page, request, "settings");
+  await loginAdmin(page, request, "settings?bolim=yordamchi");
 
   const staff = page.getByTestId("staff");
   await expect(staff.filter({ hasText: "Ustoz" }).first()).toBeVisible();
@@ -40,7 +40,7 @@ test("T-155: ustoz havola yaratadi, botga hech kirmagan odam uni ochib yordamchi
   page,
   request,
 }) => {
-  await loginAdmin(page, request, "settings");
+  await loginAdmin(page, request, "settings?bolim=yordamchi");
   // Test muhitida getMe yo'q: haqiqiy kod saqlanadi, havolaga bot nomi qo'yiladi
   await page.route("**/api/admin/staff/invite", async (route) => {
     const res = await route.fetch();
@@ -78,7 +78,7 @@ test("T-199: ustoz huquqlarni tanlab yordamchi qiladi; yordamchi menyusida faqat
 }) => {
   const name = `Huquqli ${letters(Date.now()).replace(/^./, (c) => c.toUpperCase())}`;
   const { tg } = await createStudent(request, { fullName: name });
-  await loginAdmin(page, request, "settings");
+  await loginAdmin(page, request, "settings?bolim=yordamchi");
 
   // Boshida hammasi belgilangan: faqat "To'lov cheklari" qoladi
   const box = page.getByTestId("staff-new");

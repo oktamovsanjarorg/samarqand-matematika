@@ -8,6 +8,8 @@ export interface WidgetCard {
   kicker: string;
   /** Kim haqida: farzand ismi */
   title: string;
+  /** R-12: javobning o'zi ("Anvar darsga keldi"): boy xabarda sarlavha bo'ladi, natija qatori takrorlanmaydi */
+  headline?: string;
   /** Katta qiymat: "18/25", "Kelmadi" */
   value: string;
   tone: CardTone;

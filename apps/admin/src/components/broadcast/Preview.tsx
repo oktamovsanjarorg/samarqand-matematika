@@ -26,9 +26,13 @@ export function Preview({ d }: { d: Draft }) {
   }, [d.text]);
   if (!shown.trim() && !d.photo) return null;
   return (
-    <section aria-label="Telegramʼda koʻrinishi" className="space-y-1" data-testid="broadcast-preview">
-      <p className="text-xs font-semibold text-hint">Telegramʼda shunday koʻrinadi</p>
-      <div className="w-fit max-w-full space-y-2 rounded-2xl rounded-bl-md bg-brand/5 p-3 text-sm sm:max-w-md">
+    <section
+      aria-label="Telegramʼda koʻrinishi"
+      className="chat-wall space-y-1 px-4 py-3 md:rounded-block"
+      data-testid="broadcast-preview"
+    >
+      <p className="text-xs font-semibold text-text">Telegramʼda shunday koʻrinadi</p>
+      <div className="w-fit max-w-full space-y-2 rounded-2xl rounded-bl-md bg-chat-in p-3 text-sm sm:max-w-md">
         {d.photo && <ProtectedImage path={`/admin/broadcast/photo/${d.photo}`} alt="Eʼlon rasmi" />}
         <p className="font-bold">📢 Ustozdan eʼlon</p>
         <RichText text={shown} name="Ism Familiya" />

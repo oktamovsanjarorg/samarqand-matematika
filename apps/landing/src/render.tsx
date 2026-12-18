@@ -1,11 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { FEATURES, SITE_DESCRIPTION, SITE_TITLE } from "./content";
-import { Audience } from "./sections/Audience";
-import { Faq, Cta } from "./sections/Faq";
-import { Features, Steps } from "./sections/Features";
+import { SEES, SITE_DESCRIPTION, SITE_TITLE } from "./content";
+import { Faq } from "./sections/Faq";
 import { Footer } from "./sections/Footer";
 import { Header } from "./sections/Header";
 import { Hero } from "./sections/Hero";
+import { Seen } from "./sections/Seen";
 
 export interface Page {
   /** dist ichidagi fayl va sitemap'dagi yo'l */
@@ -22,11 +21,8 @@ function Home() {
       <Header />
       <main>
         <Hero />
-        <Features />
-        <Steps />
-        <Audience />
+        <Seen />
         <Faq />
-        <Cta />
       </main>
       <Footer />
     </>
@@ -35,9 +31,7 @@ function Home() {
 
 const SITEMAP_LINKS = [
   ["/", "Bosh sahifa"],
-  ["/#imkoniyatlar", "Imkoniyatlar"],
-  ["/#qanday", "Qanday boshlash"],
-  ["/#ota-onalar", "Ota-onalar uchun"],
+  ["/#ota-onalar", "Ota-ona va oʻquvchi nimani koʻradi"],
   ["/#savollar", "Koʻp beriladigan savollar"],
 ] as const;
 
@@ -57,9 +51,9 @@ function SitemapPage() {
             </li>
           ))}
         </ul>
-        <h2 className="text-xl font-bold">Imkoniyatlar</h2>
+        <h2 className="text-xl font-bold">Ota-ona va oʻquvchi nimani koʻradi</h2>
         <ul className="list-disc space-y-1 pl-6 text-hint">
-          {FEATURES.map((f) => (
+          {SEES.map((f) => (
             <li key={f.title}>{f.title}</li>
           ))}
         </ul>

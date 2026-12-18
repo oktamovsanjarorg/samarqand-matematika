@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { MESSAGE_REPLIES, parentConfirmMessage, startMessage } from "./messages";
 
-describe("startMessage", () => {
-  it("ism va brend bilan salomlashadi, Mini App tugmasi bor", () => {
-    const m = startMessage({ firstName: "Ali", brand: "SMM", miniappUrl: "https://x.uz" });
-    expect(m.text).toContain("Ali");
-    expect(m.text).toContain("SMM");
-    expect(JSON.stringify(m.keyboard.inline_keyboard)).toContain("https://x.uz");
+describe("startMessage (R-12)", () => {
+  it("birinchi qator ism bilan salom, bitta tugma Mini App'ni ochadi; ism HTML'da qochiriladi", () => {
+    const m = startMessage({ firstName: "Ali <b>", miniappUrl: "https://x.uz" });
+    expect(m.text.split("\n")[0]).toBe("<b>Xush kelibsiz, Ali &lt;b&gt;!</b>");
+    expect(m.keyboard.inline_keyboard).toEqual([
+      [{ text: "Ilovani ochish", web_app: { url: "https://x.uz" } }],
+    ]);
   });
 });
 
@@ -14,12 +15,11 @@ describe("T-370 xodimga /start", () => {
   it("tugma panelning o'zini ochadi, Mini App'ni emas", () => {
     const m = startMessage({
       firstName: "U",
-      brand: "B",
       miniappUrl: "https://x.uz",
       panelUrl: "https://x.uz/admin/login",
     });
     expect(m.keyboard.inline_keyboard).toEqual([
-      [{ text: "📐 Panelni ochish", web_app: { url: "https://x.uz/admin/login" } }],
+      [{ text: "Panelni ochish", web_app: { url: "https://x.uz/admin/login" } }],
     ]);
   });
 });

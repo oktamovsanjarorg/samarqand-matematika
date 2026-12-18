@@ -13,7 +13,7 @@ export function AgentItems({ items, busy }: { items: AgentItem[]; busy: boolean 
           return (
             <li
               key={i}
-              className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-brand px-3 py-2 text-white"
+              className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-chat-out px-3 py-2"
             >
               {m.text}
             </li>
@@ -51,11 +51,14 @@ export function AgentConfirm({
   onAnswer: (approve: boolean) => void;
 }) {
   return (
-    <section className="card space-y-3 border border-accent/40" aria-label="Tasdiq kutilmoqda">
+    <section
+      className="max-w-[92%] space-y-3 rounded-2xl rounded-bl-md border border-accent/40 bg-section p-3"
+      aria-label="Tasdiq kutilmoqda"
+    >
       <p className="text-xs font-semibold text-hint">AI shu amalni bajarmoqchi</p>
       <p className="font-semibold">{pending.title}</p>
       {pending.lines.length > 0 && (
-        <ul className="space-y-1 text-sm">
+        <ul className="space-y-1 rounded-ctl bg-soft px-3 py-2.5 text-sm">
           {pending.lines.map((l, i) => (
             <li key={i} className="whitespace-pre-wrap">
               <MathText text={l} />

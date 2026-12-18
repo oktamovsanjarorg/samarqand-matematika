@@ -30,13 +30,18 @@ test("T-116: ustoz guruhga eʼlon yozadi, kimga borishini koʻradi va tasdiqlab 
   await page.screenshot({ path: "e2e/.results/admin-group-broadcast-link.png" });
   await page.getByRole("tab", { name: "Sozlash" }).click();
   await page.getByRole("link", { name: "Guruhga eʼlon" }).click();
-  await expect(page.getByLabel("Guruh", { exact: true })).toHaveValue(g.id);
+  const groups = page.getByRole("group", { name: "Guruh", exact: true });
+  await expect(groups.getByRole("button", { name: `${E2E_PREFIX}Eʼlon ${stamp}` })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.getByLabel("Eʼlon matni").fill("Ertaga dars soat 15:00 da");
-  await page.getByLabel("Kimga").selectOption("students");
+  const audience = page.getByRole("group", { name: "Kimga", exact: true });
+  await audience.getByRole("button", { name: "Oʻquvchilar", exact: true }).click();
   // T-130: tugma standart holatda yoqilgan
   await expect(page.getByLabel("Xabar ostida “Ilovani ochish” tugmasi")).toBeChecked();
   await expect(page.getByTestId("broadcast-count")).toContainText("1 kishiga boradi");
-  await page.getByRole("button", { name: "Yuborish" }).click();
+  await page.getByRole("button", { name: "1 kishiga yuborish" }).click();
   await expect(page.getByText("1 kishiga yuboriladi. 48 soat ichida qaytarib olsa boʻladi.")).toBeVisible();
   await page.screenshot({ path: "e2e/.results/admin-broadcast.png", fullPage: true });
   await page.getByRole("button", { name: "Ha, yuborish" }).click();
@@ -65,10 +70,11 @@ test("T-137: bosh sahifadan ota-onasi ulanmaganlarga eslatma: auditoriya va matn
   await loginAdmin(page, request);
   await page.getByRole("link", { name: "Ulanmaganlarga eslatma" }).click();
   await expect(page).toHaveURL(/\/broadcast\?audience=unlinked$/);
-  await expect(page.getByLabel("Kimga")).toHaveValue("unlinked");
+  const chip = page.getByRole("button", { name: "Ota-onasi ulanmaganlar" });
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByLabel("Eʼlon matni")).toHaveValue(/botga \/ota yuboring/);
   await expect(page.getByText(/[1-9]\d* kishiga boradi/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Yuborish" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: /kishiga yuborish/ })).toBeEnabled();
   await page.screenshot({ path: "e2e/.results/admin-broadcast-unlinked.png" });
 });
 
@@ -135,9 +141,9 @@ test("T-363, BR-N01: tayyor matn, qalin, ism, rasm va ko'rinish; sinov, kimga ye
   expect(await violations(page, "/broadcast")).toEqual([]);
 
   // e2e'da bot o'chiq: sinov yetmagani aytiladi
-  await page.getByRole("button", { name: "Menga sinov" }).click();
+  await page.getByRole("button", { name: "Avval oʻzimga yuborib koʻrish" }).click();
   await expect(page.getByText("Sizga yetmadi")).toBeVisible();
-  await page.getByRole("button", { name: "Yuborish", exact: true }).click();
+  await page.getByRole("button", { name: /kishiga yuborish/ }).click();
   await page.getByRole("button", { name: "Ha, yuborish" }).click();
   const row = page.getByTestId("broadcast-row").filter({ hasText: stamp });
   await expect(row).toContainText("0/1 yetdi");

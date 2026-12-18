@@ -1,71 +1,32 @@
-import { CheckCircle2, ClipboardCheck, Flame, Trophy } from "lucide-react";
+import { Panjara, type PanjaraCell } from "@samarqand/ui";
+import { HERO_TEXT, HERO_TITLE } from "../content";
 import { BotButton } from "./BotButton";
+import { Logo } from "./Logo";
 
-const POINTS = ["Ilova oʻrnatish shart emas", "Bepul darslar bilan boshlang", "Ota-ona nazorati"];
-
-/** Telefon ko'rinishi: faqat bo'limlar nomi, raqam yoki ism yo'q */
-function PhoneMock() {
-  const rows = [
-    { Icon: Flame, title: "Ketma-ket kunlar", sub: "Har kuni ozgina" },
-    { Icon: ClipboardCheck, title: "Mavzu testi", sub: "Natija darhol" },
-    { Icon: Trophy, title: "Haftalik reyting", sub: "Guruhdagi oʻrningiz" },
-  ];
-  return (
-    <div
-      aria-hidden
-      className="mx-auto w-64 rounded-[2.5rem] border-8 border-text/80 bg-surface p-4 text-text shadow-2xl"
-    >
-      <div className="mb-4 flex items-center gap-2">
-        <img src="/logo.jpg" alt="" width={32} height={32} className="h-8 w-8 rounded-lg" />
-        <div className="h-2.5 w-24 rounded bg-hint/30" />
-      </div>
-      <div className="space-y-3">
-        {rows.map(({ Icon, title, sub }) => (
-          <div key={title} className="flex items-center gap-3 rounded-2xl bg-section p-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand">
-              <Icon size={20} />
-            </span>
-            <div>
-              <p className="text-sm font-bold">{title}</p>
-              <p className="text-xs text-hint">{sub}</p>
-            </div>
-          </div>
-        ))}
-        <div className="rounded-2xl bg-brand p-3 text-center text-sm font-bold text-white">
-          Testni boshlash
-        </div>
-      </div>
-    </div>
-  );
-}
+/** 16 ta dars: 15 tasiga keldi, bittasiga kechikdi (sayt-01: "Har uchburchak bitta dars") */
+const SAMPLE: PanjaraCell[] = Array.from({ length: 16 }, (_, i) => (i === 8 ? "half" : "full"));
+const LABEL = "Namuna: 16 ta darsning 15 tasiga oʻz vaqtida keldi, bittasiga kechikdi";
 
 export function Hero() {
   return (
-    <section className="bg-brand text-white">
-      <div className="wrap grid items-center gap-10 py-14 md:grid-cols-[1.3fr_1fr] md:py-20">
-        <div className="space-y-6">
-          <h1 className="text-4xl font-extrabold leading-tight md:text-5xl">
-            Matematikani tizimli oʻrganing, imtihonga ishonch bilan boring
-          </h1>
-          <p className="max-w-xl text-lg text-white/90">
-            Darslar, mavzu testlari, haftalik reyting, mock imtihon va AI yordamchi bir joyda. Hammasi
-            Telegram ichida, ustoz nazoratida.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <BotButton light />
-            <a href="#imkoniyatlar" className="btn border border-white/40 text-white">
-              Imkoniyatlar
-            </a>
+    <section className="relative isolate overflow-hidden bg-brand text-white">
+      <Logo
+        strokeWidth={7}
+        className="absolute -bottom-[60px] right-5 -z-10 hidden w-[560px] opacity-[0.14] md:block"
+      />
+      <div className="wrap py-[30px] pb-[34px] md:py-16">
+        <h1 className="max-w-[720px] text-big font-bold md:text-[60px] md:leading-[1.06]">{HERO_TITLE}</h1>
+        <p className="mt-3 max-w-[560px] text-[16.5px] text-white/90 md:mt-[18px] md:text-xl">{HERO_TEXT}</p>
+        <BotButton inverse className="mt-5 w-full md:w-auto" />
+        <div className="mt-[22px] md:mt-[34px]">
+          <div className="md:hidden">
+            <Panjara cells={SAMPLE} label={LABEL} side={34} onBrand />
           </div>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/90">
-            {POINTS.map((p) => (
-              <li key={p} className="flex items-center gap-1.5">
-                <CheckCircle2 size={16} aria-hidden /> {p}
-              </li>
-            ))}
-          </ul>
+          <div className="hidden md:block">
+            <Panjara cells={SAMPLE} label={LABEL} side={46} onBrand />
+          </div>
         </div>
-        <PhoneMock />
+        <p className="mt-2 text-sub text-white/85">Har uchburchak bitta dars</p>
       </div>
     </section>
   );
