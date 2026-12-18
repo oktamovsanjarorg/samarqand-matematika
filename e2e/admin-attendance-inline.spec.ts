@@ -66,6 +66,8 @@ test("Oylik jadvalda katak shu yerning oʻzida tahrirlanadi; guruh tanlovi chapd
     })
     .toBe("LATE");
 
+  await page.screenshot({ path: "e2e/.results/admin-attendance-cycle-colors.png" });
+
   // O'ng tugma menyu: bugun xabar boradi; Esc yopadi
   const menu = page.getByTestId("mark-menu");
   await row.getByRole("button", { name: /: Kechikdi$/ }).click({ button: "right" });
