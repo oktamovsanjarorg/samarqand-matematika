@@ -5,6 +5,7 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { useProfile } from "../lib/me";
 import { activeTab } from "../lib/tabs";
 import { useAuth } from "../store/auth";
+import { useFoot } from "../store/foot";
 import { ExpandBanner } from "./ExpandBanner";
 import { PageBoundary } from "./PageBoundary";
 import { StaffViewBar } from "./StaffViewBar";
@@ -100,6 +101,8 @@ export function AppLayout() {
   usePrefetchTabs(isParent);
   const { pathname } = useLocation();
   const keyboard = useKeyboardOpen();
+  const setSlot = useFoot((s) => s.setSlot);
+  const footed = useFoot((s) => s.count > 0);
   return (
     // fixed: hujjat siljisa (iOS "rezina" aylantirish) ham pastki menyu joyida qoladi
     <div className="fixed inset-0 flex flex-col pt-safe-top">
@@ -113,7 +116,8 @@ export function AppLayout() {
           </Suspense>
         </PageBoundary>
       </main>
-      <div className={keyboard ? "hidden" : "shrink-0"}>
+      <div ref={setSlot} className="shrink-0" />
+      <div className={keyboard || footed ? "hidden" : "shrink-0"}>
         <BottomNav
           label="Pastki menyu"
           items={isParent ? PARENT_TABS : studentTabs(hasPractice)}

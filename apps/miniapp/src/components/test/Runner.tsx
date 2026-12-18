@@ -1,29 +1,26 @@
+import { Button } from "@samarqand/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { isAnswered } from "../../lib/answers";
 import { useAwayTracker } from "../../lib/away";
 import { useAnswers, type Answerable } from "../../lib/attempt";
+import { Foot } from "../Foot";
 import { MathText } from "../MathText";
+import { Screen } from "../Screen";
 import { AnswerInput } from "./AnswerInput";
-import { Progress } from "./Progress";
-import { SubmitPanel } from "./SubmitPanel";
-
-const navBtn = "tap h-12 flex-1 rounded-xl font-semibold disabled:opacity-40";
+import { QuestionGrid } from "./QuestionGrid";
+import { SubmitSheet } from "./SubmitSheet";
+import { TopBar } from "./TopBar";
 
 function Nav(p: { first: boolean; last: boolean; onPrev: () => void; onNext: () => void }) {
   return (
     <div className="flex gap-2">
-      <button
-        type="button"
-        disabled={p.first}
-        onClick={p.onPrev}
-        className={`${navBtn} border border-hint/25`}
-      >
+      <Button variant="secondary" disabled={p.first} onClick={p.onPrev}>
         Oldingi
-      </button>
-      <button type="button" onClick={p.onNext} className={`${navBtn} bg-brand text-white`}>
+      </Button>
+      <Button className="flex-1" onClick={p.onNext}>
         {p.last ? "Yakunlash" : "Keyingi"}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -34,7 +31,10 @@ export interface RunnerProps {
   base: string;
   kicker: string;
   title: string;
-  banner?: ReactNode;
+  /** Tepadagi qatorda qolgan vaqt (mock) */
+  timer?: ReactNode;
+  /** Savol ustidagi izoh (haftalik testda yopilish vaqti) */
+  note?: ReactNode;
   /** Savol ostidagi qo'shimcha (haftalik testda yechim rasmi) */
   extra?: (questionId: string, flush: () => Promise<void>) => ReactNode;
   /** Topshirishdan oldin qo'shimcha ogohlantirish */
@@ -45,65 +45,78 @@ export interface RunnerProps {
   onSubmit: (flush: () => Promise<void>) => Promise<void>;
 }
 
-/** Savollarni birma-bir yechish: mavzu testi va haftalik test uchun umumiy */
-export function Runner(p: RunnerProps) {
+/** Joriy savol, javoblar va topshirish holati */
+function useRunner(p: RunnerProps) {
   const [index, setIndex] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const answers = useAnswers(p.attempt, p.base);
   useAwayTracker(p.trackAway ? `${p.base}/${p.attempt.id}/away` : null);
   const submit = useMutation({ mutationFn: () => p.onSubmit(answers.flush) });
-  const items = p.attempt.questions;
-  const current = items[index]?.question;
-  const answered = items.map((x) => isAnswered(x.question, answers.values[x.question.id]));
-  const last = index === items.length - 1;
-  if (!current) return null;
+  const answered = p.attempt.questions.map((x) => isAnswered(x.question, answers.values[x.question.id]));
   // Boshqa savolga o'tishda yozilayotgan javob darhol saqlanadi
   const go = (i: number) => {
     void answers.flush().catch(() => undefined);
     setIndex(i);
+    setConfirming(false);
   };
+  return { index, confirming, setConfirming, answers, submit, answered, go };
+}
 
+/** Savollarni birma-bir yechish: mavzu testi, haftalik test va mock uchun umumiy */
+export function Runner(p: RunnerProps) {
+  const r = useRunner(p);
+  const items = p.attempt.questions;
+  const current = items[r.index]?.question;
+  if (!current) return null;
+  const last = r.index === items.length - 1;
+  const blank = r.answered.flatMap((done, i) => (done ? [] : [i + 1]));
   return (
-    <div className="space-y-4">
-      <div>
-        <p className="text-xs font-semibold text-hint">
-          {p.kicker} · {index + 1}/{items.length}
+    <Screen>
+      <TopBar
+        timer={p.timer}
+        state={r.answers.state}
+        filled={items.length - blank.length}
+        total={items.length}
+      />
+      <h1 className="sr-only">{p.title}</h1>
+      {p.note}
+      <section className="space-y-3.5 bg-section px-4 py-3.5 md:rounded-block" data-testid="question">
+        <p className="text-sub text-hint">
+          {p.kicker} · {r.index + 1}/{items.length}
         </p>
-        <h1 className="text-lg font-extrabold">{p.title}</h1>
-      </div>
-      {p.banner}
-      <Progress total={items.length} current={index} answered={answered} onJump={go} />
-      <section className="card space-y-4" data-testid="question">
-        <MathText text={current.text} className="text-[16px] leading-relaxed" />
+        <MathText text={current.text} className="text-[18px] leading-relaxed" />
         <AnswerInput
           question={current}
-          value={answers.values[current.id]}
-          onChange={(r, now) => answers.set(current.id, r, now)}
+          value={r.answers.values[current.id]}
+          onChange={(v, now) => r.answers.set(current.id, v, now)}
         />
-        {p.extra?.(current.id, answers.flush)}
+        {p.extra?.(current.id, r.answers.flush)}
       </section>
-      {answers.failed && (
-        <p className="text-sm text-danger" role="alert">
+      {r.answers.state === "error" && (
+        <p className="px-4 text-sub text-danger" role="alert">
           Javob saqlanmadi. Internet qaytishi bilan oʻzi qayta yuboriladi.
         </p>
       )}
-      {confirming ? (
-        <SubmitPanel
-          unanswered={answered.filter((a) => !a).length}
-          warning={p.warning}
-          busy={submit.isPending}
-          error={submit.error?.message}
-          onSubmit={() => submit.mutate()}
-          onCancel={() => setConfirming(false)}
-        />
-      ) : (
+      <QuestionGrid answered={r.answered} current={r.index} onJump={r.go} />
+      <Foot>
         <Nav
-          first={index === 0}
+          first={r.index === 0}
           last={last}
-          onPrev={() => go(index - 1)}
-          onNext={() => (last ? setConfirming(true) : go(index + 1))}
+          onPrev={() => r.go(r.index - 1)}
+          onNext={() => (last ? r.setConfirming(true) : r.go(r.index + 1))}
+        />
+      </Foot>
+      {r.confirming && (
+        <SubmitSheet
+          blank={blank}
+          warning={p.warning}
+          busy={r.submit.isPending}
+          error={r.submit.error?.message}
+          onSubmit={() => r.submit.mutate()}
+          onCancel={() => r.setConfirming(false)}
+          onJump={(q) => r.go(q - 1)}
         />
       )}
-    </div>
+    </Screen>
   );
 }

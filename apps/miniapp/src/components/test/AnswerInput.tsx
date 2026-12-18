@@ -31,13 +31,13 @@ function ChoiceList(p: {
             role={p.multiple ? "checkbox" : "radio"}
             aria-checked={on}
             onClick={() => p.onPick(o.id)}
-            className={`tap flex min-h-12 w-full items-center gap-3 rounded-xl border-2 px-3 py-2 text-left ${
-              on ? "border-brand bg-brand/5" : "border-hint/20 bg-section"
+            className={`tap flex min-h-row w-full items-center gap-3 rounded-ctl border px-3 py-2 text-left ${
+              on ? "border-brand bg-soft" : "border-line bg-section"
             }`}
           >
             <span
-              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-                on ? "bg-brand text-white" : "bg-hint/10"
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                on ? "bg-brand text-white" : "bg-soft text-track-text"
               }`}
             >
               {on && p.multiple ? <Check size={16} /> : o.id.toUpperCase()}

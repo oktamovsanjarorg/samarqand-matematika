@@ -61,12 +61,19 @@ function Page({ testId, n, mark }: { testId: string; n: number; mark: string }) 
 export function PagesViewer({ testId, count }: { testId: string; count: number }) {
   const user = useAuth((s) => s.user);
   const mark = [user?.firstName, user?.lastName].filter(Boolean).join(" ");
-  if (!count) return <p className="card text-sm text-hint">Test fayli yoʻq: savollarni ustozdan oling</p>;
+  if (!count) return <p className="px-4 text-sub text-hint">Test fayli yoʻq: savollarni ustozdan oling</p>;
   return (
-    <div className="space-y-3" data-testid="quick-pages">
+    <div
+      className="mx-4 max-h-[42vh] space-y-3 overflow-y-auto overscroll-contain rounded-ctl border border-line bg-section md:mx-0"
+      data-testid="quick-pages"
+      role="region"
+      aria-label="Test fayli"
+      tabIndex={0}
+    >
       {Array.from({ length: count }, (_, i) => (
         <Page key={i} testId={testId} n={i + 1} mark={mark} />
       ))}
+      <p className="pb-2 text-center text-cap text-hint">Kattalashtirish uchun sahifani bosing</p>
     </div>
   );
 }

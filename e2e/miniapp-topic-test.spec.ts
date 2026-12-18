@@ -83,7 +83,8 @@ test("BR-Q01, BR-Q03, BR-P03, T-079, T-083: o'quvchi mavzu testini yechadi va na
   await expect(page.getByLabel("Javob", { exact: true })).toHaveValue("0,5");
 
   // T-024: Asosiy ekranda tugallanmagan test
-  await page.getByRole("navigation").last().getByRole("link", { name: "Bugun" }).click();
+  // R-09: yechish paytida pastki menyu yashirin, chiqish Telegram "orqaga" tugmasi bilan
+  await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/");
   await expect(page.getByTestId("continue")).toContainText("Kasrlar · 3/4 javob");
   await page.getByTestId("continue").getByRole("link").click();
 

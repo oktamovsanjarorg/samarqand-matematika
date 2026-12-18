@@ -1,6 +1,7 @@
 import type { AttemptView } from "@samarqand/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Response } from "./answers";
+import type { SaveState } from "./answer-queue";
 import { answerStore } from "./answer-store";
 import { put } from "./api";
 
@@ -48,6 +49,17 @@ function useBackgroundSave(
   }, [failed, flush]);
 }
 
+const saveState = (failing: number, waiting: number): SaveState =>
+  failing ? "error" : waiting ? "saving" : "saved";
+
+/** Server javoblari ustiga telefonda qolgan (yetmagan) javoblar */
+const startValues = (a: Answerable, unsaved: Map<string, Response>): Record<string, unknown> => ({
+  ...Object.fromEntries(a.questions.map((x) => [x.question.id, x.response])),
+  ...Object.fromEntries(unsaved),
+});
+
+const typingState = (s: SaveState): SaveState => (s === "error" ? s : "saving");
+
 /** T-192: serverga yetmagan javoblar telefonda: ilova qayta ochilsa ekranda turadi va qayta yuboriladi */
 function useUnsaved(attempt: Answerable, base: string) {
   const [local] = useState(() => {
@@ -65,11 +77,8 @@ function useUnsaved(attempt: Answerable, base: string) {
  */
 export function useAnswers(attempt: Answerable, base: string) {
   const local = useUnsaved(attempt, base);
-  const [values, setValues] = useState<Record<string, unknown>>(() => ({
-    ...Object.fromEntries(attempt.questions.map((x) => [x.question.id, x.response])),
-    ...Object.fromEntries(local.map),
-  }));
-  const [failed, setFailed] = useState(false);
+  const [values, setValues] = useState(() => startValues(attempt, local.map));
+  const [state, setState] = useState<SaveState>(local.map.size ? "saving" : "saved");
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const pending = useRef(new Map<string, Response>(local.map));
   const inflight = useRef(new Map<string, Promise<void>>());
@@ -99,7 +108,7 @@ export function useAnswers(attempt: Answerable, base: string) {
         await req;
       } finally {
         if (inflight.current.get(qid) === req) inflight.current.delete(qid);
-        setFailed(failing.current.size > 0);
+        setState(saveState(failing.current.size, pending.current.size + inflight.current.size));
       }
     },
     [attempt.id, base, local],
@@ -107,6 +116,7 @@ export function useAnswers(attempt: Answerable, base: string) {
 
   const set = (qid: string, r: Response, immediate: boolean) => {
     setValues((v) => ({ ...v, [qid]: r }));
+    setState(typingState);
     pending.current.set(qid, r);
     local.map.set(qid, r);
     local.store.save(local.map);
@@ -125,7 +135,7 @@ export function useAnswers(attempt: Answerable, base: string) {
     await Promise.all([...pending.current.keys()].map(send));
   }, [send]);
 
-  useBackgroundSave(flush, timers.current, failed);
+  useBackgroundSave(flush, timers.current, state === "error");
 
-  return { values, set, flush, failed };
+  return { values, set, flush, state };
 }
