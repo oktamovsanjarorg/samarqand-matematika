@@ -40,26 +40,29 @@ test("T-361, BR-B10: qarzdorga va'da va sabab yoziladi, muddati o'tgan va'da ko'
 
   // T-364: guruh narxi bo'yicha kutilayotgan tushum ko'rinadi
   const forecast = page.getByTestId("forecast");
-  await expect(forecast).toContainText("Hamma toʻlasa, oy oxirida");
+  await expect(forecast).toContainText("Kutilgani");
   await forecast.screenshot({ path: "e2e/.results/admin-forecast.png" });
 
   const row = rows.filter({ hasText: a });
   await row.getByRole("button", { name: `${a}: belgilash` }).click();
-  await row.getByRole("button", { name: "Vaʼda berdi" }).click();
-  await expect(row.getByRole("button", { name: "Saqlash" })).toBeDisabled();
-  await row.getByLabel("Qaysi kuni toʻlaydi").fill("2030-12-20");
-  await row.getByLabel("Izoh").fill("oylik olgach");
+  const sheet = page.getByTestId("debtor");
+  await expect(sheet.getByRole("link", { name: "Oʻquvchiga qoʻngʻiroq" })).toBeVisible();
+  await sheet.getByRole("button", { name: "Vaʼda berdi" }).click();
+  await expect(sheet.getByRole("button", { name: "Saqlash" })).toBeDisabled();
+  await sheet.getByLabel("Qaysi kuni toʻlaydi").fill("2030-12-20");
+  await sheet.getByLabel("Izoh").fill("oylik olgach");
   await page.screenshot({ path: "e2e/.results/admin-debtors-form.png", fullPage: true });
-  await row.getByRole("button", { name: "Saqlash" }).click();
+  await sheet.getByRole("button", { name: "Saqlash" }).click();
+  await expect(sheet).toHaveCount(0);
   await expect(row).toContainText("20.12 gacha vaʼda berdi");
   await expect(row).toContainText("oylik olgach");
   expect(await violations(page, "/payments?filter=unpaid")).toEqual([]);
 
   // Eslatma tasdiqdan keyin ketadi; e2e'da bot yo'q, natija baribir aytiladi
-  await page.getByRole("button", { name: "Botdan eslatish (2)" }).click();
-  await expect(page.getByTestId("remind")).toContainText("2 ta oʻquvchiga va ularning ota-onasiga");
+  await page.getByRole("button", { name: "2 kishiga botdan eslatish" }).click();
+  await expect(page.getByTestId("remind-ask")).toContainText("2 ta oʻquvchiga va ularning ota-onasiga");
   await page.screenshot({ path: "e2e/.results/admin-debtors.png", fullPage: true });
-  await page.getByRole("button", { name: "Ha, yuborish" }).click();
+  await page.getByRole("button", { name: "2 kishiga yuborish" }).click();
   await expect(page.getByTestId("remind").getByRole("status")).toContainText("eslatma yetdi");
   await page.setViewportSize({ width: 1366, height: 860 });
   await page.screenshot({ path: "e2e/.results/admin-debtors-desktop.png", fullPage: true });

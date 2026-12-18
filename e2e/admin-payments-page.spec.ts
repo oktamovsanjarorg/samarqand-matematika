@@ -28,7 +28,7 @@ test("T-220, BR-B09: to'lovlar sahifasida statistika, o'quvchini qidirib naqd ki
   await apiPost(request, `/admin/groups/${g.id}/students`, admin, { userIds: ids });
 
   await loginAdmin(page, request, "payments");
-  await expect(page.getByLabel("Toʻlovlar statistikasi")).toContainText("Shu oy tushumi");
+  await expect(page.getByLabel("Toʻlovlar statistikasi")).toContainText("da tushgan");
   await page.getByRole("button", { name: "Toʻlov kiritish" }).click();
   const search = page.getByLabel("Oʻquvchini qidirish");
   await expect(search).toBeFocused();
@@ -40,7 +40,7 @@ test("T-220, BR-B09: to'lovlar sahifasida statistika, o'quvchini qidirib naqd ki
   const row = rows.first();
   await expect(row).toContainText("Toʻlov qilinmagan");
   await row.getByRole("button", { name: `${names[0]}: naqd toʻlov` }).click();
-  const form = row.getByTestId("member-cash");
+  const form = page.getByTestId("member-cash");
   await form.getByRole("button", { name: `${E2E_PREFIX}Sahifa ${stamp} · 30 kun` }).click();
   await page.screenshot({ path: "e2e/.results/admin-payments-page-form.png", fullPage: true });
   await form.getByRole("button", { name: "Qabul qildim, 150 000 soʻm" }).click();
@@ -49,20 +49,19 @@ test("T-220, BR-B09: to'lovlar sahifasida statistika, o'quvchini qidirib naqd ki
   await expect(row).toContainText(/Oxirgi toʻlov: \d{2}\.\d{2}\.\d{4}, 150 000 soʻm naqd/);
   await expect(row).toContainText(/\d{2}\.\d{2} gacha/);
 
-  // Filtr: kim to'lamagan, kim to'lagan (URL'da qoladi)
-  await search.fill(`Sahifa${stamp}`);
-  await page.getByRole("tab", { name: "Toʻlamagan", exact: true }).click();
-  await expect(page).toHaveURL(/filter=unpaid/);
-  await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toContainText(names[1] ?? "");
-  await page.getByRole("tab", { name: "Toʻlagan", exact: true }).click();
-  await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toContainText(names[0] ?? "");
+  // Bo'limlar: qarzdorlar va to'laganlar (URL'da qoladi); qidiruv bo'shatilganda ko'rinadi
+  await search.fill("");
+  await expect(page.getByRole("tab", { name: /^Qarzdor \d+/ })).toHaveAttribute("aria-selected", "true");
+  await expect(rows.filter({ hasText: names[1] ?? "" })).toHaveCount(1);
+  await expect(rows.filter({ hasText: names[0] ?? "" })).toHaveCount(0);
+  await page.getByRole("tab", { name: /^Toʻlagan/ }).click();
+  await expect(page).toHaveURL(/filter=paid/);
+  await expect(rows.filter({ hasText: names[0] ?? "" })).toHaveCount(1);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: "e2e/.results/admin-payments-page.png", fullPage: true });
 
   // Cheklar navbati alohida tabda (botdagi havola ?view=cheklar)
   await page.getByRole("tab", { name: /^Cheklar/ }).click();
   await expect(page).toHaveURL(/view=cheklar/);
-  await expect(page.getByRole("tab", { name: "Kutilmoqda" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kutmoqda" })).toBeVisible();
 });

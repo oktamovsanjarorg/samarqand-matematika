@@ -111,6 +111,8 @@ export interface PaymentStudentRow {
   id: string;
   name: string;
   phone: string | null;
+  /** R-08: tasdiqlangan ota-ona raqami (qarzdorga qo'ng'iroq) */
+  parentPhone: string | null;
   groupName: string | null;
   /** Faol obuna tugashi; null: hozir to'lanmagan */
   paidUntil: string | null;

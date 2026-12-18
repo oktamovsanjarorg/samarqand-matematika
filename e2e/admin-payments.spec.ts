@@ -53,8 +53,9 @@ test("BR-B01, BR-B03..B05, T-109, T-111: ustoz tarif va kartani sozlaydi, chekni
 
   await adminNav(page, "Toʻlovlar");
   // T-220: cheklar alohida tabda, kutilayotganlar soni tab nomida
-  await page.getByRole("tab", { name: /^Cheklar \(\d+\)$/ }).click();
-  const first = page.getByTestId("payment").filter({ hasText: "Tolov Birinchi" });
+  await page.getByRole("tab", { name: /^Cheklar \d+$/ }).click();
+  const queue = page.getByTestId("pending-receipts");
+  const first = queue.getByTestId("payment").filter({ hasText: "Tolov Birinchi" });
   await expect(first).toContainText("Izoh: Otamning kartasidan");
   // T-128: tasdiqlansa obuna qaysi sanagacha bo'lishi (yangi o'quvchi: bugundan +tarif kunlari)
   await expect(first.getByTestId("extends-to")).toContainText(/Tasdiqlansa obuna \d{2}\.\d{2}\.\d{4} gacha/);
@@ -73,17 +74,17 @@ test("BR-B01, BR-B03..B05, T-109, T-111: ustoz tarif va kartani sozlaydi, chekni
   await income.getByRole("button", { name: "Excelʼga yuklab olish" }).click();
   expect((await download).suggestedFilename()).toMatch(/^Tushum \d{4}-\d{2}\.xlsx$/);
 
-  const second = page.getByTestId("payment").filter({ hasText: "Tolov Ikkinchi" });
+  const second = queue.getByTestId("payment").filter({ hasText: "Tolov Ikkinchi" });
   await second.getByRole("button", { name: "Rad etish" }).click();
   await second.getByLabel("Rad etish sababi").fill("Summa toʻliq emas");
   await second.getByRole("button", { name: "Rad etishni tasdiqlash" }).click();
   await expect(second).toHaveCount(0);
 
-  await page.getByRole("tab", { name: "Tasdiqlangan" }).click();
+  await page.getByRole("button", { name: "Tasdiqlangan" }).click();
   await expect(page.getByTestId("payment").filter({ hasText: "Tolov Birinchi" })).toContainText(
     /Obuna: .* gacha/,
   );
-  await page.getByRole("tab", { name: "Rad etilgan" }).click();
+  await page.getByRole("button", { name: "Rad etilgan" }).click();
   await expect(page.getByTestId("payment").filter({ hasText: "Tolov Ikkinchi" })).toContainText(
     "Sabab: Summa toʻliq emas",
   );
@@ -129,7 +130,7 @@ test("BR-B08, T-208: ustoz tasdiqlangan to'lovni sabab bilan bekor qiladi", asyn
   await request.post(`${API}/admin/payments/${id}/approve`, { headers: admin });
 
   await loginAdmin(page, request, "payments?view=cheklar");
-  await page.getByRole("tab", { name: "Tasdiqlangan" }).click();
+  await page.getByRole("button", { name: "Tasdiqlangan" }).click();
   const card = page.getByTestId("payment").filter({ hasText: name });
   await card.getByRole("button", { name: "Toʻlovni qaytarib olish" }).click();
   const form = card.getByTestId("revoke-payment");
@@ -140,7 +141,7 @@ test("BR-B08, T-208: ustoz tasdiqlangan to'lovni sabab bilan bekor qiladi", asyn
   await page.screenshot({ path: "e2e/.results/admin-payment-revoke.png", fullPage: true });
   await confirm.click();
   await expect(card).toHaveCount(0);
-  await page.getByRole("tab", { name: "Rad etilgan" }).click();
+  await page.getByRole("button", { name: "Rad etilgan" }).click();
   await expect(page.getByTestId("payment").filter({ hasText: name })).toContainText(
     "Sabab: Pul kartaga tushmagan",
   );
