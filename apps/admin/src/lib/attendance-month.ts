@@ -26,3 +26,37 @@ export function applyMonthMark(
   });
   return { ...m, rows };
 }
+
+/** Saqlanmagan o'zgarishlar: "userId|sana" → yangi holat (`null` — belgini olib tashlash) */
+export type MonthDraft = Record<string, AttendanceStatus | null>;
+export const cellKey = (userId: string, date: string) => `${userId}|${date}`;
+
+/** Jadvalga qoralamani qo'llash: ekranda ko'rinadigan holat (server o'zgarmaydi) */
+export function applyDraft(m: AttendanceMonth, draft: MonthDraft): AttendanceMonth {
+  return Object.entries(draft).reduce((acc, [key, status]) => {
+    const [userId = "", date = ""] = key.split("|");
+    return applyMonthMark(acc, userId, date, status);
+  }, m);
+}
+
+/** Serverdagi (qoralamasiz) holat: qoralama shunga qaytsa, o'zgarish hisoblanmaydi */
+export const savedStatus = (m: AttendanceMonth, userId: string, date: string) =>
+  m.rows.find((r) => r.userId === userId)?.marks[date] ?? null;
+
+/** Bitta katakni qoralamaga yozish; serverdagi holatga teng bo'lsa qoralamadan olib tashlanadi */
+export function setDraftMark(
+  m: AttendanceMonth,
+  draft: MonthDraft,
+  c: { userId: string; date: string; status: AttendanceStatus | null },
+): MonthDraft {
+  const key = cellKey(c.userId, c.date);
+  const { [key]: _old, ...rest } = draft;
+  return c.status === savedStatus(m, c.userId, c.date) ? rest : { ...rest, [key]: c.status };
+}
+
+/** Saqlash so'rovi uchun ro'yxat */
+export const draftToChanges = (draft: MonthDraft) =>
+  Object.entries(draft).map(([key, status]) => {
+    const [userId = "", date = ""] = key.split("|");
+    return { userId, date, status };
+  });

@@ -12,7 +12,9 @@ import { ExportButton } from "../ExportButton";
 import { monthName } from "../today/date";
 import { MarkCell, human } from "./MarkCell";
 import { MarkMenu, type MarkTarget } from "./MarkMenu";
-import { nextStatus, useMonthMark } from "./use-month-mark";
+import { LeaveDialog, MonthSaveBar } from "./MonthSaveBar";
+import { nextStatus, useMonthDraft } from "./use-month-draft";
+import { useLeaveChoice } from "./use-leave-guard";
 
 function exportCsv(groupName: string, m: AttendanceMonth, format: ExportFormat) {
   downloadTable(format, `${groupName} davomat ${m.month}`, [
@@ -90,6 +92,7 @@ function MonthRow(p: {
   r: Row;
   m: AttendanceMonth;
   isOpen: (r: Row, d: string) => boolean;
+  changed: (userId: string, date: string) => boolean;
   onOpen: (t: MarkTarget) => void;
   onCycle: (userId: string, date: string, s: AttendanceStatus | undefined) => void;
 }) {
@@ -106,7 +109,15 @@ function MonthRow(p: {
         {r.left && <span className="block text-cap font-normal text-hint">guruhdan chiqqan</span>}
       </th>
       {m.dates.map((d) => (
-        <MarkCell key={d} r={r} date={d} open={p.isOpen(r, d)} onOpen={p.onOpen} onCycle={p.onCycle} />
+        <MarkCell
+          key={d}
+          r={r}
+          date={d}
+          open={p.isOpen(r, d)}
+          changed={p.changed(r.userId, d)}
+          onOpen={p.onOpen}
+          onCycle={p.onCycle}
+        />
       ))}
       {ATTENDANCE_STATUSES.map((s) => (
         <td key={s} className="border-b border-line px-1.5 text-center tabular-nums">
@@ -120,11 +131,12 @@ function MonthRow(p: {
   );
 }
 
-function Grid({ m, groupId }: { m: AttendanceMonth; groupId: string }) {
+type Draft = ReturnType<typeof useMonthDraft>;
+
+function Grid({ m, groupId, draft }: { m: AttendanceMonth; groupId: string; draft: Draft }) {
   const [target, setTarget] = useState<MarkTarget | null>(null);
-  const save = useMonthMark(groupId, m.month);
   const cycle = (userId: string, date: string, s: AttendanceStatus | undefined) =>
-    save.mark(userId, date, nextStatus(s), s ?? null);
+    draft.mark(userId, date, nextStatus(s));
   const close = useCallback(() => setTarget(null), []);
   const isOpen = (r: Row, d: string) => target?.userId === r.userId && target.date === d;
   return (
@@ -136,23 +148,27 @@ function Grid({ m, groupId }: { m: AttendanceMonth; groupId: string }) {
           </thead>
           <tbody>
             {m.rows.map((r) => (
-              <MonthRow key={r.userId} r={r} m={m} isOpen={isOpen} onOpen={setTarget} onCycle={cycle} />
+              <MonthRow
+                key={r.userId}
+                r={r}
+                m={m}
+                isOpen={isOpen}
+                changed={draft.changed}
+                onOpen={setTarget}
+                onCycle={cycle}
+              />
             ))}
           </tbody>
         </table>
       </div>
-      {save.error && (
-        <p className="pt-2 text-sub text-danger" role="alert">
-          Saqlanmadi, avvalgi holat qaytarildi: {save.error}
-        </p>
-      )}
       <div className="pt-2.5">
         <AttendanceChipsLegend />
       </div>
       <p className="pt-2 text-sub text-hint">
-        Katakni bosing: holat almashadi (keldi → kelmadi → kechikdi). Belgini olib tashlash va kun varagʻi:
-        katakni uzoq bosing yoki oʻng tugma. Nusxalash tugmasi oʻquvchining sanali davomatini ota-onaga
-        yuborish uchun matn qilib oladi.
+        Katakni bosing: holat almashadi (keldi → kelmadi → kechikdi). Oʻzgargan katak belgilanadi va faqat
+        pastdagi «Saqlash» bosilganda yoziladi (ota-onaga xabar ham shunda ketadi). Belgini olib tashlash va
+        kun varagʻi: katakni uzoq bosing yoki oʻng tugma. Nusxalash tugmasi oʻquvchining sanali davomatini
+        ota-onaga yuborish uchun matn qilib oladi.
       </p>
       {m.rows.some((r) => r.elsewhere) && (
         <p className="pt-1 text-cap text-hint">Xira kunlar oʻquvchining avvalgi guruhidagi davomati.</p>
@@ -163,7 +179,7 @@ function Grid({ m, groupId }: { m: AttendanceMonth; groupId: string }) {
           groupId={groupId}
           onClose={close}
           onRemove={() => {
-            save.mark(target.userId, target.date, null, target.status ?? null);
+            draft.mark(target.userId, target.date, null);
             setTarget(null);
           }}
         />
@@ -214,17 +230,23 @@ export function AttendanceMonthReport(p: { groupId: string; groupName: string; m
     queryFn: () => api.get<AttendanceMonth>(`/admin/groups/${groupId}/attendance/month?month=${month}`),
     enabled: /^\d{4}-\d{2}$/.test(month),
   });
-  const m = q.data;
+  const draft = useMonthDraft(groupId, month, q.data);
+  const m = draft.shown;
+  const choice = useLeaveChoice(draft);
   return (
     <section className="space-y-2 bg-section px-4 py-3 md:rounded-block" aria-label="Oylik davomat">
       <div className={cx("flex flex-wrap items-center gap-2", p.month ? "justify-end" : "justify-between")}>
-        {!p.month && <MonthNav month={month} max={current} onChange={setMonth} />}
+        {!p.month && (
+          <MonthNav month={month} max={current} onChange={(next) => choice.ask(() => setMonth(next))} />
+        )}
         {m && m.dates.length > 0 && <ExportButton onExport={(f) => exportCsv(groupName, m, f)} />}
       </div>
       {q.isPending && <div className="h-20 rounded-lg bg-track" aria-hidden="true" />}
       {q.error && <p className="text-sub text-danger">{q.error.message}</p>}
       {m && m.dates.length === 0 && <p className="text-sub text-hint">Bu oyda davomat belgilanmagan</p>}
-      {m && m.dates.length > 0 && <Grid m={m} groupId={groupId} />}
+      {m && m.dates.length > 0 && <Grid m={m} groupId={groupId} draft={draft} />}
+      <MonthSaveBar d={draft} />
+      <LeaveDialog d={draft} choice={choice} />
     </section>
   );
 }

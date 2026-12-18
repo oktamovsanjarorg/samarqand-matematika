@@ -26,14 +26,19 @@ async function setup(request: APIRequestContext) {
   });
   expect(put.ok()).toBe(true);
 
-  return { admin, fullName, userId, name, g, date };
+  const serverStatus = async () => {
+    const r = await request.get(`${API}/admin/groups/${g.id}/attendance?date=${date}`, { headers: admin });
+    return ((await r.json()) as { rows: { status: string | null }[] }).rows[0]?.status;
+  };
+
+  return { admin, fullName, userId, name, g, date, serverStatus };
 }
 
 test("Oylik jadvalda katak shu yerning oʻzida tahrirlanadi; guruh tanlovi chapda", async ({
   page,
   request,
 }) => {
-  const { admin, fullName, userId, name, g, date } = await setup(request);
+  const { admin, fullName, userId, name, g, date, serverStatus } = await setup(request);
   await loginAdmin(page, request, `stats?bolim=davomat&group=${g.id}`);
   const report = page.getByLabel("Oylik davomat");
   const row = report.getByTestId("month-row").filter({ hasText: fullName });
@@ -42,29 +47,27 @@ test("Oylik jadvalda katak shu yerning oʻzida tahrirlanadi; guruh tanlovi chapd
   // Jami sonlar: keldi 0, kelmadi 1, kechikdi 0
   await expect(row).toHaveText(/010$/);
 
-  // Bir marta bosish holatni aylantiradi: kelmadi → kechikdi (jadval va jami sonlar darhol, server ham shu)
+  // Bir marta bosish holatni aylantiradi: kelmadi → kechikdi (jadval va jami sonlar darhol, server esa
+  // "Saqlash" bosilguncha o'zgarmaydi)
   await cell.click();
   await expect(row.getByRole("button", { name: /: Kechikdi$/ })).toHaveAttribute("data-cell", "half");
   await expect(row).toHaveText(/001$/);
-  await expect
-    .poll(async () => {
-      const r = await request.get(`${API}/admin/groups/${g.id}/attendance?date=${date}`, { headers: admin });
-      return ((await r.json()) as { rows: { status: string | null }[] }).rows[0]?.status;
-    })
-    .toBe("LATE");
+  const bar = page.getByTestId("month-save-bar");
+  await expect(bar).toContainText("1 ta oʻzgarish");
+  expect(await serverStatus()).toBe("ABSENT");
+  await bar.getByRole("button", { name: /Saqlash/ }).click();
+  await expect(page.getByTestId("month-saved")).toBeVisible();
+  await expect(bar).toHaveCount(0);
+  await expect.poll(serverStatus).toBe("LATE");
 
-  // Tez ketma-ket bosish: oxirgi holat saqlanadi (kechikdi → keldi → kelmadi → kechikdi)
+  // Tez ketma-ket bosish: oxirgi holat qoralamada, saqlangach serverda (kechikdi → keldi → kelmadi → kechikdi)
   const late = row.getByRole("button", { name: /: Kechikdi$/ });
   await late.click();
   await row.getByRole("button", { name: /: Keldi$/ }).click();
   await row.getByRole("button", { name: /: Kelmadi$/ }).click();
   await expect(row.getByRole("button", { name: /: Kechikdi$/ })).toHaveAttribute("data-cell", "half");
-  await expect
-    .poll(async () => {
-      const r = await request.get(`${API}/admin/groups/${g.id}/attendance?date=${date}`, { headers: admin });
-      return ((await r.json()) as { rows: { status: string | null }[] }).rows[0]?.status;
-    })
-    .toBe("LATE");
+  // Boshlang'ich holat (kechikdi) bilan bir xil: o'zgarish qolmadi, panel yo'q
+  await expect(bar).toHaveCount(0);
 
   await page.screenshot({ path: "e2e/.results/admin-attendance-cycle-colors.png" });
 
@@ -79,6 +82,9 @@ test("Oylik jadvalda katak shu yerning oʻzida tahrirlanadi; guruh tanlovi chapd
   await row.getByRole("button", { name: /: Kechikdi$/ }).click({ button: "right" });
   await menu.getByRole("button", { name: "Belgini olib tashlash" }).click();
   await expect(row.getByRole("button", { name: /: Belgi yoʻq$/ })).toHaveAttribute("data-cell", "none");
+  await bar.getByRole("button", { name: /Saqlash/ }).click();
+  await expect(bar).toHaveCount(0);
+  await expect.poll(serverStatus).toBeNull();
 
   // Telefonda guruhlar chiplar qatorida, sahifa yon tomonga kengaymaydi
   const overflow = await page.evaluate(

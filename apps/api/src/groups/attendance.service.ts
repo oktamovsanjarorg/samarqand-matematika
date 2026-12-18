@@ -30,14 +30,14 @@ import { PrismaService } from "../prisma/prisma.service";
 
 const human = (date: string) => date.split("-").reverse().join(".");
 /** Toshkent bo'yicha bugungi sana "YYYY-MM-DD" */
-const today = (now: Date) =>
+export const today = (now: Date) =>
   new Date(tashkentDayStart(now).getTime() + 5 * 3600_000).toISOString().slice(0, 10);
 
 /**
  * Bitta belgi uchun yoziladigan maydonlar. Izoh yoki uy vazifasi yuborilmasa eskisi saqlanadi;
  * kelmagan o'quvchida uy vazifasi bo'lmaydi (T-219, BR-G02)
  */
-const markData = (m: AttendanceBody["marks"][number]) => ({
+export const markData = (m: AttendanceBody["marks"][number]) => ({
   status: m.status,
   ...(m.note !== undefined ? { note: m.note } : {}),
   ...(CAME_STATUSES.includes(m.status) ? {} : { homework: null }),
@@ -174,7 +174,7 @@ export class AttendanceService implements BeforeApplicationShutdown {
     return this.settled();
   }
 
-  private enqueue(groupId: string, job: () => Promise<void>) {
+  enqueue(groupId: string, job: () => Promise<void>) {
     const next = (this.queues.get(groupId) ?? Promise.resolve())
       .then(job)
       .catch((e: unknown) =>
@@ -187,7 +187,7 @@ export class AttendanceService implements BeforeApplicationShutdown {
   }
 
   /** Saqlangan holat navbat kelganda qayta o'qiladi: oldingi xabar yozib qo'ygan notified* hisobga olinadi */
-  private async notifyChanged(group: string, at: { groupId: string; date: string }, userIds: string[]) {
+  async notifyChanged(group: string, at: { groupId: string; date: string }, userIds: string[]) {
     const { groupId, date } = at;
     const saved = await this.prisma.attendance.findMany({
       where: { groupId, userId: { in: userIds }, date: dayOf(date) },
@@ -206,7 +206,7 @@ export class AttendanceService implements BeforeApplicationShutdown {
     });
   }
 
-  private async sendCancel(group: string, date: string, userId: string) {
+  async sendCancel(group: string, date: string, userId: string) {
     const notice = { group, date: human(date) };
     const parents = await this.approvedParents([userId]);
     await Promise.all([

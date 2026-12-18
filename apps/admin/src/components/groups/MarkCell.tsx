@@ -57,6 +57,8 @@ export function MarkCell(p: {
   r: Row;
   date: string;
   open: boolean;
+  /** Saqlanmagan o'zgarish: katak ajralib turadi */
+  changed?: boolean;
   onCycle: (userId: string, date: string, s: AttendanceStatus | undefined) => void;
   onOpen: (t: MarkTarget) => void;
 }) {
@@ -73,6 +75,7 @@ export function MarkCell(p: {
         type="button"
         disabled={!!from}
         data-cell={s ? MARK[s].tone : "none"}
+        data-changed={p.changed ? "true" : undefined}
         aria-haspopup="dialog"
         aria-expanded={p.open}
         aria-label={`${r.name}, ${human(d)}: ${label}${from ? ` — avvalgi guruhda: ${from}` : ""}`}
@@ -83,12 +86,16 @@ export function MarkCell(p: {
           p.onCycle(r.userId, d, s);
         }}
         className={cx(
-          "grid min-h-10 w-full min-w-10 select-none place-items-center rounded-sm text-base [-webkit-touch-callout:none] focus-visible:outline focus-visible:outline-2 focus-visible:outline-link disabled:cursor-default",
+          "relative grid min-h-10 w-full min-w-10 select-none place-items-center rounded-sm text-base [-webkit-touch-callout:none] focus-visible:outline focus-visible:outline-2 focus-visible:outline-link disabled:cursor-default",
           s ? MARK[s].color : "text-hint",
+          p.changed && "ring-2 ring-inset ring-link",
           p.open && "outline outline-2 outline-link",
         )}
       >
         {s ? MARK[s].mark : "·"}
+        {p.changed && (
+          <span aria-hidden="true" className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-link" />
+        )}
       </button>
     </td>
   );

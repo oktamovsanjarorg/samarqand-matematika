@@ -84,6 +84,27 @@ export const attendanceBody = z.object({
 });
 export type AttendanceBody = z.infer<typeof attendanceBody>;
 
+/**
+ * Oylik jadvaldan ommaviy saqlash: har o'zgarish bitta katak (o'quvchi + sana). `status: null` belgini
+ * olib tashlaydi. Hammasi bitta tranzaksiyada yoziladi; bir katak ikki marta kelishi mumkin emas
+ */
+export const attendanceBatchBody = z.object({
+  changes: z
+    .array(
+      z.object({
+        userId: z.string().min(1),
+        date: isoDate,
+        status: z.enum(ATTENDANCE_STATUSES).nullable(),
+      }),
+    )
+    .min(1)
+    .max(400)
+    .refine((c) => new Set(c.map((x) => `${x.userId}|${x.date}`)).size === c.length, {
+      message: "Bir katak ikki marta kelgan",
+    }),
+});
+export type AttendanceBatchBody = z.infer<typeof attendanceBatchBody>;
+
 /** Oylik davomat (T-108): "YYYY-MM" */
 export const attendanceMonthQuery = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Oy YYYY-MM koʻrinishida");
 
