@@ -82,7 +82,7 @@ describe("to'lov rejimi: bepul va chegirma (T-398)", () => {
     await f.prisma.user.update({ where: { id: helper.id }, data: FULL_ASSISTANT });
     expect((await pricing(s.id, { free: true, ...NO }, helper.headers)).statusCode).toBe(403);
     expect((await pricing(s.id, { free: true, ...NO }, (await f.student()).headers)).statusCode).toBe(403);
-    expect((await pricing(s.id, { free: true, ...NO }, {})).statusCode).toBe(401);
+    expect((await pricing(s.id, { free: true, ...NO }, { authorization: "" })).statusCode).toBe(401);
     expect((await pricing("yoq", { free: true, ...NO })).statusCode).toBe(404);
   });
 });
