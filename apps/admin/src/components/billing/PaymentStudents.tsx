@@ -21,12 +21,13 @@ export function usePaymentStudents(filter: PaymentStudentFilter, q = "") {
   });
 }
 
-export function PaymentStudents({ filter, query }: { filter: PaymentStudentFilter; query: string }) {
+export function PaymentStudents(p: { filter: PaymentStudentFilter; query: string; hidden?: boolean }) {
+  const { filter, query } = p;
   const list = usePaymentStudents(filter, query);
   if (list.isPending) return <SkeletonList />;
   if (list.isError) return <ErrorState message={list.error.message} onRetry={() => list.refetch()} />;
   if (!list.data.length) return <EmptyState {...EMPTY[filter]} />;
   // Qidiruv natijasi faqat qarzdorlardan iborat bo'lsa ham eslatish va guruh tanlovi bor
   const debt = filter === "unpaid" || list.data.every((s) => !s.paidUntil);
-  return <PayList rows={list.data} debt={debt} />;
+  return <PayList rows={list.data} debt={debt} hidden={p.hidden} />;
 }

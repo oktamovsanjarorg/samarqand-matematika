@@ -1,5 +1,5 @@
-import { PAYMENT_STUDENT_FILTERS, type PaymentStudentFilter } from "@samarqand/shared";
-import { IconButton, Segment } from "@samarqand/ui";
+import { PAYMENT_STUDENT_FILTERS, paymentsHidden, type PaymentStudentFilter } from "@samarqand/shared";
+import { EmptyState, IconButton, Segment } from "@samarqand/ui";
 import { Plus, X } from "lucide-react";
 import { useDeferredValue, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -10,6 +10,7 @@ import { PaymentStudents, usePaymentStudents } from "../components/billing/Payme
 import { ReceiptQueue, usePayments } from "../components/billing/ReceiptQueue";
 import { SearchBox } from "../components/SearchBox";
 import { Bleed, PageHead } from "../components/today/LinkRow";
+import { usePermissions } from "../lib/permissions";
 import { loadSession } from "../lib/session";
 
 type Tab = "unpaid" | "paid" | "receipts";
@@ -47,8 +48,23 @@ function Tabs({ value, onChange }: { value: Tab; onChange: (t: Tab) => void }) {
   );
 }
 
+/**
+ * t1218: to'lov statistikasi yashirin yordamchi (faqat naqd huquqi) ro'yxat va cheklarni ko'rmaydi: qidirib
+ * naqd to'lov kiritadi, oxirgi to'lovlar va summalar ko'rsatilmaydi (server ham shunday qaytaradi)
+ */
+function CashOnly({ query }: { query: string }) {
+  if (query) return <PaymentStudents filter="all" query={query} hidden />;
+  return (
+    <EmptyState
+      title="Naqd toʻlov qabul qilish"
+      hint="Oʻquvchini ismi yoki telefoni bilan qidiring va toʻlovni kiriting"
+    />
+  );
+}
+
 /** Qidiruv bo'lsa natija (holatdan qat'i nazar), aks holda tanlangan bo'lim */
 function Content({ view, query }: { view: ReturnType<typeof useView>; query: string }) {
+  if (paymentsHidden(usePermissions())) return <CashOnly query={query} />;
   if (query) return <PaymentStudents filter="all" query={query} />;
   return (
     <>

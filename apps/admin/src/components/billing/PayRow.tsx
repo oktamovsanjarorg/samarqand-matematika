@@ -39,8 +39,11 @@ function Info({ s }: { s: PaymentStudentRow }) {
   );
 }
 
-/** R-08 (panel-10): ism butun qolgan kenglikda, o'ngda qo'ng'iroq (yozuvlar bilan) va "Naqd" */
-export function PayRow(p: { s: PaymentStudentRow; onCash: () => void; onFollowUp: () => void }) {
+/**
+ * R-08 (panel-10): ism butun qolgan kenglikda, o'ngda qo'ng'iroq (yozuvlar bilan) va "Naqd".
+ * t1218: `onFollowUp` yo'q bo'lsa (to'lov statistikasi yashirin yordamchi) qarz bilan ishlash tugmasi chiqmaydi
+ */
+export function PayRow(p: { s: PaymentStudentRow; onCash: () => void; onFollowUp?: () => void }) {
   const { s } = p;
   return (
     <li
@@ -56,7 +59,7 @@ export function PayRow(p: { s: PaymentStudentRow; onCash: () => void; onFollowUp
       </span>
       {s.free && <Tag>Bepul</Tag>}
       {s.paidUntil && <Tag tone="ok">{`${formatDate(s.paidUntil).slice(0, 5)} gacha`}</Tag>}
-      {!s.paidUntil && !s.free && (
+      {!s.paidUntil && !s.free && p.onFollowUp && (
         <button
           type="button"
           onClick={p.onFollowUp}

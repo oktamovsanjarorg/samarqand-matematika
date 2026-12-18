@@ -20,8 +20,13 @@ function GroupPick(p: { rows: PaymentStudentRow[]; value: string; onChange: (g: 
   return <Chips label="Guruh" options={options} value={p.value} onChange={p.onChange} />;
 }
 
-/** R-08 (panel-10): ro'yxat bloki; naqd to'lov va qarzdor bilan ishlash pastdan oynada */
-export function PayList({ rows, debt }: { rows: PaymentStudentRow[]; debt: boolean }) {
+/**
+ * R-08 (panel-10): ro'yxat bloki; naqd to'lov va qarzdor bilan ishlash pastdan oynada.
+ * t1218: `hidden` (to'lov statistikasi yashirin): faqat naqd to'lov, qarz ishlari va eslatmasiz
+ */
+export function PayList(props: { rows: PaymentStudentRow[]; debt: boolean; hidden?: boolean }) {
+  const { rows, hidden } = props;
+  const debt = props.debt && !hidden;
   const [group, setGroup] = useState("");
   const [cash, setCash] = useState<string | null>(null);
   const [follow, setFollow] = useState<string | null>(null);
@@ -43,7 +48,12 @@ export function PayList({ rows, debt }: { rows: PaymentStudentRow[]; debt: boole
         </div>
         <ul>
           {shown.map((s) => (
-            <PayRow key={s.id} s={s} onCash={() => setCash(s.id)} onFollowUp={() => setFollow(s.id)} />
+            <PayRow
+              key={s.id}
+              s={s}
+              onCash={() => setCash(s.id)}
+              {...(hidden ? {} : { onFollowUp: () => setFollow(s.id) })}
+            />
           ))}
         </ul>
       </Block>

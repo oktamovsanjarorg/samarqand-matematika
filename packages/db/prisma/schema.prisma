@@ -24,6 +24,8 @@ enum StaffPermission {
   GROUPS
   PAYMENTS
   CHATS
+  /// t1218: faqat naqd to'lov qabul qilish, to'lov statistikasi va boshqalar to'lovlarisiz
+  CASH
 }
 
 model User {

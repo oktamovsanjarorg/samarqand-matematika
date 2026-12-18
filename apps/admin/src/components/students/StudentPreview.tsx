@@ -1,4 +1,4 @@
-import type { AdminStudentCard } from "@samarqand/shared";
+import { canTakeCash, type AdminStudentCard } from "@samarqand/shared";
 import { Avatar, Block, Button } from "@samarqand/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
@@ -41,7 +41,7 @@ function Facts({ c }: { c: AdminStudentCard }) {
 function Preview({ c }: { c: AdminStudentCard }) {
   const [paying, setPaying] = useState(false);
   const back = useBackState();
-  const canPay = usePermissions().includes("PAYMENTS");
+  const canPay = canTakeCash(usePermissions());
   const s = c.student;
   const name = s.fullName ?? s.telegramName;
   const rows = c.school.attendance;
