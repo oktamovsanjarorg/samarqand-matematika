@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.stubGlobal("window", {});
 const { canFullscreen, toggleFullscreen } = await import("./fullscreen");
 
 const app = (platform: string, version: string, isFullscreen = false) => ({

@@ -13,3 +13,5 @@ export { AttendanceChips, AttendanceChipsLegend, chipDate, type ChipStatus } fro
 export { Panjara, PanjaraLegend, trianglePoints, type PanjaraCell } from "./panjara";
 export { Segment, type SegmentOption } from "./segment";
 export { Sheet } from "./sheet";
+export { FullscreenToggle } from "./fullscreen-toggle";
+export { canFullscreen, toggleFullscreen, useFullscreenToggle, type FullscreenApp } from "./fullscreen";

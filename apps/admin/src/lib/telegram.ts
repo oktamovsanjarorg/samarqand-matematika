@@ -16,13 +16,19 @@ interface TgWebApp {
   disableVerticalSwipes?(): void;
   /** Bot API 8.0+ */
   requestFullscreen?(): void;
+  exitFullscreen?(): void;
   isFullscreen?: boolean;
-  onEvent?(event: "fullscreenChanged", cb: () => void): void;
+  onEvent?(event: "fullscreenChanged" | "fullscreenFailed", cb: () => void): void;
+  offEvent?(event: "fullscreenChanged" | "fullscreenFailed", cb: () => void): void;
   setHeaderColor?(color: string): void;
   setBackgroundColor?(color: string): void;
   /** Bot API 7.10+ */
   setBottomBarColor?(color: string): void;
 }
+
+/** Kompyuterda to'liq ekran tugmasi uchun (@samarqand/ui FullscreenToggle) */
+export const tgApp: TgWebApp | undefined =
+  typeof window !== "undefined" && window.Telegram?.WebApp?.initData ? window.Telegram.WebApp : undefined;
 
 declare global {
   interface Window {
@@ -66,8 +72,9 @@ export function initTelegram(tg: TgWebApp | undefined = window.Telegram?.WebApp)
   tg.expand();
   paintChrome(tg);
   if (atLeast(tg, "7.7")) tg.disableVerticalSwipes?.();
-  if (!wantsFullscreen(tg)) return;
+  // Kompyuterda ham: foydalanuvchi tugma bilan to'liq ekranga o'tsa, sarlavha Telegram tugmalari qatoriga tushadi
   tg.onEvent?.("fullscreenChanged", () => syncFullscreen(tg));
+  if (!wantsFullscreen(tg)) return;
   tg.requestFullscreen?.();
   syncFullscreen(tg);
 }
