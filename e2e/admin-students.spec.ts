@@ -75,7 +75,8 @@ test.describe("Admin: begona o'quvchi", () => {
     // T-187: kartada Sozlamalar tabidan sabab bilan qayta bloklash va chiqarish
     await page.getByTestId("student").filter({ hasText: name }).getByRole("link").click();
     await expect(page.getByTestId("student")).toContainText("bloklangan");
-    await page.getByRole("tab", { name: "Sozlamalar" }).click();
+    await page.getByRole("tab", { name: "Oila" }).click();
+    await page.getByRole("button", { name: /^Kirishini yopish/ }).click();
     const control = page.getByTestId("block-control");
     await expect(control).toContainText("Bloklangan: Begona");
     await control.getByRole("button", { name: "Blokdan chiqarish" }).click();
@@ -84,7 +85,8 @@ test.describe("Admin: begona o'quvchi", () => {
     await control.getByRole("button", { name: "Bloklashni tasdiqlash" }).click();
     await expect(control).toContainText("Bloklangan: Toʻlov qilmadi");
     await page.screenshot({ path: "e2e/.results/admin-student-settings.png", fullPage: true });
-    await page.getByRole("tab", { name: "Natijalar" }).click();
+    await page.keyboard.press("Escape");
+    await page.getByRole("tab", { name: "Natija" }).click();
     await expect(page.getByText("Natija hali yoʻq")).toBeVisible();
     await page.screenshot({ path: "e2e/.results/admin-student-results.png", fullPage: true });
   });
@@ -106,9 +108,11 @@ test.describe("Admin: o'quvchini o'chirish", () => {
     await page.getByTestId("back-link").click();
     await page.getByPlaceholder("Ism, username yoki telefon").fill(name);
     await page.getByTestId("student").filter({ hasText: name }).getByRole("link").click();
-    await page.getByRole("tab", { name: "Sozlamalar" }).click();
+    await page.getByRole("tab", { name: "Oila" }).click();
+    await page.getByRole("button", { name: /^Oʻquvchini oʻchirish/ }).click();
 
-    await page.getByRole("button", { name: "Oʻquvchini oʻchirish" }).click();
+    const sheet = page.getByTestId("student-sheet");
+    await sheet.getByRole("button", { name: "Oʻquvchini oʻchirish" }).click();
     const confirm = page.getByTestId("delete-student");
     await expect(confirm).toContainText(`«${name}» test natijalari`);
     await expect(confirm).toContainText("30 kun ichida tiklash mumkin");
@@ -116,7 +120,7 @@ test.describe("Admin: o'quvchini o'chirish", () => {
     await page.screenshot({ path: "e2e/.results/admin-student-delete.png", fullPage: true });
     await confirm.getByRole("button", { name: "Bekor qilish" }).click();
     await expect(confirm).toHaveCount(0);
-    await page.getByRole("button", { name: "Oʻquvchini oʻchirish" }).click();
+    await sheet.getByRole("button", { name: "Oʻquvchini oʻchirish" }).click();
     await confirm.getByRole("button", { name: "Ha, oʻchirish" }).click();
 
     await expect(page).toHaveURL(/\/students$/);
@@ -174,8 +178,8 @@ test.describe("Admin: ota-onalar", () => {
       .filter({ hasText: bName })
       .getByRole("link")
       .click();
-    // T-299: ota-ona telefonlari "Ota-ona" tabida
-    await page.getByRole("tab", { name: "Ota-ona" }).click();
+    // T-299, R-08: ota-ona telefonlari "Oila" bo'limida
+    await page.getByRole("tab", { name: "Oila" }).click();
     const card = page.getByTestId("parent-phones");
     await expect(card.getByRole("link", { name: "+998977770002 ota-ona" })).toHaveAttribute(
       "href",

@@ -1,4 +1,5 @@
 import type { ParentInvite as Invite } from "@samarqand/shared";
+import { Block } from "@samarqand/ui";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { ShareLink } from "../ShareLink";
@@ -14,30 +15,31 @@ export function ParentInvite({ studentId, name }: { studentId: string; name: str
     staleTime: Infinity,
   });
   return (
-    <section className="card space-y-3" data-testid="parent-invite">
-      <h2 className="font-bold">Ota-onani ulash</h2>
-      <p className="text-sm text-hint">
-        Havolani ota-onaga yuboring. Ota-ona botda «{name}ning ota-onasimisiz?» savoliga «Ha» deb, raqamini
-        ulashadi. Raqam roʻyxatdagi ota-ona raqamiga mos kelsa darhol ulanadi, aks holda «Ota-onalar»
-        boʻlimida tasdiqlaysiz.
-      </p>
-      <p className="text-sm text-hint" data-testid="parent-invite-phoneless">
-        Oʻquvchining telefoni boʻlmasa ham ishlaydi. Ota-ona raqamini yuqorida «Tahrirlash» orqali yozib
-        qoʻysangiz, tasdiqsiz ulanadi.
-      </p>
-      {q.data?.url && (
-        <ShareLink
-          link={q.data.url}
-          text={`${name}ning davomati va natijalarini kuzatish uchun havola`}
-          testId="parent-invite-link"
-        />
-      )}
-      {q.data && !q.data.url && (
-        <p className="text-sm">
-          Bot nomi aniqlanmadi. Ota-ona botga quyidagini yozsin: <code>/start p_{q.data.code}</code>
+    <Block title="Ota-onani ulash" testId="parent-invite">
+      <div className="space-y-3">
+        <p className="text-sm text-hint">
+          Havolani ota-onaga yuboring. Ota-ona botda «{name}ning ota-onasimisiz?» savoliga «Ha» deb, raqamini
+          ulashadi. Raqam roʻyxatdagi ota-ona raqamiga mos kelsa darhol ulanadi, aks holda «Koʻrib chiqish»da
+          tasdiqlaysiz.
         </p>
-      )}
-      {q.error && <p className="text-sm text-danger">{q.error.message}</p>}
-    </section>
+        <p className="text-sm text-hint" data-testid="parent-invite-phoneless">
+          Oʻquvchining telefoni boʻlmasa ham ishlaydi. Ota-ona raqamini yuqorida «Tahrirlash» orqali yozib
+          qoʻysangiz, tasdiqsiz ulanadi.
+        </p>
+        {q.data?.url && (
+          <ShareLink
+            link={q.data.url}
+            text={`${name}ning davomati va natijalarini kuzatish uchun havola`}
+            testId="parent-invite-link"
+          />
+        )}
+        {q.data && !q.data.url && (
+          <p className="text-sm">
+            Bot nomi aniqlanmadi. Ota-ona botga quyidagini yozsin: <code>/start p_{q.data.code}</code>
+          </p>
+        )}
+        {q.error && <p className="text-sm text-danger">{q.error.message}</p>}
+      </div>
+    </Block>
   );
 }

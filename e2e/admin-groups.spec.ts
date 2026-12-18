@@ -165,18 +165,21 @@ test("T-204: o'quvchi kartasida guruhni almashtirish va olib tashlash", async ({
   await page.getByPlaceholder("Ism, username yoki telefon").fill(name);
   await page.getByTestId("student").filter({ hasText: name }).getByRole("link").click();
 
-  await page.getByRole("tab", { name: "Sozlamalar" }).click();
+  await page.getByRole("tab", { name: "Oila" }).click();
+  await page.getByRole("button", { name: /^Guruhini almashtirish/ }).click();
   const select = page.getByLabel("Guruh", { exact: true });
   await expect(select).toHaveValue("");
   await select.selectOption({ label: gName });
   await expect(select).toBeEnabled();
   await page.screenshot({ path: "e2e/.results/admin-student-group.png" });
   await page.reload();
+  await page.getByRole("button", { name: /^Guruhini almashtirish/ }).click();
   await expect(page.getByLabel("Guruh", { exact: true }).locator("option:checked")).toHaveText(gName);
 
   await page.getByLabel("Guruh", { exact: true }).selectOption({ label: "Guruhsiz" });
   await expect(page.getByLabel("Guruh", { exact: true })).toBeEnabled();
   await page.reload();
+  await page.getByRole("button", { name: /^Guruhini almashtirish/ }).click();
   await expect(page.getByLabel("Guruh", { exact: true })).toHaveValue("");
 });
 
@@ -200,7 +203,7 @@ test("T-205: guruhdan o'quvchiga o'tib orqaga qaytish, kartadan guruhga o'tish",
   await expect(page).toHaveURL(new RegExp(`/students/${row?.id}`));
   const back = page.getByTestId("back-link");
   await expect(back).toHaveText(gName);
-  await page.getByRole("tab", { name: "Natijalar" }).click();
+  await page.getByRole("tab", { name: "Natija" }).click();
   await expect(back).toHaveText(gName);
   await page.screenshot({ path: "e2e/.results/admin-nav-back.png" });
   await back.click();

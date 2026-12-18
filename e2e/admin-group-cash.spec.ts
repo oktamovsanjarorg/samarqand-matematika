@@ -11,7 +11,7 @@ test("BR-B09, T-216: guruh sahifasida kim toʻlamagani koʻrinadi, naqd shu yerd
   const admin = await adminHeaders(request);
   // Ismda raqam bo'lmaydi: vaqt belgisini harflarga aylantiramiz
   const stamp = [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
-  const { id: planId } = await apiPost<{ id: string }>(request, "/admin/plans", admin, {
+  await apiPost(request, "/admin/plans", admin, {
     name: `${E2E_PREFIX}Guruh naqd ${stamp}`,
     priceUzs: 150_000,
     durationDays: 30,
@@ -32,13 +32,15 @@ test("BR-B09, T-216: guruh sahifasida kim toʻlamagani koʻrinadi, naqd shu yerd
   await expect(anvar).toContainText("Toʻlov qilinmagan");
   await anvar.getByRole("button", { name: `${names[0]}: naqd toʻlov` }).click();
   const form = anvar.getByTestId("member-cash");
-  await form.getByLabel("Tarif").selectOption(planId);
+  await form.getByRole("button", { name: `${E2E_PREFIX}Guruh naqd ${stamp} · 30 kun` }).click();
   await page.screenshot({ path: "e2e/.results/admin-group-cash-form.png", fullPage: true });
-  await form.getByRole("button", { name: "150 000 soʻm naqd olindi" }).click();
+  await form.getByRole("button", { name: "Qabul qildim, 150 000 soʻm" }).click();
   await expect(form).toContainText("Qayd etildi, obuna ochildi");
+  await page.keyboard.press("Escape");
   await expect(anvar).toContainText(/\d{2}\.\d{2} gacha/);
   await expect(members.getByRole("heading", { name: /Oʻquvchilar/ })).toContainText("toʻlamagan: 1");
   await anvar.getByRole("button", { name: `${names[0]}: naqd toʻlov` }).click();
+  await page.keyboard.press("Escape");
   await members.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "e2e/.results/admin-group-cash.png", fullPage: true });
 });
@@ -49,7 +51,7 @@ test("T-291, BR-B05: ustoz guruhga oylik narx qo'yadi; naqd to'lov summasi shu n
 }) => {
   const admin = await adminHeaders(request);
   const stamp = [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
-  const { id: planId } = await apiPost<{ id: string }>(request, "/admin/plans", admin, {
+  await apiPost(request, "/admin/plans", admin, {
     name: `${E2E_PREFIX}Narx ${stamp}`,
     priceUzs: 150_000,
     durationDays: 30,
@@ -75,6 +77,6 @@ test("T-291, BR-B05: ustoz guruhga oylik narx qo'yadi; naqd to'lov summasi shu n
   const row = page.getByTestId("members").getByRole("listitem").filter({ hasText: name });
   await row.getByRole("button", { name: `${name}: naqd toʻlov` }).click();
   const form = row.getByTestId("member-cash");
-  await form.getByLabel("Tarif").selectOption(planId);
-  await expect(form.getByRole("button", { name: "320 000 soʻm naqd olindi" })).toBeVisible();
+  await form.getByRole("button", { name: `${E2E_PREFIX}Narx ${stamp} · 30 kun` }).click();
+  await expect(form.getByRole("button", { name: "Qabul qildim, 320 000 soʻm" })).toBeVisible();
 });

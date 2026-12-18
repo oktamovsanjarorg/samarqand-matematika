@@ -11,7 +11,7 @@ test("T-220, BR-B09: to'lovlar sahifasida statistika, o'quvchini qidirib naqd ki
   const admin = await adminHeaders(request);
   // Ismda raqam bo'lmaydi: vaqt belgisini harflarga aylantiramiz
   const stamp = [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
-  const { id: planId } = await apiPost<{ id: string }>(request, "/admin/plans", admin, {
+  await apiPost(request, "/admin/plans", admin, {
     name: `${E2E_PREFIX}Sahifa ${stamp}`,
     priceUzs: 150_000,
     durationDays: 30,
@@ -41,10 +41,11 @@ test("T-220, BR-B09: to'lovlar sahifasida statistika, o'quvchini qidirib naqd ki
   await expect(row).toContainText("Toʻlov qilinmagan");
   await row.getByRole("button", { name: `${names[0]}: naqd toʻlov` }).click();
   const form = row.getByTestId("member-cash");
-  await form.getByLabel("Tarif").selectOption(planId);
+  await form.getByRole("button", { name: `${E2E_PREFIX}Sahifa ${stamp} · 30 kun` }).click();
   await page.screenshot({ path: "e2e/.results/admin-payments-page-form.png", fullPage: true });
-  await form.getByRole("button", { name: "150 000 soʻm naqd olindi" }).click();
+  await form.getByRole("button", { name: "Qabul qildim, 150 000 soʻm" }).click();
   await expect(form).toContainText("Qayd etildi, obuna ochildi");
+  await page.keyboard.press("Escape");
   await expect(row).toContainText(/Oxirgi toʻlov: \d{2}\.\d{2}\.\d{4}, 150 000 soʻm naqd/);
   await expect(row).toContainText(/\d{2}\.\d{2} gacha/);
 

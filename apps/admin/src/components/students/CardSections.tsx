@@ -4,18 +4,19 @@ import {
   type AdminStudentCard,
   type AttendanceStatus,
 } from "@samarqand/shared";
+import { Block } from "@samarqand/ui";
 import { AlertTriangle, CheckCircle2, Circle } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatDate, paidLabel } from "../../lib/labels";
 import { fmtDay } from "../../lib/offline";
 import { GroupLink } from "../BackNav";
+import { AttendancePanjara } from "../student/AttendancePanjara";
 
 function Section({ title, children, testId }: { title: string; children: ReactNode; testId?: string }) {
   return (
-    <section className="card space-y-2" data-testid={testId}>
-      <h2 className="font-bold">{title}</h2>
-      {children}
-    </section>
+    <Block title={title} testId={testId}>
+      <div className="space-y-2">{children}</div>
+    </Block>
   );
 }
 
@@ -99,12 +100,6 @@ export function StudySection({ c }: { c: AdminStudentCard }) {
   );
 }
 
-const DOT: Record<AttendanceStatus, string> = {
-  PRESENT: "bg-success",
-  LATE: "bg-brand",
-  ABSENT: "bg-danger",
-};
-
 /** Guruh, davomat va ota-ona (T-065 ma'lumoti) */
 export function SchoolSection({ c }: { c: AdminStudentCard }) {
   const { group, attendance, parents } = c.school;
@@ -127,15 +122,7 @@ export function SchoolSection({ c }: { c: AdminStudentCard }) {
             30 kun:{" "}
             {ATTENDANCE_STATUSES.map((s) => `${ATTENDANCE_LABELS[s].toLowerCase()} ${count(s)}`).join(", ")}
           </p>
-          <ul className="flex flex-wrap gap-1.5">
-            {[...attendance].reverse().map((a) => (
-              <li
-                key={a.date}
-                title={`${fmtDay(a.date)}: ${ATTENDANCE_LABELS[a.status]}`}
-                className={`h-3 w-3 rounded-full ${DOT[a.status]}`}
-              />
-            ))}
-          </ul>
+          <AttendancePanjara rows={attendance} />
         </>
       )}
       <p className="text-sm text-hint">

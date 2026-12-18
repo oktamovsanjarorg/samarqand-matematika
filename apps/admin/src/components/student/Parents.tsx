@@ -1,12 +1,13 @@
 import type { AdminStudentCard } from "@samarqand/shared";
+import { Block } from "@samarqand/ui";
 import { Eye, Phone } from "lucide-react";
 import { useStaffView } from "../../lib/staff-view";
 import { ParentInvite } from "../students/ParentInvite";
 
 function Call({ phone, note }: { phone: string; note: string }) {
   return (
-    <a href={`tel:${phone}`} className="flex items-center gap-1 font-semibold text-link">
-      <Phone size={14} aria-hidden="true" /> {phone} <span className="font-normal text-hint">{note}</span>
+    <a href={`tel:${phone}`} className="flex min-h-11 items-center gap-2 font-semibold text-link">
+      <Phone size={16} aria-hidden="true" /> {phone} <span className="font-normal text-hint">{note}</span>
     </a>
   );
 }
@@ -32,26 +33,23 @@ export function StudentParents({ c }: { c: AdminStudentCard }) {
   const noted = s.notedParentPhones.filter((p) => !s.parentPhones.includes(p));
   const { approved, pending } = c.school.parents;
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
-      <section className="card space-y-2" data-testid="parent-phones">
-        <h2 className="font-extrabold">Ota-onalar</h2>
-        <p className="text-sm text-hint">
-          {approved} ta ulangan{pending ? `, ${pending} ta tasdiq kutmoqda (Ota-onalar boʻlimida)` : ""}
+    <>
+      <Block title="Ota-onasi" testId="parent-phones">
+        <p className="text-sub text-hint">
+          {approved} ta ulangan{pending ? `, ${pending} ta tasdiq kutmoqda (Koʻrib chiqishda)` : ""}
         </p>
-        <div className="flex flex-col gap-1 text-sm">
-          {s.parentPhones.map((p) => (
-            <Call key={p} phone={p} note="ota-ona" />
-          ))}
-          {noted.map((p) => (
-            <Call key={p} phone={p} note="ota-ona (botga kirmagan)" />
-          ))}
-          {!s.parentPhones.length && !noted.length && (
-            <p className="text-hint">Raqam yoʻq. «Sozlamalar»da yozib qoʻyishingiz mumkin.</p>
-          )}
-        </div>
+        {s.parentPhones.map((p) => (
+          <Call key={p} phone={p} note="ota-ona" />
+        ))}
+        {noted.map((p) => (
+          <Call key={p} phone={p} note="ota-ona (botga kirmagan)" />
+        ))}
+        {!s.parentPhones.length && !noted.length && (
+          <p className="text-sub text-hint">Raqam yoʻq. «Ism va telefon»da yozib qoʻyishingiz mumkin.</p>
+        )}
         <ParentView studentId={s.id} />
-      </section>
+      </Block>
       <ParentInvite studentId={s.id} name={s.fullName ?? s.telegramName} />
-    </div>
+    </>
   );
 }
