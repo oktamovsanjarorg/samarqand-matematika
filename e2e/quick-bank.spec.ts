@@ -38,6 +38,7 @@ test("T-343, BR-QT01: ustoz bankdan test yig'adi, o'quvchi KaTeX savollarni yech
   await adminNav(page, "Testlar");
   await page.getByRole("link", { name: "Yangi test" }).click();
   await page.getByRole("link", { name: "Ilovada, savollar bankidan" }).click();
+  await page.getByRole("link", { name: "Oddiy test" }).click();
   await page.getByLabel("Test nomi").fill(title);
   await page.getByRole("button", { name: new RegExp(topic) }).click();
   await page.getByLabel("Savollar soni").fill("3");
@@ -49,7 +50,6 @@ test("T-343, BR-QT01: ustoz bankdan test yig'adi, o'quvchi KaTeX savollarni yech
 
   // Kalit bankdan tayyor, fayl kerak emas: savollar formulalar bilan ko'rinadi
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
-  await expect(page.getByText("Savollar bankidan: 2 ta")).toBeVisible();
   await page.getByRole("tab", { name: "Savollar" }).click();
   await expect(page.getByTestId("bank-question")).toHaveCount(2);
   await expect(page.getByTestId("bank-question").first().locator(".katex").first()).toBeVisible();

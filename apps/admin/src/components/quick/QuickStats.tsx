@@ -1,7 +1,8 @@
 import type { QuickItemStat } from "@samarqand/shared";
+import { Block, Chips } from "@samarqand/ui";
 import { useState } from "react";
 import { expectedText, sortItems, type StatSort } from "../../lib/quick-results";
-import { Chip, EmptyState, ErrorState, SkeletonList } from "../ui";
+import { EmptyState, ErrorState, SkeletonList } from "../ui";
 import { useQuickResults } from "./useQuickResults";
 
 const tone = (pct: number) => (pct >= 70 ? "bg-success" : pct >= 40 ? "bg-accent" : "bg-danger");
@@ -45,26 +46,26 @@ export function QuickStats({ id }: { id: string }) {
   const done = r.data.rows.filter((x) => x.submittedAt).length;
   if (!done) return <EmptyState title="Hali hech kim topshirmagan" hint="Statistika shu yerda chiqadi" />;
   return (
-    <div className="space-y-3">
-      <p className="text-sm">
-        <b>{done}</b> ta topshirgan javobi boʻyicha
-      </p>
-      <div className="flex gap-2 overflow-x-auto" role="group" aria-label="Tartib">
-        <Chip on={sort === "hard"} onClick={() => setSort("hard")}>
-          Eng qiyinidan
-        </Chip>
-        <Chip on={sort === "q"} onClick={() => setSort("q")}>
-          Savol tartibida
-        </Chip>
-      </div>
-      <ol
-        className="divide-y divide-hint/15 rounded-xl border border-hint/15"
-        aria-label="Savollar statistikasi"
-      >
-        {sortItems(r.data.items, sort).map((it) => (
-          <Item key={it.q} it={it} done={done} />
-        ))}
-      </ol>
-    </div>
+    <>
+      <Chips
+        label="Tartib"
+        options={[
+          { value: "hard", label: "Eng qiyinidan" },
+          { value: "q", label: "Savol tartibida" },
+        ]}
+        value={sort}
+        onChange={setSort}
+      />
+      <Block flush>
+        <p className="px-4 pt-3 text-sub">
+          <b>{done}</b> ta topshirgan javobi boʻyicha
+        </p>
+        <ol className="divide-y divide-line" aria-label="Savollar statistikasi">
+          {sortItems(r.data.items, sort).map((it) => (
+            <Item key={it.q} it={it} done={done} />
+          ))}
+        </ol>
+      </Block>
+    </>
   );
 }

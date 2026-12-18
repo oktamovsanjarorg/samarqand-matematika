@@ -15,6 +15,7 @@ test("T-266: offline test natijasi kanal uchun: reyting rasmi, post matni va o'q
     sections: [],
   });
   await loginAdmin(page, request, `offline/${t.id}`);
+  await page.getByTestId("offline-share-row").click();
   const box = page.getByTestId("offline-share");
   const post = box.getByTestId("post-text");
   await expect(post).toContainText(`📊 ${title}`);
@@ -22,7 +23,6 @@ test("T-266: offline test natijasi kanal uchun: reyting rasmi, post matni va o'q
   await expect(post).toContainText("Olimova D.");
   await box.getByRole("button", { name: "Hammasi" }).click();
   await expect(post).toContainText("Sobirov J.");
-  await box.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "e2e/.results/admin-offline-share.png" });
 
   const [png] = await Promise.all([
@@ -34,6 +34,8 @@ test("T-266: offline test natijasi kanal uchun: reyting rasmi, post matni va o'q
   const bytes = await (await png.createReadStream()).toArray();
   expect(Buffer.concat(bytes).subarray(1, 4).toString()).toBe("PNG");
 
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Oʻquvchilar" }).click();
   await page.getByTestId("offline-row").filter({ hasText: "Karimov Aziz" }).getByText("Karimov Aziz").click();
   const [card] = await Promise.all([
     page.waitForEvent("download"),

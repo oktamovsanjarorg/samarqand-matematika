@@ -1,11 +1,12 @@
 import type { AdminQuickResultRow } from "@samarqand/shared";
+import { Block, Chips } from "@samarqand/ui";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { downloadTable } from "../../lib/download";
 import { fmtScore, RESULT_SORTS, sortRows, type ResultSort } from "../../lib/quick-results";
 import { quickRows } from "../../lib/results-export";
 import { ExportButton } from "../ExportButton";
-import { Chip, EmptyState, ErrorState, SkeletonList } from "../ui";
+import { EmptyState, ErrorState, SkeletonList } from "../ui";
 import { QuickSheet } from "./QuickSheet";
 import { useQuickResults } from "./useQuickResults";
 
@@ -48,29 +49,26 @@ export function QuickResults({ id, title }: { id: string; title: string }) {
   if (!rows.length)
     return <EmptyState title="Hali hech kim topshirmagan" hint="Natijalar shu yerda chiqadi" />;
   const done = rows.filter((x) => x.submittedAt).length;
+  const chips = RESULT_SORTS.map((x) => ({ value: x.id, label: x.label }));
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="min-w-0 flex-1 text-sm">
-          <b>{done}</b> ta topshirdi{rows.length > done ? `, ${rows.length - done} ta jarayonda` : ""} ·
-          oʻrtacha <b>{fmtScore(average)}</b>
-          {rows[0]?.maxScore ? ` / ${fmtScore(rows[0].maxScore)}` : ""}
-        </p>
-        <ExportButton onExport={(f) => downloadTable(f, title, quickRows(rows))} />
-      </div>
-      <div className="flex gap-2 overflow-x-auto" role="group" aria-label="Saralash">
-        {RESULT_SORTS.map((s) => (
-          <Chip key={s.id} on={sort === s.id} onClick={() => setSort(s.id)}>
-            {s.label}
-          </Chip>
-        ))}
-      </div>
-      <ol className="divide-y divide-hint/15 rounded-xl border border-hint/15" aria-label="Natijalar">
-        {sortRows(rows, sort).map((x) => (
-          <Row key={x.attemptId} x={x} testId={id} />
-        ))}
-      </ol>
-      <p className="text-xs text-hint">Javob varaqasini koʻrish uchun oʻquvchini bosing</p>
-    </div>
+    <>
+      <Chips label="Saralash" options={chips} value={sort} onChange={setSort} />
+      <Block flush>
+        <div className="flex flex-wrap items-center gap-2 px-4 pt-3">
+          <p className="min-w-0 flex-1 text-sub">
+            <b>{done}</b> ta topshirdi{rows.length > done ? `, ${rows.length - done} ta jarayonda` : ""} ·
+            oʻrtacha <b>{fmtScore(average)}</b>
+            {rows[0]?.maxScore ? ` / ${fmtScore(rows[0].maxScore)}` : ""}
+          </p>
+          <ExportButton onExport={(f) => downloadTable(f, title, quickRows(rows))} />
+        </div>
+        <ol className="divide-y divide-line" aria-label="Natijalar">
+          {sortRows(rows, sort).map((x) => (
+            <Row key={x.attemptId} x={x} testId={id} />
+          ))}
+        </ol>
+      </Block>
+      <p className="px-4 text-sub text-hint md:px-0">Javob varaqasini koʻrish uchun oʻquvchini bosing</p>
+    </>
   );
 }

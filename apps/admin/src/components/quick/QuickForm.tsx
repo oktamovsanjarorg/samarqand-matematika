@@ -9,7 +9,7 @@ export const field = "min-h-11 w-full rounded-xl border border-hint/25 bg-sectio
 type Set = (p: Partial<QuickDraft>) => void;
 
 /** Savollar soni: klaviatura ochmasdan − / + (utest "sanoq qatori"), istasa yozadi */
-function CountStepper({ d, set }: { d: QuickDraft; set: Set }) {
+export function CountStepper({ d, set }: { d: QuickDraft; set: Set }) {
   const to = (n: number) => {
     const c = Math.max(1, Math.min(QUICK_MAX_QUESTIONS, n || 1));
     set({ questionCount: c, sections: resize(d.sections, c) });
@@ -37,7 +37,7 @@ function CountStepper({ d, set }: { d: QuickDraft; set: Set }) {
   );
 }
 
-function GroupPicks({ d, set }: { d: QuickDraft; set: Set }) {
+export function GroupPicks({ d, set }: { d: QuickDraft; set: Set }) {
   const active = (useGroups().data ?? []).filter((g) => g.isActive);
   if (!active.length) return null;
   const toggle = (id: string) =>
@@ -65,7 +65,7 @@ function GroupPicks({ d, set }: { d: QuickDraft; set: Set }) {
   );
 }
 
-function Labeled({ label, children }: { label: string; children: ReactNode }) {
+export function Labeled({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block space-y-1">
       <span className="text-xs font-semibold text-hint">{label}</span>
@@ -74,7 +74,7 @@ function Labeled({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function PolicySelect(p: { label: string; value: QuickPolicy; onChange: (v: QuickPolicy) => void }) {
+export function PolicySelect(p: { label: string; value: QuickPolicy; onChange: (v: QuickPolicy) => void }) {
   return (
     <Labeled label={p.label}>
       <select value={p.value} onChange={(e) => p.onChange(e.target.value as QuickPolicy)} className={field}>
@@ -88,34 +88,40 @@ function PolicySelect(p: { label: string; value: QuickPolicy; onChange: (v: Quic
   );
 }
 
-function TimeFields({ d, set }: { d: QuickDraft; set: Set }) {
+export function TimeFields({ d, set, only }: { d: QuickDraft; set: Set; only?: "time" | "duration" }) {
   return (
     <div className="grid gap-3 sm:grid-cols-3">
-      <Labeled label="Ochiladi (ixtiyoriy)">
-        <input
-          type="datetime-local"
-          value={d.opens}
-          onChange={(e) => set({ opens: e.target.value })}
-          className={field}
-        />
-      </Labeled>
-      <Labeled label="Yopiladi (ixtiyoriy)">
-        <input
-          type="datetime-local"
-          value={d.closes}
-          onChange={(e) => set({ closes: e.target.value })}
-          className={field}
-        />
-      </Labeled>
-      <Labeled label="Vaqt, daqiqa (ixtiyoriy)">
-        <input
-          inputMode="numeric"
-          value={d.durationMin ?? ""}
-          onChange={(e) => set({ durationMin: Number(e.target.value.replace(/\D/g, "")) || null })}
-          placeholder="Cheklovsiz"
-          className={field}
-        />
-      </Labeled>
+      {only !== "duration" && (
+        <>
+          <Labeled label="Ochiladi (ixtiyoriy)">
+            <input
+              type="datetime-local"
+              value={d.opens}
+              onChange={(e) => set({ opens: e.target.value })}
+              className={field}
+            />
+          </Labeled>
+          <Labeled label="Yopiladi (ixtiyoriy)">
+            <input
+              type="datetime-local"
+              value={d.closes}
+              onChange={(e) => set({ closes: e.target.value })}
+              className={field}
+            />
+          </Labeled>
+        </>
+      )}
+      {only !== "time" && (
+        <Labeled label="Vaqt, daqiqa (ixtiyoriy)">
+          <input
+            inputMode="numeric"
+            value={d.durationMin ?? ""}
+            onChange={(e) => set({ durationMin: Number(e.target.value.replace(/\D/g, "")) || null })}
+            placeholder="Cheklovsiz"
+            className={field}
+          />
+        </Labeled>
+      )}
     </div>
   );
 }

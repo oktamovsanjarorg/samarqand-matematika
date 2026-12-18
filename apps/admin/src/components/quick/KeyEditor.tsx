@@ -5,102 +5,56 @@ import {
   type QuickKey,
   type QuickSection,
 } from "@samarqand/shared";
+import { Block, Button } from "@samarqand/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { api } from "../../lib/api";
 import { MathKeyboard } from "../MathKeyboard";
-import { Button } from "../ui";
+import { Foot } from "../offline/paper/Foot";
+import { ChoiceRows, type Slots } from "./KeyRows";
 
-const LETTERS = "abcdef";
-
-/** Katak bosilganda: a → b → … → bekor (✕) → bo'sh → a */
-function nextChoice(cur: QuickExpected | null, options: number): QuickExpected | null {
-  const order = [...LETTERS.slice(0, options)];
-  if (!cur) return { t: "choice", v: ["a"] };
-  if (cur.t === "void") return null;
-  if (cur.t !== "choice") return { t: "choice", v: ["a"] };
-  const i = order.indexOf(cur.v[cur.v.length - 1] ?? "");
-  return i >= 0 && i < order.length - 1 ? { t: "choice", v: [order[i + 1] as string] } : { t: "void" };
-}
-
-const cellText = (k: QuickExpected | null) =>
-  !k ? "·" : k.t === "void" ? "✕" : k.t === "choice" ? k.v.join("/").toUpperCase() : "";
-
-type Slots = {
-  s: QuickSection;
-  keyOf: (q: number) => QuickExpected | null;
-  setMany: (from: number, list: (QuickExpected | null)[]) => void;
-};
-
-/** Oldindan ko'rish jadvali: tegib tuzatish (utest 2.3) */
-function KeyGrid(p: Slots) {
-  const { s } = p;
-  const count = s.to - s.from + 1;
-  return (
-    <ol className="grid grid-cols-5 gap-1 sm:grid-cols-10" aria-label="Kalit jadvali">
-      {Array.from({ length: count }, (_, i) => {
-        const q = s.from + i;
-        const k = p.keyOf(q);
-        return (
-          <li key={q}>
-            <button
-              type="button"
-              onClick={() => p.setMany(q, [nextChoice(k, s.options)])}
-              aria-label={`${q}-savol: ${k?.t === "void" ? "bekor qilingan" : cellText(k) === "·" ? "javob yoʻq" : cellText(k)}`}
-              className={`tap flex min-h-12 w-full flex-col items-center justify-center rounded-lg border text-sm ${k ? "border-brand/30 bg-brand/5" : "border-danger/40"}`}
-            >
-              <span className="text-[11px] text-hint">{q}</span>
-              <span className="font-bold">{cellText(k)}</span>
-            </button>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-function ChoiceSection(p: {
-  s: QuickSection;
-  keyOf: (q: number) => QuickExpected | null;
-  setMany: (from: number, list: (QuickExpected | null)[]) => void;
-}) {
-  const { s } = p;
+/** Javoblarni ketma-ket yozish: "1a 2c 3b" yoki "acbd" (kirillcha ham) */
+function ChoiceSection({ s, keyOf, setMany }: Slots) {
   const count = s.to - s.from + 1;
   const [text, setText] = useState("");
   const parsed = parseChoiceKey(text, count, s.options);
   const apply = (v: string) => {
     setText(v);
     if (v.trim())
-      p.setMany(
+      setMany(
         s.from,
         parseChoiceKey(v, count, s.options).letters.map((l) => (l ? { t: "choice", v: [l] } : null)),
       );
   };
+  const done = Array.from({ length: count }, (_, i) => keyOf(s.from + i)).filter(Boolean).length;
   return (
-    <div className="space-y-2">
-      <label className="block space-y-1">
-        <span className="text-xs font-semibold text-hint">
-          Javoblarni yozing ({s.from}–{s.to}):{" "}
-          <span className="font-normal">abcd…, 1-a 2-b, kirillcha ham boʻladi</span>
-        </span>
-        <textarea
-          value={text}
-          onChange={(e) => apply(e.target.value)}
-          rows={2}
-          aria-label={`${s.from}–${s.to} kalit matni`}
-          className="w-full rounded-xl border border-hint/25 bg-section px-3 py-2 font-mono text-base uppercase"
-        />
-      </label>
-      {parsed.errors.map((e) => (
-        <p key={e} className="text-sm text-danger" role="alert">
-          {e}
+    <>
+      <Block>
+        <label className="block">
+          <span className="mb-1 block text-sub font-semibold">
+            Javoblarni ketma-ket yozing ({s.from}–{s.to})
+          </span>
+          <textarea
+            value={text}
+            onChange={(e) => apply(e.target.value)}
+            rows={2}
+            placeholder="1a 2c 3b yoki acbd"
+            aria-label={`${s.from}–${s.to} kalit matni`}
+            className="w-full rounded-ctl border border-field bg-section px-3 py-2 font-mono text-base uppercase"
+          />
+        </label>
+        {parsed.errors.map((e) => (
+          <p key={e} className="text-sub text-danger" role="alert">
+            {e}
+          </p>
+        ))}
+        <p className="text-sub text-hint">
+          {done} tasi yozildi{done < count ? `, yana ${count - done} tasi qoldi` : ""}. ✕ — savol bekor
+          qilinadi (hammaga ball).
         </p>
-      ))}
-      <KeyGrid s={s} keyOf={p.keyOf} setMany={p.setMany} />
-      <p className="text-xs text-hint">
-        Katakni bossangiz javob almashadi; ✕ — savol bekor qilinadi (hammaga ball).
-      </p>
-    </div>
+      </Block>
+      <ChoiceRows s={s} keyOf={keyOf} setMany={setMany} />
+    </>
   );
 }
 
@@ -136,8 +90,8 @@ function OpenSection(p: {
 }) {
   const { s } = p;
   return (
-    <div className="space-y-2">
-      <p className="text-xs font-semibold text-hint">{HINTS[s.type]}</p>
+    <Block>
+      <p className="mb-2 text-sub text-hint">{HINTS[s.type]}</p>
       <ul className="space-y-1.5">
         {Array.from({ length: s.to - s.from + 1 }, (_, i) => {
           const q = s.from + i;
@@ -165,12 +119,12 @@ function OpenSection(p: {
           );
         })}
       </ul>
-    </div>
+    </Block>
   );
 }
 
 /** Kalit (T-336): har bo'lim o'z turida; saqlansa topshirilganlar qayta baholanadi (BR-QT03) */
-export function KeyEditor({ t }: { t: AdminQuickTestDetail }) {
+export function KeyEditor({ t, footer }: { t: AdminQuickTestDetail; footer: ReactNode }) {
   const [key, setKey] = useState<QuickKey>(t.key);
   const qc = useQueryClient();
   const save = useMutation({
@@ -184,35 +138,41 @@ export function KeyEditor({ t }: { t: AdminQuickTestDetail }) {
     );
   const missing = key.filter((k) => !k).length;
   const dirty = JSON.stringify(key) !== JSON.stringify(t.key);
+  const slots = (s: QuickSection) => ({ s, keyOf, setMany });
 
   return (
-    <div className="space-y-4">
-      {t.sections.map((s) => (
-        <section key={s.from} className="space-y-2 rounded-xl border border-hint/15 p-3">
-          {s.type === "choice" ? (
-            <ChoiceSection s={s} keyOf={keyOf} setMany={setMany} />
-          ) : (
-            <OpenSection s={s} keyOf={keyOf} setMany={setMany} />
-          )}
-        </section>
-      ))}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button onClick={() => save.mutate()} busy={save.isPending} disabled={!dirty}>
-          Kalitni saqlash
-        </Button>
-        <span className={`text-sm ${missing ? "text-danger" : "text-success"}`} data-testid="key-status">
-          {missing ? `${missing} ta savol javobi yoʻq` : `✓ ${key.length} ta javob tayyor`}
-        </span>
-        {save.isSuccess && !dirty && <span className="text-sm text-success">Saqlandi</span>}
-      </div>
+    <>
+      {t.sections.map((s) =>
+        s.type === "choice" ? (
+          <ChoiceSection key={s.from} {...slots(s)} />
+        ) : (
+          <OpenSection key={s.from} {...slots(s)} />
+        ),
+      )}
+      <p
+        className={`px-4 text-sub md:px-0 ${missing ? "text-danger" : "text-success"}`}
+        data-testid="key-status"
+      >
+        {missing ? `${missing} ta savol javobi yoʻq` : `✓ ${key.length} ta javob tayyor`}
+      </p>
+      {save.isSuccess && !dirty && <p className="px-4 text-sub text-success md:px-0">Saqlandi</p>}
       {t.submitted > 0 && dirty && (
-        <p className="text-sm text-hint">
+        <p className="px-4 text-sub text-hint md:px-0">
           Saqlansa {t.submitted} ta topshirilgan ish qayta baholanadi. Balli oʻzgargan oʻquvchiga natijasi
           ochiq boʻlsa bot xabar yuboradi, shuning uchun hamma tuzatishni birga saqlang.
         </p>
       )}
-      {save.error && <p className="text-sm text-danger">{save.error.message}</p>}
       {t.sections.some((s) => s.type === "numeric" || s.type === "expression") && <MathKeyboard />}
-    </div>
+      {dirty ? (
+        <Foot>
+          <Button wide onClick={() => save.mutate()} disabled={save.isPending}>
+            Kalitni saqlash
+          </Button>
+          {save.error && <p className="text-sub text-danger">{save.error.message}</p>}
+        </Foot>
+      ) : (
+        footer
+      )}
+    </>
   );
 }

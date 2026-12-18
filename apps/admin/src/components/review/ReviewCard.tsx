@@ -1,15 +1,16 @@
 import { describeResponse, type ReviewItem, awayLabel } from "@samarqand/shared";
+import { Block, Button, Tag } from "@samarqand/ui";
 import { useState } from "react";
 import { useGrade } from "../../lib/review";
+import { Foot } from "../offline/paper/Foot";
 import { MathText } from "../MathText";
 import { ProtectedImage } from "../ProtectedImage";
-import { Badge } from "../ui";
 import { AiBox } from "./AiBox";
 import { StudentLink } from "../BackNav";
 
 function Line({ label, text }: { label: string; text: string | null }) {
   return (
-    <p className="text-sm">
+    <p>
       <span className="text-hint">{label}: </span>
       {text ? (
         <MathText text={text} className="inline" />
@@ -20,85 +21,105 @@ function Line({ label, text }: { label: string; text: string | null }) {
   );
 }
 
-function Flags({ item }: { item: ReviewItem }) {
+/** Belgilar: faqat e'tibor kerak bo'lsa (shubha, bir xil xato, tarixdan farq, ilovadan chiqish) */
+export function Flags({ item }: { item: ReviewItem }) {
+  const { signals: s } = item;
   return (
     <div className="flex flex-wrap gap-1">
-      {item.ai?.suspected && <Badge tone="danger">Shubha</Badge>}
-      {item.signals.sameWrong > 0 && (
-        <Badge tone="danger">Bir xil xato: yana {item.signals.sameWrong} kishi</Badge>
-      )}
-      {item.signals.historyJump && <Badge tone="danger">Tarixdan keskin farq</Badge>}
-      {item.signals.away && <Badge tone="danger">Ilovadan chiqqan: {awayLabel(item.signals.away)}</Badge>}
-      {item.decision && <Badge tone="success">Ustoz: {item.decision.points} ball</Badge>}
+      {item.ai?.suspected && <Tag tone="bad">Shubha</Tag>}
+      {s.sameWrong > 0 && <Tag tone="warn">Bir xil xato: yana {s.sameWrong} kishi</Tag>}
+      {s.historyJump && <Tag tone="warn">Tarixdan keskin farq</Tag>}
+      {s.away && <Tag tone="warn">Ilovadan chiqqan: {awayLabel(s.away)}</Tag>}
+      {item.decision && <Tag tone="ok">Ustoz: {item.decision.points} ball</Tag>}
     </div>
   );
 }
 
-/** Ball qo'yish: 1 yoki 0, ixtiyoriy izoh (o'quvchi oyna yopilgach ko'radi) */
-function GradeForm({ item, testId }: { item: ReviewItem; testId: string }) {
+/** Ball qo'yish: 1 yoki 0, ixtiyoriy izoh (o'quvchi oyna yopilgach ko'radi). Saqlangach `onDone` */
+function GradeFoot({ item, testId, onDone }: { item: ReviewItem; testId: string; onDone: () => void }) {
   const [note, setNote] = useState(item.decision?.note ?? "");
   const grade = useGrade(testId);
-  const btn = "tap min-h-11 flex-1 rounded-xl font-semibold disabled:opacity-50";
   return (
-    <div className="space-y-2 border-t border-hint/15 pt-3">
+    <Foot>
+      <div className="flex gap-2">
+        {([1, 0] as const).map((points) => (
+          <Button
+            key={points}
+            wide
+            variant={points ? "primary" : "secondary"}
+            disabled={grade.isPending}
+            onClick={() => grade.mutate({ item, points, note }, { onSuccess: onDone })}
+          >
+            {points} ball
+          </Button>
+        ))}
+      </div>
       <input
         value={note}
         onChange={(e) => setNote(e.target.value)}
-        placeholder="Izoh oʻquvchiga (ixtiyoriy)"
+        placeholder="Oʻquvchiga izoh, ixtiyoriy"
         aria-label="Izoh"
-        className="min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm"
+        className="min-h-btn w-full rounded-ctl border border-field bg-section px-3 text-base"
       />
-      <div className="flex gap-2">
-        {([1, 0] as const).map((points) => (
-          <button
-            key={points}
-            type="button"
-            disabled={grade.isPending}
-            onClick={() => grade.mutate({ item, points, note })}
-            className={`${btn} ${points ? "bg-success text-white" : "border border-hint/25"}`}
-          >
-            {points} ball
-          </button>
-        ))}
-      </div>
       {grade.error && (
-        <p className="text-sm text-danger" role="alert">
+        <p className="text-sub text-danger" role="alert">
           {grade.error.message}
         </p>
       )}
-    </div>
+    </Foot>
   );
 }
 
-export function ReviewCard({ item, testId }: { item: ReviewItem; testId: string }) {
+/** panel-17: bitta ekranda bitta yechim: savol, javob, rasm, AI fikri; pastda ball */
+export function ReviewCard({
+  item,
+  testId,
+  onDone,
+}: {
+  item: ReviewItem;
+  testId: string;
+  onDone: () => void;
+}) {
   return (
-    <li className="card space-y-3" data-testid="review-item">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="min-w-0 flex-1 font-bold">
-          <StudentLink id={item.student.userId} className="text-link underline underline-offset-2">
-            {item.student.name}
-          </StudentLink>{" "}
-          · {item.order + 1}-savol
-        </span>
-        <Flags item={item} />
+    <>
+      <div className="flex flex-col gap-2.5" data-testid="review-item">
+        <Block
+          title={item.student.name}
+          action={
+            <StudentLink id={item.student.userId} className="text-sub font-semibold text-link">
+              Kartasi
+            </StudentLink>
+          }
+        >
+          <p className="mb-1.5 font-semibold">{item.order + 1}-savol</p>
+          <MathText text={item.question.text} className="text-sm" />
+          <div className="mt-2 space-y-1">
+            <Line label="Javob" text={describeResponse(item.question, item.response)} />
+            {item.correctAnswer !== null && (
+              <Line label="Toʻgʻri javob" text={describeResponse(item.question, item.correctAnswer)} />
+            )}
+          </div>
+          <p className="mt-2 text-sub text-hint">
+            Avtomatik: {item.autoPoints} ball{item.photos.length === 0 ? " (yechim rasmi yoʻq)" : ""}
+          </p>
+          <div className="mt-2">
+            <Flags item={item} />
+          </div>
+        </Block>
+        {item.photos.length > 0 && (
+          <Block title="Yechim rasmi">
+            <div className="flex flex-wrap gap-2">
+              {item.photos.map((id, i) => (
+                <ProtectedImage key={id} path={`/admin/weekly/photos/${id}`} alt={`Yechim rasmi ${i + 1}`} />
+              ))}
+            </div>
+          </Block>
+        )}
+        <Block title="AI fikri">
+          <AiBox ai={item.ai} />
+        </Block>
       </div>
-      <MathText text={item.question.text} className="line-clamp-3 text-[15px]" />
-      <Line label="Javob" text={describeResponse(item.question, item.response)} />
-      {item.correctAnswer !== null && (
-        <Line label="Toʻgʻri javob" text={describeResponse(item.question, item.correctAnswer)} />
-      )}
-      <p className="text-sm text-hint">
-        Avtomatik: {item.autoPoints} ball{item.photos.length === 0 ? " (yechim rasmi yoʻq)" : ""}
-      </p>
-      {item.photos.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {item.photos.map((id, i) => (
-            <ProtectedImage key={id} path={`/admin/weekly/photos/${id}`} alt={`Yechim rasmi ${i + 1}`} />
-          ))}
-        </div>
-      )}
-      <AiBox ai={item.ai} />
-      <GradeForm item={item} testId={testId} />
-    </li>
+      <GradeFoot key={`${item.attemptId}:${item.questionId}`} item={item} testId={testId} onDone={onDone} />
+    </>
   );
 }

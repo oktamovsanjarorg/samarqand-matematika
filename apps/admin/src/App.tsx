@@ -46,6 +46,7 @@ const OfflineTestPage = lazy(() =>
 const TestsPage = lazy(() => import("./pages/TestsPage").then((m) => ({ default: m.TestsPage })));
 const NewTestPage = lazy(() => import("./pages/NewTestPage").then((m) => ({ default: m.NewTestPage })));
 const PaperTestPage = lazy(() => import("./pages/PaperTestPage").then((m) => ({ default: m.PaperTestPage })));
+const BankTypePage = lazy(() => import("./pages/BankTypePage").then((m) => ({ default: m.BankTypePage })));
 const QuickNewPage = lazy(() => import("./pages/QuickNewPage").then((m) => ({ default: m.QuickNewPage })));
 const QuickTestPage = lazy(() => import("./pages/QuickTestPage").then((m) => ({ default: m.QuickTestPage })));
 const WeeklyEditPage = lazy(() =>
@@ -115,7 +116,8 @@ const testRoutes = (
     <Route path="tests/new" element={<NewTestPage />} />
     <Route path="tests/new/paper" element={<PaperTestPage />} />
     <Route path="tests/new/file" element={<QuickNewPage />} />
-    <Route path="tests/new/bank" element={<QuickNewPage bank />} />
+    <Route path="tests/new/bank" element={<BankTypePage />} />
+    <Route path="tests/new/bank/simple" element={<QuickNewPage bank />} />
     <Route path="tests/:id" element={<QuickTestPage />} />
     <Route path="offline" element={<Navigate to="/tests" replace />} />
     <Route path="weekly" element={<Navigate to="/tests" replace />} />

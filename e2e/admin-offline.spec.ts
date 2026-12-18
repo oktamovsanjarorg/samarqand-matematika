@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { adminHeaders, apiPost, createStudent, loginAdmin } from "./api";
 import { E2E_PREFIX } from "./telegram";
 
@@ -30,6 +30,37 @@ async function moveSentResult(page: Page, t: string) {
   await expect(page.getByText("3/3 moslangan")).toBeVisible();
 }
 
+/** 1-3 qadam: fayl, topilmagan ismni biriktirish, hisoblash va fan bo'limlari; "faqat saqlash" bilan tugaydi */
+async function importPaper(page: Page, request: APIRequestContext, t: string, csv: string) {
+  await loginAdmin(page, request, "tests/new/paper");
+  await expect(page.getByRole("button", { name: "Davom etish" })).toBeDisabled();
+  await page.getByLabel("Test nomi").fill(`${E2E_PREFIX}Offline ${t}`);
+  await file(page, "natija.csv", csv);
+  await next(page);
+  const preview = page.getByTestId("offline-preview");
+  await expect(preview).toContainText("2 kishi topildi, 1 tasi roʻyxatda yoʻq");
+  await expect(preview).toContainText(`Telefonli Oquvchi${t}`);
+  await expect(preview).toContainText("Q1..Qn jadval, 4 savol");
+  await page.screenshot({ path: "e2e/.results/admin-offline-preview.png", fullPage: true });
+  // Topilmagan ism shu qadamda biriktiriladi: saqlangach 3/3 moslangan bo'ladi
+  const lost = preview.getByTestId("offline-row").filter({ hasText: `Q. Oquvchi${t}` });
+  await lost.getByRole("button", { name: "Boshqa" }).click();
+  await lost.getByLabel(`Q. Oquvchi${t}: oʻquvchi`).fill(`Qolgan Oquvchi${t}`);
+  await lost.getByRole("button", { name: new RegExp(`Qolgan Oquvchi${t}`) }).click();
+  await expect(lost).toContainText("Bekor qilish");
+  await next(page);
+  // T-310: hisoblash turi tanlanmaguncha saqlanmaydi
+  await expect(page.getByRole("button", { name: "Hozircha faqat saqlash" })).toBeDisabled();
+  await page.getByRole("button", { name: "Milliy sertifikat (Rasch)" }).click();
+  await page.getByRole("button", { name: "Oʻzgartirish" }).click();
+  await page.getByLabel("Fan boʻlimlari").fill("Algebra: 1, 2\nGeometriya: 3-5");
+  await expect(page.getByText("testda 4 ta savol, 5 yoʻq")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hozircha faqat saqlash" })).toBeDisabled();
+  await page.getByLabel("Fan boʻlimlari").fill("Algebra: 1, 2\nGeometriya: 3-4");
+  await page.screenshot({ path: "e2e/.results/admin-offline-publish.png", fullPage: true });
+  await save(page);
+}
+
 test("T-181, T-264, BR-G04: ustoz Q1..Qn jadvalini yuklaydi, tekshiradi, saqlaydi, biriktiradi va e'lon qiladi", async ({
   page,
   request,
@@ -46,34 +77,12 @@ test("T-181, T-264, BR-G04: ustoz Q1..Qn jadvalini yuklaydi, tekshiradi, saqlayd
     `Q. Oquvchi${t};;0;0;;1`,
   ].join("\r\n");
 
-  await loginAdmin(page, request, "tests/new/paper");
-  await expect(page.getByRole("button", { name: "Davom etish" })).toBeDisabled();
-  await page.getByLabel("Test nomi").fill(`${E2E_PREFIX}Offline ${t}`);
-  await file(page, "natija.csv", csv);
-  await next(page);
-  const preview = page.getByTestId("offline-preview");
-  await expect(preview).toContainText("2 kishi topildi, 1 tasi roʻyxatda yoʻq");
-  await expect(preview).toContainText(`Telefonli Oquvchi${t}`);
-  await expect(preview).toContainText("Q1..Qn jadval, 4 savol");
-  await page.screenshot({ path: "e2e/.results/admin-offline-preview.png", fullPage: true });
-  await next(page);
-  // T-310: hisoblash turi tanlanmaguncha saqlanmaydi
-  await expect(page.getByRole("button", { name: "Hozircha faqat saqlash" })).toBeDisabled();
-  await page.getByRole("button", { name: "Milliy sertifikat (Rasch)" }).click();
-  await page.getByRole("button", { name: "Oʻzgartirish" }).click();
-  await page.getByLabel("Fan boʻlimlari").fill("Algebra: 1, 2\nGeometriya: 3-5");
-  await expect(page.getByText("testda 4 ta savol, 5 yoʻq")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Hozircha faqat saqlash" })).toBeDisabled();
-  await page.getByLabel("Fan boʻlimlari").fill("Algebra: 1, 2\nGeometriya: 3-4");
-  await page.screenshot({ path: "e2e/.results/admin-offline-publish.png", fullPage: true });
-  await save(page);
-
-  await expect(page.getByText("2/3 moslangan")).toBeVisible();
-  await page.getByLabel(`Q. Oquvchi${t}: oʻquvchi`).fill(`Qolgan Oquvchi${t}`);
-  await page.getByRole("button", { name: new RegExp(`Qolgan Oquvchi${t}`) }).click();
+  await importPaper(page, request, t, csv);
   await expect(page.getByText("3/3 moslangan")).toBeVisible();
+  await expect(page.getByTestId("offline-sections")).toContainText("Algebra");
+  await page.screenshot({ path: "e2e/.results/admin-offline-overview.png", fullPage: true });
+  await page.getByRole("tab", { name: "Oʻquvchilar" }).click();
   await expect(page.getByTestId("offline-row").first()).toContainText("100%");
-  await expect(page.getByTestId("offline-sections")).toContainText("Algebra (1–2)");
   await page
     .getByTestId("offline-row")
     .filter({ hasText: `ismli oquvchi${t}` })
@@ -83,6 +92,7 @@ test("T-181, T-264, BR-G04: ustoz Q1..Qn jadvalini yuklaydi, tekshiradi, saqlayd
   await expect(card).toContainText("Algebra · 1/2");
   await expect(card).toContainText("Eng zaif boʻlim");
   // T-264: e'lon qilinmaguncha ogohlantirish, "E'lon qilish" natijani ochadi va xabar yuboradi
+  await page.getByRole("tab", { name: "Umumiy" }).click();
   await expect(page.getByTestId("offline-unpublished")).toContainText("oʻquvchi va ota-ona hali koʻrmaydi");
   await page.screenshot({ path: "e2e/.results/admin-offline-unpublished.png", fullPage: true });
   await page.getByRole("button", { name: "Eʼlon qilish" }).click();
@@ -91,6 +101,7 @@ test("T-181, T-264, BR-G04: ustoz Q1..Qn jadvalini yuklaydi, tekshiradi, saqlayd
   await expect(page.getByRole("button", { name: "Xabar yuborish" })).toBeDisabled();
   await page.screenshot({ path: "e2e/.results/admin-offline-test.png", fullPage: true });
 
+  await page.getByRole("tab", { name: "Oʻquvchilar" }).click();
   await moveSentResult(page, t);
 });
 
@@ -225,6 +236,7 @@ test("T-310: tahlil turi oldindan so'raladi; oddiy hisobda ball = to'g'ri javobl
   await expect(page.getByRole("heading", { name: `${E2E_PREFIX}Oddiy ${t}` })).toBeVisible();
   await expect(page.getByTestId("offline-tiles")).toContainText("Oʻrtacha ball (oddiy)");
   await expect(page.getByTestId("offline-tiles")).toContainText("1,5 / 3");
+  await page.getByRole("tab", { name: "Savollar" }).click();
   await expect(page.getByRole("heading", { name: "Rasch tahlili" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Darajalar" })).toHaveCount(0);
   await page.screenshot({ path: "e2e/.results/admin-offline-plain.png", fullPage: true });
