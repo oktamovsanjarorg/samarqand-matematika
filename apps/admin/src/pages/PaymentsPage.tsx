@@ -87,7 +87,12 @@ export function PaymentsPage() {
         {/* BR-B05: pul statistikasi faqat ustozga (server ham tekshiradi) */}
         {teacher && <PaymentsHero />}
         <div className="px-4 md:px-0" ref={search}>
-          <SearchBox value={q} onChange={setQ} placeholder="Oʻquvchini qidiring: ism yoki telefon" />
+          <SearchBox
+            value={q}
+            onChange={setQ}
+            placeholder="Oʻquvchini qidiring: ism yoki telefon"
+            label="Oʻquvchini qidirish"
+          />
         </div>
         <Content view={view} query={query} />
         {teacher && (

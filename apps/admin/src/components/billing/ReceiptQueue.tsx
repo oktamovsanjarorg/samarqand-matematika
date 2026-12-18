@@ -147,15 +147,17 @@ export function ReceiptQueue() {
   const pending = usePayments("PENDING");
   return (
     <>
-      <h2 className="px-4 text-block md:px-0">Kutmoqda</h2>
-      {pending.data?.length === 0 ? (
-        <EmptyState
-          title="Tekshiriladigan chek yoʻq"
-          hint="Oʻquvchi ilovada tarif tanlab chek yuborsa, shu yerga tushadi"
-        />
-      ) : (
-        <Cards status="PENDING" empty="" />
-      )}
+      <div className="flex flex-col gap-2.5" data-testid="pending-receipts">
+        <h2 className="px-4 text-block md:px-0">Kutmoqda</h2>
+        {pending.data?.length === 0 ? (
+          <EmptyState
+            title="Tekshiriladigan chek yoʻq"
+            hint="Oʻquvchi ilovada tarif tanlab chek yuborsa, shu yerga tushadi"
+          />
+        ) : (
+          <Cards status="PENDING" empty="" />
+        )}
+      </div>
       <h2 className="px-4 pt-2 text-block md:px-0">Avvalgilari</h2>
       <Chips label="Avvalgi cheklar" options={[...HISTORY]} value={history} onChange={setHistory} />
       <Cards status={history} empty="Bu yerda hali chek yoʻq" />

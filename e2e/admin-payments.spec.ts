@@ -54,7 +54,8 @@ test("BR-B01, BR-B03..B05, T-109, T-111: ustoz tarif va kartani sozlaydi, chekni
   await adminNav(page, "Toʻlovlar");
   // T-220: cheklar alohida tabda, kutilayotganlar soni tab nomida
   await page.getByRole("tab", { name: /^Cheklar \d+$/ }).click();
-  const first = page.getByTestId("payment").filter({ hasText: "Tolov Birinchi" });
+  const queue = page.getByTestId("pending-receipts");
+  const first = queue.getByTestId("payment").filter({ hasText: "Tolov Birinchi" });
   await expect(first).toContainText("Izoh: Otamning kartasidan");
   // T-128: tasdiqlansa obuna qaysi sanagacha bo'lishi (yangi o'quvchi: bugundan +tarif kunlari)
   await expect(first.getByTestId("extends-to")).toContainText(/Tasdiqlansa obuna \d{2}\.\d{2}\.\d{4} gacha/);
@@ -73,7 +74,7 @@ test("BR-B01, BR-B03..B05, T-109, T-111: ustoz tarif va kartani sozlaydi, chekni
   await income.getByRole("button", { name: "Excelʼga yuklab olish" }).click();
   expect((await download).suggestedFilename()).toMatch(/^Tushum \d{4}-\d{2}\.xlsx$/);
 
-  const second = page.getByTestId("payment").filter({ hasText: "Tolov Ikkinchi" });
+  const second = queue.getByTestId("payment").filter({ hasText: "Tolov Ikkinchi" });
   await second.getByRole("button", { name: "Rad etish" }).click();
   await second.getByLabel("Rad etish sababi").fill("Summa toʻliq emas");
   await second.getByRole("button", { name: "Rad etishni tasdiqlash" }).click();
