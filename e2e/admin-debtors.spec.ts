@@ -40,7 +40,7 @@ test("T-361, BR-B10: qarzdorga va'da va sabab yoziladi, muddati o'tgan va'da ko'
 
   // T-364: guruh narxi bo'yicha kutilayotgan tushum ko'rinadi
   const forecast = page.getByTestId("forecast");
-  await expect(forecast).toContainText("Hamma toʻlasa, oy oxirida");
+  await expect(forecast).toContainText("Kutilgani");
   await forecast.screenshot({ path: "e2e/.results/admin-forecast.png" });
 
   const row = rows.filter({ hasText: a });
