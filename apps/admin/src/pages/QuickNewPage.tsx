@@ -43,8 +43,11 @@ function FileForm() {
 export function QuickNewPage({ bank = false }: { bank?: boolean }) {
   return (
     <div className="space-y-4">
-      <BackLink to="/tests/new" label="Yangi test" />
-      <h1 className="text-title">{bank ? "Savollar bankidan" : "Ilovada, faylim bor"}</h1>
+      <BackLink
+        to={bank ? "/tests/new/bank" : "/tests/new"}
+        label={bank ? "Savollar bankidan" : "Yangi test"}
+      />
+      <h1 className="text-title">{bank ? "Oddiy test, bankdan" : "Ilovada, faylim bor"}</h1>
       {bank ? <BankForm /> : <FileForm />}
     </div>
   );

@@ -3,8 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { ConfirmDelete } from "./ConfirmDelete";
 
 const KINDS = {
-  weekly: { api: "/admin/weekly", list: "/weekly", key: "weekly", label: "Testni oʻchirish" },
-  mock: { api: "/admin/mocks", list: "/mocks", key: "mocks", label: "Mockni oʻchirish" },
+  weekly: { api: "/admin/weekly", list: "/tests", key: "weekly", label: "Testni oʻchirish" },
+  mock: { api: "/admin/mocks", list: "/tests", key: "mocks", label: "Mockni oʻchirish" },
 } as const;
 
 /**

@@ -10,7 +10,7 @@ const STATUS_TEXT = {
 
 /** AI hukmi: taklif xolos (BR-W06), faqat xodimga ko'rinadi (BR-W05) */
 export function AiBox({ ai }: { ai: ReviewItem["ai"] }) {
-  if (!ai) return <p className="text-xs text-hint">AI tekshiruvi yoʻq (rasm yoʻq yoki AI oʻchiq)</p>;
+  if (!ai) return <p className="text-sub text-hint">AI tekshiruvi yoʻq (rasm yoʻq yoki AI oʻchiq)</p>;
   const v = ai.verdict;
   if (!v)
     return (
@@ -20,7 +20,7 @@ export function AiBox({ ai }: { ai: ReviewItem["ai"] }) {
     );
   return (
     <div
-      className={`space-y-2 rounded-xl p-3 text-sm ${ai.suspected ? "bg-danger/10" : "bg-hint/5"}`}
+      className={`space-y-2 rounded-ctl p-3 ${ai.suspected ? "bg-danger/10" : "bg-soft"}`}
       data-testid="ai-box"
     >
       <p className="flex flex-wrap items-center gap-2 font-semibold">
