@@ -93,8 +93,8 @@ test("T-338, T-339, BR-QT01: o'quvchi fayl va javob varaqasini bitta ekranda ko'
   await dialog.getByRole("button", { name: "Topshirish", exact: true }).click();
 
   // Natija: 1-to'g'ri, 2-xato, 3-bo'sh, 4-to'g'ri (2 ball)
-  await expect(page.getByTestId("quick-score")).toContainText("3 / 5");
-  await expect(page.getByTestId("quick-score")).toContainText("✅ 2 toʻgʻri · ❌ 1 xato · ⬜ 1 boʻsh");
+  await expect(page.getByTestId("quick-score")).toContainText("3/5");
+  await expect(page.getByTestId("quick-score")).toContainText("2 toʻgʻri · 1 xato · 1 boʻsh");
   await expect(page.getByTestId("review-row").first()).toContainText("Toʻgʻrisi: B");
   await page.screenshot({ path: "e2e/.results/miniapp-quick-result.png", fullPage: true });
 });
@@ -117,5 +117,5 @@ test("BR-QT02: telefon soati noto'g'ri bo'lsa ham vaqt serverdan olinadi, tugaga
   await expect(page.getByTestId("save-state")).toHaveText("Saqlandi");
 
   await page.clock.fastForward("21:00");
-  await expect(page.getByTestId("quick-score")).toContainText("1 / 5");
+  await expect(page.getByTestId("quick-score")).toContainText("1/5");
 });

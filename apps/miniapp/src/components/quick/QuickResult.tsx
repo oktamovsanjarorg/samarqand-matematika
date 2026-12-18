@@ -1,5 +1,14 @@
-import type { QuickExpected, QuickResultView } from "@samarqand/shared";
-import { Link } from "react-router-dom";
+import type { QuickExpected, QuickGrade, QuickResultView } from "@samarqand/shared";
+import { Block, cx, Note } from "@samarqand/ui";
+import { useQueryClient } from "@tanstack/react-query";
+import { simpleCard } from "../../lib/share-data";
+import { formatStamp } from "../../lib/time";
+import { Actions } from "../result/Actions";
+import { Answers } from "../result/Answers";
+import { quickCell } from "../result/cells";
+import { ResultScreen, ScoreHero } from "../result/ResultScreen";
+import { Sections, type SectionRow } from "../result/Sections";
+import { ShareResultButton } from "../ShareResultButton";
 
 const fmt = (n: number) => String(n).replace(".", ",");
 const shown = (k: QuickExpected) =>
@@ -10,81 +19,90 @@ const shown = (k: QuickExpected) =>
       : k.t === "text"
         ? k.v[0]
         : k.v;
-const MARK = { correct: "✅", wrong: "❌", blank: "⬜", void: "➖" } as const;
+const STATE = { correct: "Toʻgʻri", wrong: "Xato", blank: "Boʻsh", void: "Bekor" } as const;
 
+/** Javoblar: xato va bo'shlar tepada */
 function Review({ r: rows }: { r: NonNullable<QuickResultView["review"]> }) {
   return (
-    <section className="space-y-2">
-      <h2 className="font-bold">Javoblar</h2>
-      <ol className="space-y-1" aria-label="Javoblar">
+    <Block title="Javoblar" flush>
+      <ol className="divide-y divide-line" aria-label="Javoblar">
         {[...rows]
           .sort((a, b) => Number(a.state === "correct") - Number(b.state === "correct"))
           .map((x) => (
-            <li
-              key={x.q}
-              className="flex items-center gap-2 rounded-xl bg-section px-3 py-2 text-sm"
-              data-testid="review-row"
-            >
-              <span>{MARK[x.state]}</span>
-              <b className="w-8">{x.q}</b>
-              <span className="flex-1">Sizniki: {x.yours ? x.yours.toUpperCase() : "—"}</span>
-              <span>Toʻgʻrisi: {shown(x.expected)}</span>
+            <li key={x.q} className="flex items-center gap-2 px-4 py-2.5 text-sub" data-testid="review-row">
+              <b className="w-7 tabular-nums">{x.q}</b>
+              <span className="min-w-0 flex-1 break-words">
+                Sizniki: {x.yours ? x.yours.toUpperCase() : "—"}
+                <span className="block">Toʻgʻrisi: {shown(x.expected)}</span>
+              </span>
+              <span className={cx("font-semibold", x.state === "wrong" ? "text-danger" : "text-hint")}>
+                {STATE[x.state]}
+              </span>
             </li>
           ))}
       </ol>
-    </section>
+    </Block>
   );
 }
 
-/** Natija (T-339): ball, to'g'ri/xato/bo'sh, bo'limlar, o'rin; javoblar siyosat ruxsat bersa */
+const sectionRows = (g: QuickGrade): SectionRow[] =>
+  g.sections.length < 2
+    ? []
+    : g.sections.map((s, i) => ({
+        title: s.title || `${i + 1}-boʻlim`,
+        ratio: `${s.correct}/${s.total}`,
+        value: `${fmt(s.score)} ball`,
+        percent: s.total ? Math.round((s.correct / s.total) * 100) : 0,
+      }));
+
+function Grade({ r, g }: { r: QuickResultView; g: QuickGrade }) {
+  const qc = useQueryClient();
+  const place = r.rank ? `${r.rank.of} kishidan ${r.rank.place}-oʻrin` : null;
+  const card = {
+    kicker: "Test",
+    title: r.title,
+    big: `${fmt(g.score)}/${fmt(g.maxScore)}`,
+    sub: place ?? "ball",
+  };
+  return (
+    <>
+      <ScoreHero testId="quick-score" value={fmt(g.score)} max={fmt(g.maxScore)}>
+        {place && <p className="font-semibold">{place}</p>}
+        <p className="text-sub">
+          {g.correct} toʻgʻri · {g.wrong} xato · {g.blank} boʻsh
+        </p>
+      </ScoreHero>
+      <Answers cells={[...(r.review ?? [])].sort((a, b) => a.q - b.q).map((x) => quickCell(x.state))} />
+      <Sections rows={sectionRows(g)} testId="quick-sections" />
+      <ShareResultButton card={() => simpleCard(qc, card)} />
+    </>
+  );
+}
+
+/** Natija (T-339): ball, o'rin, bo'limlar; javoblar siyosat ruxsat bersa */
 export function QuickResult({ r }: { r: QuickResultView }) {
   const g = r.grade;
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-extrabold">{r.title}</h1>
-      {!g ? (
-        <div className="card py-8 text-center" data-testid="result-hidden">
-          <p className="font-bold">Test topshirildi ✓</p>
-          <p className="text-sm text-hint">{r.resultHint}</p>
-        </div>
+    <ResultScreen title={r.title} sub={`Ilovada, ${formatStamp(r.submittedAt)}`}>
+      {g ? (
+        <Grade r={r} g={g} />
       ) : (
-        <section className="card space-y-3 text-center" data-testid="quick-score">
-          <p className="text-4xl font-extrabold tabular-nums">
-            {fmt(g.score)} <span className="text-xl text-hint">/ {fmt(g.maxScore)}</span>
-          </p>
-          <div className="h-2 overflow-hidden rounded-full bg-hint/15">
-            <div className="h-full bg-brand" style={{ width: `${g.percent}%` }} />
-          </div>
-          <p className="text-sm">
-            ✅ {g.correct} toʻgʻri · ❌ {g.wrong} xato · ⬜ {g.blank} boʻsh
-          </p>
-          {r.rank && (
-            <p className="text-sm font-semibold">
-              🏆 {r.rank.of} ta ishtirokchidan {r.rank.place}-oʻrin
-            </p>
-          )}
-          {g.sections.length > 1 && (
-            <ul className="space-y-1 text-left text-sm">
-              {g.sections.map((s, i) => (
-                <li key={i} className="flex justify-between">
-                  <span>{s.title || `${i + 1}-boʻlim`}</span>
-                  <span className="tabular-nums">
-                    {s.correct}/{s.total} · {fmt(s.score)} ball
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <ScoreHero testId="result-hidden" value="✓" label="Test topshirildi">
+          <p>{r.resultHint}</p>
+        </ScoreHero>
       )}
-      {g && !r.review && <p className="text-center text-sm text-hint">Toʻgʻri javoblar keyinroq ochiladi.</p>}
+      {g && !r.review && (
+        <div className="px-4">
+          <Note>Toʻgʻri javoblar keyinroq ochiladi.</Note>
+        </div>
+      )}
       {r.review && <Review r={r.review} />}
-      <Link
-        to="/quick"
-        className="tap flex h-12 items-center justify-center rounded-xl border border-hint/25 font-semibold"
-      >
-        Testlar
-      </Link>
-    </div>
+      <Actions
+        items={[
+          { to: "/tutor", icon: "ai", title: "AI yordamchi bilan takrorlash" },
+          { to: "/practice", icon: "list", title: "Testlar" },
+        ]}
+      />
+    </ResultScreen>
   );
 }

@@ -1,122 +1,82 @@
 import { weakestSection, type StudentOfflineDetail } from "@samarqand/shared";
-import { useQuery } from "@tanstack/react-query";
-import { Award, Users } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
-import { ErrorState } from "../components/states";
+import { Actions } from "../components/result/Actions";
+import { Answers } from "../components/result/Answers";
+import { offlineCell } from "../components/result/cells";
+import { ResultScreen, ScoreHero } from "../components/result/ResultScreen";
+import { Sections, type SectionRow } from "../components/result/Sections";
+import { ShareResultButton } from "../components/ShareResultButton";
+import { ErrorState, TestSkeleton } from "../components/states";
 import { useBackButton } from "../hooks/useBackButton";
 import { api } from "../lib/api";
+import { simpleCard } from "../lib/share-data";
+import { uzDay } from "../lib/today";
 import { useAuth } from "../store/auth";
 
 const num = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ","));
-const day = (d: string) => d.split("-").reverse().join(".");
-const CELL: Record<string, string> = {
-  c: "bg-success/15 text-success",
-  w: "bg-danger/15 text-danger",
-};
 
-function Summary({ r }: { r: StudentOfflineDetail }) {
+const sectionRows = (r: StudentOfflineDetail): SectionRow[] =>
+  r.sections.map((s) => ({
+    title: s.title,
+    ratio: `${s.correct}/${s.max}`,
+    value: `${num(s.points)} ball`,
+    percent: s.percent,
+  }));
+
+function Score({ r }: { r: StudentOfflineDetail }) {
   return (
-    <div className="card space-y-3 text-center" data-testid="offline-summary">
-      <div className="grid grid-cols-3 gap-2">
-        <div className="rounded-xl bg-brand/10 p-3">
-          <p className="text-[11px] text-hint">Ball</p>
-          <p className="text-2xl font-extrabold tabular-nums text-brand">{num(r.score)}</p>
-          <p className="text-[11px] text-hint">{r.scaleMax} dan</p>
-        </div>
-        <div className="rounded-xl bg-hint/10 p-3">
-          <p className="text-[11px] text-hint">Foiz</p>
-          <p className="text-2xl font-extrabold tabular-nums">{num(r.percent)}%</p>
-        </div>
-        <div className="rounded-xl bg-hint/10 p-3">
-          <p className="text-[11px] text-hint">Daraja</p>
-          <p className="text-2xl font-extrabold">{r.grade ?? "—"}</p>
-        </div>
-      </div>
-      <p className="text-sm text-hint">
-        {r.correct} toʻgʻri · {r.wrong} xato · {r.blank} boʻsh · {r.questionCount} savol
+    <ScoreHero testId="offline-summary" value={num(r.score)} max={String(r.scaleMax)}>
+      <p className="font-semibold">
+        {r.participants} kishidan {r.place}-oʻrin, oʻrtacha {num(r.avgPercent)}%
       </p>
-      <div className="grid grid-cols-2 gap-2 text-sm">
-        <div className="rounded-xl bg-brand/10 p-3">
-          <Award size={18} className="mx-auto text-brand" />
-          <p className="mt-1 font-extrabold">
-            {r.place}-oʻrin <span className="font-normal text-hint">/ {r.participants}</span>
-          </p>
-        </div>
-        <div className="rounded-xl bg-hint/10 p-3">
-          <Users size={18} className="mx-auto text-hint" />
-          <p className="mt-1 font-extrabold">
-            {num(r.avgPercent)}% <span className="font-normal text-hint">oʻrtacha</span>
-          </p>
-        </div>
-      </div>
-    </div>
+      <p className="text-sub">
+        {num(r.percent)}%{r.grade ? ` · daraja ${r.grade}` : ""} · {r.correct} toʻgʻri · {r.wrong} xato ·{" "}
+        {r.blank} boʻsh
+      </p>
+    </ScoreHero>
   );
 }
 
-function Sections({ r }: { r: StudentOfflineDetail }) {
-  if (!r.sections.length) return null;
+/** Ulashish va AI faqat o'quvchida: ota-ona natijani ko'radi, xolos */
+function StudentActions({ r, weak }: { r: StudentOfflineDetail; weak?: string }) {
+  const qc = useQueryClient();
+  const card = {
+    kicker: "Qogʻozda",
+    title: r.title,
+    big: `${num(r.score)}/${r.scaleMax}`,
+    sub: `${r.participants} kishidan ${r.place}-oʻrin`,
+  };
+  return (
+    <>
+      <ShareResultButton card={() => simpleCard(qc, card)} />
+      <Actions
+        items={[
+          {
+            to: "/tutor",
+            icon: "ai",
+            title: weak ? `«${weak}» boʻlimini AI bilan takrorlash` : "AI yordamchi bilan takrorlash",
+          },
+          { to: "/results", icon: "results", title: "Hamma natijalar" },
+        ]}
+      />
+    </>
+  );
+}
+
+function Result({ r, parent }: { r: StudentOfflineDetail; parent: boolean }) {
   const weak = weakestSection(r.sections);
   return (
-    <section className="space-y-2">
-      <h2 className="font-bold">Fan boʻlimlari</h2>
-      <div className="card space-y-3" data-testid="offline-sections">
-        {r.sections.map((s) => (
-          <div key={s.title}>
-            <div className="mb-1 flex justify-between gap-3 text-sm">
-              <span className="font-semibold">{s.title}</span>
-              <span className="shrink-0 tabular-nums text-hint">
-                {s.correct}/{s.max} · <b className="text-text">{num(s.points)}</b> ball
-              </span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-hint/15">
-              <div
-                className={`h-full rounded-full ${s.percent >= 60 ? "bg-brand" : "bg-danger"}`}
-                style={{ width: `${s.percent}%` }}
-              />
-            </div>
-          </div>
-        ))}
-        {weak && (
-          <p className="rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">
-            Eng zaif boʻlim: <b>{weak.title}</b> · {weak.correct}/{weak.max}. Shu mavzularni takrorlang.
-          </p>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function Questions({ r }: { r: StudentOfflineDetail }) {
-  return (
-    <section className="space-y-2">
-      <h2 className="font-bold">Har savol</h2>
-      <div className="card space-y-3">
-        <div className="grid grid-cols-6 gap-1.5" data-testid="offline-answers">
-          {[...r.answers].map((a, i) => (
-            <span
-              key={i}
-              className={`rounded-lg py-1.5 text-center text-xs font-bold tabular-nums ${CELL[a] ?? "bg-hint/10 text-hint"}`}
-            >
-              {i + 1}
-              <span className="block text-[10px] font-semibold opacity-80">
-                {a === "c" ? num(r.points[i] ?? 0) : a === "w" ? "✕" : "–"}
-              </span>
-            </span>
-          ))}
-        </div>
-        <p className="flex flex-wrap gap-3 text-xs text-hint">
-          <span>
-            <b className="text-success">■</b> toʻgʻri (ostida olingan ball)
-          </span>
-          <span>
-            <b className="text-danger">■</b> xato
-          </span>
-          <span>
-            <b className="text-hint">■</b> boʻsh
-          </span>
-        </p>
-      </div>
-    </section>
+    <ResultScreen title={r.title} sub={`Qogʻozda, ${uzDay(r.date)}`}>
+      <Score r={r} />
+      <Answers cells={[...r.answers].map(offlineCell)} notes={r.points.map(num)} />
+      <Sections
+        testId="offline-sections"
+        rows={sectionRows(r)}
+        weak={weak ? `Eng zaif boʻlim: ${weak.title} · ${weak.correct}/${weak.max}` : undefined}
+      />
+      {!parent && <StudentActions r={r} weak={weak?.title} />}
+    </ResultScreen>
   );
 }
 
@@ -124,23 +84,12 @@ function Questions({ r }: { r: StudentOfflineDetail }) {
 export function OfflineResultPage() {
   const { id = "" } = useParams();
   const parent = useAuth((s) => s.user?.role === "PARENT");
-  useBackButton(parent ? "/" : "/mocks");
+  useBackButton(parent ? "/" : "/results");
   const q = useQuery({
     queryKey: ["offline-result", id],
     queryFn: () => api<StudentOfflineDetail>(`/me/offline-results/${id}`),
   });
   if (q.error) return <ErrorState message={q.error.message} onRetry={() => q.refetch()} />;
-  if (!q.data) return <div className="skeleton h-60" aria-busy="true" />;
-  const r = q.data;
-  return (
-    <div className="space-y-4">
-      <div>
-        <p className="text-xs text-hint">Offline test · {day(r.date)}</p>
-        <h1 className="text-xl font-extrabold">{r.title}</h1>
-      </div>
-      <Summary r={r} />
-      <Sections r={r} />
-      <Questions r={r} />
-    </div>
-  );
+  if (!q.data) return <TestSkeleton />;
+  return <Result r={q.data} parent={parent} />;
 }

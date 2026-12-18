@@ -72,5 +72,5 @@ test("T-343, BR-QT01: ustoz bankdan test yig'adi, o'quvchi KaTeX savollarni yech
   await page.screenshot({ path: "e2e/.results/miniapp-quick-bank.png", fullPage: true });
   await page.getByRole("button", { name: "Topshirish" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Topshirish" }).click();
-  await expect(page.getByTestId("quick-score")).toContainText("2 / 2");
+  await expect(page.getByTestId("quick-score")).toContainText("2/2");
 });
