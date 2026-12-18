@@ -14,6 +14,8 @@ export interface StaffRow {
   id: string;
   name: string;
   username: string | null;
+  /** Telefon (botda ulashgan yoki ustoz kiritgan); yo'q bo'lsa null */
+  phone: string | null;
   role: "TEACHER" | "ASSISTANT";
   lastSeenAt: string | null;
   /** Ustozda hammasi */
@@ -45,3 +47,25 @@ export type StaffInviteStatus = "ok" | "invalid" | "already" | "teacher" | "pare
 export const staffInviteUse = z.object({
   code: z.string().regex(/^[A-Za-z0-9_-]{22}$/),
 });
+
+/** t1218: yordamchi kartasi "Umumiy" bo'limi: tanlangan oyda nima qilgani (davomat belgilari va tekshirilgan ishlar) */
+export interface StaffActivity {
+  month: string;
+  /** Davomat olingan darslar (guruh + kun) */
+  lessons: number;
+  /** Belgilangan o'quvchi-kun yozuvlari */
+  marks: number;
+  /** Tekshirilgan yechimlar (haftalik test savollari) */
+  reviewed: number;
+  /** Davomat olgan guruhlari, darslari ko'p tartibda */
+  groups: { id: string; name: string; lessons: number }[];
+}
+
+export interface StaffCard {
+  staff: StaffRow;
+  /** Belgilangan oylik (so'm); null: belgilanmagan */
+  salaryUzs: number | null;
+  /** Yordamchi bo'lgan birinchi oy (YYYY-MM): oylik tarixi shundan boshlanadi */
+  since: string;
+  activity: StaffActivity;
+}

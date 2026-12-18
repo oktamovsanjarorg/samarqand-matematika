@@ -72,6 +72,22 @@ describe("Yordamchilar (T-086)", () => {
     expect((await f.call("POST", "/admin/staff", f.teacher, {})).statusCode).toBe(400);
   });
 
+  it("t1218: yordamchi kartasi faqat ustozga: ish hisobi, noma'lum xodim 404, yordamchiga 403", async () => {
+    const s = await f.student(false);
+    await f.call("POST", "/admin/staff", f.teacher, { userId: s.id });
+    const res = await f.call("GET", `/admin/staff/${s.id}/card`, f.teacher);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      staff: { id: s.id, role: "ASSISTANT" },
+      salaryUzs: null,
+      activity: { lessons: 0, marks: 0, reviewed: 0, groups: [] },
+    });
+    expect((await f.call("GET", `/admin/staff/${s.id}/card?month=2026-13`, f.teacher)).statusCode).toBe(400);
+    expect((await f.call("GET", "/admin/staff/nope/card", f.teacher)).statusCode).toBe(404);
+    expect((await f.call("GET", `/admin/staff/${s.id}/card`, s.headers)).statusCode).toBe(403);
+    await f.call("DELETE", `/admin/staff/${s.id}`, f.teacher);
+  });
+
   it("tokensiz 401", async () => {
     expect((await f.call("GET", "/admin/staff", {})).statusCode).toBe(401);
   });

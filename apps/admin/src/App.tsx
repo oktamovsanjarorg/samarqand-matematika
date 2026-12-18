@@ -63,6 +63,7 @@ const QuestionEditPage = lazy(() =>
   import("./pages/QuestionEditPage").then((m) => ({ default: m.QuestionEditPage })),
 );
 const QuestionsPage = lazy(() => import("./pages/QuestionsPage").then((m) => ({ default: m.QuestionsPage })));
+const StaffPage = lazy(() => import("./pages/StaffPage").then((m) => ({ default: m.StaffPage })));
 const StudentPage = lazy(() => import("./pages/StudentPage").then((m) => ({ default: m.StudentPage })));
 const StudentsPage = lazy(() => loadStudents().then((m) => ({ default: m.StudentsPage })));
 
@@ -164,6 +165,7 @@ export function App() {
               {/* T-359: bitta marshrut: suhbat almashganda ro'yxat qayta ochilmaydi */}
               <Route path="messages/:userId?" element={<MessagesPage />} />
               <Route path="settings" element={<SettingsPage />} />
+              <Route path="settings/staff/:id" element={<StaffPage />} />
               <Route path="trash" element={<TrashPage />} />
               <Route path="broadcast" element={<BroadcastPage />} />
               <Route path="weekly/new" element={<WeeklyEditPage />} />

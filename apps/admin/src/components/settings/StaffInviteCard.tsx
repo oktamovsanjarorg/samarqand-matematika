@@ -24,11 +24,9 @@ export function StaffInviteCard({ permissions }: { permissions: StaffPermission[
   const inv = create.data;
   const error = create.error ?? cancel.error;
   return (
-    <div className="space-y-2 rounded-xl border border-hint/15 p-3" data-testid="staff-invite">
-      <p className="font-semibold">Havola bilan taklif qilish</p>
-      <p className="text-sm text-hint">
-        Havolani yordamchiga yuboring: botda ochishi bilan yuqorida belgilangan huquqlar bilan yordamchi
-        boʻladi. Havola 24 soat va bir marta ishlaydi.
+    <div className="space-y-2" data-testid="staff-invite">
+      <p className="text-sub text-hint">
+        Havola 24 soat va bir marta ishlaydi: botda ochgan odam yordamchi boʻladi.
       </p>
       {inv?.link && <ShareLink link={inv.link} text={SHARE_TEXT} testId="staff-invite-link" />}
       {inv && !inv.link && (
