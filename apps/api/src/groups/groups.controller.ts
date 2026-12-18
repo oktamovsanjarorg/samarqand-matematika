@@ -4,6 +4,7 @@ import {
   attendanceBatchBody,
   attendanceBody,
   attendanceMonthQuery,
+  groupBillingBody,
   groupInput,
   groupMembersBody,
   groupPatch,
@@ -54,6 +55,13 @@ export class GroupsController {
   @Put(":id/price")
   setPrice(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
     return this.groups.setPrice(u.sub, id, parseBody(groupPriceBody, body).priceUzs);
+  }
+
+  /** t1218: guruh to'lov turi, narx kabi faqat ustoz (BR-B05) */
+  @Roles("TEACHER")
+  @Put(":id/billing")
+  setBilling(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
+    return this.groups.setBilling(u.sub, id, parseBody(groupBillingBody, body));
   }
 
   /** Guruhni o'chirish faqat ustozga (T-188) */

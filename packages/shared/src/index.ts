@@ -17,6 +17,7 @@ export * from "./ai";
 export * from "./exam";
 export * from "./mock";
 export * from "./mock-attempt";
+export * from "./group-billing";
 export * from "./groups";
 export * from "./offline";
 export * from "./offline-file";

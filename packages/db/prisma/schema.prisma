@@ -677,12 +677,24 @@ model MockAnswer {
 }
 
 /// Offline guruh (T-054): jadval matn ko'rinishida, davomat T-055 da
+enum GroupBillingMode {
+  ROLLING
+  CALENDAR
+  TERM
+}
+
 model Group {
   id           String           @id @default(cuid())
   name         String
   schedule     String?
   /// T-291: guruhning oylik narxi (ixtiyoriy): naqd to'lov formasida standart summa. Bo'sh: tarif narxi
   priceUzs     Int?
+  /// t1218: to'lov turi. ROLLING: har o'quvchining o'z davri (to'lagan sanadan +davr); CALENDAR: hamma har oyning billingDay-sanasigacha; TERM: hamma termEndsAt sanasigacha
+  billingMode  GroupBillingMode @default(ROLLING)
+  /// CALENDAR: har oyning shu sanasigacha (1..28)
+  billingDay   Int?
+  /// TERM: hamma uchun umumiy tugash sanasi (Toshkent kuni)
+  termEndsAt   DateTime?        @db.Date
   isActive     Boolean          @default(true)
   createdAt    DateTime         @default(now()) @db.Timestamptz
   students     StudentProfile[]

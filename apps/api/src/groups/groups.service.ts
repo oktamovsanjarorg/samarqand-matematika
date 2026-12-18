@@ -1,5 +1,12 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import type { AdminGroupDetail, AdminGroupRow, GroupInput, GroupPatch } from "@samarqand/shared";
+import type {
+  AdminGroupDetail,
+  AdminGroupRow,
+  GroupBillingInput,
+  GroupBillingMode,
+  GroupInput,
+  GroupPatch,
+} from "@samarqand/shared";
 import { AccessService } from "../access/access.service";
 import { AuditService } from "../audit/audit.service";
 import { acceptedText } from "../notify/messages";
@@ -15,6 +22,9 @@ const ROW_SELECT = {
   name: true,
   schedule: true,
   priceUzs: true,
+  billingMode: true,
+  billingDay: true,
+  termEndsAt: true,
   isActive: true,
   _count: { select: { students: { where: GROUP_MEMBERS } } },
 } as const;
@@ -25,6 +35,9 @@ const toRow = (
     name: string;
     schedule: string | null;
     priceUzs: number | null;
+    billingMode: GroupBillingMode;
+    billingDay: number | null;
+    termEndsAt: Date | null;
     isActive: boolean;
     _count: { students: number };
   },
@@ -36,6 +49,11 @@ const toRow = (
     name: g.name,
     schedule: g.schedule,
     priceUzs: g.priceUzs,
+    billing: {
+      mode: g.billingMode,
+      billingDay: g.billingDay,
+      termEndsAt: g.termEndsAt?.toISOString().slice(0, 10) ?? null,
+    },
     isActive: g.isActive,
     studentCount: g._count.students,
     markedTodayCount: count,
@@ -127,6 +145,32 @@ export class GroupsService {
       entity: "Group",
       entityId: id,
       data: { priceUzs },
+    });
+    return this.get(id);
+  }
+
+  /**
+   * t1218: guruh to'lov turi (faqat ustoz, BR-B05). Faqat keyingi to'lovlarga ta'sir qiladi: mavjud obunalar
+   * o'zgarmaydi. Kerak bo'lmagan maydon tozalanadi
+   */
+  async setBilling(actorId: string, id: string, b: GroupBillingInput) {
+    const data = {
+      billingMode: b.mode,
+      billingDay: b.mode === "CALENDAR" ? b.billingDay : null,
+      termEndsAt: b.mode === "TERM" && b.termEndsAt ? new Date(`${b.termEndsAt}T00:00:00Z`) : null,
+    };
+    const { count } = await this.prisma.group.updateMany({ where: { id }, data });
+    if (!count) throw new NotFoundException("Guruh topilmadi");
+    await this.audit.log({
+      actorId,
+      action: "group.billing",
+      entity: "Group",
+      entityId: id,
+      data: {
+        mode: b.mode,
+        billingDay: data.billingDay,
+        termEndsAt: b.mode === "TERM" ? b.termEndsAt : null,
+      },
     });
     return this.get(id);
   }
