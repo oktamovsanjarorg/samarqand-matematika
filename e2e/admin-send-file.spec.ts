@@ -52,7 +52,7 @@ test("T-389: natija PDF qilib yuklanadi va botga yuboriladi (offline test, chop 
   await clickPdf(page, page.getByRole("button", { name: "PDF yuklab olish" }));
 
   // Offline reyting (moslangan o'quvchi bor) ham PDF bo'ladi
-  await page.goto("http://127.0.0.1:5191/admin/offline");
+  await page.goto("http://127.0.0.1:5191/admin/tests");
   await page.getByRole("tab", { name: "Reyting" }).click();
   await page.getByRole("button", { name: "Hammasi" }).click();
   await expect(page.getByTestId("offline-ranking")).toContainText(student);

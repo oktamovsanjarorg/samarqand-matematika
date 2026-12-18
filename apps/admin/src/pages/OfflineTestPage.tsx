@@ -59,7 +59,7 @@ function Actions({ t }: { t: AdminOfflineTestDetail }) {
         }
         onDone={async () => {
           await qc.invalidateQueries({ queryKey: ["offline"] });
-          navigate("/offline");
+          navigate("/tests");
         }}
       />
       {notify.data && (
@@ -134,7 +134,7 @@ export function OfflineTestPage() {
   const t = useOfflineTest(id);
   return (
     <div className="space-y-4">
-      <BackLink to="/offline" label="Offline testlar" />
+      <BackLink to="/tests" label="Testlar" />
       {t.isPending && <SkeletonList rows={4} />}
       {t.isError && <ErrorState message={t.error.message} onRetry={() => t.refetch()} />}
       {t.data && (

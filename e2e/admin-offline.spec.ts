@@ -5,6 +5,13 @@ import { E2E_PREFIX } from "./telegram";
 /** Ismda raqam bo'lmaydi: vaqt belgisini harflarga aylantiramiz */
 const tag = () => [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
 
+const file = (page: Page, name: string, body: string | Buffer, mimeType = "text/csv") =>
+  page.getByLabel("Excel yoki CSV fayl").setInputFiles({ name, mimeType, buffer: Buffer.from(body) });
+
+const next = (page: Page) => page.getByRole("button", { name: "Davom etish" }).click();
+
+const save = (page: Page) => page.getByRole("button", { name: "Hozircha faqat saqlash" }).click();
+
 /** T-388: yuborilgan natijani boshqa o'quvchiga o'tkazish; band bo'lsa egalarini almashtirish */
 async function moveSentResult(page: Page, t: string) {
   // hasText satri katta-kichik harfni farqlamaydi; almashgandan keyin "Ismli" boshqa qatorda ham chiqadi
@@ -39,25 +46,27 @@ test("T-181, T-264, BR-G04: ustoz Q1..Qn jadvalini yuklaydi, tekshiradi, saqlayd
     `Q. Oquvchi${t};;0;0;;1`,
   ].join("\r\n");
 
-  await loginAdmin(page, request, "offline");
+  await loginAdmin(page, request, "tests/new/paper");
+  await expect(page.getByRole("button", { name: "Davom etish" })).toBeDisabled();
   await page.getByLabel("Test nomi").fill(`${E2E_PREFIX}Offline ${t}`);
-  await page
-    .getByLabel("Excel yoki CSV fayl")
-    .setInputFiles({ name: "natija.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
-  await expect(page.getByRole("button", { name: "Tahlil qilish" })).toBeDisabled();
-  await expect(page.getByText("Avval tahlil turini tanlang.")).toBeVisible();
-  await page.getByRole("button", { name: /^Rasch boʻyicha/ }).click();
-  await page.getByRole("button", { name: "Tahlil qilish" }).click();
+  await file(page, "natija.csv", csv);
+  await next(page);
   const preview = page.getByTestId("offline-preview");
-  await expect(preview).toContainText("3 qator, 2 tasi oʻquvchiga moslandi");
-  await expect(preview.getByTestId("offline-row").first()).toContainText(`Telefonli Oquvchi${t}`);
-  await expect(preview).toContainText("Q1..Qn jadval · 4 savol");
+  await expect(preview).toContainText("2 kishi topildi, 1 tasi roʻyxatda yoʻq");
+  await expect(preview).toContainText(`Telefonli Oquvchi${t}`);
+  await expect(preview).toContainText("Q1..Qn jadval, 4 savol");
+  await page.screenshot({ path: "e2e/.results/admin-offline-preview.png", fullPage: true });
+  await next(page);
+  // T-310: hisoblash turi tanlanmaguncha saqlanmaydi
+  await expect(page.getByRole("button", { name: "Hozircha faqat saqlash" })).toBeDisabled();
+  await page.getByRole("button", { name: "Milliy sertifikat (Rasch)" }).click();
+  await page.getByRole("button", { name: "Oʻzgartirish" }).click();
   await page.getByLabel("Fan boʻlimlari").fill("Algebra: 1, 2\nGeometriya: 3-5");
   await expect(page.getByText("testda 4 ta savol, 5 yoʻq")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Saqlash" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Hozircha faqat saqlash" })).toBeDisabled();
   await page.getByLabel("Fan boʻlimlari").fill("Algebra: 1, 2\nGeometriya: 3-4");
-  await page.screenshot({ path: "e2e/.results/admin-offline-preview.png", fullPage: true });
-  await page.getByRole("button", { name: "Saqlash" }).click();
+  await page.screenshot({ path: "e2e/.results/admin-offline-publish.png", fullPage: true });
+  await save(page);
 
   await expect(page.getByText("2/3 moslangan")).toBeVisible();
   await page.getByLabel(`Q. Oquvchi${t}: oʻquvchi`).fill(`Qolgan Oquvchi${t}`);
@@ -86,32 +95,28 @@ test("T-181, T-264, BR-G04: ustoz Q1..Qn jadvalini yuklaydi, tekshiradi, saqlayd
 });
 
 test("T-181: tanilmagan fayl saqlanmaydi, sababi ko'rinadi", async ({ page, request }) => {
-  await loginAdmin(page, request, "offline");
+  await loginAdmin(page, request, "tests/new/paper");
   await page.getByLabel("Test nomi").fill(`${E2E_PREFIX}Xato`);
-  await page
-    .getByLabel("Excel yoki CSV fayl")
-    .setInputFiles({ name: "x.csv", mimeType: "text/csv", buffer: Buffer.from("Ism;A\nAli;abc") });
-  await page.getByRole("button", { name: /^Rasch boʻyicha/ }).click();
-  await page.getByRole("button", { name: "Tahlil qilish" }).click();
-  await expect(page.getByText("Fayl tanilmadi")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Saqlash" })).toHaveCount(0);
+  await file(page, "x.csv", "Ism;A\nAli;abc");
+  await expect(page.getByRole("alert")).toContainText("Fayl tanilmadi");
+  await expect(page.getByRole("button", { name: "Davom etish" })).toBeDisabled();
 });
 
 test("T-165, T-181: eski Excel (.xls) fayldan natija: son katak va bo'sh katak to'g'ri o'qiladi", async ({
   page,
   request,
 }) => {
-  await loginAdmin(page, request, "offline");
+  await loginAdmin(page, request, "tests/new/paper");
   await page.getByLabel("Test nomi").fill(`${E2E_PREFIX}Xls ${tag()}`);
   // xlwt bilan yaratilgan haqiqiy BIFF8 fayl (apps/admin/src/lib/fixtures/make-xls.py)
   await page.getByLabel("Excel yoki CSV fayl").setInputFiles("e2e/fixtures/offline-results.xls");
-  await page.getByRole("button", { name: /^Rasch boʻyicha/ }).click();
-  await page.getByRole("button", { name: "Tahlil qilish" }).click();
+  await next(page);
   const preview = page.getByTestId("offline-preview");
-  await expect(preview).toContainText("2 qator");
-  await expect(preview.getByTestId("offline-row").first()).toContainText("75%");
+  await expect(preview).toContainText("4 savol");
+  await expect(preview).toContainText("Faylda shunday yozilgan, 3/4");
   await page.screenshot({ path: "e2e/.results/admin-offline-xls.png", fullPage: true });
-  await expect(page.getByRole("button", { name: "Saqlash" })).toBeEnabled();
+  await next(page);
+  await expect(page.getByRole("button", { name: "Oddiy ball" })).toBeVisible();
 });
 
 test("T-182, T-285: reyting tabi moslangan o'quvchilarni o'rtacha ball bo'yicha ko'rsatadi", async ({
@@ -128,7 +133,7 @@ test("T-182, T-285: reyting tabi moslangan o'quvchilarni o'rtacha ball bo'yicha 
     csv: `Ism;Q1;Q2;Q3\nReyting Ikkinchi${t};1;0;0\nReyting Birinchi${t};1;1;1`,
     sections: [],
   });
-  await loginAdmin(page, request, "offline");
+  await loginAdmin(page, request, "tests");
   await page.getByRole("tab", { name: "Reyting" }).click();
   await page.getByRole("button", { name: "Hammasi" }).click();
   const list = page.getByTestId("offline-ranking");
@@ -162,7 +167,7 @@ test("T-267: o'quvchini barcha offline testlardan qidirish, PDF tanlansa sababi"
       csv: `Ism;Q1;Q2\nQidiriladigan Bola${t};1;0\nBoshqa Bola${t};1;1\n`,
       sections: [],
     });
-  await loginAdmin(page, request, "offline");
+  await loginAdmin(page, request, "tests");
   await page.getByLabel("Oʻquvchini barcha testlardan qidirish").fill(`bola${t} qidiriladigan`);
   const found = page.getByTestId("offline-found");
   await expect(found.getByRole("link")).toHaveCount(2);
@@ -170,10 +175,8 @@ test("T-267: o'quvchini barcha offline testlardan qidirish, PDF tanlansa sababi"
   await expect(found.getByRole("link").first()).toContainText("2-oʻrin, 2 kishidan");
   await page.screenshot({ path: "e2e/.results/admin-offline-find.png", fullPage: true });
 
-  await page.getByLabel("Oʻquvchini barcha testlardan qidirish").fill("");
-  await page
-    .getByLabel("Excel yoki CSV fayl")
-    .setInputFiles({ name: "natija.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\n") });
+  await page.goto("http://127.0.0.1:5191/admin/tests/new/paper");
+  await file(page, "natija.pdf", "%PDF-1.7\n", "application/pdf");
   await expect(page.getByRole("alert")).toContainText("PDF fayldagi jadvalni aniq oʻqib boʻlmaydi");
 });
 
@@ -187,19 +190,19 @@ test("T-284: offline testga bir nechta guruh belgilanadi; ro'yxat va sahifada ik
   const b = `${E2E_PREFIX}Kechki ${t}`;
   await apiPost(request, "/admin/groups", admin, { name: a });
   await apiPost(request, "/admin/groups", admin, { name: b });
-  await loginAdmin(page, request, "offline");
+  await loginAdmin(page, request, "tests/new/paper");
   await page.getByLabel("Test nomi").fill(`${E2E_PREFIX}Ikki guruh ${t}`);
   const picks = page.getByRole("group", { name: "Guruhlar" });
   await picks.getByRole("button", { name: a }).click();
   await picks.getByRole("button", { name: b }).click();
   await expect(picks.getByRole("button", { name: a })).toHaveAttribute("aria-pressed", "true");
-  await page
-    .getByLabel("Excel yoki CSV fayl")
-    .setInputFiles({ name: "n.csv", mimeType: "text/csv", buffer: Buffer.from("Ism;Q1;Q2\nBirov;1;0\n") });
-  await page.getByRole("button", { name: /^Rasch boʻyicha/ }).click();
-  await page.getByRole("button", { name: "Tahlil qilish" }).click();
+  await file(page, "n.csv", "Ism;Q1;Q2\nBirov;1;0\n");
   await page.screenshot({ path: "e2e/.results/admin-offline-groups.png", fullPage: true });
-  await page.getByRole("button", { name: "Saqlash" }).click();
+  await next(page);
+  await expect(page.getByTestId("offline-preview")).toBeVisible();
+  await next(page);
+  await page.getByRole("button", { name: "Milliy sertifikat (Rasch)" }).click();
+  await save(page);
   await expect(page.getByRole("heading", { name: `${E2E_PREFIX}Ikki guruh ${t}` })).toBeVisible();
   await expect(page.getByText(`${a}, ${b}`)).toBeVisible();
 });
@@ -209,20 +212,16 @@ test("T-310: tahlil turi oldindan so'raladi; oddiy hisobda ball = to'g'ri javobl
   request,
 }) => {
   const t = tag();
-  await loginAdmin(page, request, "offline");
+  await loginAdmin(page, request, "tests/new/paper");
   await page.getByLabel("Test nomi").fill(`${E2E_PREFIX}Oddiy ${t}`);
-  await page.getByLabel("Excel yoki CSV fayl").setInputFiles({
-    name: "o.csv",
-    mimeType: "text/csv",
-    buffer: Buffer.from("Ism;Q1;Q2;Q3\nAli;1;1;0\nVali;1;0;0\n"),
-  });
-  await page.getByRole("button", { name: /^Oddiy/ }).click();
-  await page.getByRole("button", { name: "Tahlil qilish" }).click();
-  const preview = page.getByTestId("offline-preview");
-  await expect(preview).toContainText("oddiy hisob: har toʻgʻri javob 1 ball");
-  await expect(preview.getByTestId("offline-row").first()).toContainText("Ali");
+  await file(page, "o.csv", "Ism;Q1;Q2;Q3\nAli;1;1;0\nVali;1;0;0\n");
+  await next(page);
+  await expect(page.getByTestId("offline-preview")).toContainText("Ali");
+  await next(page);
+  await page.getByRole("button", { name: "Oddiy ball" }).click();
+  await expect(page.getByText("Har toʻgʻri javob 1 ball")).toBeVisible();
   await page.screenshot({ path: "e2e/.results/admin-offline-plain-preview.png", fullPage: true });
-  await page.getByRole("button", { name: "Saqlash" }).click();
+  await save(page);
   await expect(page.getByRole("heading", { name: `${E2E_PREFIX}Oddiy ${t}` })).toBeVisible();
   await expect(page.getByTestId("offline-tiles")).toContainText("Oʻrtacha ball (oddiy)");
   await expect(page.getByTestId("offline-tiles")).toContainText("1,5 / 3");

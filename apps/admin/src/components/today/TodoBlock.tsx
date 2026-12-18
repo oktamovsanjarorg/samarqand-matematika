@@ -84,7 +84,7 @@ const drafts = (d: AdminDashboard): Draft[] => [
     Icon: CalendarClock,
   },
   {
-    to: "/offline",
+    to: "/tests",
     count: d.todo.unmatchedOffline,
     name: "Moslanmagan offline natijalar",
     title: (n) => `${n} ta offline natija moslanmagan`,

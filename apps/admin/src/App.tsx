@@ -31,9 +31,6 @@ const AttendancePage = lazy(() => loadAttendance().then((m) => ({ default: m.Att
 const GroupPage = lazy(() => import("./pages/GroupPage").then((m) => ({ default: m.GroupPage })));
 const GroupsPage = lazy(() => import("./pages/GroupsPage").then((m) => ({ default: m.GroupsPage })));
 const MockEditPage = lazy(() => import("./pages/MockEditPage").then((m) => ({ default: m.MockEditPage })));
-const OfflineListPage = lazy(() =>
-  import("./pages/OfflineListPage").then((m) => ({ default: m.OfflineListPage })),
-);
 const OfflinePrintPage = lazy(() =>
   import("./pages/OfflinePrintPage").then((m) => ({ default: m.OfflinePrintPage })),
 );
@@ -46,15 +43,13 @@ const printPage = (
 const OfflineTestPage = lazy(() =>
   import("./pages/OfflineTestPage").then((m) => ({ default: m.OfflineTestPage })),
 );
-const QuickListPage = lazy(() => import("./pages/QuickListPage").then((m) => ({ default: m.QuickListPage })));
+const TestsPage = lazy(() => import("./pages/TestsPage").then((m) => ({ default: m.TestsPage })));
+const NewTestPage = lazy(() => import("./pages/NewTestPage").then((m) => ({ default: m.NewTestPage })));
+const PaperTestPage = lazy(() => import("./pages/PaperTestPage").then((m) => ({ default: m.PaperTestPage })));
 const QuickNewPage = lazy(() => import("./pages/QuickNewPage").then((m) => ({ default: m.QuickNewPage })));
 const QuickTestPage = lazy(() => import("./pages/QuickTestPage").then((m) => ({ default: m.QuickTestPage })));
-const MockListPage = lazy(() => import("./pages/MockListPage").then((m) => ({ default: m.MockListPage })));
 const WeeklyEditPage = lazy(() =>
   import("./pages/WeeklyEditPage").then((m) => ({ default: m.WeeklyEditPage })),
-);
-const WeeklyListPage = lazy(() =>
-  import("./pages/WeeklyListPage").then((m) => ({ default: m.WeeklyListPage })),
 );
 const WeeklyReviewPage = lazy(() =>
   import("./pages/WeeklyReviewPage").then((m) => ({ default: m.WeeklyReviewPage })),
@@ -113,6 +108,21 @@ const studentRoutes = (
   </>
 );
 
+/** R-10: bitta "Testlar" bo'limi; eski ro'yxat manzillari shu yerga o'tadi */
+const testRoutes = (
+  <>
+    <Route path="tests" element={<TestsPage />} />
+    <Route path="tests/new" element={<NewTestPage />} />
+    <Route path="tests/new/paper" element={<PaperTestPage />} />
+    <Route path="tests/new/file" element={<QuickNewPage />} />
+    <Route path="tests/new/bank" element={<QuickNewPage bank />} />
+    <Route path="tests/:id" element={<QuickTestPage />} />
+    <Route path="offline" element={<Navigate to="/tests" replace />} />
+    <Route path="weekly" element={<Navigate to="/tests" replace />} />
+    <Route path="mocks" element={<Navigate to="/tests" replace />} />
+  </>
+);
+
 /** R-06: telefondagi "Yana" tabi va statistika */
 const moreRoutes = (
   <>
@@ -154,21 +164,16 @@ export function App() {
               <Route path="settings" element={<SettingsPage />} />
               <Route path="trash" element={<TrashPage />} />
               <Route path="broadcast" element={<BroadcastPage />} />
-              <Route path="weekly" element={<WeeklyListPage />} />
               <Route path="weekly/new" element={<WeeklyEditPage />} />
               <Route path="weekly/:id" element={<WeeklyEditPage />} />
               <Route path="weekly/:id/review" element={<WeeklyReviewPage />} />
-              <Route path="mocks" element={<MockListPage />} />
-              <Route path="tests" element={<QuickListPage />} />
-              <Route path="tests/new" element={<QuickNewPage />} />
-              <Route path="tests/:id" element={<QuickTestPage />} />
               <Route path="attendance" element={<AttendancePage />} />
               <Route path="groups" element={<GroupsPage />} />
               <Route path="groups/:id" element={<GroupPage />} />
-              <Route path="offline" element={<OfflineListPage />} />
               <Route path="offline/:id" element={<OfflineTestPage />} />
               <Route path="mocks/new" element={<MockEditPage />} />
               <Route path="mocks/:id" element={<MockEditPage />} />
+              {testRoutes}
               {aiRoutes}
               {moreRoutes}
               <Route path="*" element={<Navigate to="/" replace />} />

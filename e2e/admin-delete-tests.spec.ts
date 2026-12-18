@@ -17,7 +17,7 @@ test.describe("Admin: test va mockni o'chirish", () => {
     await expect(confirm).toContainText("Buni qaytarib boʻlmaydi");
     await page.screenshot({ path: "e2e/.results/admin-weekly-delete.png", fullPage: true });
     await confirm.getByRole("button", { name: "Ha, oʻchirish" }).click();
-    await expect(page).toHaveURL(/\/weekly$/);
+    await expect(page).toHaveURL(/\/tests$/);
     expect((await request.get(`${API}/admin/weekly/${w.id}`, { headers: w.admin })).status()).toBe(404);
   });
 
@@ -48,7 +48,7 @@ test.describe("Admin: test va mockni o'chirish", () => {
     await loginAdmin(page, request, `mocks/${m.id}`);
     await page.getByRole("button", { name: "Mockni oʻchirish" }).click();
     await page.getByTestId("delete-test").getByRole("button", { name: "Ha, oʻchirish" }).click();
-    await expect(page).toHaveURL(/\/mocks$/);
+    await expect(page).toHaveURL(/\/tests$/);
     expect((await request.get(`${API}/admin/mocks/${m.id}`, { headers: m.admin })).status()).toBe(404);
   });
 });

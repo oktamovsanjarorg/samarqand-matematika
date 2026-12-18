@@ -76,7 +76,7 @@ function useSave(id: string | undefined) {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["weekly"] });
-      navigate("/weekly");
+      navigate("/tests");
     },
   });
 }
@@ -174,7 +174,7 @@ export function WeeklyEditPage() {
   });
   return (
     <div className="space-y-4">
-      <BackLink to="/weekly" label="Haftalik testlar" />
+      <BackLink to="/tests" label="Testlar" />
       <Header routeId={routeId} />
       {id && t.isPending && <SkeletonList rows={3} />}
       {t.isError && <ErrorState message={t.error.message} onRetry={() => t.refetch()} />}

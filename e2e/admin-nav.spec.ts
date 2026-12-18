@@ -15,7 +15,6 @@ const SIDE = [
   "Toʻlovlar",
   "Xabarlar",
   "Testlar",
-  "Offline testlar",
   "Statistika",
   "Eʼlon yuborish",
   "AI yordamchi",

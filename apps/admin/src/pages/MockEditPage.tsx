@@ -84,7 +84,7 @@ function useSave(id: string | undefined) {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["mocks"] });
-      navigate("/mocks");
+      navigate("/tests");
     },
   });
 }
@@ -223,7 +223,7 @@ export function MockEditPage() {
   });
   return (
     <div className="space-y-4">
-      <BackLink to="/mocks" label="Mocklar" />
+      <BackLink to="/tests" label="Testlar" />
       <Header routeId={routeId} />
       {id && m.isPending && <SkeletonList rows={3} />}
       {m.isError && <ErrorState message={m.error.message} onRetry={() => m.refetch()} />}

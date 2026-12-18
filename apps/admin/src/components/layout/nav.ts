@@ -2,7 +2,6 @@ import { STAFF_PERMISSIONS, TRASH_ANY_PERMS, type RoleName, type StaffPermission
 import {
   ChartColumn,
   Ellipsis,
-  FileSpreadsheet,
   ListChecks,
   Megaphone,
   MessageCircle,
@@ -47,7 +46,11 @@ const PATH_PERMS: [string, Need][] = [
   ["/trash", TRASH_ANY_PERMS],
   ["/weekly", "TESTS"],
   ["/mocks", "TESTS"],
-  ["/tests", "TESTS"],
+  // R-10: ro'yxat ikkala huquqqa ochiq, yaratish turiga qarab
+  ["/tests/new/paper", "GROUPS"],
+  ["/tests/new/file", "TESTS"],
+  ["/tests/new/bank", "TESTS"],
+  ["/tests", ["TESTS", "GROUPS"]],
   ["/groups", "GROUPS"],
   ["/offline", "GROUPS"],
   ["/attendance", "GROUPS"],
@@ -88,9 +91,14 @@ const COMMON_GROUPS: NavGroup[] = [
       },
       { to: "/payments", label: "Toʻlovlar", Icon: Wallet, perm: "PAYMENTS" },
       { to: "/messages", label: "Xabarlar", Icon: MessageCircle, perm: "STUDENTS" },
-      // R-10 gacha ikki ro'yxat: ilovadagi (tez test) va qog'ozdagi
-      { to: "/tests", label: "Testlar", sub: "Ilovada", Icon: ListChecks, perm: "TESTS" },
-      { to: "/offline", label: "Offline testlar", sub: "Qogʻozda", Icon: FileSpreadsheet, perm: "GROUPS" },
+      // R-10: qog'ozdagi va ilovadagi testlar bitta bo'limda
+      {
+        to: "/tests",
+        label: "Testlar",
+        sub: "Qogʻozda va ilovada",
+        Icon: ListChecks,
+        perm: ["TESTS", "GROUPS"],
+      },
     ],
   },
 ];
@@ -138,6 +146,7 @@ const OWNER: Record<string, string> = {
   "/attendance": "/groups",
   "/weekly": "/tests",
   "/mocks": "/tests",
+  "/offline": "/tests",
 };
 
 const under = (pathname: string, to: string) =>

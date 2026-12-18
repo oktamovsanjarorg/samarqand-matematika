@@ -25,7 +25,7 @@ describe("T-205 orqaga havolasi: sahifaning bo'limi", () => {
 describe("R-06 menyu: yon menyu, pastki 5 tab va Yana", () => {
   it("yon menyu panel-02 tartibida: har kungi ish, tahlil, boshqaruv; Davomat alohida bo'lim emas", () => {
     expect(teacher().map((g) => labels(g.items))).toEqual([
-      ["Bugun", "Guruhlar", "Bot foydalanuvchilar", "Toʻlovlar", "Xabarlar", "Testlar", "Offline testlar"],
+      ["Bugun", "Guruhlar", "Bot foydalanuvchilar", "Toʻlovlar", "Xabarlar", "Testlar"],
       ["Statistika", "Eʼlon yuborish", "AI yordamchi"],
       ["Sozlamalar", "Axlat qutisi"],
     ]);
@@ -38,7 +38,7 @@ describe("R-06 menyu: yon menyu, pastki 5 tab va Yana", () => {
 
   it("Yana: pastki paneldagi tablar takrorlanmaydi", () => {
     expect(moreGroups(teacher()).map((g) => labels(g.items))).toEqual([
-      ["Xabarlar", "Testlar", "Offline testlar"],
+      ["Xabarlar", "Testlar"],
       ["Statistika", "Eʼlon yuborish", "AI yordamchi"],
       ["Sozlamalar", "Axlat qutisi"],
     ]);
