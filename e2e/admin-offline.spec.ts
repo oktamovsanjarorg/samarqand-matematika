@@ -112,8 +112,8 @@ test("T-165, T-181: eski Excel (.xls) fayldan natija: son katak va bo'sh katak t
   await page.getByLabel("Excel yoki CSV fayl").setInputFiles("e2e/fixtures/offline-results.xls");
   await next(page);
   const preview = page.getByTestId("offline-preview");
-  await expect(preview).toContainText("2 savol");
-  await expect(preview).toContainText(/1 tasi roʻyxatda yoʻq|2 tasi roʻyxatda yoʻq|Hammasi roʻyxatda/);
+  await expect(preview).toContainText("4 savol");
+  await expect(preview).toContainText("Faylda shunday yozilgan, 3/4");
   await page.screenshot({ path: "e2e/.results/admin-offline-xls.png", fullPage: true });
   await next(page);
   await expect(page.getByRole("button", { name: "Oddiy ball" })).toBeVisible();
