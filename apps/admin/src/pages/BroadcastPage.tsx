@@ -5,7 +5,7 @@ import {
   type BroadcastAudience,
   type BroadcastResult,
 } from "@samarqand/shared";
-import { Block, Button, Chips } from "@samarqand/ui";
+import { Block, Button, Chips, MultiChips, parseList } from "@samarqand/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Send } from "lucide-react";
 import { useState } from "react";
@@ -30,18 +30,20 @@ const AUDIENCE_CHIPS: Record<BroadcastAudience, string> = {
 
 interface Target {
   audience: BroadcastAudience;
-  groupId: string;
+  /** Tanlangan guruhlar; bo'sh = hamma guruh */
+  groupIds: string[];
 }
 
 /** Qabul qiluvchilar soni: matnga bog'liq emas, shuning uchun soxta matn bilan dryRun */
 function useRecipients(t: Target) {
   return useQuery({
-    queryKey: ["broadcast-count", t.audience, t.groupId],
+    queryKey: ["broadcast-count", t.audience, t.groupIds],
     queryFn: () =>
       api.post<BroadcastResult>("/admin/broadcast", {
         text: ".",
         audience: t.audience,
-        groupId: t.groupId || null,
+        groupId: t.groupIds[0] ?? null,
+        groupIds: t.groupIds,
         dryRun: true,
       }),
   });
@@ -61,15 +63,17 @@ function TargetPicker({ value, onChange }: { value: Target; onChange: (t: Target
           value={value.audience}
           onChange={(audience) => onChange({ ...value, audience })}
         />
-        <Chips
+        <MultiChips
           inBlock
           label="Guruh"
-          options={[
-            { value: "", label: "Hamma guruh" },
-            ...activeGroups(groups.data).map((g) => ({ value: g.id, label: g.name })),
-          ]}
-          value={value.groupId}
-          onChange={(groupId) => onChange({ ...value, groupId })}
+          allLabel="Hamma guruh"
+          options={activeGroups(groups.data).map((g) => ({
+            value: g.id,
+            label: g.name,
+            count: g.studentCount,
+          }))}
+          value={value.groupIds}
+          onChange={(groupIds) => onChange({ ...value, groupIds })}
         />
       </div>
     </Block>
@@ -113,7 +117,8 @@ function useSend(draft: Draft, target: Target, onDone: () => void) {
       api.post<BroadcastResult>("/admin/broadcast", {
         ...draft,
         audience: target.audience,
-        groupId: target.groupId || null,
+        groupId: target.groupIds[0] ?? null,
+        groupIds: target.groupIds,
         dryRun: false,
       }),
     onSuccess: () => {
@@ -133,7 +138,7 @@ function useInitial(): { text: string; target: Target } {
   const unlinked = params.get("audience") === "unlinked";
   return {
     text: unlinked ? UNLINKED_REMINDER_TEXT : "",
-    target: { audience: unlinked ? "unlinked" : "all", groupId: params.get("group") ?? "" },
+    target: { audience: unlinked ? "unlinked" : "all", groupIds: parseList(params.get("group")) },
   };
 }
 
@@ -166,7 +171,12 @@ function Actions({ d, target, n, onDone }: { d: Draft; target: Target; n: number
           onSend={() => send.mutate()}
         />
         <ScheduleControls
-          body={{ ...d, audience: target.audience, groupId: target.groupId || null }}
+          body={{
+            ...d,
+            audience: target.audience,
+            groupId: target.groupIds[0] ?? null,
+            groupIds: target.groupIds,
+          }}
           ready={ready && n > 0}
           onDone={onDone}
         />

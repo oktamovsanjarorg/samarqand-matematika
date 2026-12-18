@@ -1,5 +1,5 @@
 import type { Prisma } from "@samarqand/db";
-import type { BroadcastAudience } from "@samarqand/shared";
+import { targetGroups, type BroadcastAudience } from "@samarqand/shared";
 import { ACTIVE_STUDENT } from "../common/active-student";
 import { PERSON_SELECT } from "../common/person";
 import type { PrismaService } from "../prisma/prisma.service";
@@ -8,9 +8,14 @@ const SELECT = { id: true, telegramId: true, ...PERSON_SELECT } satisfies Prisma
 export type Recipient = Prisma.UserGetPayload<{ select: typeof SELECT }>;
 
 /** O'quvchi sharti: faol o'quvchi (BR-S13), kerak bo'lsa bitta guruhdan; unlinked (T-137): tasdiqlangan ota-onasi yo'q */
-function studentWhere(t: { audience: BroadcastAudience; groupId: string | null }): Prisma.UserWhereInput {
+function studentWhere(t: {
+  audience: BroadcastAudience;
+  groupId: string | null;
+  groupIds?: string[] | undefined;
+}): Prisma.UserWhereInput {
+  const groups = targetGroups(t);
   const extra: Prisma.StudentProfileWhereInput = {
-    ...(t.groupId ? { groupId: t.groupId } : {}),
+    ...(groups.length ? { groupId: { in: groups } } : {}),
     ...(t.audience === "unlinked" ? { parents: { none: { status: "APPROVED" } } } : {}),
   };
   return { AND: [ACTIVE_STUDENT, { student: { is: extra } }] };
@@ -22,7 +27,7 @@ function studentWhere(t: { audience: BroadcastAudience; groupId: string | null }
  */
 export async function audienceOf(
   prisma: PrismaService,
-  t: { audience: BroadcastAudience; groupId: string | null },
+  t: { audience: BroadcastAudience; groupId: string | null; groupIds?: string[] | undefined },
 ): Promise<{ people: Recipient[]; offBot: number }> {
   const student = studentWhere(t);
   const unlinked = t.audience === "unlinked";

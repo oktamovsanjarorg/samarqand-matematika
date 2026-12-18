@@ -4,6 +4,7 @@ import {
   type BroadcastContent,
   type BroadcastInput,
   type BroadcastResult,
+  targetGroups,
 } from "@samarqand/shared";
 import { AuditService } from "../audit/audit.service";
 import { personName } from "../common/person";
@@ -30,8 +31,13 @@ export class BroadcastService {
 
   /** actorId null: rejalashtirilgan e'lonni yozgan xodim o'chgan (T-289) */
   async send(actorId: string | null, input: BroadcastInput): Promise<BroadcastResult> {
-    const { text, audience, groupId } = input;
-    if (groupId && !(await this.prisma.group.count({ where: { id: groupId } })))
+    const { text, audience } = input;
+    const groupIds = targetGroups(input);
+    const groupId = groupIds[0] ?? null;
+    if (
+      groupIds.length &&
+      (await this.prisma.group.count({ where: { id: { in: groupIds } } })) < groupIds.length
+    )
       throw new NotFoundException("Guruh topilmadi");
     const { people, offBot } = await audienceOf(this.prisma, input);
     if (input.dryRun) return { recipients: people.length, sent: 0, offBot };
@@ -43,6 +49,7 @@ export class BroadcastService {
         text,
         audience,
         groupId,
+        groupIds,
         photo: input.photo ?? null,
         recipients: people.length,
         createdById: actorId,
@@ -59,7 +66,7 @@ export class BroadcastService {
       action: "broadcast.send",
       entity: "Broadcast",
       ...(groupId ? { entityId: groupId } : {}),
-      data: { audience, groupId, recipients: people.length, sent, text },
+      data: { audience, groupId, groupIds, recipients: people.length, sent, text },
     });
     return { recipients: people.length, sent, offBot };
   }

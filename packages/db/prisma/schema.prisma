@@ -821,6 +821,8 @@ model BroadcastPlan {
   /// BROADCAST_AUDIENCES dan biri
   audience    String
   groupId     String?
+  /// t1218: bir nechta guruh; groupId — birinchisi
+  groupIds    String[] @default([])
   appButton   Boolean  @default(true)
   /// MEDIA_DIR/broadcast ichidagi fayl nomi (T-362)
   photo       String?
@@ -955,6 +957,8 @@ model Broadcast {
   /// BROADCAST_AUDIENCES dan biri
   audience    String
   groupId     String?
+  /// t1218: bir nechta guruh; groupId — birinchisi
+  groupIds    String[]            @default([])
   photo       String?
   recipients  Int                 @default(0)
   sent        Int                 @default(0)

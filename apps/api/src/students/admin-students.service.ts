@@ -158,18 +158,30 @@ export function searchWhere(q?: string): Prisma.UserWhereInput {
   return { AND: query.words.map(wordWhere) };
 }
 
-/** Guruh: "" hammasi, "none" guruhsiz, aks holda guruh id */
-export function groupWhere(groupId?: string): Prisma.UserWhereInput {
-  if (!groupId) return {};
+/** Guruhlar ro'yxati: "a,b,none" (t1218: bir nechta tanlash); bo'sh = hammasi */
+export function parseGroups(raw?: string): string[] {
+  return [
+    ...new Set(
+      (raw ?? "")
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean),
+    ),
+  ].slice(0, 100);
+}
+
+/** Guruh: [] hammasi, "none" guruhsiz, aks holda guruh id lar (birortasida bo'lsa kifoya) */
+export function groupWhere(groups: string[]): Prisma.UserWhereInput {
+  if (!groups.length) return {};
+  const ids = groups.filter((g) => g !== "none");
+  const or: Prisma.UserWhereInput[] = ids.length ? [{ student: { groupId: { in: ids } } }] : [];
   // BR-S13: arxiv guruhdagi ham guruhga qo'shilmagan sanaladi
-  if (groupId === "none")
-    return {
-      OR: [
-        { student: null },
-        { student: { is: { OR: [{ groupId: null }, { group: { is: { isActive: false } } }] } } },
-      ],
-    };
-  return { student: { groupId } };
+  if (ids.length < groups.length)
+    or.push(
+      { student: null },
+      { student: { is: { OR: [{ groupId: null }, { group: { is: { isActive: false } } }] } } },
+    );
+  return { OR: or };
 }
 
 /** Ustoz va yordamchi: o'quvchilar ro'yxati, qabul qilish, kirish rejimi (BR-S03) */
@@ -183,15 +195,15 @@ export class AdminStudentsService {
   ) {}
 
   /** filter "new": ustoz hali qabul qilmaganlar, "unpaid": to'lamaganlar. q: ism, username yoki telefon */
-  async list(filter: StudentFilter, q?: string, groupId?: string): Promise<AdminStudentRow[]> {
+  async list(filter: StudentFilter, q?: string, groups: string[] = []): Promise<AdminStudentRow[]> {
     // T-298: "Hammasi" (guruh tanlanmagan) — o'quvchilar bilan ota-onalar ham
     // "new" — hali o'quvchi bo'lmaganlar navbati, shuning uchun mezon unga qo'llanmaydi
-    const everyone = filter === "all" && !groupId;
+    const everyone = filter === "all" && !groups.length;
     let who: Prisma.UserWhereInput = STUDENT_WHERE;
     if (filter === "new") who = { role: "STUDENT" };
     if (everyone) who = { role: { in: ["STUDENT", "PARENT"] } };
     const where: Prisma.UserWhereInput = {
-      AND: [who, filterWhere(filter), groupWhere(groupId), searchWhere(q)],
+      AND: [who, filterWhere(filter), groupWhere(groups), searchWhere(q)],
     };
     const rows = await this.prisma.user.findMany({
       where,

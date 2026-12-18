@@ -149,7 +149,7 @@ describe("faol o'quvchi: yagona ta'rif (BR-S13)", () => {
   });
 
   it("BR-S13: «Guruhga qo'shilmaganlar»: guruhsiz va arxiv guruhdagi, faol guruhdagi emas", async () => {
-    const rows = await f.app.get(AdminStudentsService).list("all", undefined, "none");
+    const rows = await f.app.get(AdminStudentsService).list("all", undefined, ["none"]);
     const got = new Set(rows.map((r) => r.id));
     expect(got.has(ids.noGroup!)).toBe(true);
     expect(got.has(ids.inArchive!)).toBe(true);

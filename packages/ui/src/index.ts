@@ -2,6 +2,7 @@
 export { Avatar, avatarTone, initials } from "./avatar";
 export { Button, Count, IconButton, type ButtonVariant } from "./button";
 export { Chips, type ChipOption } from "./chips";
+export { MultiChips, toggleIn, parseList, joinList } from "./multi-chips";
 export { cx } from "./cx";
 export { Field } from "./field";
 export { Block, Hero, Note, Page } from "./layout";

@@ -1,5 +1,5 @@
 import type { PaymentStudentRow } from "@samarqand/shared";
-import { Block, Chips } from "@samarqand/ui";
+import { Block, MultiChips } from "@samarqand/ui";
 import { useState } from "react";
 import { useSort } from "../../lib/sort";
 import { PAY_STUDENT_SORTS } from "../../lib/sorts";
@@ -13,11 +13,19 @@ const NO_GROUP = "Guruhsiz";
 const groupOf = (s: PaymentStudentRow) => s.groupName ?? NO_GROUP;
 
 /** T-361: qarzdorlarni guruh bo'yicha toraytirish (ro'yxatda borlaridan) */
-function GroupPick(p: { rows: PaymentStudentRow[]; value: string; onChange: (g: string) => void }) {
+function GroupPick(p: { rows: PaymentStudentRow[]; value: string[]; onChange: (g: string[]) => void }) {
   const names = [...new Set(p.rows.map(groupOf))].sort((a, b) => a.localeCompare(b));
-  if (names.length < 2 && !p.value) return null;
-  const options = [{ value: "", label: "Hamma guruh" }, ...names.map((n) => ({ value: n, label: n }))];
-  return <Chips label="Guruh" options={options} value={p.value} onChange={p.onChange} />;
+  if (names.length < 2 && !p.value.length) return null;
+  const options = names.map((n) => ({ value: n, label: n }));
+  return (
+    <MultiChips
+      label="Guruh"
+      allLabel="Hamma guruh"
+      options={options}
+      value={p.value}
+      onChange={p.onChange}
+    />
+  );
 }
 
 /**
@@ -27,7 +35,7 @@ function GroupPick(p: { rows: PaymentStudentRow[]; value: string; onChange: (g: 
 export function PayList(props: { rows: PaymentStudentRow[]; debt: boolean; hidden?: boolean }) {
   const { rows, hidden } = props;
   const debt = props.debt && !hidden;
-  const [group, setGroup] = useState("");
+  const [group, setGroup] = useState<string[]>([]);
   const [cash, setCash] = useState<string | null>(null);
   const [follow, setFollow] = useState<string | null>(null);
   // To'laganlarda "eng eski qarz" ma'nosiz: ular ism bo'yicha
@@ -35,7 +43,7 @@ export function PayList(props: { rows: PaymentStudentRow[]; debt: boolean; hidde
     debt ? "payment-students" : "payment-paid",
     debt ? PAY_STUDENT_SORTS : PAY_STUDENT_SORTS.slice(1),
   );
-  const shown = sort.apply(rows.filter((s) => !debt || !group || groupOf(s) === group));
+  const shown = sort.apply(rows.filter((s) => !debt || !group.length || group.includes(groupOf(s))));
   // Ro'yxat yangilansa oyna ham yangi ma'lumotni ko'rsatadi
   const target = rows.find((s) => s.id === cash);
   return (
