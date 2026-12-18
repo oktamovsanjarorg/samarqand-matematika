@@ -34,11 +34,8 @@ export function ShareImages({ t }: { t: AdminOfflineTestDetail }) {
     setTimeout(() => setCopied(false), 2000);
   };
   return (
-    <section className="card space-y-3" data-testid="offline-share">
-      <div>
-        <h2 className="font-bold">Kanal uchun</h2>
-        <p className="text-xs text-hint">Reyting rasmi va post matni: familiya va ism bosh harfi bilan</p>
-      </div>
+    <div className="space-y-3" data-testid="offline-share">
+      <p className="text-sub text-hint">Reyting rasmi va post matni: familiya va ism bosh harfi bilan</p>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Nechtasi">
         {TOPS.map((n) => (
           <button
@@ -67,6 +64,6 @@ export function ShareImages({ t }: { t: AdminOfflineTestDetail }) {
         </Button>
       </div>
       {error && <p className="text-sm text-danger">{error}</p>}
-    </section>
+    </div>
   );
 }

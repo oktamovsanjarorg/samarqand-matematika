@@ -35,6 +35,7 @@ test("T-260, BR-C06: o'chirilgan offline test axlat qutisidan natijalari bilan t
   await expect(row).toBeHidden();
 
   await page.goto(`http://127.0.0.1:5191/admin/offline/${t.id}`);
+  await page.getByRole("tab", { name: "Oʻquvchilar" }).click();
   await expect(page.getByText("Birinchi Qator")).toBeVisible();
 });
 
@@ -51,6 +52,7 @@ test("T-265, T-286: offline test natijalari Excel'ga va PDF: ball, daraja, fan b
     sections: [{ title: "Algebra", questions: [1, 2] }],
   });
   await loginAdmin(page, request, `offline/${t.id}`);
+  await page.getByRole("button", { name: "Excel, PDF, chop etish" }).click();
   const xlsx = await downloadText(page, page.getByRole("button", { name: "Excelʼga yuklab olish" }));
   expect(xlsx.name).toMatch(/Excel offline \d+ 2026-12-02\.xlsx$/);
   expect(xlsx.text).toContain(

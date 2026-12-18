@@ -1,6 +1,6 @@
 import type { AdminOfflineTestDetail, OfflineAbsentResult, OfflineAbsentRow } from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, UserX } from "lucide-react";
+import { Check } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../lib/api";
 import { Button } from "../ui";
@@ -46,6 +46,15 @@ function NoteField(p: { value: string; onChange: (v: string) => void }) {
   );
 }
 
+/** Testga kelmaganlar (guruhi bor testda); "Umumiy" qatori va oyna shu so'rovni baham ko'radi */
+export function useAbsent(t: AdminOfflineTestDetail) {
+  return useQuery({
+    queryKey: ["offline-absent", t.id],
+    queryFn: () => api.get<OfflineAbsentRow[]>(`/admin/offline-tests/${t.id}/absent`),
+    enabled: !!t.groupName,
+  });
+}
+
 /**
  * T-283 (ustoz so'rovi 4): testga kelmagan guruh a'zolari. Ustoz belgilab, izoh yozib, ota-onalariga
  * ogohlantirish yuboradi. Har o'quvchiga bir marta; ota-onasi ulanmaganlar belgilanmaydi
@@ -53,10 +62,7 @@ function NoteField(p: { value: string; onChange: (v: string) => void }) {
 export function AbsentNotice({ t }: { t: AdminOfflineTestDetail }) {
   const qc = useQueryClient();
   const key = ["offline-absent", t.id];
-  const list = useQuery({
-    queryKey: key,
-    queryFn: () => api.get<OfflineAbsentRow[]>(`/admin/offline-tests/${t.id}/absent`),
-  });
+  const list = useAbsent(t);
   const [off, setOff] = useState<Set<string>>(new Set());
   const [note, setNote] = useState("");
   const rows = list.data ?? [];
@@ -78,13 +84,10 @@ export function AbsentNotice({ t }: { t: AdminOfflineTestDetail }) {
       return n;
     });
   return (
-    <section className="card space-y-3" data-testid="offline-absent">
-      <div>
-        <h2 className="flex items-center gap-1.5 font-bold">
-          <UserX size={18} className="text-danger" /> Testga kelmaganlar: {rows.length}
-        </h2>
-        <p className="text-xs text-hint">{t.groupName} guruhidan natijasi yoʻq oʻquvchilar</p>
-      </div>
+    <div className="space-y-3" data-testid="offline-absent">
+      <p className="text-sub text-hint">
+        Testga kelmaganlar: {rows.length}. {t.groupName} guruhidan natijasi yoʻq oʻquvchilar
+      </p>
       <ul className="divide-y divide-hint/10 text-sm">
         {rows.map((r) => (
           <Row key={r.userId} r={r} on={!off.has(r.userId)} toggle={() => toggle(r.userId)} />
@@ -101,6 +104,6 @@ export function AbsentNotice({ t }: { t: AdminOfflineTestDetail }) {
         </p>
       )}
       {send.error && <p className="text-sm text-danger">{send.error.message}</p>}
-    </section>
+    </div>
   );
 }

@@ -39,12 +39,12 @@ test("T-283: offline testga kelmaganlar ota-onasiga izoh bilan ogohlantirish", a
   });
 
   await loginAdmin(page, request, `offline/${test_.id}`);
+  await page.getByTestId("offline-absent-row").click();
   const box = page.getByTestId("offline-absent");
   await expect(box).toContainText("Testga kelmaganlar: 1");
   await expect(box).toContainText(`Kelmadi ${t}ov`);
   await expect(box).not.toContainText(`Keldi ${t}ov`);
   await box.getByLabel("Izoh (ixtiyoriy)").fill("Dushanba qayta topshiradi");
-  await box.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "e2e/.results/admin-offline-absent.png" });
   await box.getByRole("button", { name: "Ota-onalariga ogohlantirish (1)" }).click();
   await expect(box.getByRole("status")).toContainText("1 ta oʻquvchining ota-onasiga yuborildi");
