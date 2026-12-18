@@ -51,28 +51,30 @@ describe("Obuna tugashi eslatmasi (T-090, T-230)", () => {
     await sub(s.id, 2 * DAY);
     await tick();
     await tick();
-    expect(f.messagesTo(s.telegramId)).toEqual([expect.stringContaining("da tugaydi")]);
+    expect(f.messagesTo(s.telegramId)).toEqual([
+      expect.stringMatching(/^<b>Toʻlov .+ tugaydi<\/b>\n\d+-\S+gacha toʻlangan\./),
+    ]);
     expect(f.buttonsTo(s.telegramId)[0]).toMatchObject({ url: "https://miniapp.test/billing", webApp: true });
-    expect(f.messagesTo(p.telegramId)).toEqual([expect.stringContaining("<b>Obuna Egasi</b>ning obunasi")]);
+    expect(f.messagesTo(p.telegramId)).toEqual([expect.stringContaining("\n<b>Obuna Egasi</b>, ")]);
     // T-122: ota-onaga farzandning to'lov sahifasiga tugma
     const { id: studentId } = await f.prisma.studentProfile.findUniqueOrThrow({
       where: { userId: s.id },
       select: { id: true },
     });
     expect(f.buttonsTo(p.telegramId)[0]).toMatchObject({
-      text: "Obunani toʻlash",
+      text: "Qanday toʻlash",
       url: `https://miniapp.test/children/${studentId}/billing`,
       webApp: true,
     });
 
     await tick(new Date(now.getTime() + 2 * DAY + 60_000));
     await tick(new Date(now.getTime() + 2 * DAY + 120_000));
-    expect(f.messagesTo(s.telegramId)[1]).toContain("Obunangiz tugadi");
+    expect(f.messagesTo(s.telegramId)[1]).toContain("Toʻlov muddati tugadi");
     expect(f.messagesTo(s.telegramId)).toHaveLength(2);
     // T-230: tugaganda ota-onaga ham, to'lov sahifasi tugmasi bilan
     expect(f.messagesTo(p.telegramId)).toHaveLength(2);
-    expect(f.messagesTo(p.telegramId)[1]).toContain("<b>Obuna Egasi</b>ning obunasi tugadi");
-    expect(f.buttonsTo(p.telegramId)[1]).toMatchObject({ text: "Obunani toʻlash" });
+    expect(f.messagesTo(p.telegramId)[1]).toContain("Toʻlov muddati tugadi</b>\n<b>Obuna Egasi</b>");
+    expect(f.buttonsTo(p.telegramId)[1]).toMatchObject({ text: "Qanday toʻlash" });
   });
 
   it("BR-B06, T-230: tugaganiga 3 kun bo'lib to'lanmasa o'quvchi va ota-onaga yana bir marta", async () => {
@@ -82,10 +84,10 @@ describe("Obuna tugashi eslatmasi (T-090, T-230)", () => {
     await tick();
     await tick();
     expect(f.messagesTo(s.telegramId)).toEqual([
-      expect.stringContaining("Obunangiz tugaganiga 3 kun boʻldi, hali toʻlov qilinmagan"),
+      expect.stringContaining("Toʻlov muddati 3 kun oldin tugagan"),
     ]);
     expect(f.messagesTo(p.telegramId)).toEqual([
-      expect.stringContaining("<b>Obuna Egasi</b>ning obunasi tugaganiga 3 kun boʻldi"),
+      expect.stringContaining("3 kun oldin tugagan</b>\n<b>Obuna Egasi</b>"),
     ]);
     expect(f.buttonsTo(s.telegramId)[0]).toMatchObject({ url: "https://miniapp.test/billing" });
 

@@ -9,6 +9,7 @@ import { isFullAccess, type AccessFacts } from "../access/access-rules";
 import type { Note } from "./note";
 import { plainDay } from "./plain-date";
 import { esc } from "./notify.service";
+import { dayMonth, untilText } from "./when";
 
 /** Ustozga: yangi ota-ona so'rovi (T-307: qisqa, jadval bilan) */
 export const parentRequestNote = (p: {
@@ -154,9 +155,9 @@ export function uzDateTime(d: Date): string {
   return `${p.day}-${UZ_MONTHS[Number(p.month) - 1] ?? ""}, ${p.hour}:${p.minute}`;
 }
 
-/** O'quvchiga: haftalik test ochildi (T-080) */
-export const weeklyOpenText = (title: string, closesAt: Date) =>
-  `📝 Yangi haftalik test: <b>${esc(title)}</b>.\n<b>${uzDateTime(closesAt)}</b> gacha ishlang va har savolga yechim rasmini yuklang.`;
+/** O'quvchiga: haftalik test ochildi (T-080, R-12) */
+export const weeklyOpenText = (t: { title: string; closesAt: Date; questions: number }, now: Date) =>
+  `<b>Yangi haftalik test: ${esc(t.title)}</b>\n${t.questions} savol. ${untilText(t.closesAt, now)} gacha ochiq.\nHar savolga yechim rasmini yuklang.`;
 
 /** O'quvchiga: mock ochildi (T-080) */
 export const mockOpenText = (title: string, closesAt: Date) =>
@@ -238,9 +239,32 @@ export const offlineResultRetracted = (title: string) =>
 export const offlineParentRetracted = (child: string, title: string) =>
   `↩️ <b>${esc(child)}</b> uchun yuborilgan offline test <b>${esc(title)}</b> natijasi xato biriktirilgan edi, u boshqa oʻquvchiniki. Oldingi xabarni eʼtiborsiz qoldiring.`;
 
-/** Ota-onaga: farzandning offline test natijasi (T-181) */
-export const offlineParentReport = (child: string, title: string, r: OfflineMsg) =>
-  `📝 <b>${esc(child)}</b> «${esc(title)}» testida <b>${r.scaleMax} balldan ${r.score} ball</b> oldi${r.grade ? `, darajasi <b>${esc(r.grade)}</b>` : ""}. ${r.participants} kishi ichida ${r.place}-oʻrinda.`;
+/** Oldingi offline test natijasi (R-12): ota-ona o'sish yoki pasayishni ko'radi */
+export interface PreviousResult {
+  date: Date;
+  score: number;
+  scaleMax: number;
+  place: number;
+}
+
+function previousLine(p: PreviousResult | null, current: Date): string {
+  if (!p) return "";
+  const month = (d: Date) => UZ_MONTHS[d.getUTCMonth()] ?? "";
+  const when =
+    month(p.date) === month(current)
+      ? "Oldingi testda"
+      : `${month(p.date).replace(/^./u, (c) => c.toUpperCase())}da`;
+  return `\n${when} ${p.score}/${p.scaleMax}, ${p.place}-oʻrin edi.`;
+}
+
+/** Ota-onaga: farzandning offline test natijasi (T-181, R-12: birinchi qator natija) */
+export const offlineParentReport = (
+  child: string,
+  title: string,
+  r: OfflineMsg,
+  history: { date: Date; previous: PreviousResult | null },
+) =>
+  `<b>${esc(title)}: ${r.score}/${r.scaleMax}</b>\n<b>${esc(child)}</b> ${r.participants} kishidan ${r.place}-oʻrinni oldi${r.grade ? `, daraja <b>${esc(r.grade)}</b>` : ""}.${previousLine(history.previous, history.date)}`;
 
 /** Ustoz va yordamchiga: bugungi dars o'tdi, davomat olinmagan (T-270) */
 export const attendanceReminderNote = (
@@ -249,11 +273,10 @@ export const attendanceReminderNote = (
   marked: number,
   members: number,
 ): Note => ({
-  title: "⏰ Davomat olinmagan",
-  subject: group,
+  title: `⏰ ${group} davomati olinmagan`,
   rows: [
-    ["Dars", time],
-    ["Belgilangan", `${marked} / ${members}`],
+    ["Dars", `${time} da boshlangan`],
+    ["Oʻquvchi", marked ? `${members} ta, ${marked} tasi belgilangan` : `${members} ta`],
   ],
   hint: "Davomatni belgilang: ota-onalarga xabar shundan keyin boradi.",
 });
@@ -286,24 +309,6 @@ export const staffAddedText =
 export const staffRemovedText =
   "Yordamchilik huquqingiz olib tashlandi. Ilovadan oʻquvchi sifatida foydalanishingiz mumkin.";
 
-const RENEW = "Uzaytirish: ustozga naqd bering yoki ilovada Profil → Obuna va toʻlovlar.";
-const PARENT_PAY = "Ustozga naqd berishingiz yoki chekni kabinetdan yuborishingiz mumkin.";
-
-/** Obuna tugashiga oz qoldi (T-090): o'quvchiga va ota-onaga */
-export const subscriptionEndingText = (endsAt: Date) =>
-  `⏳ Obunangiz <b>${uzDateTime(endsAt)}</b> da tugaydi. Darslar va testlar yopilmasligi uchun uni uzaytiring.\n${RENEW}`;
-export const subscriptionEndingParentText = (child: string, endsAt: Date) =>
-  `⏳ <b>${esc(child)}</b>ning obunasi <b>${uzDateTime(endsAt)}</b> da tugaydi. Uzaytirilmasa pullik darslar va testlar yopiladi.\n${PARENT_PAY}`;
-export const subscriptionEndedText = `🔒 Obunangiz tugadi: pullik darslar va testlar yopildi.\n${RENEW}`;
-/** Obuna tugadi (T-230): ota-onaga ham */
-export const subscriptionEndedParentText = (child: string) =>
-  `🔒 <b>${esc(child)}</b>ning obunasi tugadi: pullik darslar va testlar yopildi.\n${PARENT_PAY}`;
-/** Tugaganiga OVERDUE kun bo'ldi, hali to'lanmagan (T-230): o'quvchiga va ota-onaga */
-export const subscriptionOverdueText = (days: number) =>
-  `⏰ Obunangiz tugaganiga ${days} kun boʻldi, hali toʻlov qilinmagan. Darslar va testlar yopiq.\n${RENEW}`;
-export const subscriptionOverdueParentText = (child: string, days: number) =>
-  `⏰ <b>${esc(child)}</b>ning obunasi tugaganiga ${days} kun boʻldi, hali toʻlov qilinmagan. Pullik darslar va testlar yopiq.\n${PARENT_PAY}`;
-
 /** Naqd to'lov qayd etildi (BR-B09): o'quvchiga va tasdiqlangan ota-onaga */
 export const cashPaymentText = (amount: string, until: string) =>
   `✅ Naqd toʻlovingiz qabul qilindi: ${amount} soʻm. Barcha darslar <b>${until}</b> gacha ochiq.`;
@@ -315,7 +320,10 @@ export const lessonNewText = (l: { title: string; course: string; topic: string;
   `📚 Yangi dars: <b>${esc(l.title)}</b>\n${esc(l.course)} · ${esc(l.topic)}${l.isFree ? "\nBepul: hamma uchun ochiq." : ""}\nIlovada: Darslar boʻlimi.`;
 
 /** Ertalabki xulosa (T-139): faqat sonlar, shaxsiy ma'lumotsiz. Ish bo'lmasa null (xabar yuborilmaydi) */
-export function dailyDigestNote(t: AdminDashboard["todo"]): Note | null {
+export function dailyDigestNote(
+  t: AdminDashboard["todo"],
+  today: { date: Date; lessons: (string | null)[] },
+): Note | null {
   const review = t.review.reduce((n, r) => n + r.count, 0);
   const rows: [string, number][] = [
     ["Yangi oʻquvchi", t.newStudents],
@@ -331,7 +339,11 @@ export function dailyDigestNote(t: AdminDashboard["todo"]): Note | null {
     ? [`Zaxira nusxa ${uzDateTime(new Date(t.backupStaleSince))} dan beri olinmagan: serverni tekshiring.`]
     : [];
   if (!todo.length && !warnings.length) return null;
-  return { title: "☀️ Bugungi ishlar", rows: todo, warnings };
+  const times = today.lessons.filter((x) => x !== null).join(", ");
+  const lessons: [string, string][] = today.lessons.length
+    ? [["Darslar", `${today.lessons.length} ta${times ? `: ${times}` : ""}`]]
+    : [];
+  return { title: `☀️ Bugun, ${dayMonth(today.date)}`, rows: [...lessons, ...todo], warnings };
 }
 
 /** Xodimlarga: qabul qilingan o'quvchi ismini o'zi o'zgartirdi (T-379, BR-S01) */

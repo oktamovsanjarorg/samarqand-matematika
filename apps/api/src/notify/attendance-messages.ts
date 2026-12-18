@@ -1,4 +1,4 @@
-import { HOMEWORK_LABELS, type AttendanceStatus, type HomeworkStatus } from "@samarqand/shared";
+import { type AttendanceStatus, type HomeworkStatus } from "@samarqand/shared";
 import { esc } from "./notify.service";
 import { plainDay } from "./plain-date";
 
@@ -8,9 +8,9 @@ const ATTENDANCE_TEXT: Record<AttendanceStatus, string> = {
   LATE: "darsga kechikdi",
 };
 const ATTENDANCE_YOU: Record<AttendanceStatus, string> = {
-  PRESENT: "darsga keldingiz",
-  ABSENT: "darsga kelmadingiz",
-  LATE: "darsga kechikdingiz",
+  PRESENT: "Darsga keldingiz",
+  ABSENT: "Darsga kelmadingiz",
+  LATE: "Darsga kechikdingiz",
 };
 
 /** Davomat xabari (T-223, BR-G03): holat, uy vazifasi va izoh. Oldin boshqasi yuborilgan bo'lsa "Tuzatish" */
@@ -23,36 +23,36 @@ export interface AttendanceNotice {
   correction: boolean;
 }
 
-const noticeHead = (n: AttendanceNotice) => (n.correction ? "✏️ Tuzatish: " : "📋 ");
-const noticeDetails = (n: AttendanceNotice) =>
-  [
-    n.homework ? `Uy vazifasi: ${HOMEWORK_LABELS[n.homework].toLowerCase()}` : null,
-    n.note ? `Izoh: ${esc(n.note)}` : null,
-  ]
-    .filter((l) => l !== null)
-    .map((l) => `\n${l}`)
-    .join("");
+/** R-12 (bot-01): birinchi qator javobning o'zi, tuzatish bo'lsa oldiga yoziladi */
+const headline = (n: AttendanceNotice, text: string) =>
+  `${n.correction ? "✏️ Tuzatish: " : ""}<b>${text}</b>`;
 
-/** Ota-onaga uy vazifasi oddiy tilda */
-const HOMEWORK_PARENT: Record<HomeworkStatus, string> = {
-  DONE: "📝 Uy vazifasini qilgan.",
-  PARTIAL: "📝 Uy vazifasini oxirigacha qilmagan.",
-  NOT_DONE: "📝 Uy vazifasini qilmagan.",
+const where = (n: AttendanceNotice) => `${plainDay(n.date)}, ${esc(n.group)}`;
+
+/** Uy vazifasi bitta so'z bilan */
+const HOMEWORK_SHORT: Record<HomeworkStatus, string> = {
+  DONE: "qilgan",
+  PARTIAL: "chala",
+  NOT_DONE: "qilmagan",
 };
 
-const parentDetails = (n: AttendanceNotice) =>
-  [n.homework ? HOMEWORK_PARENT[n.homework] : null, n.note ? `💬 Ustoz izohi: ${esc(n.note)}` : null]
-    .filter((l) => l !== null)
-    .map((l) => `\n${l}`)
-    .join("");
+const lines = (n: AttendanceNotice) =>
+  [
+    n.homework ? `\nUy vazifasi: ${HOMEWORK_SHORT[n.homework]}` : "",
+    n.note ? `\nUstoz: ${esc(n.note)}` : "",
+  ].join("");
 
-/** Ota-onaga: farzandi darsga keldi/kelmadi/kechikdi (T-055, T-223). Oddiy tilda, kun nomi bilan */
+/** Kartochka sarlavhasi (boy xabar): HTML'siz, o'sha birinchi qator */
+export const attendanceHeadline = (n: AttendanceNotice & { child: string }) =>
+  `${n.correction ? "Tuzatish: " : ""}${n.child} ${ATTENDANCE_TEXT[n.status]}`;
+
+/** Ota-onaga: farzandi darsga keldi/kelmadi/kechikdi (T-055, T-223) */
 export const attendanceParentText = (n: AttendanceNotice & { child: string }) =>
-  `${n.correction ? "✏️ Ustoz belgini tuzatdi: " : "📋 "}<b>${esc(n.child)}</b> ${plainDay(n.date)} kuni ${ATTENDANCE_TEXT[n.status]} (${esc(n.group)}).${parentDetails(n)}`;
+  `${headline(n, `${esc(n.child)} ${ATTENDANCE_TEXT[n.status]}`)}\n${where(n)}${lines(n)}`;
 
 /** O'quvchining o'ziga (T-223) */
 export const attendanceStudentText = (n: AttendanceNotice) =>
-  `${noticeHead(n)}${n.date} kuni ${ATTENDANCE_YOU[n.status]} (${esc(n.group)}).${noticeDetails(n)}`;
+  `${headline(n, ATTENDANCE_YOU[n.status])}\n${where(n)}${lines(n)}`;
 
 /** T-243: xabari ketgan belgi olib tashlandi (adashib qo'yilgan) */
 export interface AttendanceCancel {

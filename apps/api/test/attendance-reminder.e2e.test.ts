@@ -49,7 +49,7 @@ describe("T-270 jadval bo'yicha bugungi darslar va davomat eslatmasi", () => {
     expect(
       msgs.some((m) =>
         m.includes(
-          `<b>⏰ Davomat olinmagan</b>\n<b>${g.name}</b>\nDars: <b>08:00</b>\nBelgilangan: <b>0 / 1</b>`,
+          `<b>⏰ ${g.name} davomati olinmagan</b>\nDars: <b>08:00 da boshlangan</b>\nOʻquvchi: <b>1 ta</b>`,
         ),
       ),
     ).toBe(true);

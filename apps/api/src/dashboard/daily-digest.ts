@@ -3,6 +3,7 @@ import { Prisma } from "@samarqand/db";
 import { Ticker } from "../common/ticker";
 import { tashkentDayStart } from "../common/time";
 import { ENV, type Env } from "../config/env";
+import { lessonsToday } from "../groups/lessons-today";
 import { dailyDigestNote } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -44,9 +45,10 @@ export class DailyDigest implements OnModuleInit, OnModuleDestroy {
     if (now.getTime() - dayStart.getTime() < DIGEST_HOUR * HOUR) return false;
     const day = new Date(dayStart.getTime() + 5 * HOUR).toISOString().slice(0, 10);
     if (!(await this.claim(day))) return false;
-    const note = dailyDigestNote((await this.dashboard.get(now)).todo);
+    const lessons = (await lessonsToday(this.prisma, now)).map((l) => l.time);
+    const note = dailyDigestNote((await this.dashboard.get(now)).todo, { date: now, lessons });
     if (!note) return false;
-    await this.notify.toStaff(note, this.notify.adminButton("Admin panelni ochish", "/"));
+    await this.notify.toStaff(note, this.notify.adminButton("Panelni ochish", "/"));
     return true;
   }
 

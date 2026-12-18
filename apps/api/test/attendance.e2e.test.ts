@@ -46,7 +46,6 @@ const put = (g: string, marks: Mark[], date = DATE) =>
   f.call("PUT", `/admin/groups/${g}/attendance`, f.teacher, { date, marks });
 /** Toshkent bo'yicha bugun: xabar faqat bugun va kechaga boradi (T-242) */
 const TODAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tashkent" }).format(new Date());
-const HUMAN = TODAY.split("-").reverse().join(".");
 /** Ota-onaga sana oddiy tilda: "Shanba, 12-dekabr" */
 const PLAIN = plainDay(TODAY);
 /** Xabarlar fonda ketadi: tekshirishdan oldin navbat kutiladi */
@@ -74,21 +73,32 @@ describe("davomat (T-055, BR-G02, BR-G03)", () => {
     const sheet = res.json() as AttendanceSheet;
     expect(sheet.rows.find((r) => r.userId === b.id)).toMatchObject({ status: "LATE", note: "10 daqiqa" });
     expect(f.messagesTo(pa.telegramId)).toEqual([
-      `📋 <b>Davomat Anvar</b> ${PLAIN} kuni darsga kelmadi (Davomat guruhi).\n💬 Ustoz izohi: Kasal`,
+      `<b>Davomat Anvar darsga kelmadi</b>\n${PLAIN}, Davomat guruhi\nUstoz: Kasal`,
     ]);
     expect(f.messagesTo(a.telegramId)).toEqual([
-      `📋 ${HUMAN} kuni darsga kelmadingiz (Davomat guruhi).\nIzoh: Kasal`,
+      `<b>Darsga kelmadingiz</b>\n${PLAIN}, Davomat guruhi\nUstoz: Kasal`,
     ]);
+    // R-12: har xabarda bitta tugma, o'sha ma'lumot sahifasiga
+    const sa = await f.prisma.studentProfile.findUniqueOrThrow({ where: { userId: a.id } });
+    expect(f.buttonsTo(pa.telegramId).at(-1)).toMatchObject({
+      text: "Davomatini koʻrish",
+      url: `https://miniapp.test/?child=${sa.id}&tab=davomat`,
+    });
+    expect(f.buttonsTo(a.telegramId).at(-1)).toMatchObject({ text: "Ustozga yozish" });
+    expect(f.buttonsTo(c.telegramId).at(-1)).toMatchObject({
+      text: "Davomatni koʻrish",
+      url: "https://miniapp.test/results?tab=davomat",
+    });
     expect(f.messagesTo(pb.telegramId)).toEqual([
       expect.stringContaining(
-        "darsga kechikdi (Davomat guruhi).\n📝 Uy vazifasini oxirigacha qilmagan.\n💬 Ustoz izohi: 10 daqiqa",
+        `darsga kechikdi</b>\n${PLAIN}, Davomat guruhi\nUy vazifasi: chala\nUstoz: 10 daqiqa`,
       ),
     ]);
-    expect(f.messagesTo(b.telegramId)).toEqual([expect.stringContaining("darsga kechikdingiz")]);
+    expect(f.messagesTo(b.telegramId)).toEqual([expect.stringContaining("<b>Darsga kechikdingiz</b>")]);
     expect(f.messagesTo(pc.telegramId)).toEqual([
-      expect.stringContaining("darsga keldi (Davomat guruhi).\n📝 Uy vazifasini qilgan."),
+      expect.stringContaining("darsga keldi</b>\n" + `${PLAIN}, Davomat guruhi\nUy vazifasi: qilgan`),
     ]);
-    expect(f.messagesTo(c.telegramId)).toEqual([expect.stringContaining("darsga keldingiz")]);
+    expect(f.messagesTo(c.telegramId)).toEqual([expect.stringContaining("<b>Darsga keldingiz</b>")]);
     expect(f.messagesTo(pending.telegramId)).toEqual([]);
 
     // Qayta saqlash: hech narsa o'zgarmasa (izohsiz ham) xabar takrorlanmaydi
@@ -97,15 +107,11 @@ describe("davomat (T-055, BR-G02, BR-G03)", () => {
     expect(f.messagesTo(a.telegramId)).toHaveLength(1);
     // Holat tuzatilsa ikkalasiga "Tuzatish"
     await putToday(g, [{ userId: a.id, status: "PRESENT" }]);
-    expect(f.messagesTo(pa.telegramId)[1]).toContain(
-      `✏️ Ustoz belgini tuzatdi: <b>Davomat Anvar</b> ${PLAIN} kuni darsga keldi`,
-    );
-    expect(f.messagesTo(a.telegramId)[1]).toContain(`Tuzatish: ${HUMAN} kuni darsga keldingiz`);
+    expect(f.messagesTo(pa.telegramId)[1]).toContain("✏️ Tuzatish: <b>Davomat Anvar darsga keldi</b>");
+    expect(f.messagesTo(a.telegramId)[1]).toContain("✏️ Tuzatish: <b>Darsga keldingiz</b>");
     // Faqat uy vazifasi o'zgarsa ham "Tuzatish"
     await putToday(g, [{ userId: c.id, status: "PRESENT", homework: "NOT_DONE" }]);
-    expect(f.messagesTo(pc.telegramId)[1]).toMatch(
-      /^✏️ Ustoz belgini tuzatdi: .*\n📝 Uy vazifasini qilmagan\.$/s,
-    );
+    expect(f.messagesTo(pc.telegramId)[1]).toMatch(/^✏️ Tuzatish: .*\nUy vazifasi: qilmagan$/s);
     expect(f.messagesTo(c.telegramId)).toHaveLength(2);
     const got = (
       await f.call("GET", `/admin/groups/${g}/attendance?date=${TODAY}`, f.teacher)
@@ -138,8 +144,8 @@ describe("davomat (T-055, BR-G02, BR-G03)", () => {
     await put(g, [{ userId: a.id, status: "LATE" }], TODAY);
     await settle();
     const toParent = f.messagesTo(pa.telegramId);
-    expect(toParent[0]).toMatch(/^📋 /);
-    expect(toParent.at(-1)).toContain("darsga kechikdi");
+    expect(toParent[0]).toMatch(/^<b>/);
+    expect(toParent.at(-1)).toContain("darsga kechikdi</b>");
     expect(new Set(toParent).size).toBe(toParent.length);
     expect(f.messagesTo(b.telegramId)).toHaveLength(1);
   });

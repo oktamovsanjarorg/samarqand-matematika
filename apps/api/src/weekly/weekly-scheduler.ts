@@ -49,7 +49,7 @@ export class WeeklyScheduler implements OnModuleInit, OnModuleDestroy {
   async announce(now: Date) {
     const due = await this.prisma.weeklyTest.findMany({
       where: { isPublished: true, announcedAt: null, opensAt: { lte: now }, closesAt: { gt: now } },
-      select: { id: true, title: true, closesAt: true },
+      select: { id: true, title: true, closesAt: true, _count: { select: { questions: true } } },
     });
     for (const t of due) {
       const claimed = await this.prisma.weeklyTest.updateMany({
@@ -58,8 +58,9 @@ export class WeeklyScheduler implements OnModuleInit, OnModuleDestroy {
       });
       if (!claimed.count) continue;
       const to = await this.access.fullAccessStudentIds();
-      const open = this.notify.appButton("Testni ochish", `weekly/${t.id}`);
-      await Promise.all(to.map((id) => this.notify.toUser(id, weeklyOpenText(t.title, t.closesAt), open)));
+      const open = this.notify.appButton("Testni boshlash", `weekly/${t.id}`);
+      const text = weeklyOpenText({ ...t, questions: t._count.questions }, now);
+      await Promise.all(to.map((id) => this.notify.toUser(id, text, open)));
     }
   }
 
