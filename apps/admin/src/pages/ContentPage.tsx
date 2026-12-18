@@ -1,10 +1,12 @@
 import type { AdminCourseTree } from "@samarqand/shared";
+import { Block, Tag } from "@samarqand/ui";
 import { useState } from "react";
 import { InlineForm } from "../components/InlineForm";
 import { QuestionSearch } from "../components/QuestionSearch";
 import { RowActions } from "../components/RowActions";
 import { TopicBlock } from "../components/TopicBlock";
-import { Badge, Button, EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
+import { Bleed, PageHead } from "../components/today/LinkRow";
+import { Button, EmptyState, ErrorState, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
 import { moved, reorder, useTree, useTreeMutation } from "../lib/content";
 
@@ -18,9 +20,9 @@ function CourseHeader(p: {
   const { course, ...actions } = p;
   return (
     <div className="space-y-1">
-      <h2 className="break-words text-lg font-extrabold">{course.title}</h2>
+      <h2 className="break-words text-block">{course.title}</h2>
       <div className="flex items-center justify-between gap-2">
-        {course.isPublished ? <Badge tone="success">Nashr qilingan</Badge> : <Badge>Qoralama</Badge>}
+        {course.isPublished ? <Tag tone="ok">Nashr qilingan</Tag> : <Tag tone="warn">Qoralama</Tag>}
         <RowActions name={course.title} {...actions} />
       </div>
     </div>
@@ -43,7 +45,7 @@ function CourseCard(p: { course: AdminCourseTree; siblings: string[]; index: num
   const error = update.error ?? remove.error ?? addTopic.error ?? order.error;
 
   return (
-    <article className="card space-y-3" data-testid="course">
+    <article className="space-y-3 bg-section px-4 py-3.5 md:rounded-block" data-testid="course">
       {renaming ? (
         <InlineForm
           label="Saqlash"
@@ -69,7 +71,7 @@ function CourseCard(p: { course: AdminCourseTree; siblings: string[]; index: num
       >
         {course.isPublished ? "Nashrdan olish" : "Nashr qilish"}
       </Button>
-      <div className="space-y-2">
+      <div className="-mx-4 divide-y divide-line border-y border-line">
         {course.topics.map((t, i) => (
           <TopicBlock key={t.id} topic={t} siblings={course.topics.map((x) => x.id)} index={i} />
         ))}
@@ -91,19 +93,20 @@ export function ContentPage() {
   const ids = tree.data?.map((c) => c.id) ?? [];
 
   return (
-    <div className="space-y-4">
-      <PageTitle title="Kontent" />
-      <p className="text-sm text-hint">
-        Kurs → mavzu → dars. Oʻquvchi faqat nashr qilingan kurs va darslarni koʻradi.
-      </p>
-      <QuestionSearch />
-      <InlineForm
-        label="Kurs"
-        placeholder="Yangi kurs nomi"
-        busy={addCourse.isPending}
-        onSubmit={(t) => addCourse.mutate(t)}
-      />
-      {addCourse.error && <p className="text-sm text-danger">{addCourse.error.message}</p>}
+    <Bleed>
+      <PageHead title="Kontent" sub="Kurs, mavzu, dars. Oʻquvchi faqat nashr qilinganlarni koʻradi" />
+      <Block>
+        <div className="space-y-3">
+          <QuestionSearch />
+          <InlineForm
+            label="Kurs"
+            placeholder="Yangi kurs nomi"
+            busy={addCourse.isPending}
+            onSubmit={(t) => addCourse.mutate(t)}
+          />
+          {addCourse.error && <p className="text-sm text-danger">{addCourse.error.message}</p>}
+        </div>
+      </Block>
       {tree.isPending && <SkeletonList rows={2} />}
       {tree.isError && <ErrorState message={tree.error.message} onRetry={() => tree.refetch()} />}
       {tree.data?.length === 0 && (
@@ -112,6 +115,6 @@ export function ContentPage() {
       {tree.data?.map((c, i) => (
         <CourseCard key={c.id} course={c} siblings={ids} index={i} />
       ))}
-    </div>
+    </Bleed>
   );
 }

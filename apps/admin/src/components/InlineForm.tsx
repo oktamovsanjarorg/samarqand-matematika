@@ -24,7 +24,7 @@ export function InlineForm(props: {
         placeholder={props.placeholder}
         aria-label={props.placeholder}
         maxLength={200}
-        className="min-h-11 min-w-0 flex-1 rounded-xl border border-hint/25 bg-section px-3 text-sm"
+        className="min-h-11 min-w-0 flex-1 rounded-ctl border border-field bg-section px-3 text-sm outline-none focus:border-link"
       />
       <Button type="submit" busy={props.busy} disabled={!value.trim()}>
         {!props.initial && <Plus size={16} />} {props.label}
