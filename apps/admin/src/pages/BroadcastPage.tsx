@@ -1,11 +1,11 @@
 import {
-  BROADCAST_AUDIENCE_LABELS,
   BROADCAST_AUDIENCES,
   RECALL_HOURS,
   UNLINKED_REMINDER_TEXT,
   type BroadcastAudience,
   type BroadcastResult,
 } from "@samarqand/shared";
+import { Block, Button, Chips } from "@samarqand/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Send } from "lucide-react";
 import { useState } from "react";
@@ -16,11 +16,17 @@ import { Editor, maxOf } from "../components/broadcast/Editor";
 import { Preview } from "../components/broadcast/Preview";
 import { TestSend } from "../components/broadcast/TestSend";
 import { ScheduleControls, ScheduledList } from "../components/broadcast/Schedule";
-import { Button, PageTitle } from "../components/ui";
+import { Bleed, PageHead } from "../components/today/LinkRow";
 import { api } from "../lib/api";
 import { activeGroups, useGroups } from "../lib/groups";
 
-const field = "min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
+/** Chiplardagi qisqa nom (panel-21) */
+const AUDIENCE_CHIPS: Record<BroadcastAudience, string> = {
+  students: "Oʻquvchilar",
+  parents: "Ota-onalar",
+  all: "Ikkalasi",
+  unlinked: "Ota-onasi ulanmaganlar",
+};
 
 interface Target {
   audience: BroadcastAudience;
@@ -41,57 +47,58 @@ function useRecipients(t: Target) {
   });
 }
 
+const AUDIENCES = BROADCAST_AUDIENCES.map((value) => ({ value, label: AUDIENCE_CHIPS[value] }));
+
 function TargetPicker({ value, onChange }: { value: Target; onChange: (t: Target) => void }) {
   const groups = useGroups();
   return (
-    <div className="grid gap-2 sm:grid-cols-2">
-      <select
-        value={value.audience}
-        onChange={(e) => onChange({ ...value, audience: e.target.value as BroadcastAudience })}
-        aria-label="Kimga"
-        className={field}
-      >
-        {BROADCAST_AUDIENCES.map((a) => (
-          <option key={a} value={a}>
-            {BROADCAST_AUDIENCE_LABELS[a]}
-          </option>
-        ))}
-      </select>
-      <select
-        value={value.groupId}
-        onChange={(e) => onChange({ ...value, groupId: e.target.value })}
-        aria-label="Guruh"
-        className={field}
-      >
-        <option value="">Barcha guruhlar</option>
-        {activeGroups(groups.data).map((g) => (
-          <option key={g.id} value={g.id}>
-            {g.name}
-          </option>
-        ))}
-      </select>
-    </div>
+    <Block title="Kimga">
+      <div className="flex flex-col gap-2.5">
+        <Chips
+          inBlock
+          label="Kimga"
+          options={AUDIENCES}
+          value={value.audience}
+          onChange={(audience) => onChange({ ...value, audience })}
+        />
+        <Chips
+          inBlock
+          label="Guruh"
+          options={[
+            { value: "", label: "Hamma guruh" },
+            ...activeGroups(groups.data).map((g) => ({ value: g.id, label: g.name })),
+          ]}
+          value={value.groupId}
+          onChange={(groupId) => onChange({ ...value, groupId })}
+        />
+      </div>
+    </Block>
   );
 }
 
-/** Ikki bosqich: "Yuborish" → "N kishiga yuboriladi" → "Ha, yuborish" */
+/** Ikki bosqich: "N kishiga yuborish" → tasdiq → "Ha, yuborish" */
 function SendControls(p: { n: number; ready: boolean; busy: boolean; onSend: () => void }) {
   const [confirming, setConfirming] = useState(false);
   if (!confirming)
     return (
-      <Button onClick={() => setConfirming(true)} disabled={!p.ready || p.n === 0}>
-        <Send size={16} /> Yuborish
+      <Button
+        className="min-w-0 flex-1"
+        onClick={() => setConfirming(true)}
+        disabled={!p.ready || p.n === 0}
+        icon={<Send size={16} aria-hidden="true" />}
+      >
+        {p.n > 0 ? `${p.n} kishiga yuborish` : "Yuborish"}
       </Button>
     );
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl bg-accent/10 p-3">
+    <div className="flex w-full flex-wrap items-center gap-2 rounded-ctl bg-accent/10 p-3">
       <p className="w-full text-sm font-semibold">
         {p.n} kishiga yuboriladi. {RECALL_HOURS} soat ichida qaytarib olsa boʻladi.
       </p>
-      <Button onClick={p.onSend} busy={p.busy}>
-        <Send size={16} /> Ha, yuborish
+      <Button onClick={p.onSend} disabled={p.busy} icon={<Send size={16} aria-hidden="true" />}>
+        Ha, yuborish
       </Button>
-      <Button variant="ghost" onClick={() => setConfirming(false)}>
+      <Button variant="secondary" onClick={() => setConfirming(false)}>
         Bekor qilish
       </Button>
     </div>
@@ -163,8 +170,8 @@ function Actions({ d, target, n, onDone }: { d: Draft; target: Target; n: number
           ready={ready && n > 0}
           onDone={onDone}
         />
-        <TestSend d={d} ready={ready} />
       </div>
+      <TestSend d={d} ready={ready} />
       {send.error && <p className="text-sm text-danger">{send.error.message}</p>}
       {send.data && (
         <p className="text-sm text-success" data-testid="broadcast-done">
@@ -182,24 +189,30 @@ export function BroadcastPage() {
   const count = useRecipients(target);
   const n = count.data?.recipients ?? 0;
   return (
-    <div className="max-w-2xl space-y-4">
-      <PageTitle title="Eʼlon yuborish" />
-      <section className="card space-y-3">
-        <Editor d={draft} onChange={setDraft} />
-        <TargetPicker value={target} onChange={setTarget} />
-        <AppButtonToggle on={draft.appButton} onChange={(appButton) => setDraft({ ...draft, appButton })} />
-        <Preview d={draft} />
-        <p className="text-sm text-hint" data-testid="broadcast-count">
-          {count.isPending ? "Hisoblanmoqda…" : `${n} kishiga boradi`}: faqat qabul qilingan oʻquvchilar va
-          tasdiqlangan ota-onalar
-        </p>
-        <Actions
-          d={draft}
-          target={target}
-          n={n}
-          onDone={() => setDraft((d) => ({ ...d, text: "", photo: null }))}
-        />
-      </section>
+    <Bleed className="lg:max-w-2xl">
+      <PageHead title="Eʼlon yuborish" />
+      <TargetPicker value={target} onChange={setTarget} />
+      <Block>
+        <div className="flex flex-col gap-3">
+          <Editor d={draft} onChange={setDraft} />
+          <AppButtonToggle on={draft.appButton} onChange={(appButton) => setDraft({ ...draft, appButton })} />
+        </div>
+      </Block>
+      <Preview d={draft} />
+      <Block>
+        <div className="flex flex-col gap-3">
+          <p className="text-sub text-hint" data-testid="broadcast-count">
+            {count.isPending ? "Hisoblanmoqda…" : `${n} kishiga boradi`}: faqat qabul qilingan oʻquvchilar va
+            tasdiqlangan ota-onalar
+          </p>
+          <Actions
+            d={draft}
+            target={target}
+            n={n}
+            onDone={() => setDraft((d) => ({ ...d, text: "", photo: null }))}
+          />
+        </div>
+      </Block>
       <ScheduledList />
       <BroadcastHistory
         onReuse={(r) => {
@@ -207,6 +220,6 @@ export function BroadcastPage() {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
       />
-    </div>
+    </Bleed>
   );
 }
