@@ -11,8 +11,8 @@ const MAX_ROWS = 2000;
 export class IncomeService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async month(month: string): Promise<IncomeMonth> {
-    const rows = await this.prisma.payment.findMany({
+  private rows(month: string) {
+    return this.prisma.payment.findMany({
       where: { status: "APPROVED", reviewedAt: monthBounds(month) },
       orderBy: { reviewedAt: "asc" },
       take: MAX_ROWS,
@@ -24,6 +24,16 @@ export class IncomeService {
         user: { select: PERSON_SELECT },
       },
     });
+  }
+
+  /** t1218: shu oy uchun chiqarilgan yordamchilar oyligi (xarajat) */
+  private async salaries(month: string): Promise<number> {
+    const r = await this.prisma.staffSalary.aggregate({ where: { month }, _sum: { amountUzs: true } });
+    return r._sum.amountUzs ?? 0;
+  }
+
+  async month(month: string): Promise<IncomeMonth> {
+    const [rows, salariesUzs] = await Promise.all([this.rows(month), this.salaries(month)]);
     const byPlan = new Map<string, { name: string; count: number; sumUzs: number }>();
     for (const r of rows) {
       const p = byPlan.get(r.plan.name) ?? { name: r.plan.name, count: 0, sumUzs: 0 };
@@ -38,6 +48,7 @@ export class IncomeService {
       sumUzs: rows.reduce((s, r) => s + r.amountUzs, 0),
       cash: { count: cash.length, sumUzs: cash.reduce((s, r) => s + r.amountUzs, 0) },
       byPlan: [...byPlan.values()].sort((a, b) => b.sumUzs - a.sumUzs),
+      salariesUzs,
       rows: rows.map((r) => ({
         student: personName(r.user),
         plan: r.plan.name,

@@ -13,7 +13,23 @@ const exportCsv = (m: IncomeMonth, format: ExportFormat) =>
     ["Tasdiqlangan", "Oʻquvchi", "Tarif", "Usul", "Summa, soʻm"],
     ...m.rows.map((r) => [csvTime(r.approvedAt), r.student, r.plan, METHOD[r.method], r.amountUzs]),
     [null, null, null, "Jami", m.sumUzs],
+    ...(m.salariesUzs ? [[null, null, null, "Shogirdlar oyligi", -m.salariesUzs]] : []),
   ]);
+
+/** t1218: shogirdlar oyligi (xarajat) chiqarilgan bo'lsa, sof tushum */
+function Net({ m }: { m: IncomeMonth }) {
+  if (!m.salariesUzs) return null;
+  const net = m.sumUzs - m.salariesUzs;
+  return (
+    <p className="text-sm" data-testid="income-net">
+      <span className="text-hint">Shogirdlar oyligi: −{formatSum(m.salariesUzs)} soʻm · </span>
+      <b className="tabular-nums">
+        Sof: {net < 0 ? "−" : ""}
+        {formatSum(Math.abs(net))} soʻm
+      </b>
+    </p>
+  );
+}
 
 /** Oylik tushum (T-109): faqat ustozga, tasdiqlangan cheklar va naqd to'lovlar (BR-B09) bo'yicha */
 export function IncomeCard() {
@@ -51,6 +67,7 @@ export function IncomeCard() {
             </span>
             <span className="ml-2 text-sm text-hint">{m.count} ta toʻlov</span>
           </p>
+          <Net m={m} />
           {m.cash.count > 0 && (
             <p className="text-sm text-hint" data-testid="income-cash">
               Shundan naqd: {formatSum(m.cash.sumUzs)} soʻm ({m.cash.count} ta)
