@@ -18,6 +18,7 @@ AppSetting (kalit → JSON): karta, sozlamalar; `digest:<sana>`: ertalabki xulos
 - Haqiqiy ism `StudentProfile.fullName` da; `User.firstName` har kirishda Telegram'dan yangilanadi. Ism `personName()` bilan olinadi.
 - To'liq kirish (BR-A04) hisoblanadi, saqlanmaydi: `accessMode` + `acceptedAt` + tasdiqlangan `ParentLink` + faol `Subscription` (`AccessService`).
 - Telefon `User.phone` da, faqat Telegram kontakti orqali yoziladi (BR-S02).
+- Yordamchilar oyligi (t1218): `User.salaryUzs` belgilangan summa (bo'sh: belgilanmagan). `StaffSalary` (staffId, month `YYYY-MM`, amountUzs, note, paidAt, paidById): bitta oyda bitta yozuv (`@@unique([staffId, month])`), yozuv bor = to'landi, bekor qilinsa o'chiriladi. Tushumda (`admin/income`) shu oyning `salariesUzs` xarajati va sof summa.
 
 ## Kontent va savollar
 

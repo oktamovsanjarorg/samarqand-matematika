@@ -37,6 +37,10 @@ model User {
   role              Role                @default(STUDENT)
   /// Yordamchi huquqlari (T-198): ustoz tanlaydi. Ustozda e'tiborga olinmaydi (hammasi bor)
   permissions       StaffPermission[]   @default([])
+  /// t1218: yordamchining belgilangan oyligi (so'm). Bo'sh: belgilanmagan, chiqarishda qo'lda yoziladi
+  salaryUzs         Int?
+  salaries          StaffSalary[]       @relation("SalaryOf")
+  paidSalaries      StaffSalary[]       @relation("SalaryPaidBy")
   isBlocked         Boolean             @default(false)
   blockedReason     String?
   lastSeenAt        DateTime?           @db.Timestamptz
@@ -957,4 +961,22 @@ model BroadcastDelivery {
 
   @@id([broadcastId, userId])
   @@index([userId])
+}
+
+/// t1218: yordamchiga chiqarilgan oylik. Bitta oyda bitta yozuv; yozuv bor = to'landi. Tushumdan xarajat sifatida ayriladi
+model StaffSalary {
+  id        String   @id @default(cuid())
+  staffId   String
+  staff     User     @relation("SalaryOf", fields: [staffId], references: [id], onDelete: Cascade)
+  /// Qaysi oy uchun, "YYYY-MM" (Toshkent)
+  month     String
+  amountUzs Int
+  note      String?
+  paidAt    DateTime @default(now()) @db.Timestamptz
+  paidById  String?
+  paidBy    User?    @relation("SalaryPaidBy", fields: [paidById], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  @@unique([staffId, month])
+  @@index([month])
 }

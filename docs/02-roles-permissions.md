@@ -40,6 +40,7 @@ O'quvchining pullik kontentga kirishi rol bilan emas, BR-A04 shartlari bilan bel
 | `admin/audit` (jurnal)                                                                                        |   ✅    |     —     |    —    |   —    |
 | `admin/staff` (yordamchilar)                                                                                  |   ✅    |     —     |    —    |   —    |
 | `admin/income`, `admin/income/forecast` (tushum, T-109, T-364)                                                |   ✅    |     —     |    —    |   —    |
+| `admin/salaries`, `admin/staff/:id/salary`, `admin/staff/:id/salaries` (yordamchilar oyligi, t1218)           |   ✅    |     —     |    —    |   —    |
 | `admin/broadcast` (eʼlon, rasm, sinov, qaytarib olish; T-116, T-362)                                          |   ✅    |     —     |    —    |   —    |
 | `me/profile`, `me/name`, `me/stats`, `me/mistakes`, `me/recommendations`, `me/offline-results`                |    —    |     —     |   ✅    |   —    |
 | `topics/:id/attempts`, `attempts/*` (mavzu testi)                                                             |    —    |     —     |   ✅    |   —    |
