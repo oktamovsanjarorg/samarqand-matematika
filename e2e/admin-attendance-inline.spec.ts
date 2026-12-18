@@ -39,7 +39,8 @@ test("Oylik jadvalda katak shu yerning oʻzida tahrirlanadi; guruh tanlovi chapd
   const row = report.getByTestId("month-row").filter({ hasText: fullName });
   const cell = row.getByRole("button", { name: `${fullName}, ${human(date)}: Kelmadi` });
   await expect(cell).toHaveAttribute("data-cell", "miss");
-  await expect(row).toContainText("0%");
+  // Jami sonlar: keldi 0, kelmadi 1, kechikdi 0
+  await expect(row).toHaveText(/010$/);
 
   // Katak bosiladi → menyu → "Kechikdi": jadval va jami sonlar darhol, server ham shu
   await cell.click();
@@ -48,8 +49,7 @@ test("Oylik jadvalda katak shu yerning oʻzida tahrirlanadi; guruh tanlovi chapd
   await menu.getByRole("radio", { name: /Kechikdi/ }).click();
   await expect(menu).toHaveCount(0);
   await expect(row.getByRole("button", { name: /: Kechikdi$/ })).toHaveAttribute("data-cell", "half");
-  // Kechikkan ham kelgan hisoblanadi
-  await expect(row).toContainText("100%");
+  await expect(row).toHaveText(/001$/);
   await expect
     .poll(async () => {
       const r = await request.get(`${API}/admin/groups/${g.id}/attendance?date=${date}`, { headers: admin });
