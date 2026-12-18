@@ -19,12 +19,14 @@ const NAV = [
 export function KitPage() {
   return (
     <div className="flex min-h-full flex-col pt-safe-top md:mx-auto md:max-w-2xl md:px-6 md:pt-6">
-      <Page title="Dizayn tizimi" sub="packages/ui: hamma ekranlar shu boʻlaklardan">
-        <KitPanjara />
-        <KitControls />
-        <KitBasics />
-        <KitText />
-      </Page>
+      <main>
+        <Page title="Dizayn tizimi" sub="packages/ui: hamma ekranlar shu boʻlaklardan">
+          <KitPanjara />
+          <KitControls />
+          <KitBasics />
+          <KitText />
+        </Page>
+      </main>
       <div className="sticky bottom-0">
         <BottomNav items={NAV} active="/_kit" />
       </div>

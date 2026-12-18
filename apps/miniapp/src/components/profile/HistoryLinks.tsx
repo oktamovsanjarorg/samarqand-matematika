@@ -1,22 +1,7 @@
-import {
-  CalendarCheck,
-  ChevronRight,
-  ClipboardList,
-  CreditCard,
-  MessageCircle,
-  RotateCcw,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronRight, CreditCard, MessageCircle, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 
 type LinkDef = { to: string; icon: LucideIcon; title: string; hint: string };
-
-/** Natijalar sahifasi pastida: batafsil tarix (T-065, T-345) */
-export const HISTORY_LINKS: LinkDef[] = [
-  { to: "/mistakes", icon: RotateCcw, title: "Xatolarim", hint: "Xato ishlangan savollar: yechimi bilan" },
-  { to: "/weekly", icon: CalendarCheck, title: "Haftalik testlar", hint: "Ball va oʻrin, yopilgandan keyin" },
-  { to: "/mocks", icon: ClipboardList, title: "Mock va offline imtihonlar", hint: "Barcha natijalar" },
-];
 
 export const STUDENT_LINKS: LinkDef[] = [
   {

@@ -116,8 +116,7 @@ async function checkStats(page: Page, courseTitle: string) {
   const results = page.getByTestId("results");
   await expect(results).toContainText("Kasrlar");
   await expect(results).toContainText("2/3");
-  await expect(results).toContainText(/\d{2}\.\d{2}/);
-  await expect(page.getByTestId("tiles")).toContainText("1");
+  await expect(results).toContainText(/Mavzu testi, \d{1,2}-[a-z]+/);
   await expect(page.getByTestId("tiles")).toContainText("67%");
   await expect(page.getByTestId("topics")).toContainText("Kasrlar");
   // T-083: xato savol bo'lsa turtki
@@ -148,8 +147,8 @@ async function checkStats(page: Page, courseTitle: string) {
   await page.getByRole("dialog").getByRole("button", { name: "Topshirish" }).click();
   await expect(page.getByTestId("score")).toContainText("1/1");
   await nav.getByRole("link", { name: "Natijalar" }).click();
-  await page.getByRole("link", { name: /Xatolarim/ }).click();
-  await expect(page.getByText("Xato yoʻq")).toBeVisible();
+  // Hammasi tuzatilgach "Xatolarim" qatori chiqmaydi (R-04)
+  await expect(page.getByRole("link", { name: /Xatolarim/ })).toHaveCount(0);
   // T-067: Darslar ro'yxatida mavzuning eng yaxshi natijasi
   await nav.getByRole("link", { name: "Mashq" }).click();
   await page.getByRole("tab", { name: "Mavzular" }).click();
