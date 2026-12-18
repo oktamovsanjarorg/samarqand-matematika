@@ -26,5 +26,7 @@ export function PaymentStudents({ filter, query }: { filter: PaymentStudentFilte
   if (list.isPending) return <SkeletonList />;
   if (list.isError) return <ErrorState message={list.error.message} onRetry={() => list.refetch()} />;
   if (!list.data.length) return <EmptyState {...EMPTY[filter]} />;
-  return <PayList rows={list.data} debt={filter === "unpaid"} />;
+  // Qidiruv natijasi faqat qarzdorlardan iborat bo'lsa ham eslatish va guruh tanlovi bor
+  const debt = filter === "unpaid" || list.data.every((s) => !s.paidUntil);
+  return <PayList rows={list.data} debt={debt} />;
 }
