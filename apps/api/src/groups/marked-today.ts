@@ -11,11 +11,12 @@ export async function markedTodayCounts(
 ): Promise<Map<string, number>> {
   const rows = await prisma.attendance.findMany({
     where: { date: tashkentDate(opts.now ?? new Date()), ...(opts.groupId ? { groupId: opts.groupId } : {}) },
-    select: { groupId: true, user: { select: { student: { select: { groupId: true } } } } },
+    select: { groupId: true, user: { select: { role: true, student: { select: { groupId: true } } } } },
   });
   const out = new Map<string, number>();
   for (const r of rows)
-    if (r.user.student?.groupId === r.groupId) out.set(r.groupId, (out.get(r.groupId) ?? 0) + 1);
+    if (r.user.role === "STUDENT" && r.user.student?.groupId === r.groupId)
+      out.set(r.groupId, (out.get(r.groupId) ?? 0) + 1);
   return out;
 }
 

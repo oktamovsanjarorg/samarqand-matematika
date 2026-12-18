@@ -61,7 +61,8 @@ export interface MyProfile {
 export interface AdminStudentRow {
   id: string;
   /** T-298: "Hammasi"da ota-onalar ham chiqadi; ularning kartasi yo'q */
-  role: "STUDENT" | "PARENT";
+  /** GUEST: botga kirgan, lekin qabul qilinmagan va guruhsiz (BR-S12), o'quvchi sanalmaydi */
+  role: "STUDENT" | "PARENT" | "GUEST";
   /** T-298: ota-ona bo'lsa farzandlari ismi (rad etilmagan bog'lanishlar) */
   children: string[];
   telegramName: string;

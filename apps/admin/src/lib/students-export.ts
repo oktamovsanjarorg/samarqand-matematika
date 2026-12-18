@@ -1,20 +1,17 @@
 import type { AdminStudentRow, StudentFilter } from "@samarqand/shared";
 import { csvPhone, csvTime, downloadTable, type ExportFormat } from "./download";
 
-const FILE: Record<StudentFilter, string> = {
+type ExportFilter = Exclude<StudentFilter, "expiring">;
+
+const FILE: Record<ExportFilter, string> = {
   new: "Yangi oʻquvchilar",
   paid: "Toʻlagan oʻquvchilar",
   unpaid: "Toʻlamagan oʻquvchilar",
-  expiring: "Obunasi tugayotgan oʻquvchilar",
   all: "Oʻquvchilar",
 };
 
 /** O'quvchilar ro'yxati Excel'ga (T-078): ekrandagi filtr va qidiruv bo'yicha */
-export function exportStudents(
-  rows: AdminStudentRow[],
-  filter: StudentFilter,
-  format: ExportFormat = "xlsx",
-) {
+export function exportStudents(rows: AdminStudentRow[], filter: ExportFilter, format: ExportFormat = "xlsx") {
   downloadTable(format, FILE[filter], [
     [
       "Ism",
