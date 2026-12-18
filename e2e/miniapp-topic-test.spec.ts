@@ -147,8 +147,8 @@ async function checkStats(page: Page, courseTitle: string) {
   await page.getByRole("dialog").getByRole("button", { name: "Topshirish" }).click();
   await expect(page.getByTestId("score")).toContainText("1/1");
   await nav.getByRole("link", { name: "Natijalar" }).click();
-  await page.getByRole("link", { name: /Xatolarim/ }).click();
-  await expect(page.getByText("Xato yoʻq")).toBeVisible();
+  // Hammasi tuzatilgach "Xatolarim" qatori chiqmaydi (R-04)
+  await expect(page.getByRole("link", { name: /Xatolarim/ })).toHaveCount(0);
   // T-067: Darslar ro'yxatida mavzuning eng yaxshi natijasi
   await nav.getByRole("link", { name: "Mashq" }).click();
   const topic = page.getByTestId("course").filter({ hasText: courseTitle }).getByTestId("topic");
