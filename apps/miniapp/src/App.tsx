@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "./components/AppLayout";
+import { EarlyData } from "./components/EarlyData";
 import { Splash } from "./components/Splash";
 import { ErrorState } from "./components/states";
 import { api, loginFull } from "./lib/api";
@@ -131,7 +132,14 @@ function TelegramApp() {
         onRetry={() => void session.refetch().then(() => profile.refetch())}
       />
     );
-  if (toAdmin || !profile.data) return <Splash />;
+  if (toAdmin) return <Splash />;
+  if (!profile.data)
+    return (
+      <>
+        <Splash />
+        <EarlyData />
+      </>
+    );
   // BR-S04: ism yoki telefon yo'q o'quvchi avval onboarding'dan o'tadi
   // Onboarding alohida yuklanadi (T-172): zod faqat shu yerda kerak, asosiy fayl yengil
   if (profile.data.needsOnboarding)

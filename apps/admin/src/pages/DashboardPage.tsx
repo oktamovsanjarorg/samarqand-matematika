@@ -1,13 +1,16 @@
 import { Count } from "@samarqand/ui";
+import { useQueryClient } from "@tanstack/react-query";
 import { MessageCircle, Search, UserPlus, Wallet } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { AdviceList } from "../components/dashboard/AdviceList";
+import { AdviceList, adviceQuery } from "../components/dashboard/AdviceList";
 import { BackupAlert } from "../components/dashboard/BackupAlert";
-import { InviteCard } from "../components/dashboard/InviteCard";
+import { InviteCard, inviteQuery } from "../components/dashboard/InviteCard";
 import { canOpen } from "../components/layout/nav";
-import { AttentionBlock } from "../components/today/AttentionBlock";
+import { paymentStatsQuery } from "../components/stats/PaymentSection";
+import { AttentionBlock, attentionQuery } from "../components/today/AttentionBlock";
 import { todayLabel } from "../components/today/date";
+import { tashkentToday } from "../lib/groups";
 import { LessonsBlock } from "../components/today/LessonsBlock";
 import { Bleed, PageHead } from "../components/today/LinkRow";
 import { ActivityBlock, IncomeBlock } from "../components/today/SummaryBlocks";
@@ -70,6 +73,20 @@ function Head({ messages }: { messages: number }) {
 }
 
 /**
+ * t1218: o'ng ustun bloklari (e'tibor, tushum, maslahat, taklif) dashboard javobidan keyin chiziladi. Ularning
+ * so'rovlari shu yerda dashboard bilan birga boshlanadi: ikkinchi navbat (yana bir aylanish) kutilmaydi.
+ */
+function usePrefetchColumn(students: boolean, teacher: boolean) {
+  const qc = useQueryClient();
+  useEffect(() => {
+    void qc.prefetchQuery(adviceQuery);
+    void qc.prefetchQuery(inviteQuery);
+    if (students) void qc.prefetchQuery(attentionQuery);
+    if (teacher) void qc.prefetchQuery(paymentStatsQuery(tashkentToday().slice(0, 7)));
+  }, [qc, students, teacher]);
+}
+
+/**
  * Bugun (R-06, panel-01, panel-02): hozirgi dars, kutayotgan ishlar, bugungi darslar, e'tibor kerak o'quvchilar.
  * Kompyuterda ikki ustun: o'ngda e'tibor, tushum va faollik
  */
@@ -78,6 +95,7 @@ export function DashboardPage() {
   const perms = usePermissions();
   const teacher = loadSession()?.user.role === "TEACHER";
   const canMark = canOpen("/attendance", perms);
+  usePrefetchColumn(canOpen("/students", perms), teacher);
   return (
     <Bleed>
       <Head messages={d.data?.todo.messages ?? 0} />

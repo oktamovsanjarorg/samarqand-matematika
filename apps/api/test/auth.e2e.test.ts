@@ -113,3 +113,43 @@ describe("RBAC", () => {
     expect((await app.inject({ method: "GET", url: "/api/health" })).statusCode).toBe(200);
   });
 });
+
+/** t1218: ma'lumot so'rovi kirish javobini kutmay `tma <initData>` bilan keladi */
+describe("Authorization: tma <initData>", () => {
+  const tma = (user: object, token?: string) => ({ authorization: `tma ${initData(user, token)}` });
+  const me = (headers: Record<string, string>) => app.inject({ method: "GET", url: "/api/me", headers });
+
+  it("kirgan o'quvchi initData bilan /api/me ni oladi", async () => {
+    const user = { id: tgId(), first_name: "Tez" };
+    await login(user);
+    const res = await me(tma(user));
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ role: "STUDENT" });
+  });
+
+  it("ruxsat yo'q: initData bilan ham TEACHER endpoint'iga 403", async () => {
+    const user = { id: tgId(), first_name: "Tez" };
+    await login(user);
+    const res = await app.inject({ method: "GET", url: "/api/test-teacher-only", headers: tma(user) });
+    expect(res.statusCode).toBe(403);
+  });
+
+  it("boshqa bot imzosi, hali kirmagan hisob va xodim 401 oladi", async () => {
+    const known = { id: tgId(), first_name: "Tez" };
+    await login(known);
+    expect((await me(tma(known, "999:OTHER"))).statusCode).toBe(401);
+    const fresh = { id: tgId(), first_name: "Yangi" };
+    ids.push(BigInt(fresh.id));
+    expect((await me(tma(fresh))).statusCode).toBe(401);
+    const owner = { id: tgId(), first_name: "Ustoz", username: OWNER };
+    await login(owner);
+    expect((await me(tma(owner))).statusCode).toBe(401);
+  });
+
+  it("bloklangan hisob initData bilan ham kira olmaydi", async () => {
+    const user = { id: tgId(), first_name: "Blok" };
+    await login(user);
+    await prisma.user.update({ where: { telegramId: BigInt(user.id) }, data: { isBlocked: true } });
+    expect((await me(tma(user))).statusCode).toBe(401);
+  });
+});

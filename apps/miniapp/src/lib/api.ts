@@ -84,16 +84,29 @@ export async function login(): Promise<Me> {
   return (await loginFull()).user;
 }
 
-/** Token bilan so'rov; token eskirgan bo'lsa bir marta qayta kirib takrorlanadi */
-export async function api<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
-  // T-191: sahifa keshdan chizilib so'rov kirishdan oldin ketsa, 401 kutmasdan kirish tugashini kutadi
-  if (!useAuth.getState().token && !retried) await login();
+/**
+ * t1218: kirish (JWT) hali kelmagan bo'lsa so'rov initData bilan darhol ketadi (`tma`, Telegram tavsiyasi):
+ * ochilishda bir aylanish tejaladi. Xodim ko'rinishida (T-351) va initData yo'q bo'lsa kirish kutiladi.
+ */
+async function credentials(retried: boolean): Promise<string | null> {
   const token = useAuth.getState().token;
+  if (token) return `Bearer ${token}`;
+  const initData = getInitData();
+  if (initData && !viewToken() && !retried) return `tma ${initData}`;
+  // T-191: sahifa keshdan chizilib so'rov kirishdan oldin ketsa, 401 kutmasdan kirish tugashini kutadi
+  if (!retried) await login();
+  const after = useAuth.getState().token;
+  return after ? `Bearer ${after}` : null;
+}
+
+/** Token bilan so'rov; token eskirgan (yoki initData yetmagan) bo'lsa bir marta qayta kirib takrorlanadi */
+export async function api<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
+  const auth = await credentials(retried);
   const res = await request(`/api${path}`, {
     ...init,
     headers: {
       ...(init.body ? { "Content-Type": "application/json" } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(auth ? { Authorization: auth } : {}),
       ...init.headers,
     },
   });
