@@ -54,10 +54,9 @@ export function CardForm() {
     queryFn: () => api.get<{ card: BillingCard | null }>("/admin/billing-card"),
   });
   return (
-    <section className="card space-y-3">
+    <section className="space-y-3 bg-section px-4 py-3.5 md:rounded-block">
       <div>
-        <h2 className="font-bold">Toʻlov kartasi</h2>
-        <p className="text-xs text-hint">Oʻquvchi ilovada shu raqamni koʻradi va chekni yuboradi</p>
+        <p className="text-sub text-hint">Oʻquvchi ilovada shu raqamni koʻradi va chekni yuboradi</p>
       </div>
       {card.isPending ? <SkeletonList rows={2} /> : <Form initial={card.data?.card ?? null} />}
     </section>

@@ -7,7 +7,7 @@ test("BR-M01: ustoz Milliy sertifikat taklifidan shablon yaratadi va tahrirlaydi
   request,
 }) => {
   const name = `${E2E_PREFIX}Milliy ${Date.now()}`;
-  await loginAdmin(page, request, "settings");
+  await loginAdmin(page, request, "settings?bolim=imtihon");
   await page.getByRole("button", { name: "Yangi shablon" }).click();
   const editor = page.getByTestId("exam-editor");
   await editor.getByRole("button", { name: "Milliy sertifikat taklifi" }).click();

@@ -52,8 +52,8 @@ export function ExamTemplatesSection() {
   };
 
   return (
-    <section className="card space-y-3">
-      <h2 className="font-bold">Imtihon shablonlari</h2>
+    <section className="space-y-3 bg-section px-4 py-3.5 md:rounded-block">
+      <h2 className="sr-only">Imtihon shablonlari</h2>
       <p className="text-sm text-hint">
         Mock tuzilmasi: boʻlimlar, ballar, vaqt va darajalar. Milliy sertifikat taklifi ikkilamchi
         manbalardan, rasmiy UzBMB spetsifikatsiyasi bilan tekshiring
