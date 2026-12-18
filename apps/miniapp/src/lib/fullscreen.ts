@@ -1,45 +1,42 @@
 import { useEffect, useState } from "react";
 import { tg, type TgWebApp } from "./telegram";
 
-/** Kompyuter mijozlari: Telegram Desktop, macOS va brauzerdagi Telegram */
+/** Kompyuter mijozlari: Telegram Desktop, macOS va brauzerdagi Telegram. Telefonda majburlanmaydi */
 const DESKTOP = new Set(["tdesktop", "macos", "weba", "webk", "web", "unigram"]);
-const HIDDEN = "skd.expand.hidden";
 
 type App = Pick<TgWebApp, "platform" | "isVersionAtLeast" | "isFullscreen" | "requestFullscreen"> &
-  Partial<Pick<TgWebApp, "onEvent" | "offEvent">>;
+  Partial<Pick<TgWebApp, "onEvent" | "offEvent" | "exitFullscreen">>;
 
-/** Kompyuterda, Bot API 8.0+ va hali kichik oynada: «Kengaytirish» taklif qilinadi */
-export const canExpand = (app: App | undefined): app is App =>
-  !!app && DESKTOP.has(app.platform ?? "") && app.isVersionAtLeast?.("8.0") === true && !app.isFullscreen;
+/** Kompyuterda va Bot API 8.0+ da to'liq ekran tugmasi ko'rsatiladi (eski Telegram'da yo'q) */
+export const canFullscreen = (app: App | undefined): app is App =>
+  !!app && DESKTOP.has(app.platform ?? "") && app.isVersionAtLeast?.("8.0") === true;
 
-function hiddenBefore() {
-  try {
-    return localStorage.getItem(HIDDEN) === "1";
-  } catch {
-    return false;
-  }
+/** Tugma bosilganda nima qilinadi: to'liq ekranda bo'lsa chiqadi, bo'lmasa kiradi */
+export function toggleFullscreen(app: App | undefined) {
+  if (!canFullscreen(app)) return;
+  if (app.isFullscreen) app.exitFullscreen?.();
+  else app.requestFullscreen?.();
 }
 
 /**
- * Mini App kompyuterda tor oynada ochiladi va Telegram kattalashtirish tugmasini ko'rsatmaydi. Shu hook
- * to'liq ekranga o'tishni beradi. Foydalanuvchi yopsa, shu qurilmada qayta chiqmaydi.
+ * Kompyuterda Mini App tor oynada ochiladi. Shu hook to'liq ekranga o'tish va qaytishni beradi
+ * (fullscreenChanged hodisasi bilan holat yangilanadi). Safe area Telegram CSS o'zgaruvchilari orqali (preset.js).
  */
-export function useExpandOffer(app: App | undefined = tg) {
+export function useFullscreenToggle(app: App | undefined = tg) {
   const [, rerender] = useState(0);
-  const [hidden, setHidden] = useState(hiddenBefore);
   useEffect(() => {
-    if (!app || !canExpand(app)) return;
+    if (!app || !canFullscreen(app)) return;
     const sync = () => rerender((n) => n + 1);
     app.onEvent?.("fullscreenChanged", sync);
-    return () => app.offEvent?.("fullscreenChanged", sync);
+    app.onEvent?.("fullscreenFailed", sync);
+    return () => {
+      app.offEvent?.("fullscreenChanged", sync);
+      app.offEvent?.("fullscreenFailed", sync);
+    };
   }, [app]);
-  const hide = () => {
-    setHidden(true);
-    try {
-      localStorage.setItem(HIDDEN, "1");
-    } catch {
-      // saqlab bo'lmasa: faqat shu ochilishda yashiriladi
-    }
+  return {
+    available: canFullscreen(app),
+    isFullscreen: app?.isFullscreen === true,
+    toggle: () => toggleFullscreen(app),
   };
-  return { show: !hidden && canExpand(app), expand: () => app?.requestFullscreen?.(), hide };
 }
