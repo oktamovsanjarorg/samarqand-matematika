@@ -5,8 +5,8 @@ import { E2E_PREFIX } from "./telegram";
 const API = "http://127.0.0.1:4300/api";
 
 // T-220 (Sanjar skrinshoti, 2026-12-15): telefonda to'lovlar qatori so'zma-so'z sinmaydi,
-// «To'lov qilinmagan» belgisi telefon/ism ustiga tushmaydi.
-test("T-220: to'lovlar qatori 360px da ixcham, belgi matn ustiga chiqmaydi", async ({ page, request }) => {
+// qarz holati ism ostida, tugmalar matn ustiga tushmaydi.
+test("T-220: to'lovlar qatori 360px da ixcham, tugmalar matn ustiga chiqmaydi", async ({ page, request }) => {
   const admin = await adminHeaders(request);
   const stamp = [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
   await createStudent(request, { fullName: `Abdujamolov Anvarbek ${stamp}` });
@@ -24,10 +24,11 @@ test("T-220: to'lovlar qatori 360px da ixcham, belgi matn ustiga chiqmaydi", asy
   await expect(row).toHaveCount(1);
 
   const name = await row.getByRole("link").first().boundingBox();
-  const badge = await row.getByText("Toʻlov qilinmagan").boundingBox();
-  const info = await row.locator("div").first().boundingBox();
-  if (!name || !badge || !info) throw new Error("qator elementlari topilmadi");
+  const debt = await row.getByText(/Toʻlov qilinmagan/).boundingBox();
+  const cash = await row.getByRole("button", { name: /naqd toʻlov/ }).boundingBox();
+  if (!name || !debt || !cash) throw new Error("qator elementlari topilmadi");
   expect(name.height).toBeLessThan(30); // ism bitta qatorda
-  expect(badge.y).toBeGreaterThanOrEqual(info.y + info.height - 1); // belgi matn ostida
+  expect(debt.y).toBeGreaterThanOrEqual(name.y + name.height - 1); // holat ism ostida
+  expect(name.x + name.width).toBeLessThanOrEqual(cash.x); // tugma matn ustiga chiqmaydi
   await page.screenshot({ path: "e2e/.results/admin-payments-mobile.png", fullPage: true });
 });

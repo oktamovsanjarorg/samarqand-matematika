@@ -29,6 +29,7 @@ export const OFFLINE_SORTS: SortOption<AdminOfflineTestRow>[] = [
 ];
 
 export const PAY_STUDENT_SORTS: SortOption<PaymentStudentRow>[] = [
+  { id: "oldest", label: "Eng eski qarz", value: (s) => time(s.expiredAt), dir: "asc" },
   { id: "name", label: "Ism-familiya", value: (s) => s.name, dir: "asc" },
   { id: "debt", label: "Toʻlamaganlar birinchi", value: (s) => Boolean(s.paidUntil), dir: "asc" },
   {
