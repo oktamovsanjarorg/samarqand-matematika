@@ -1,6 +1,8 @@
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { FullscreenToggle } from "@samarqand/ui";
 import { Suspense, useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import { tgApp } from "../lib/telegram";
 import type { Session } from "../lib/session";
 import { usePermissions } from "../lib/permissions";
 import { navGroups, sectionLabel, type NavGroup } from "./layout/nav";
@@ -89,24 +91,27 @@ export function AdminLayout({ session, onLogout }: { session: Session; onLogout:
         </p>
       </header>
       {/* Pastki panel ostida qolmasin: telefonda pastdan joy. T-380: Xabarlar Telegram kabi butun ekranda */}
-      <main
-        className={
-          pathname.startsWith("/messages")
-            ? "w-full min-w-0 flex-1"
-            : "mx-auto w-full max-w-5xl min-w-0 flex-1 p-4 pb-24 lg:p-8"
-        }
-      >
-        {/* T-132: lazy sahifa yuklanguncha menyu joyida qoladi. key: React Router o'tishni startTransition bilan
+      <div className="min-w-0 flex-1">
+        <FullscreenToggle app={tgApp} />
+        <main
+          className={
+            pathname.startsWith("/messages")
+              ? "w-full min-w-0 flex-1"
+              : "mx-auto w-full max-w-5xl min-w-0 flex-1 p-4 pb-24 lg:p-8"
+          }
+        >
+          {/* T-132: lazy sahifa yuklanguncha menyu joyida qoladi. key: React Router o'tishni startTransition bilan
             qiladi, shunda eski sahifa yangi bo'lak yuklanguncha qotib turardi; yangi chegara skeletni darhol ko'rsatadi.
             Kalit bo'lim (/ai, /students): bo'lim ichidagi tablar (/ai/chats) qayta yaratilmaydi, holati saqlanadi */}
-        <PageBoundary resetKey={pathname}>
-          <Suspense key={section(pathname)} fallback={<SkeletonList rows={3} />}>
-            <BackFrom label={sectionLabel(pathname)}>
-              <Outlet context={{ onLogout } satisfies LayoutContext} />
-            </BackFrom>
-          </Suspense>
-        </PageBoundary>
-      </main>
+          <PageBoundary resetKey={pathname}>
+            <Suspense key={section(pathname)} fallback={<SkeletonList rows={3} />}>
+              <BackFrom label={sectionLabel(pathname)}>
+                <Outlet context={{ onLogout } satisfies LayoutContext} />
+              </BackFrom>
+            </Suspense>
+          </PageBoundary>
+        </main>
+      </div>
       <BottomNav groups={groups} />
       <Notice />
     </div>
