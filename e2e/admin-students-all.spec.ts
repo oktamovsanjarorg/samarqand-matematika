@@ -28,7 +28,7 @@ test("T-298: «Hammasi»da /start bosgan va ota-ona ham koʻrinadi; «Toʻlagan�
   await search.fill(starter);
   const row = page.getByTestId("student").filter({ hasText: starter });
   await expect(row).toBeVisible();
-  await expect(row).toContainText("qabul qilinmagan");
+  await expect(row).toContainText("tasdiqlanmagan");
 
   await search.fill(parentPhone.slice(-7));
   const parent = page.locator('[data-role="parent"]');
