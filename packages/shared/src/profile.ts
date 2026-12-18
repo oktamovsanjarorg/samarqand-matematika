@@ -132,6 +132,8 @@ export interface MyAttendance {
   status: AttendanceStatus;
   homework: HomeworkStatus | null;
   note: string | null;
+  /** Belgi qo'yilgan guruh: faqat ustoz kartasida keladi (kartadan davomatni tuzatish uchun) */
+  groupId?: string;
 }
 
 /** Guruh jadvalidan keyingi dars: Toshkent sanasi (YYYY-MM-DD) va vaqti (HH:MM, yozilmagan bo'lsa null) */

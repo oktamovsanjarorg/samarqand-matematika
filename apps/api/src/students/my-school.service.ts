@@ -10,7 +10,8 @@ const DAY = 24 * 3600_000;
 export class MySchoolService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async get(userId: string, now = new Date()): Promise<MySchool> {
+  /** `staff`: ustoz kartasi uchun har belgida guruh ID'si ham qaytadi (o'quvchi va ota-onaga berilmaydi) */
+  async get(userId: string, now = new Date(), staff = false): Promise<MySchool> {
     const p = await this.prisma.studentProfile.findUnique({
       where: { userId },
       select: {
@@ -21,7 +22,7 @@ export class MySchoolService {
     const attendance = await this.prisma.attendance.findMany({
       where: { userId, date: { gte: new Date(now.getTime() - 30 * DAY) } },
       orderBy: { date: "desc" },
-      select: { date: true, status: true, homework: true, note: true },
+      select: { date: true, status: true, homework: true, note: true, groupId: staff },
     });
     const parents = p?.parents ?? [];
     const rows = attendance.map((a) => ({ ...a, date: a.date.toISOString().slice(0, 10) }));

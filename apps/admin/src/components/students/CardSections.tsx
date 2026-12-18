@@ -1,18 +1,19 @@
-import {
-  ATTENDANCE_LABELS,
-  ATTENDANCE_STATUSES,
-  type AdminStudentCard,
-  type AttendanceStatus,
-} from "@samarqand/shared";
+import type { AdminStudentCard } from "@samarqand/shared";
 import { Block } from "@samarqand/ui";
 import { AlertTriangle, CheckCircle2, Circle } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatDate, paidLabel } from "../../lib/labels";
 import { fmtDay } from "../../lib/offline";
-import { GroupLink } from "../BackNav";
-import { AttendancePanjara } from "../student/AttendancePanjara";
 
-function Section({ title, children, testId }: { title: string; children: ReactNode; testId?: string }) {
+export function Section({
+  title,
+  children,
+  testId,
+}: {
+  title: string;
+  children: ReactNode;
+  testId?: string;
+}) {
   return (
     <Block title={title} testId={testId}>
       <div className="space-y-2">{children}</div>
@@ -96,38 +97,6 @@ export function StudySection({ c }: { c: AdminStudentCard }) {
           ))}
         </ul>
       )}
-    </Section>
-  );
-}
-
-/** Guruh, davomat va ota-ona (T-065 ma'lumoti) */
-export function SchoolSection({ c }: { c: AdminStudentCard }) {
-  const { group, attendance, parents } = c.school;
-  const count = (s: AttendanceStatus) => attendance.filter((a) => a.status === s).length;
-  return (
-    <Section title="Guruh va davomat" testId="card-school">
-      <p className="text-sm">
-        {group && c.student.groupId ? (
-          <>
-            <GroupLink id={c.student.groupId}>{group.name}</GroupLink>
-            {group.schedule ? ` · ${group.schedule}` : ""}
-          </>
-        ) : (
-          "Guruhsiz"
-        )}
-      </p>
-      {attendance.length > 0 && (
-        <>
-          <p className="text-sm">
-            30 kun:{" "}
-            {ATTENDANCE_STATUSES.map((s) => `${ATTENDANCE_LABELS[s].toLowerCase()} ${count(s)}`).join(", ")}
-          </p>
-          <AttendancePanjara rows={attendance} />
-        </>
-      )}
-      <p className="text-sm text-hint">
-        Ota-ona: {parents.approved} tasdiqlangan{parents.pending ? `, ${parents.pending} kutilmoqda` : ""}
-      </p>
     </Section>
   );
 }

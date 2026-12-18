@@ -46,7 +46,7 @@ export class StudentCardService {
         this.attention.forStudent(id),
         this.insights.recommendations(id),
         this.stats.my(id),
-        this.school.get(id),
+        this.school.get(id, now, true),
         this.offline.list(id),
         this.paidUntil(id),
         weeklyHistory(this.prisma, id, new Date(student.createdAt), { now, take: 8 }),
