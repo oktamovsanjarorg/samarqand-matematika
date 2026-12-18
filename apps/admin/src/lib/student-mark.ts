@@ -26,8 +26,7 @@ type Fields = Pick<
   | "parentPhones"
   | "parentsPending"
   | "notedParentPhones"
-> &
-  Partial<Pick<AdminStudentRow, "role">>;
+>;
 
 const owes = (s: Fields) => s.accessMode === "AUTO" && !s.paidUntil;
 
@@ -57,8 +56,6 @@ function expiring(s: Fields, now: number): StudentMark | null {
  */
 export function studentMark(s: Fields, now = Date.now()): StudentMark | null {
   if (s.blocked) return { tone: "bad", text: "bloklangan" };
-  // T-397 (BR-S12): faqat /start bosgan begona: o'quvchi sanalmaydi, "Hammasi"da shu belgi bilan
-  if (s.role === "GUEST") return { tone: "warn", text: "tasdiqlanmagan" };
   if (!s.acceptedAt) return { tone: "warn", text: "qabul qilinmagan" };
   if (s.accessMode === "CLOSED") return { tone: "bad", text: "kirish yopiq" };
   return (
