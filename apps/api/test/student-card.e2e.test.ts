@@ -38,6 +38,7 @@ describe("admin o'quvchi kartasi (T-068)", () => {
     expect(card.access).toMatchObject({ full: true, accepted: true, mode: "FREE" });
     expect(card.reasons).toContainEqual({ code: "INACTIVE", text: "8 kundan beri ilovaga kirmagan" });
     expect(card.school.group).toEqual({ name: "Karta guruhi", schedule: null });
+    expect(card.school.attendance).toEqual([]);
     expect(card.stats).toMatchObject({ tests: 0, averagePercent: null });
     expect(card.weak).toEqual([]);
     expect(card.offline).toEqual([]);
@@ -93,6 +94,21 @@ describe("admin o'quvchi kartasi (T-068)", () => {
     ]);
     await f.prisma.payment.deleteMany({ where: { userId: s.id } });
     await f.prisma.plan.delete({ where: { id: plan.id } });
+  });
+
+  it("kartada har davomat belgisi qaysi guruhda qo'yilgani bilan keladi (kartadan tuzatish uchun)", async () => {
+    const s = await f.student();
+    const g = await f.prisma.group.create({ data: { name: "Karta davomati" } });
+    groupIds.push(g.id);
+    const date = new Date(`${new Date(Date.now() - 86_400_000).toISOString().slice(0, 10)}T00:00:00Z`);
+    await f.prisma.attendance.create({ data: { groupId: g.id, userId: s.id, date, status: "ABSENT" } });
+    const card = (await f.call("GET", `/admin/students/${s.id}`, f.teacher)).json() as AdminStudentCard;
+    expect(card.school.attendance).toEqual([
+      { date: date.toISOString().slice(0, 10), status: "ABSENT", homework: null, note: null, groupId: g.id },
+    ]);
+    // O'quvchining o'ziga guruh ID'si berilmaydi
+    const mine = (await f.call("GET", "/me/school", s.headers)).json() as AdminStudentCard["school"];
+    expect(mine.attendance[0]).not.toHaveProperty("groupId");
   });
 
   it("o'quvchi bo'lmagan id 404; o'quvchiga 403", async () => {
