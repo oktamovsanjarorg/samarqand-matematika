@@ -199,6 +199,7 @@ test("T-284: offline testga bir nechta guruh belgilanadi; ro'yxat va sahifada ik
   await file(page, "n.csv", "Ism;Q1;Q2\nBirov;1;0\n");
   await page.screenshot({ path: "e2e/.results/admin-offline-groups.png", fullPage: true });
   await next(page);
+  await expect(page.getByTestId("offline-preview")).toBeVisible();
   await next(page);
   await page.getByRole("button", { name: "Milliy sertifikat (Rasch)" }).click();
   await save(page);

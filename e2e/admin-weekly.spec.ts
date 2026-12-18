@@ -117,7 +117,7 @@ test("T-089: ustoz haftalik testdan nusxa oladi: savollar ko'chadi, oyna keyingi
   await page.screenshot({ path: "e2e/.results/admin-weekly-copy.png", fullPage: true });
   await page.getByRole("button", { name: "Saqlash" }).click();
   const row = page.getByTestId("weekly").filter({ hasText: `${n + 1}-hafta ${E2E_PREFIX}nusxa` });
-  await expect(row).toContainText("Ochilmagan");
+  await expect(row).toContainText("Qoralama");
   await expect(row).toContainText("2 ta savol");
 });
 
