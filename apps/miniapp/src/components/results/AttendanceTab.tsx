@@ -5,7 +5,6 @@ import {
   List,
   AttendanceChips,
   AttendanceChipsLegend,
-  Panjara,
   Row,
   Skeleton,
   Tag,
@@ -64,13 +63,7 @@ export function AttendanceTab() {
   if (school.isLoading) return <Skeleton className="mx-4 h-40" />;
   const rows = school.data?.attendance ?? [];
   if (!rows.length)
-    return (
-      <EmptyState
-        title="Hali davomat yoʻq"
-        hint="Ustoz darsda belgilagach, shu yerda chiqadi."
-        art={<Panjara cells={["none", "none", "none", "none", "none"]} label="Belgilanmagan darslar" />}
-      />
-    );
+    return <EmptyState title="Hali davomat yoʻq" hint="Ustoz darsda belgilagach, shu yerda chiqadi." />;
   const month = thisMonth(rows, new Date());
   return (
     <div className="flex flex-col gap-2.5" data-testid="attendance">

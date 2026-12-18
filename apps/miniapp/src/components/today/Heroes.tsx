@@ -1,5 +1,5 @@
 import type { MySchool } from "@samarqand/shared";
-import { Block, Hero, List, Panjara, Row, type PanjaraCell } from "@samarqand/ui";
+import { AttendanceChips, Block, Hero, List, Row } from "@samarqand/ui";
 import { CalendarDays } from "lucide-react";
 import { Link } from "react-router-dom";
 import { dayLabel, thisMonth } from "../../lib/today";
@@ -18,8 +18,6 @@ export function TestHero({ test }: { test: OpenTest }) {
   );
 }
 
-const CELL = { PRESENT: "full", LATE: "half", ABSENT: "miss" } as const satisfies Record<string, PanjaraCell>;
-
 const when = (next: NonNullable<MySchool["nextLesson"]>) =>
   [dayLabel(next.date, new Date()), next.time].filter(Boolean).join(" ");
 
@@ -37,7 +35,7 @@ export function LessonHero({ school }: { school: MySchool }) {
       {month.length > 0 && (
         <>
           <div className="mt-3.5">
-            <Panjara cells={month.map((r) => CELL[r.status])} label={summary} onBrand />
+            <AttendanceChips rows={month} label={summary} onBrand />
           </div>
           <p className="mt-1.5 text-sub text-white/85">{summary}</p>
         </>

@@ -19,7 +19,11 @@ export function chipDate(date: string): string {
  * Davomat belgilari: har dars uchun sana + belgi (✔️ keldi, 🕒 kechikdi, ❌ kelmadi); so'z tooltip va ekran o'quvchi uchun. Faqat rangga tayanmaydi.
  * `rows` tartibi saqlanadi: eskisi chapda, eng yangisi o'ngda (chaqiruvchi tartiblaydi).
  */
-export function AttendanceChips(props: { rows: { date: string; status: ChipStatus }[]; label: string }) {
+export function AttendanceChips(props: {
+  rows: { date: string; status: ChipStatus }[];
+  label: string;
+  onBrand?: boolean;
+}) {
   return (
     <ul aria-label={props.label} className="flex flex-wrap gap-1.5" data-testid="attendance-chips">
       {props.rows.map((r) => {
@@ -31,7 +35,7 @@ export function AttendanceChips(props: { rows: { date: string; status: ChipStatu
             title={`${chipDate(r.date)}: ${l.word}`}
             className={cx(
               "inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-cap font-semibold",
-              l.tone,
+              props.onBrand ? "bg-white/15 text-white" : l.tone,
             )}
           >
             <span aria-hidden="true">{l.mark}</span>

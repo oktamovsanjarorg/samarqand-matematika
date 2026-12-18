@@ -64,7 +64,7 @@ test("R-03: Bugun: keyingi dars, oxirgi dars, yangi natija, AI; Mashq tabi bor",
   await expect(page.getByTestId("hero")).toContainText("Salom, Bugun");
   const next = page.getByTestId("next-lesson");
   await expect(next).toContainText("Ertaga 23:00");
-  await expect(next.getByRole("img", { name: /Shu oy 1 darsdan 1 tasiga/ })).toBeVisible();
+  await expect(next.getByRole("list", { name: /Shu oy 1 darsdan 1 tasiga/ })).toBeVisible();
   const last = page.getByTestId("last-lesson");
   await expect(last).toContainText("Darsga keldingiz");
   await expect(last).toContainText("Uy vazifasi chala");
