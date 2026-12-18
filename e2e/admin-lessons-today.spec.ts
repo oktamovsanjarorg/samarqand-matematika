@@ -16,7 +16,7 @@ test("T-270, R-06: Bugun sahifasida bugungi darslar va davomat holati; bosilsa s
   try {
     await prisma.user.update({
       where: { telegramId: BigInt(s.tg) },
-      data: { student: { update: { groupId: g.id } } },
+      data: { student: { update: { groupId: g.id, acceptedAt: new Date() } } },
     });
   } finally {
     await prisma.$disconnect();
