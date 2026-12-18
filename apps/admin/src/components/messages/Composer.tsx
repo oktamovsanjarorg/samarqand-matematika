@@ -15,7 +15,7 @@ export function Composer({ userId }: { userId: string }) {
   };
   return (
     <form
-      className="shrink-0 space-y-1 border-t border-hint/15 bg-section px-2 py-2 sm:px-4"
+      className="shrink-0 space-y-1 bg-section px-3 py-2"
       onSubmit={(e) => {
         e.preventDefault();
         send();
@@ -29,7 +29,7 @@ export function Composer({ userId }: { userId: string }) {
       <div className="flex items-end gap-2">
         <textarea
           aria-label="Javob matni"
-          placeholder="Xabar yozing…"
+          placeholder="Javob yozing"
           rows={Math.min(6, Math.max(1, draft.value.split("\n").length))}
           maxLength={MESSAGE_MAX}
           value={draft.value}
@@ -41,13 +41,13 @@ export function Composer({ userId }: { userId: string }) {
             e.preventDefault();
             send();
           }}
-          className="max-h-40 min-h-11 flex-1 resize-none rounded-2xl bg-hint/10 px-4 py-2.5 outline-none placeholder:text-hint"
+          className="max-h-40 min-h-11 flex-1 resize-none rounded-ctl border border-field px-3 py-2 outline-none placeholder:text-hint focus:border-link"
         />
         <button
           type="submit"
           aria-label="Yuborish"
           disabled={!draft.value.trim() || reply.isPending}
-          className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand text-white disabled:opacity-40"
+          className="tap grid h-11 w-11 shrink-0 place-items-center rounded-ctl bg-brand text-white disabled:opacity-40"
         >
           <Send size={19} aria-hidden="true" />
         </button>

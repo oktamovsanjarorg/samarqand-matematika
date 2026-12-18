@@ -1,60 +1,47 @@
 import { messageDay, messageTime, type MessageView, type ThreadView } from "@samarqand/shared";
-import { ArrowLeft, Check, CheckCheck, Phone, UserRound } from "lucide-react";
+import { Avatar } from "@samarqand/ui";
+import { ArrowLeft, CheckCheck, Phone, UserRound } from "lucide-react";
 import { Fragment, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useThread, useThreadActions } from "../../lib/messages";
 import { StudentLink } from "../BackNav";
 import { ErrorState, SkeletonList } from "../ui";
 import { Composer } from "./Composer";
-import { TgAvatar } from "./tg";
 
-const icon = "tap grid h-10 w-10 shrink-0 place-items-center rounded-full text-hint hover:bg-hint/10";
+const icon = "tap grid h-11 w-11 shrink-0 place-items-center rounded-full text-brand";
 
 function Who({ t }: { t: ThreadView }) {
   if (t.role === "STUDENT") return <>oʻquvchi · {t.students[0]?.groupName ?? "guruhsiz"}</>;
   return (
     <>
-      ota-ona
-      {t.students.map((s) => (
+      {t.students.map((s, i) => (
         <span key={s.userId}>
-          {" · "}
+          {i > 0 && ", "}
           <StudentLink id={s.userId}>{s.name}</StudentLink>
         </span>
-      ))}
+      ))}{" "}
+      ota-onasi
     </>
   );
 }
 
 function Header({ t }: { t: ThreadView }) {
-  const { handled } = useThreadActions(t.userId);
   const student = t.students[0];
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-hint/15 bg-section px-2 sm:gap-3 sm:px-4">
+    <header className="flex min-h-row shrink-0 items-center gap-2.5 border-b border-line bg-surface px-3 py-1.5">
       <Link to="/messages" aria-label="Suhbatlar roʻyxati" className={`${icon} lg:hidden`}>
         <ArrowLeft size={20} />
       </Link>
-      <TgAvatar id={t.userId} name={t.name} size={40} />
+      <Avatar id={t.userId} name={t.name} />
       <div className="min-w-0 flex-1">
-        <h2 className="truncate font-semibold leading-tight">{t.name}</h2>
-        <p className="truncate text-[13px] text-hint">
+        <h2 className="truncate font-[650] leading-tight">{t.name}</h2>
+        <p className="truncate text-sub text-hint">
           <Who t={t} />
         </p>
       </div>
-      {t.waiting > 0 && (
-        <button
-          type="button"
-          onClick={() => handled.mutate()}
-          disabled={handled.isPending}
-          aria-label="Javob shart emas"
-          title="Javob shart emas"
-          className="tap flex h-9 shrink-0 items-center gap-1 rounded-full px-3 text-sm font-semibold text-hint hover:bg-hint/10"
-        >
-          <Check size={16} aria-hidden="true" /> <span className="hidden sm:inline">Javob shart emas</span>
-        </button>
-      )}
       {t.phone && (
         <a href={`tel:${t.phone}`} aria-label={`Qoʻngʻiroq: ${t.phone}`} title={t.phone} className={icon}>
-          <Phone size={19} />
+          <Phone size={20} />
         </a>
       )}
       {student && (
@@ -64,10 +51,34 @@ function Header({ t }: { t: ThreadView }) {
           title="Oʻquvchi sahifasi"
           className={icon}
         >
-          <UserRound size={19} />
+          <UserRound size={20} />
         </Link>
       )}
     </header>
+  );
+}
+
+const CHIP =
+  "tap inline-flex min-h-[38px] items-center rounded-full bg-soft px-[13px] text-sub font-semibold";
+
+/** Javob maydoni ustidagi qisqa amallar (panel-12) */
+function Actions({ t }: { t: ThreadView }) {
+  const { handled } = useThreadActions(t.userId);
+  const student = t.students[0];
+  if (!t.waiting && !student) return null;
+  return (
+    <div className="flex shrink-0 flex-wrap gap-2 border-t border-line bg-section px-3 pt-2">
+      {t.waiting > 0 && (
+        <button type="button" className={CHIP} disabled={handled.isPending} onClick={() => handled.mutate()}>
+          Javob shart emas
+        </button>
+      )}
+      {student && (
+        <Link to={`/students/${student.userId}?tab=attendance`} className={CHIP}>
+          Davomatini koʻrish
+        </Link>
+      )}
+    </div>
   );
 }
 
@@ -77,9 +88,10 @@ const FAILED: Record<NonNullable<MessageView["kind"]>, string> = {
   event: "",
 };
 
-/** Pufak va vaqt rangi: kiruvchi, chiquvchi yoki yetmagan */
-function tones(out: boolean, failed: boolean): [string, string] {
+/** Pufak va vaqt rangi: kiruvchi, chiquvchi, bot yuborgani yoki yetmagan */
+function tones(out: boolean, failed: boolean, bot: boolean): [string, string] {
   if (failed) return ["bg-danger/10 ring-1 ring-danger/30", "text-danger"];
+  if (bot) return ["bg-soft", "text-hint"];
   return out ? ["bg-chat-out", "text-chat-meta"] : ["bg-chat-in", "text-hint"];
 }
 
@@ -98,15 +110,14 @@ function Bubble({ m }: { m: MessageView }) {
   const out = m.direction === "OUT";
   const failed = out && !m.delivered;
   const bot = m.kind === "bot";
-  const [tone, meta] = tones(out, failed);
+  const [tone, meta] = tones(out, failed, bot);
   return (
     <li className={`flex px-3 ${out ? "justify-end" : "justify-start"}`}>
       <div
         className={`max-w-[min(85%,560px)] rounded-2xl px-3 pb-1.5 pt-1.5 text-text shadow-sm ${tone} ${out ? "rounded-br-md" : "rounded-bl-md"}`}
       >
-        {out && (m.author || bot) && (
-          <p className="mb-0.5 text-xs font-semibold text-chat-meta">{bot ? "🤖 Bot" : m.author}</p>
-        )}
+        {bot && <p className="text-cap text-hint">Bot yubordi</p>}
+        {out && !bot && m.author && <p className="mb-0.5 text-cap text-chat-meta">{m.author}</p>}
         <p className={`whitespace-pre-wrap break-words leading-snug ${bot ? "text-sm" : "text-[15px]"}`}>
           {m.text}
         </p>
@@ -185,6 +196,7 @@ export function Thread({ userId }: { userId: string }) {
     <section aria-label={`Suhbat: ${t.name}`} className="flex h-full min-h-0 flex-col">
       <Header t={t} />
       <Messages list={t.messages} />
+      <Actions t={t} />
       {t.reachable ? (
         <Composer userId={userId} />
       ) : (

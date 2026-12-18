@@ -1,11 +1,12 @@
 import type { ThreadFilter, ThreadRow } from "@samarqand/shared";
-import { PenSquare, Search, X } from "lucide-react";
+import { Avatar, Count, IconButton, Segment } from "@samarqand/ui";
+import { Search, SquarePen, X } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { Link } from "react-router-dom";
 import { useThreads } from "../../lib/messages";
 import { ErrorState, SkeletonList } from "../ui";
 import { NewChat } from "./NewChat";
-import { listTime, TgAvatar } from "./tg";
+import { listTime } from "./time";
 
 /** Kimligi: ota-onada farzandlari, o'quvchida guruhi */
 export function whoIs(t: Pick<ThreadRow, "role" | "students">): string {
@@ -15,18 +16,12 @@ export function whoIs(t: Pick<ThreadRow, "role" | "students">): string {
   return ["Ota-ona", kids, groups].filter(Boolean).join(" · ");
 }
 
-const FILTERS: [ThreadFilter, string][] = [
-  ["all", "Hammasi"],
-  ["waiting", "Javob kutmoqda"],
-  ["problems", "Muammolar"],
-];
-
-function Badges({ t, on }: { t: ThreadRow; on: boolean }) {
+function Badges({ t }: { t: ThreadRow }) {
   return (
-    <span className="flex shrink-0 items-center gap-1">
+    <span className="flex h-[19px] shrink-0 items-center justify-end gap-1">
       {t.problem && (
         <span
-          className="grid h-5 w-5 place-items-center rounded-full bg-danger text-[11px] font-bold text-white"
+          className="grid h-[19px] w-[19px] place-items-center rounded-full border-2 border-danger text-nav font-bold text-danger"
           aria-label="Xabar yetmagan"
           title="Oxirgi javob Telegram'ga yetmagan"
         >
@@ -34,41 +29,40 @@ function Badges({ t, on }: { t: ThreadRow; on: boolean }) {
         </span>
       )}
       {t.waiting > 0 && (
-        <span
-          className={`grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold tabular-nums ${on ? "bg-section text-brand" : "bg-brand text-white"}`}
-          aria-label={`${t.waiting} ta javobsiz xabar`}
-        >
-          {t.waiting}
+        <span aria-label={`${t.waiting} ta javobsiz xabar`}>
+          <Count n={t.waiting} />
         </span>
       )}
     </span>
   );
 }
 
+/** Ikkinchi qator: ota-ona xabarida kimning ota-onasi ekani, o'zimizniki "Siz:" bilan */
+function preview(t: ThreadRow): string {
+  const own = t.lastDirection === "OUT" && t.lastKind === "text" ? "Siz: " : "";
+  const who = t.role === "PARENT" ? `${t.students.map((s) => s.name).join(", ")} ota-onasi: ` : "";
+  return `${who}${own}${t.lastText}`;
+}
+
 function Row({ t, active }: { t: ThreadRow; active: boolean }) {
-  const soft = active ? "text-white/90" : "text-hint";
   return (
-    <li>
+    <li className="relative before:absolute before:left-[66px] before:right-0 before:top-0 before:h-px before:bg-line before:content-[''] first:before:hidden">
       <Link
         to={`/messages/${t.userId}`}
         aria-current={active ? "page" : undefined}
         data-testid="thread-row"
-        className={`flex items-center gap-3 px-3 py-2 ${active ? "bg-brand text-white" : "hover:bg-hint/10"}`}
+        className={`tap flex min-h-row items-center gap-3 px-4 py-2.5 ${active ? "bg-soft" : ""}`}
       >
-        <TgAvatar id={t.userId} name={t.name} size={50} />
-        <span className="min-w-0 flex-1 py-1">
-          <span className="flex items-baseline justify-between gap-2">
-            <span className="truncate font-semibold">{t.name}</span>
-            <span className={`shrink-0 text-xs ${soft}`}>{listTime(t.lastAt)}</span>
+        <Avatar id={t.userId} name={t.name} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-[650] leading-snug">{t.name}</span>
+          <span className={`block truncate text-sub ${t.waiting ? "text-text" : "text-hint"}`}>
+            {preview(t)}
           </span>
-          <span className="mt-0.5 flex items-center justify-between gap-2">
-            <span className={`truncate text-sm ${t.waiting && !active ? "font-semibold text-text" : soft}`}>
-              {t.lastDirection === "OUT" && t.lastKind === "text" && "Siz: "}
-              {t.lastText}
-            </span>
-            <Badges t={t} on={active} />
-          </span>
-          <span className={`block truncate text-xs ${soft}`}>{whoIs(t)}</span>
+        </span>
+        <span className="flex shrink-0 flex-col items-end gap-0.5">
+          <span className="text-cap text-hint">{listTime(t.lastAt)}</span>
+          <Badges t={t} />
         </span>
       </Link>
     </li>
@@ -82,71 +76,91 @@ function empty(filter: ThreadFilter, q: string) {
   return "Xabarlar hali yoʻq. Oʻzingiz boshlash uchun oʻquvchi sahifasida «Xabar yozish»ni bosing";
 }
 
-function Filters({ value, onChange }: { value: ThreadFilter; onChange: (f: ThreadFilter) => void }) {
+const counted = (label: string, n: number) => (n ? `${label} ${n}` : label);
+
+/** Tanlanmagan bo'lsa: javob kutayotgan bor ekan, o'sha; aks holda hammasi (BR-X01) */
+function useFilter() {
+  const all = useThreads("all", "").data;
+  const waiting = all?.filter((t) => t.waiting > 0).length ?? 0;
+  const problems = all?.filter((t) => t.problem).length ?? 0;
+  const [picked, pick] = useState<ThreadFilter>();
+  // Birinchi javobda qotiriladi: oxirgisiga javob yozilganda tab o'zi almashib ketmasin
+  if (!picked && all) pick(waiting ? "waiting" : "all");
+  const options: { value: ThreadFilter; label: string }[] = [
+    { value: "waiting", label: counted("Javob kutyapti", waiting) },
+    { value: "all", label: "Hammasi" },
+    { value: "problems", label: counted("Yetmagan", problems) },
+  ];
+  return { filter: picked ?? "all", pick, options };
+}
+
+function Head(p: { searching: boolean; onSearch: () => void; onCompose: () => void; title: boolean }) {
+  const Title = p.title ? "h1" : "p";
   return (
-    <div className="flex gap-1 overflow-x-auto border-b border-hint/15 px-3">
-      {FILTERS.map(([k, label]) => (
-        <button
-          key={k}
-          type="button"
-          aria-pressed={value === k}
-          onClick={() => onChange(k)}
-          className={`shrink-0 border-b-2 px-2.5 pb-2 pt-1 text-sm font-semibold ${value === k ? "border-brand text-brand" : "border-transparent text-hint"}`}
-        >
-          {label}
-        </button>
-      ))}
+    <header className="flex items-center gap-1 px-4 pb-1 pt-3">
+      <Title className="min-w-0 flex-1 text-title">Xabarlar</Title>
+      <IconButton
+        label={p.searching ? "Qidiruvni yopish" : "Qidiruvni ochish"}
+        icon={p.searching ? <X size={22} /> : <Search size={22} />}
+        onClick={p.onSearch}
+      />
+      <IconButton label="Yangi xabar" icon={<SquarePen size={22} />} onClick={p.onCompose} />
+    </header>
+  );
+}
+
+function SearchField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="px-4 pb-2">
+      <input
+        autoFocus
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label="Qidirish"
+        placeholder="Ism, farzand yoki telefon"
+        className="min-h-btn w-full rounded-ctl border border-field bg-section px-3 text-base outline-none placeholder:text-hint focus:border-link"
+      />
     </div>
   );
 }
 
-/** Chap panel (T-359, T-380): suhbatlar Telegram kabi; javob kutayotganlar birinchi */
+/** Chap panel (T-359, T-380, R-11 panel-12): javob kutayotganlar birinchi */
 export function ThreadList({ activeId }: { activeId?: string }) {
-  const [filter, setFilter] = useState<ThreadFilter>("all");
-  const [text, setText] = useState("");
-  const q = useDeferredValue(text.trim());
+  const { filter, pick, options } = useFilter();
+  const [search, setSearch] = useState<string | null>(null);
+  const q = useDeferredValue((search ?? "").trim());
   const list = useThreads(filter, q);
   const [compose, setCompose] = useState(false);
   if (compose) return <NewChat onClose={() => setCompose(false)} />;
   return (
-    <div className="flex h-full min-h-0 flex-col bg-section">
-      <div className="flex items-center gap-2 px-3 pb-2 pt-3">
-        <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-hint/10 px-3.5 text-hint">
-          <Search size={17} aria-hidden="true" />
-          <input
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            aria-label="Qidirish"
-            placeholder="Ism, farzand yoki telefon"
-            className="min-w-0 flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-hint"
-          />
-          {text && (
-            <button type="button" aria-label="Tozalash" onClick={() => setText("")} className="tap">
-              <X size={16} />
-            </button>
-          )}
-        </label>
-        <button
-          type="button"
-          onClick={() => setCompose(true)}
-          aria-label="Yangi xabar"
-          title="Yangi xabar"
-          className="tap grid h-10 w-10 shrink-0 place-items-center rounded-full text-brand hover:bg-hint/10"
-        >
-          <PenSquare size={20} />
-        </button>
+    <div className="flex h-full min-h-0 flex-col bg-surface">
+      <Head
+        title={!activeId}
+        searching={search !== null}
+        onSearch={() => setSearch((s) => (s === null ? "" : null))}
+        onCompose={() => setCompose(true)}
+      />
+      {search !== null && <SearchField value={search} onChange={setSearch} />}
+      <Segment
+        label="Suhbatlar saralashi"
+        options={options}
+        value={filter}
+        onChange={pick}
+        className="mx-4 mb-2.5"
+      />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {list.isPending && <SkeletonList />}
+        {list.isError && <ErrorState message={list.error.message} onRetry={() => list.refetch()} />}
+        {list.data?.length === 0 && <p className="p-6 text-center text-sm text-hint">{empty(filter, q)}</p>}
+        {!!list.data?.length && (
+          <ul className="bg-section" aria-label="Suhbatlar">
+            {list.data.map((t) => (
+              <Row key={t.userId} t={t} active={t.userId === activeId} />
+            ))}
+          </ul>
+        )}
       </div>
-      <Filters value={filter} onChange={setFilter} />
-      {list.isPending && <SkeletonList />}
-      {list.isError && <ErrorState message={list.error.message} onRetry={() => list.refetch()} />}
-      {list.data?.length === 0 && <p className="p-6 text-center text-sm text-hint">{empty(filter, q)}</p>}
-      {!!list.data?.length && (
-        <ul className="min-h-0 flex-1 overflow-y-auto" aria-label="Suhbatlar">
-          {list.data.map((t) => (
-            <Row key={t.userId} t={t} active={t.userId === activeId} />
-          ))}
-        </ul>
-      )}
     </div>
   );
 }

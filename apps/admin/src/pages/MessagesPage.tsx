@@ -11,9 +11,10 @@ export function MessagesPage() {
   const { userId } = useParams();
   return (
     <div className="flex h-[calc(100dvh-var(--top-bar)-3.5rem-env(safe-area-inset-bottom))] min-h-0 lg:h-dvh">
-      <h1 className="sr-only">Xabarlar</h1>
+      {/* Telefonda ro'yxat yashirin: suhbatda ham sahifa sarlavhasi bo'lsin */}
+      {userId && <h1 className="sr-only">Xabarlar</h1>}
       <aside
-        className={`min-h-0 w-full border-hint/15 lg:block lg:w-[360px] lg:shrink-0 lg:border-r ${userId ? "hidden" : "block"}`}
+        className={`min-h-0 w-full border-line lg:block lg:w-[360px] lg:shrink-0 lg:border-r ${userId ? "hidden" : "block"}`}
       >
         <ThreadList activeId={userId} />
       </aside>
