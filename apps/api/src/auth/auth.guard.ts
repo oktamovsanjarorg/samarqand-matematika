@@ -2,6 +2,7 @@ import {
   CanActivate,
   ExecutionContext,
   ForbiddenException,
+  Inject,
   Injectable,
   UnauthorizedException,
 } from "@nestjs/common";
@@ -14,6 +15,8 @@ import {
   type RoleName,
   type StaffPermission,
 } from "@samarqand/shared";
+import { validateInitData } from "@samarqand/shared/server";
+import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
 import { IS_PUBLIC, JwtUser, PERMS_KEY, ROLES_KEY } from "./decorators";
 
@@ -22,11 +25,8 @@ interface AuthRequest {
   user?: JwtUser;
 }
 
-function bearer(req: AuthRequest): string {
-  const header = req.headers?.authorization;
-  if (!header?.startsWith("Bearer ")) throw new UnauthorizedException("Token yoʻq");
-  return header.slice(7);
-}
+/** t1218: Mini App kirish javobini kutmay yuboradigan so'rov sarlavhasi (Telegram tavsiyasi: `tma <initData>`) */
+const TMA = "tma ";
 
 /**
  * T-351 (BR-A07): xodim boshqa rol ko'rinishida bo'lsa so'rov shu rol bilan tekshiriladi: admin endpoint'lari
@@ -51,6 +51,7 @@ export class AuthGuard implements CanActivate {
     private readonly jwt: JwtService,
     private readonly reflector: Reflector,
     private readonly prisma: PrismaService,
+    @Inject(ENV) private readonly env: Env,
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
@@ -58,7 +59,7 @@ export class AuthGuard implements CanActivate {
     if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, targets)) return true;
 
     const req = ctx.switchToHttp().getRequest<AuthRequest>();
-    const payload = await this.verify(bearer(req));
+    const payload = await this.credentials(req.headers?.authorization);
     const { role, permissions = [], ...user } = asUser(payload, await this.current(payload.sub));
     req.user = { ...user, role, permissions };
 
@@ -71,6 +72,32 @@ export class AuthGuard implements CanActivate {
         message: "Bu boʻlimga ruxsatingiz yoʻq. Ustozdan soʻrang",
       });
     return true;
+  }
+
+  private credentials(header: string | undefined): Promise<JwtUser> {
+    if (header?.startsWith("Bearer ")) return this.verify(header.slice(7));
+    if (header?.startsWith(TMA)) return this.fromInitData(header.slice(TMA.length));
+    throw new UnauthorizedException("Token yoʻq");
+  }
+
+  /**
+   * t1218: ilova ochilganda ma'lumot so'rovlari kirish (JWT) javobini kutmasdan initData bilan ketadi: sekin
+   * internetda bir aylanish tejaladi. Faqat bazada bor, xodim bo'lmagan hisob: yangi foydalanuvchi va xodim
+   * (qisqa muddatli initData, ko'rinishlar) 401 oladi va ilova odatdagidek kirib so'rovni takrorlaydi.
+   */
+  private async fromInitData(initData: string): Promise<JwtUser> {
+    let tgId: number;
+    try {
+      tgId = validateInitData(initData, this.env.BOT_TOKEN, this.env.INIT_DATA_MAX_AGE_SEC).user.id;
+    } catch {
+      throw new UnauthorizedException("initData yaroqsiz");
+    }
+    const user = await this.prisma.user.findUnique({
+      where: { telegramId: BigInt(tgId) },
+      select: { id: true, role: true },
+    });
+    if (!user || STAFF_ROLES.includes(user.role)) throw new UnauthorizedException("Avval kiring");
+    return { sub: user.id, role: user.role };
   }
 
   private async verify(token: string): Promise<JwtUser> {

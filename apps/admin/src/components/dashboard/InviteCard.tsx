@@ -1,17 +1,19 @@
 import type { BotInvite } from "@samarqand/shared";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { ShareLink } from "../ShareLink";
 
 const SHARE_TEXT = "Samarqand matematika: darslar, testlar va natijalar. Botga kiring va /start bosing";
 
+export const inviteQuery = queryOptions({
+  queryKey: ["invite"],
+  queryFn: () => api.get<BotInvite>("/admin/dashboard/invite"),
+  staleTime: Infinity,
+});
+
 /** O'quvchilarni taklif qilish (T-143): bot havolasi, nusxa olish va Telegramʼda ulashish */
 export function InviteCard() {
-  const q = useQuery({
-    queryKey: ["invite"],
-    queryFn: () => api.get<BotInvite>("/admin/dashboard/invite"),
-    staleTime: Infinity,
-  });
+  const q = useQuery(inviteQuery);
   const link = q.data?.link;
   if (!link) return null;
   return (

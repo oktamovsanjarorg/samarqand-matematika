@@ -1,6 +1,6 @@
 import { EXPIRING_DAYS, formatSum, type PaymentStats } from "@samarqand/shared";
 import { Block, List, Row } from "@samarqand/ui";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { LinkRow } from "../today/LinkRow";
 import { ErrorState, SkeletonList } from "../ui";
@@ -8,12 +8,14 @@ import { IncomeChart } from "./IncomeChart";
 import { PaymentGroups } from "./PaymentGroups";
 
 /** To'lov statistikasi (T-211): faqat ustozga, API ham faqat ustozga beradi (BR-B05) */
-export const usePaymentStats = (month: string) =>
-  useQuery({
+export const paymentStatsQuery = (month: string) =>
+  queryOptions({
     queryKey: ["payment-stats", month],
     queryFn: () => api.get<PaymentStats>(`/admin/stats/payments?month=${month}`),
-    enabled: /^\d{4}-\d{2}$/.test(month),
   });
+
+export const usePaymentStats = (month: string) =>
+  useQuery({ ...paymentStatsQuery(month), enabled: /^\d{4}-\d{2}$/.test(month) });
 
 /** Tanlangan oy tushumi va izoh: to'lovlar soni, o'tgan oyga nisbatan o'zgarish (o'tgan oy bo'sh bo'lsa yo'q) */
 export function incomeOf(s: PaymentStats) {

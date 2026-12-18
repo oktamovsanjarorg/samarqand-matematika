@@ -1,6 +1,7 @@
 import { BottomNav, type LinkRender, type NavItem } from "@samarqand/ui";
 import { BarChart3, Bot, HeartHandshake, MessageCircle, PencilRuler, Sun, User } from "lucide-react";
-import { Suspense, useEffect, useState } from "react";
+import { useIsFetching } from "@tanstack/react-query";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useProfile } from "../lib/me";
 import { activeTab } from "../lib/tabs";
@@ -40,23 +41,46 @@ const routerLink: LinkRender = ({ href, children, ...rest }) => (
 /**
  * T-134: pastki tab sahifalari (T-131 da alohida chunk) brauzer bo'sh turganda oldindan yuklanadi:
  * tab birinchi bosilganda kutish bo'lmasin. Xato bo'lsa jim: sahifa bosilganda baribir yuklanadi.
+ * t1218: birinchi ekran so'rovlari tugagach boshlanadi: sekin internetda ~25 ta chunk ular bilan bir vaqtda
+ * ketib, "Bugun" ma'lumotini kechiktirardi. So'rovlar tugamasa ham PREFETCH_MAX_MS dan keyin yuklanadi.
  */
+const PREFETCH_MAX_MS = 6000;
+
+function prefetchTabs(isParent: boolean) {
+  void import("../pages/ProfilePage").catch(() => undefined);
+  if (isParent) return void import("../pages/MessagesPage").catch(() => undefined);
+  void import("../pages/PracticePage").catch(() => undefined);
+  void import("../pages/ResultsPage").catch(() => undefined);
+  void import("../pages/TutorPage").catch(() => undefined);
+}
+
 function usePrefetchTabs(isParent: boolean) {
+  const settled = useIsFetching() === 0;
+  const [late, setLate] = useState(false);
+  const done = useRef(false);
   useEffect(() => {
+    const t = setTimeout(() => setLate(true), PREFETCH_MAX_MS);
+    return () => clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    if (done.current || !(settled || late)) return;
     const load = () => {
-      void import("../pages/ProfilePage").catch(() => undefined);
-      if (isParent) return void import("../pages/MessagesPage").catch(() => undefined);
-      void import("../pages/PracticePage").catch(() => undefined);
-      void import("../pages/ResultsPage").catch(() => undefined);
-      void import("../pages/TutorPage").catch(() => undefined);
+      done.current = true;
+      prefetchTabs(isParent);
     };
     if ("requestIdleCallback" in window) {
       const id = window.requestIdleCallback(load, { timeout: 3000 });
       return () => window.cancelIdleCallback(id);
     }
-    const t = setTimeout(load, 1500);
+    const t = setTimeout(load, 300);
     return () => clearTimeout(t);
-  }, [isParent]);
+  }, [isParent, settled, late]);
+}
+
+/** Alohida komponent: so'rovlar holati o'zgarganda butun layout qayta chizilmasin */
+function PrefetchTabs({ isParent }: { isParent: boolean }) {
+  usePrefetchTabs(isParent);
+  return null;
 }
 
 const isTyping = (el: EventTarget | null) =>
@@ -98,7 +122,6 @@ function useKeyboardOpen() {
 export function AppLayout() {
   const isParent = useAuth((s) => s.user?.role === "PARENT");
   const hasPractice = !!useProfile().data?.hasPractice;
-  usePrefetchTabs(isParent);
   const { pathname } = useLocation();
   const keyboard = useKeyboardOpen();
   const setSlot = useFoot((s) => s.setSlot);
@@ -106,6 +129,7 @@ export function AppLayout() {
   return (
     // fixed: hujjat siljisa (iOS "rezina" aylantirish) ham pastki menyu joyida qoladi
     <div className="fixed inset-0 flex flex-col pt-safe-top">
+      <PrefetchTabs isParent={isParent} />
       <FullscreenToggle />
       <StaffViewBar />
       <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
