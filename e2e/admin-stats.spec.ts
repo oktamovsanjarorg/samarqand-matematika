@@ -7,19 +7,21 @@ test("T-162, T-300: statistika boʻlimlarga ajratilgan; oy almashadi; 8 haftalik
   page,
   request,
 }) => {
+  // Bo'sh bazada "Hali oʻquvchi yoʻq" chiqadi: spec boshqa testlar qoldirgan o'quvchiga tayanmasin
+  await createStudent(request, { fullName: "Stat Oquvchi" });
   await loginAdmin(page, request);
   await adminNav(page, "Statistika");
   await expect(page).toHaveURL(/\/admin\/stats$/);
   await expect(page.getByRole("heading", { name: "Statistika" })).toBeVisible();
   // Ustozda birinchi bo'lim: To'lovlar
-  await expect(page.getByRole("tab", { name: "Toʻlovlar" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Toʻlov" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("income-hero")).toContainText("Tushum");
-  await page.getByRole("tab", { name: "Oʻquv natijalari" }).click();
+  await page.getByRole("tab", { name: "Oʻqish" }).click();
   await expect(page).toHaveURL(/bolim=oqish/);
   await expect(page.getByText("Mavzu testlarida toʻgʻri")).toBeVisible();
   await expect(page.getByTestId("week-bar")).toHaveCount(8);
   await page.getByRole("tab", { name: "Davomat" }).click();
-  await expect(page.getByLabel("Davomat guruhlar boʻyicha")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Davomat guruhlar boʻyicha" })).toBeVisible();
   await page.screenshot({ path: "e2e/.results/admin-stats.png", fullPage: true });
 
   // Bo'sh o'tgan oy: davomat yo'q yozuvi, so'rov shu oy bilan ketadi
@@ -37,9 +39,11 @@ test("T-211, BR-B05: ustozga to'lov statistikasi; bosh sahifada shu oy tushumi",
   const s = await createStudent(request, { fullName: "Tolamagan Statistika" });
   const prisma = new PrismaClient();
   try {
+    // "Hozir" sonlari faqat guruhdagilarni sanaydi: guruhsiz o'quvchi havolani bermaydi
+    const g = await prisma.group.create({ data: { name: `${E2E_PREFIX}Tushum ${Date.now()}` } });
     await prisma.user.update({
       where: { telegramId: BigInt(s.tg) },
-      data: { student: { update: { acceptedAt: new Date(), accessMode: "AUTO" } } },
+      data: { student: { update: { acceptedAt: new Date(), accessMode: "AUTO", groupId: g.id } } },
     });
   } finally {
     await prisma.$disconnect();
@@ -90,7 +94,7 @@ test("T-211, BR-B05: ustozga to'lov statistikasi; bosh sahifada shu oy tushumi",
   await expect(bars.last()).toContainText("2,7 mln");
   await section.screenshot({ path: "e2e/.results/admin-stats-income-chart.png" });
 
-  await section.getByRole("link", { name: "Roʻyxat" }).first().click();
+  await section.getByRole("link", { name: "Toʻlamagan", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/students\?filter=unpaid$/);
 });
 

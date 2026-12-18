@@ -13,6 +13,8 @@ interface Props {
   /** Qator yonida qo'shimcha tugma (yashirish) */
   extra?: ReactNode;
   testId?: string;
+  /** Router holati ("orqaga" qaytish manzili) */
+  state?: unknown;
 }
 
 /** Ro'yxat qatori-havola (packages/ui `Row` ning havola ko'rinishi): 56px, belgi bo'lsa chiziq matndan boshlanadi */
@@ -29,6 +31,7 @@ export function LinkRow(p: Props) {
     >
       <Link
         to={p.to}
+        state={p.state}
         data-testid={p.testId}
         aria-labelledby={`${id}-t`}
         aria-describedby={p.sub ? `${id}-s` : undefined}
