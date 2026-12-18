@@ -34,7 +34,7 @@ test("BR-B12, T-398: ustoz bepul va chegirma belgilaydi; bepul qarzdor emas, che
   await expect(page.getByTestId("billing-summary")).toContainText("Bepul");
 
   // Bobur: 25% chegirma, oylik narxi 300 000
-  await page.goto(`/students/${idOf(names[1] ?? "")}?tab=billing`);
+  await loginAdmin(page, request, `students/${idOf(names[1] ?? "")}?tab=billing`);
   await block.getByRole("tab", { name: "Chegirma" }).click();
   await block.getByLabel("Chegirma, %").fill("25");
   await block.getByRole("button", { name: "Saqlash" }).click();
@@ -43,7 +43,7 @@ test("BR-B12, T-398: ustoz bepul va chegirma belgilaydi; bepul qarzdor emas, che
   await page.screenshot({ path: "e2e/.results/admin-student-pricing.png", fullPage: true });
 
   // Guruh: faqat Bobur to'lamagan, Anvarda "Bepul"; naqd summa chegirmali
-  await page.goto(`/groups/${g.id}?bolim=oquvchilar`);
+  await loginAdmin(page, request, `groups/${g.id}?bolim=oquvchilar`);
   const members = page.getByTestId("members");
   await expect(members.getByRole("heading", { name: /Oʻquvchilar/ })).toContainText("toʻlamagan: 1");
   await expect(members.getByRole("listitem").filter({ hasText: names[0] })).toContainText("Bepul");
