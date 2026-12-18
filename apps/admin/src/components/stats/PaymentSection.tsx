@@ -42,7 +42,7 @@ export function NowTiles({ now }: { now: PaymentStats["now"] }) {
       <StatCard
         value={now.expiring}
         label={`${EXPIRING_DAYS} kunda obunasi tugaydi`}
-        link={listLink(now.expiring, "expiring")}
+        link={now.expiring > 0 ? { to: "/payments?filter=expiring", text: "Roʻyxat" } : undefined}
       />
     </>
   );

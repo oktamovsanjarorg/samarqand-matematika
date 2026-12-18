@@ -5,7 +5,7 @@ import { E2E_PREFIX } from "./telegram";
 
 const API = "http://127.0.0.1:4300/api";
 
-test("T-127: bosh sahifada obunasi tugayotganlar, bosilsa roʻyxatda 'Tugayotgan' filtri", async ({
+test("T-127: bosh sahifada obunasi tugayotganlar, bosilsa Toʻlovlar roʻyxati; oʻquvchilarda bu tab yoʻq", async ({
   page,
   request,
 }) => {
@@ -24,6 +24,10 @@ test("T-127: bosh sahifada obunasi tugayotganlar, bosilsa roʻyxatda 'Tugayotgan
     priceUzs: 100_000,
     durationDays: 30,
   });
+  const group = await apiPost<{ id: string }>(request, "/admin/groups", admin, {
+    name: `${E2E_PREFIX}Tugash ${stamp}`,
+  });
+  await apiPost(request, `/admin/groups/${group.id}/students`, admin, { userIds: [s?.id] });
   const prisma = new PrismaClient();
   try {
     const day = 86_400_000;
@@ -41,10 +45,13 @@ test("T-127: bosh sahifada obunasi tugayotganlar, bosilsa roʻyxatda 'Tugayotgan
 
   await loginAdmin(page, request);
   await page.getByTestId("todo").filter({ hasText: "Obunasi tugayotganlar" }).click();
-  await expect(page.getByRole("tab", { name: "Tugayotgan" })).toHaveAttribute("aria-selected", "true");
-  await page.getByPlaceholder("Ism, username yoki telefon").fill(stamp);
-  await expect(page.getByTestId("student").filter({ hasText: name })).toContainText(
-    /toʻlov \d\d\.\d\d gacha/,
-  );
+  await expect(page).toHaveURL(/\/payments\?filter=expiring/);
+  await page.getByPlaceholder("Oʻquvchini qidiring: ism yoki telefon").fill(stamp);
+  await expect(page.getByTestId("pay-student").filter({ hasText: name })).toBeVisible();
+
+  // Eski havola: "Hammasi"ga tushadi
+  await page.goto("http://127.0.0.1:5191/admin/students?filter=expiring");
+  await expect(page.getByRole("tab", { name: "Hammasi" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Tugayotgan" })).toHaveCount(0);
   await page.screenshot({ path: "e2e/.results/admin-expiring.png" });
 });

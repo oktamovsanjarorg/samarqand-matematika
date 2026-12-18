@@ -68,7 +68,7 @@ const todos = (d: AdminDashboard): Todo[] =>
       })),
       {
         // T-127: eslatish uchun: obunasi bir hafta ichida tugaydi va hali uzaytirilmagan
-        to: "/students?filter=expiring",
+        to: "/payments?filter=expiring",
         count: d.stats.expiringSoon,
         title: "Obunasi tugayotganlar",
         hint: `${EXPIRING_DAYS} kun ichida tugaydi: eslatib qoʻying`,
