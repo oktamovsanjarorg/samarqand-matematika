@@ -1,7 +1,8 @@
 import { TUTOR_MESSAGE_MAX } from "@samarqand/shared";
-import { ImagePlus, SendHorizontal, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Camera, SendHorizontal, X } from "lucide-react";
+import { useEffect, useState, type RefObject } from "react";
 import type { TutorDraft } from "../../lib/tutor";
+import { COMPOSER_INPUT, SEND_BUTTON } from "../PageScreen";
 
 /** Tanlangan rasmning ko'rinishi (hali yuborilmagan) */
 function Preview({ file, onRemove }: { file: File; onRemove: () => void }) {
@@ -29,9 +30,14 @@ function Preview({ file, onRemove }: { file: File; onRemove: () => void }) {
   );
 }
 
+interface PickProps {
+  disabled: boolean;
+  input: RefObject<HTMLInputElement>;
+  onPick: (f: File | null) => void;
+}
+
 /** Rasm tanlash tugmasi (kamera yoki galereya) */
-function PickPhoto({ disabled, onPick }: { disabled: boolean; onPick: (f: File | null) => void }) {
-  const input = useRef<HTMLInputElement>(null);
+function PickPhoto({ disabled, input, onPick }: PickProps) {
   return (
     <>
       <input
@@ -50,9 +56,9 @@ function PickPhoto({ disabled, onPick }: { disabled: boolean; onPick: (f: File |
         onClick={() => input.current?.click()}
         disabled={disabled}
         aria-label="Rasm qoʻshish"
-        className="tap grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-hint/25 text-brand disabled:opacity-50"
+        className="tap grid h-12 w-11 shrink-0 place-items-center text-brand disabled:opacity-40"
       >
-        <ImagePlus size={20} />
+        <Camera size={22} />
       </button>
     </>
   );
@@ -64,9 +70,13 @@ function PickPhoto({ disabled, onPick }: { disabled: boolean; onPick: (f: File |
  */
 export function TutorComposer({
   busy,
+  started,
+  pickRef,
   onSend,
 }: {
   busy: boolean;
+  started: boolean;
+  pickRef: RefObject<HTMLInputElement>;
   onSend: (d: TutorDraft) => Promise<boolean>;
 }) {
   const [text, setText] = useState("");
@@ -87,22 +97,19 @@ export function TutorComposer({
     >
       {file && <Preview file={file} onRemove={() => setFile(null)} />}
       <div className="flex items-end gap-2">
-        <PickPhoto disabled={busy} onPick={setFile} />
+        <PickPhoto disabled={busy} input={pickRef} onPick={setFile} />
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={TUTOR_MESSAGE_MAX}
-          rows={2}
-          placeholder={file ? "Rasm haqida yozing (ixtiyoriy)" : "Savolingni yoz yoki masala rasmini yubor"}
+          rows={1}
+          placeholder={
+            file ? "Rasm haqida yozing (ixtiyoriy)" : started ? "Javobingizni yozing" : "Savolingizni yozing"
+          }
           aria-label="Yordamchiga xabar"
-          className="min-h-11 flex-1 resize-none rounded-xl border border-hint/25 bg-section px-3 py-2 text-[15px]"
+          className={COMPOSER_INPUT}
         />
-        <button
-          type="submit"
-          disabled={!ready}
-          aria-label="Yuborish"
-          className="tap grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand text-white disabled:opacity-50"
-        >
+        <button type="submit" disabled={!ready} aria-label="Yuborish" className={SEND_BUTTON}>
           <SendHorizontal size={20} />
         </button>
       </div>

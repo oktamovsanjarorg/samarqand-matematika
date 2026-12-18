@@ -29,9 +29,10 @@ test("T-360, BR-X01, BR-X03: ota-ona ustozga yozadi, javob ilovada xodim ismisiz
 
   await openAsTelegram(page, { id: parent.id, first_name: "Ota" });
   await page.getByRole("link", { name: "Ustoz", exact: true }).click();
-  await expect(page.getByText("Farzandingiz haqida savolingiz")).toBeVisible();
+  await page.getByRole("button", { name: "Oʻqishi haqida savol" }).click();
+  await expect(page.getByLabel("Ustozga xabar")).toHaveValue(/farzandimning/);
   await page.getByLabel("Ustozga xabar").fill("Farzandim darsga qatnashyaptimi?");
-  await page.getByRole("button", { name: "Yuborish" }).click();
+  await page.getByRole("button", { name: "Yuborish", exact: true }).click();
   const log = page.getByTestId("messages");
   await expect(log).toContainText("Farzandim darsga qatnashyaptimi?");
   await expect(page.getByLabel("Ustozga xabar")).toHaveValue("");
@@ -48,7 +49,7 @@ test("T-360, BR-X01, BR-X03: ota-ona ustozga yozadi, javob ilovada xodim ismisiz
   await apiPost(request, `/admin/messages/${rows[0]?.userId}`, h, { text: "Ha, har kuni keladi" });
   await expect(log).toContainText("Ha, har kuni keladi", { timeout: 15_000 });
   await expect(log).toContainText("Botdan yozdim");
-  await expect(log).toContainText(/Ustoz · \d\d:\d\d/);
+  await expect(log).toContainText(/Ustoz: Ha, har kuni keladi\d\d:\d\d/);
   await page.screenshot({ path: "e2e/.results/miniapp-messages-parent.png" });
   expect(await violations(page, "/messages")).toEqual([]);
 });
