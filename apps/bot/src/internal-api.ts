@@ -7,6 +7,7 @@ import type {
   PendingStudentsResult,
   QuickAttachBody,
   QuickAttachResult,
+  QuickTargetsBody,
   QuickTargetsResult,
   StaffInviteStatus,
   StudentMergeBody,
@@ -64,7 +65,7 @@ export function createInternalApi(opts: { baseUrl: string; botToken: string; fet
     /** T-197: /yangi: qabul kutayotganlar xodimga tugmalar bilan qayta yuboriladi */
     pendingStudents: (from: TelegramProfile) => post<PendingStudentsResult>("pending-students", { from }),
     /** T-342: xodim kalit yoki rasm yubordi: biriktirish mumkin bo'lgan tez testlar */
-    quickTargets: (from: TelegramProfile) => post<QuickTargetsResult>("quick-targets", { from }),
+    quickTargets: (body: QuickTargetsBody) => post<QuickTargetsResult>("quick-targets", body),
     /** T-342: "Qaysi testga biriktiray?" tugmasi; API rasmlarni Telegram'dan yuklab oladi (10 tagacha), uzoqroq kutiladi */
     quickAttach: (body: QuickAttachBody) => post<QuickAttachResult>("quick-attach", body, 120_000),
   };

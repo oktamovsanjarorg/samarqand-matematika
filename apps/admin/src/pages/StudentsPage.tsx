@@ -18,18 +18,17 @@ import { STUDENT_SORTS } from "../lib/students-sort";
 import { byWho, countWho, parseWho, type Who } from "../lib/students-who";
 import { SortMenu } from "../components/SortMenu";
 
-type ListFilter = Exclude<StudentFilter, "new">;
+/** "Tugayotgan" tabi yo'q (Sanjar, 2026-12-17): eski ?filter=expiring "Hammasi"ga tushadi */
+type ListFilter = Exclude<StudentFilter, "new" | "expiring">;
 const TABS: Record<ListFilter, string> = {
   all: "Hammasi",
   paid: "Toʻlagan",
   unpaid: "Toʻlamagan",
-  expiring: "Tugayotgan",
 };
 const EMPTY: Record<ListFilter, string> = {
   all: "Hech kim topilmadi",
   paid: "Hozir obunasi faol oʻquvchi yoʻq",
   unpaid: "Hamma toʻlagan",
-  expiring: "Yaqin kunlarda obunasi tugaydigan oʻquvchi yoʻq",
 };
 
 /**
@@ -54,7 +53,7 @@ function useGroupItems(): [RailItem[], (id: string) => void] {
 function FilterTabs({ value, onChange }: { value: ListFilter; onChange: (f: ListFilter) => void }) {
   return (
     <div className="flex max-w-full overflow-x-auto rounded-xl bg-section p-1" role="tablist">
-      {(["all", "paid", "unpaid", "expiring"] as const).map((f) => (
+      {(["all", "paid", "unpaid"] as const).map((f) => (
         <button
           key={f}
           type="button"
@@ -175,12 +174,12 @@ function withParam(prev: URLSearchParams, key: string, value: string) {
 
 /** T-387: to'lov tabi, kimlar va guruh URL'da: havola va "orqaga" shu ko'rinishni ochadi */
 function useListParams() {
-  // T-127: bosh sahifadan ?filter=expiring yoki ?filter=new bilan kelinadi
+  // T-127: bosh sahifadan ?filter=new bilan kelinadi
   const [params, setParams] = useSearchParams();
   const asked = params.get("filter");
   const set = (key: string, value: string) =>
     setParams((prev) => withParam(prev, key, value), { replace: true });
-  const filter: ListFilter = asked === "unpaid" || asked === "expiring" || asked === "paid" ? asked : "all";
+  const filter: ListFilter = asked === "unpaid" || asked === "paid" ? asked : "all";
   return {
     params,
     asked,

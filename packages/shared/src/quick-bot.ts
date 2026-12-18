@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { QuickKey, QuickSection } from "./quick";
+import { QUICK_MAX_QUESTIONS, type QuickKey, type QuickSection } from "./quick";
 import { parseChoiceKey, rangeText } from "./quick-key";
 import { telegramProfileSchema } from "./telegram-profile";
 
@@ -65,7 +65,22 @@ export interface QuickTarget {
 
 export type QuickTargetsResult = { status: "forbidden" } | { status: "ok"; tests: QuickTarget[] };
 
-export const quickTargetsBody = z.object({ from: telegramProfileSchema });
+/**
+ * Mos testlar so'raladi (tekshiruvsiz so'rov yo'q): kalit — savollar soni javoblar soniga teng, hamma bo'limi
+ * variantli; rasm — hali nashr qilinmagan, so'nggi kunlarda yaratilgan qoralama. Bankdan yig'ilgan (T-343) emas
+ */
+export const quickTargetsBody = z.discriminatedUnion("kind", [
+  z.object({
+    from: telegramProfileSchema,
+    kind: z.literal("key"),
+    answers: z.number().int().min(KEY_MIN_ANSWERS).max(QUICK_MAX_QUESTIONS),
+  }),
+  z.object({ from: telegramProfileSchema, kind: z.literal("pages") }),
+]);
+export type QuickTargetsBody = z.infer<typeof quickTargetsBody>;
+
+/** Rasm biriktiriladigan qoralama shuncha kundan eski bo'lmasin */
+export const QUICK_DRAFT_DAYS = 7;
 
 /** Bitta xabarda ko'pi bilan shuncha rasm (albom 10 tagacha) */
 export const QUICK_BOT_MAX_FILES = 10;

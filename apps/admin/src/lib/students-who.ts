@@ -14,6 +14,5 @@ export function byWho(rows: AdminStudentRow[], who: Who): AdminStudentRow[] {
 }
 
 export function countWho(rows: AdminStudentRow[]): { students: number; parents: number } {
-  const parents = rows.filter((r) => r.role === "PARENT").length;
-  return { students: rows.length - parents, parents };
+  return { students: byWho(rows, "students").length, parents: byWho(rows, "parents").length };
 }

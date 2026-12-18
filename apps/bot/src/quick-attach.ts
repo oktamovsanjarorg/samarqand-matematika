@@ -3,10 +3,8 @@ import type { Bot, CallbackQueryContext, Context } from "grammy";
 import type { Message } from "grammy/types";
 import { createAttachStore } from "./attach-store";
 import { profileOf, type createInternalApi } from "./internal-api";
-import { MESSAGE_FAILED, MESSAGE_TEXT_ONLY } from "./messages";
+import { MESSAGE_TEXT_ONLY } from "./messages";
 import {
-  IMAGES_ONLY,
-  NO_QUICK_TESTS,
   PDF_HINT,
   attachOutcome,
   menuKeyboard,
@@ -22,6 +20,12 @@ type FileItem = { kind: "image"; fileId: string; at: number } | { kind: "pdf" | 
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 /** Albom (bir nechta rasm) Telegram'dan alohida xabarlar bo'lib keladi: shuncha kutib bitta ro'yxat */
 const ALBUM_WAIT_MS = 1500;
+
+/** Botning o'z xabari qayta yuborilgan (masalan natija rasmi): hech narsa so'ralmaydi */
+export function fromBot(m: Message, botId: number): boolean {
+  const o = m.forward_origin;
+  return Boolean(m.via_bot) || (o?.type === "user" && o.sender_user.id === botId);
+}
 
 /** Xabardagi fayl: rasm (eng katta o'lcham), PDF yoki boshqa (ovoz, stiker, video...) */
 export function fileOf(m: Message): FileItem {
@@ -82,21 +86,18 @@ export function quickAttach(bot: Bot, deps: Deps) {
   const store = createAttachStore();
   const albums = new Map<string, FileItem[]>();
 
-  const targets = (ctx: Context): Promise<QuickTargetsResult | null> =>
+  type Want = { kind: "key"; answers: number } | { kind: "pages" };
+  const targets = (ctx: Context, want: Want): Promise<QuickTargetsResult | null> =>
     ctx.from
-      ? api.quickTargets(profileOf(ctx.from)).catch((e: unknown) => {
+      ? api.quickTargets({ from: profileOf(ctx.from), ...want }).catch((e: unknown) => {
           logError("testlar roʻyxati", e);
           return null;
         })
       : Promise.resolve(null);
 
-  /** Ro'yxatni ko'rsatadi; xodim bo'lmasa false */
-  async function offer(ctx: Context, r: QuickTargetsResult, p: AttachPayload, pdfSkipped = false) {
-    if (r.status === "forbidden" || !ctx.from) return false;
-    if (!r.tests.length) {
-      await ctx.reply(NO_QUICK_TESTS);
-      return true;
-    }
+  /** Ro'yxatni ko'rsatadi; xodim bo'lmasa yoki mos test yo'q bo'lsa false (hech narsa so'ralmaydi) */
+  async function offer(ctx: Context, r: QuickTargetsResult | null, p: AttachPayload, pdfSkipped = false) {
+    if (r?.status !== "ok" || !r.tests.length || !ctx.from) return false;
     const tests = orderTargets(r.tests, p);
     const token = store.put({ userId: ctx.from.id, payload: p, testIds: tests.map((t) => t.id) });
     await ctx.reply(menuText(p, pdfSkipped), {
@@ -105,34 +106,38 @@ export function quickAttach(bot: Bot, deps: Deps) {
     return true;
   }
 
-  /** Kalitga o'xshash matn. true: ishlandi; false: xodim emas, matn ustozga yuborilsin */
+  /**
+   * Kalitga o'xshash matn. true: ro'yxat ko'rsatildi; false: xodim emas yoki savollar soni mos test yo'q —
+   * matn odatdagidek (ustozga yoki xodimga "panelda javob bering") ishlanadi
+   */
   async function keyText(ctx: Context, text: string): Promise<boolean> {
-    const r = await targets(ctx);
-    if (r) return offer(ctx, r, { kind: "key", text, answers: keyAnswerCount(text) });
-    await ctx.reply(MESSAGE_FAILED);
-    return true;
+    if (ctx.message && fromBot(ctx.message, ctx.me.id)) return false;
+    const answers = keyAnswerCount(text);
+    return offer(ctx, await targets(ctx, { kind: "key", answers }), { kind: "key", text, answers });
   }
 
+  /** Xodimga faqat faylsiz qoralama test bo'lsa so'raladi; aks holda jim (natija rasmi va h.k.) */
   async function files(ctx: Context, items: FileItem[]) {
-    const r = await targets(ctx);
-    if (!r) return void (await ctx.reply(MESSAGE_FAILED));
-    if (r.status === "forbidden") return void (await ctx.reply(MESSAGE_TEXT_ONLY));
+    const r = await targets(ctx, { kind: "pages" });
+    if (r?.status === "forbidden") return void (await ctx.reply(MESSAGE_TEXT_ONLY));
     const sorted = [...items].sort((a, b) => a.at - b.at);
     const fileIds = sorted.flatMap((i) => (i.kind === "image" ? [i.fileId] : []));
     const pdf = items.some((i) => i.kind === "pdf");
-    if (!fileIds.length) return void (await ctx.reply(pdf ? PDF_HINT : IMAGES_ONLY));
-    await offer(ctx, r, { kind: "pages", fileIds }, pdf);
+    if (fileIds.length) return void (await offer(ctx, r, { kind: "pages", fileIds }, pdf));
+    // PDF botda sahifaga aylanmaydi: faqat fayli yo'q qoralama kutib turgan bo'lsa eslatiladi
+    if (pdf && r?.status === "ok" && r.tests.some((t) => t.pageCount === 0)) await ctx.reply(PDF_HINT);
   }
 
   /** Rasm, PDF va boshqa fayllar (shaxsiy chatda). Albom bitta ro'yxat bo'lib javob oladi */
   async function media(ctx: Context) {
     const m = ctx.message;
     if (!m) return;
+    const item: FileItem = fromBot(m, ctx.me.id) ? { kind: "other", at: m.message_id } : fileOf(m);
     const group = m.media_group_id;
-    if (!group) return files(ctx, [fileOf(m)]);
+    if (!group) return files(ctx, [item]);
     const list = albums.get(group);
-    if (list) return void list.push(fileOf(m));
-    albums.set(group, [fileOf(m)]);
+    if (list) return void list.push(item);
+    albums.set(group, [item]);
     setTimeout(() => {
       const all = albums.get(group) ?? [];
       albums.delete(group);

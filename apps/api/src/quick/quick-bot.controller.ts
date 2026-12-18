@@ -12,11 +12,11 @@ import { QuickBotService } from "./quick-bot.service";
 export class QuickBotController {
   constructor(private readonly bot: QuickBotService) {}
 
-  /** Xodim kalit yoki rasm yubordi: "Qaysi testga biriktiray?" ro'yxati */
+  /** Xodim kalit yoki rasm yubordi: mos testlar ("Qaysi testga biriktiray?"); bo'sh bo'lsa bot jim */
   @Post("quick-targets")
   @HttpCode(200)
   targets(@Body() body: unknown) {
-    return this.bot.targets(parseBody(quickTargetsBody, body).from.id);
+    return this.bot.targets(parseBody(quickTargetsBody, body));
   }
 
   /** Ro'yxatdagi test tugmasi bosildi: kalit saqlanadi yoki rasmlar sahifa bo'lib qo'shiladi */
