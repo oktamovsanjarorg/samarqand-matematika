@@ -2,9 +2,11 @@ import { BadRequestException, Injectable } from "@nestjs/common";
 import {
   botKeyFor,
   effectivePermissions,
+  QUICK_DRAFT_DAYS,
   QUICK_TARGETS_MAX,
   type QuickAttachBody,
   type QuickAttachResult,
+  type QuickTargetsBody,
   type QuickTargetsResult,
 } from "@samarqand/shared";
 import { AuditService } from "../audit/audit.service";
@@ -15,6 +17,8 @@ import { asKey, asSections, keyMissing } from "./quick-views";
 
 type Test = { id: string; title: string; questionCount: number; sections: unknown; answerKey: unknown };
 
+/** Variantli bo'lim filtri JS'da: shuncha yangi testdan tanlanadi */
+const SCAN = 40;
 const BAD_FILE = "Rasmni olib boʻlmadi: JPG, PNG yoki WEBP, 10 MB gacha";
 
 /**
@@ -40,17 +44,30 @@ export class QuickBotService {
     return effectivePermissions(u.role, u.permissions).includes("TESTS") ? u.id : null;
   }
 
-  /** Eng yangi tez testlar (tugmalar uchun) */
-  async targets(telegramId: number): Promise<QuickTargetsResult> {
-    if (!(await this.staffId(telegramId))) return { status: "forbidden" };
+  /**
+   * Mos tez testlar (tugmalar uchun), eng yangisi birinchi. Bo'sh ro'yxat: bot hech narsa so'ramaydi.
+   * Kalit: savollar soni teng va hamma bo'limi variantli; rasm: so'nggi kunlardagi nashr qilinmagan qoralama
+   */
+  async targets(b: QuickTargetsBody): Promise<QuickTargetsResult> {
+    if (!(await this.staffId(b.from.id))) return { status: "forbidden" };
+    const since = new Date(Date.now() - QUICK_DRAFT_DAYS * 86_400_000);
     const rows = await this.prisma.quickTest.findMany({
+      where: {
+        bank: { equals: [] },
+        ...(b.kind === "key"
+          ? { questionCount: b.answers }
+          : { publishedAt: null, createdAt: { gte: since } }),
+      },
       orderBy: { createdAt: "desc" },
-      take: QUICK_TARGETS_MAX,
-      select: { id: true, title: true, questionCount: true, answerKey: true, pages: true },
+      take: SCAN,
+      select: { id: true, title: true, questionCount: true, answerKey: true, pages: true, sections: true },
     });
+    const fits = rows.filter(
+      (t) => b.kind !== "key" || asSections(t.sections).every((s) => s.type === "choice"),
+    );
     return {
       status: "ok",
-      tests: rows.map((t) => ({
+      tests: fits.slice(0, QUICK_TARGETS_MAX).map((t) => ({
         id: t.id,
         title: t.title,
         questionCount: t.questionCount,
