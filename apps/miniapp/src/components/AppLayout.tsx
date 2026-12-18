@@ -1,5 +1,5 @@
 import { BottomNav, type LinkRender, type NavItem } from "@samarqand/ui";
-import { BarChart3, Bot, Home, MessageCircle, PencilRuler, Sun, User } from "lucide-react";
+import { BarChart3, Bot, HeartHandshake, MessageCircle, PencilRuler, Sun, User } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useProfile } from "../lib/me";
@@ -23,10 +23,10 @@ const studentTabs = (hasPractice: boolean): NavItem[] => [
   tab("/tutor", "AI yordamchi", Bot),
   tab("/profile", "Profil", User),
 ];
-// Ota-onaga mashq va AI kerak emas: Asosiy, ustozga yozish (T-360) va Profil (T-070)
+// Ota-onaga mashq va AI kerak emas: Farzandim, ustozga yozish (T-360) va Profil (T-070)
 const PARENT_TABS = [
-  tab("/", "Asosiy", Home),
-  tab("/messages", "Ustozga yozish", MessageCircle),
+  tab("/", "Farzandim", HeartHandshake),
+  tab("/messages", "Ustoz", MessageCircle),
   tab("/profile", "Profil", User),
 ];
 

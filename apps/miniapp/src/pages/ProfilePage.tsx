@@ -12,6 +12,7 @@ export function ProfilePage() {
   const profile = useProfile();
   const school = useSchool().data;
   if (!user) return null;
+  if (user.role === "PARENT") return <ParentProfile />;
   const name = profile.data?.fullName ?? [user.firstName, user.lastName].filter(Boolean).join(" ");
   return (
     <div className="space-y-4">
@@ -32,7 +33,6 @@ export function ProfilePage() {
       {school && <SchoolCard s={school} />}
       {user.role === "STUDENT" && <ProgressSection />}
       {user.role === "STUDENT" && <LinkList links={STUDENT_LINKS} label="Ustoz va obuna" />}
-      {user.role === "PARENT" && <ParentProfile />}
     </div>
   );
 }
