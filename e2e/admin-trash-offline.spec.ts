@@ -55,13 +55,11 @@ test("T-265, T-286: offline test natijalari Excel'ga va PDF: ball, daraja, fan b
   await page.getByRole("button", { name: "Excel, PDF, chop etish" }).click();
   const xlsx = await downloadText(page, page.getByRole("button", { name: "Excelʼga yuklab olish" }));
   expect(xlsx.name).toMatch(/Excel offline \d+ 2026-12-02\.xlsx$/);
-  expect(xlsx.text).toContain(
-    "Oʻrin;Ism (fayldan);Oʻquvchi;Telefon;Toʻgʻri;Xato;Boʻsh;Foiz;Ball (75 dan);Daraja",
-  );
+  expect(xlsx.text).toContain("Oʻrin;Ism (fayldan);Toʻgʻri;Xato;Boʻsh;Foiz;Ball (75 dan)");
   expect(xlsx.text).toContain("Algebra: ball;Algebra: toʻgʻri;1;2;3");
   // CSV ko'rinishida kasr vergul bilan, "+" oldida formula himoyasi (')
-  expect(xlsx.text).toMatch(/1;Birinchi Qator;;;2;1;0;66,7;[\d,]+;[^;]*;[\d,]+;2\/2;'\+;'\+;−/);
-  expect(xlsx.text).toMatch(/2;Ikkinchi Qator;;;1;1;1;33,3;[\d,]+;[^;]*;[\d,]+;1\/2;'\+;;−/);
+  expect(xlsx.text).toMatch(/1;Birinchi Qator;2;1;0;66,7;[\d,]+;[\d,]+;2\/2;'\+;'\+;−/);
+  expect(xlsx.text).toMatch(/2;Ikkinchi Qator;1;1;1;33,3;[\d,]+;[\d,]+;1\/2;'\+;;−/);
   // T-286: tepada hisobot sarlavhasi: nom, sana, umumiy ko'rsatkichlar
   expect(xlsx.text.split("\n")[0]).toContain(title);
   expect(xlsx.text).toContain("02.12.2026 · 3 ta savol · 2 ta qatnashchi");
