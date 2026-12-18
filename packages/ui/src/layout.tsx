@@ -5,9 +5,16 @@ import { cx } from "./cx";
  * Sahifa: nom, ixtiyoriy ikkinchi qator va o'ngda amal. Bloklar orasi 10px.
  * Telefonda bloklar chetdan chetga, kompyuterda (md) yumaloq (docs/redesign/DESIGN.md).
  */
-export function Page(props: { title: string; sub?: ReactNode; action?: ReactNode; children: ReactNode }) {
+export function Page(props: {
+  title: string;
+  sub?: ReactNode;
+  action?: ReactNode;
+  /** Pastda yozish maydoni turgan sahifa: pastki bo'shliq qo'yilmaydi */
+  flushEnd?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex flex-1 flex-col gap-2.5 pb-3.5">
+    <div className={cx("flex flex-1 flex-col gap-2.5", !props.flushEnd && "pb-3.5")}>
       <header className="flex items-center gap-2.5 px-4 pb-1 pt-1.5 md:px-0">
         <div className="min-w-0 flex-1">
           <h1 className="text-title">{props.title}</h1>

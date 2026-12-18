@@ -41,7 +41,7 @@ test("BR-T02: mavzu testi savolida yordamchi; AI javob bermasa matn saqlanadi; j
   // e2e muhitida AI o'chiq: server 503, yozilgan matn yo'qolmaydi
   const box = page.getByLabel("Yordamchiga xabar");
   await box.fill("Qaysi formuladan boshlayman?");
-  await page.getByRole("button", { name: "Yuborish" }).click();
+  await page.getByRole("button", { name: "Yuborish", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("Yordamchi hozir javob bera olmadi");
   await expect(box).toHaveValue("Qaysi formuladan boshlayman?");
 
@@ -71,7 +71,7 @@ test("BR-T02: mavzu testi savolida yordamchi; AI javob bermasa matn saqlanadi; j
     };
     await route.fulfill({ json: view });
   });
-  await page.getByRole("button", { name: "Yuborish" }).click();
+  await page.getByRole("button", { name: "Yuborish", exact: true }).click();
   const reply = page.getByTestId("tutor-reply");
   await expect(reply).toContainText("Maxrajlarni tenglashtir");
   await expect(reply.locator(".katex").first()).toBeVisible();
@@ -119,7 +119,7 @@ test("BR-T06, T-171: erkin savolga masala rasmi; AI javob bermasa rasm qoladi; y
   await openAsTelegram(page, { id: s.tg, first_name: "Sinov" }, "/tutor");
   const tutor = page.getByTestId("tutor");
   await expect(tutor).toContainText("Matematikadan savol yoz");
-  const send = page.getByRole("button", { name: "Yuborish" });
+  const send = page.getByRole("button", { name: "Yuborish", exact: true });
   await expect(send).toBeDisabled();
   await page
     .getByLabel("Rasm tanlash")
@@ -221,7 +221,7 @@ test("T-354: takliflar, yangi suhbat va tarix; javobdagi Markdown chiziladi, yoz
   await page.screenshot({ path: "e2e/.results/miniapp-tutor-empty.png" });
 
   // Taklif bosilsa darhol yuboriladi (AI o'chiq: xato matni chiqadi)
-  await ideas.getByRole("button", { name: "Logarifm nima?" }).click();
+  await ideas.getByRole("button", { name: /Qoidani tushuntirish/ }).click();
   await expect(page.getByRole("alert")).toContainText("Yordamchi hozir javob bera olmadi");
 
   await page.getByRole("button", { name: "Tarix" }).click();
