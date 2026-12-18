@@ -10,6 +10,7 @@ import { FILTER_LABELS, FilterSheet, type ListFilter } from "../components/stude
 import { Inbox, REVIEW_PATH } from "../components/students/Inbox";
 import { ManualAdd } from "../components/students/ManualAdd";
 import { StudentRow } from "../components/students/StudentRow";
+import { StudentTable } from "../components/students/StudentTable";
 import { Bleed, PageHead } from "../components/today/LinkRow";
 import { SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
@@ -19,6 +20,7 @@ import { useSort } from "../lib/sort";
 import { exportStudents } from "../lib/students-export";
 import { STUDENT_SORTS } from "../lib/students-sort";
 import { byWho, countWho, parseWho, type Who } from "../lib/students-who";
+import { useWide } from "../lib/wide";
 
 const EMPTY: Record<ListFilter, string> = {
   all: "Hech kim topilmadi",
@@ -72,6 +74,7 @@ function StudentList(p: {
   searching: boolean;
 }) {
   const { list } = p;
+  const wide = useWide();
   if (list.isPending) return <SkeletonList />;
   if (list.isError) return <ErrorState message={list.error.message} onRetry={() => list.refetch()} />;
   if (!list.data.length)
@@ -90,6 +93,7 @@ function StudentList(p: {
         }
       />
     );
+  if (wide) return <StudentTable rows={p.rows} />;
   return (
     <ul className="bg-section md:rounded-block">
       {p.rows.map((s) => (
