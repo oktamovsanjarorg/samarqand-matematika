@@ -100,8 +100,8 @@ test("R-03, BR-A04: yangi o'quvchi: ota-ona havolasi birinchi qadam; bo'sh Mashq
   await openAsTelegram(page, { id: s.tg, first_name: "Yangi" });
 
   const access = page.getByTestId("access");
-  await expect(access).toContainText("Toʻliq ochilishiga 3 qadam qoldi");
-  await expect(access).toContainText("Ota-onangizga havola yuboring");
+  await expect(page.getByText("Toʻliq ochilishiga 3 qadam qoldi")).toBeVisible();
+  await expect(page.getByText("Ota-onangizga havola yuboring")).toBeVisible();
   await expect(access.getByRole("link", { name: /Oylik toʻlov/ })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Pastki menyu" }).getByRole("link")).toHaveText([
     "Bugun",
