@@ -31,7 +31,7 @@ export function ResultItem(p: { item: Item; n: number; zero?: string; children?:
   const s = p.zero ? { label: p.zero, icon: XCircle, tone: "text-danger" } : STATUS[item.result];
   const Icon = s.icon;
   return (
-    <li className="card space-y-2" data-testid="result-item">
+    <li className="space-y-2 bg-section px-4 py-3.5 md:rounded-block" data-testid="result-item">
       <div className={`flex items-center gap-2 text-sm font-bold ${s.tone}`}>
         <Icon size={18} /> {n}-savol · {s.label}
       </div>

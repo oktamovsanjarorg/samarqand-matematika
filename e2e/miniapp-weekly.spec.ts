@@ -66,9 +66,8 @@ test("BR-W02, BR-W04, BR-W08: o'quvchi haftalik testni bir marta topshiradi, nat
   const s = await createStudent(request, { fullName: "Haftalik Oquvchi", phone: "998901112207" });
   await grantFree(request, admin, "Haftalik Oquvchi");
 
-  await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/");
+  await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/practice");
   await expect(page.getByTestId("weekly-home")).toBeVisible();
-  await page.getByTestId("weekly-home").getByRole("link", { name: "Barchasi" }).click();
   const row = page.getByTestId("weekly-row").filter({ hasText: title });
   await expect(row).toContainText(/Ochiq · 2 kun \d+ soat qoldi/);
   await row.click();
@@ -119,5 +118,5 @@ test("BR-W09: to'liq kirishsiz o'quvchiga haftalik test yopiq", async ({ page, r
   const s = await createStudent(request, { fullName: "Yopiq Haftalik", phone: "998901112208" });
   await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/weekly");
   await page.getByTestId("weekly-row").filter({ hasText: title }).click();
-  await expect(page.getByText("Haftalik test obuna bilan ochiladi")).toBeVisible();
+  await expect(page.getByText("Haftalik test toʻlovdan keyin ochiladi")).toBeVisible();
 });

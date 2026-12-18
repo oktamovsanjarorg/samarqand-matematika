@@ -36,7 +36,7 @@ async function seedQuick(request: APIRequestContext, durationMin: number | null 
   return { admin, id, title };
 }
 
-test("T-338, T-339, BR-QT01: o'quvchi faylni ko'radi, tez kiritish va varaqada javob beradi, natijani ko'radi", async ({
+test("T-338, T-339, BR-QT01: o'quvchi fayl va javob varaqasini bitta ekranda ko'radi, natijani ko'radi", async ({
   page,
   request,
 }) => {
@@ -45,10 +45,9 @@ test("T-338, T-339, BR-QT01: o'quvchi faylni ko'radi, tez kiritish va varaqada j
   await grantFree(request, admin, "Tez Oquvchi");
   expect((await request.post(`${API}/admin/quick-tests/${id}/publish`, { headers: admin })).ok()).toBe(true);
 
-  await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/");
-  // T-344: Asosiyda "Testlar" bloki, to'liq ro'yxat "Barchasi" orqali
-  await page.getByTestId("quick-home").getByRole("link", { name: "Barchasi" }).click();
-  const row = page.getByTestId("quick-row").filter({ hasText: title });
+  await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/practice");
+  // R-09: Mashqda ochiq testlar bitta ro'yxatda
+  const row = page.getByTestId("quick-home").getByTestId("quick-row").filter({ hasText: title });
   await expect(row).toContainText("4 ta savol · 20 daqiqa");
   await row.click();
   await expect(page.getByText("Bir marta topshiriladi")).toBeVisible();
@@ -69,32 +68,32 @@ test("T-338, T-339, BR-QT01: o'quvchi faylni ko'radi, tez kiritish va varaqada j
   await expect(viewer).toHaveCount(0);
   await expect(page.getByTestId("countdown")).toBeVisible();
 
-  // Tez kiritish: belgilagach keyingi savolga o'tadi
-  await page.getByRole("tab", { name: "Tez kiritish" }).click();
+  // R-09: fayl va javob varaqasi bitta ekranda
   await page.getByRole("radio", { name: "1-savol: A" }).click();
   await page.getByRole("radio", { name: "2-savol: D" }).click();
   await expect(page.getByTestId("filled")).toHaveText("2/4");
-  await page.screenshot({ path: "e2e/.results/miniapp-quick-fast.png" });
-
-  // Varaqa: son javob
-  await page.getByRole("tab", { name: "Javoblar" }).click();
-  await expect(page.getByRole("radio", { name: "2-savol: D" })).toHaveAttribute("aria-checked", "true");
   await page.getByLabel("4-savol javobi").fill("0,75");
-  await expect(page.getByTestId("save-state")).toHaveText("● saqlandi");
-  await page.screenshot({ path: "e2e/.results/miniapp-quick-sheet.png", fullPage: true });
+  await expect(page.getByTestId("save-state")).toHaveText("Saqlandi");
+  await expect(page.getByRole("navigation", { name: "Pastki menyu" })).toBeHidden();
+  await page.screenshot({ path: "e2e/.results/miniapp-quick-sheet.png" });
 
   // Qayta ochilsa javoblar joyida (serverda saqlangan)
   await page.reload();
-  await page.getByRole("tab", { name: "Javoblar" }).click();
   await expect(page.getByLabel("4-savol javobi")).toHaveValue("0,75");
 
-  await page.getByRole("button", { name: "Topshirish" }).click();
-  await expect(page.getByRole("alert")).toContainText("1 ta savol boʻsh qoldi");
-  await page.getByRole("button", { name: "Topshiraman" }).click();
+  // Tasdiq oynasi: bo'sh savol raqami, bosilsa o'sha savolga qaytadi
+  await page.getByRole("button", { name: "Topshirish, 1 ta savol boʻsh" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Javob berilmagan savollar: 1 ta.");
+  await page.screenshot({ path: "e2e/.results/miniapp-quick-submit.png" });
+  await dialog.getByRole("button", { name: "3-savolga qaytish" }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("button", { name: "Topshirish, 1 ta savol boʻsh" }).click();
+  await dialog.getByRole("button", { name: "Topshirish", exact: true }).click();
 
   // Natija: 1-to'g'ri, 2-xato, 3-bo'sh, 4-to'g'ri (2 ball)
-  await expect(page.getByTestId("quick-score")).toContainText("3 / 5");
-  await expect(page.getByTestId("quick-score")).toContainText("✅ 2 toʻgʻri · ❌ 1 xato · ⬜ 1 boʻsh");
+  await expect(page.getByTestId("quick-score")).toContainText("3/5");
+  await expect(page.getByTestId("quick-score")).toContainText("2 toʻgʻri · 1 xato · 1 boʻsh");
   await expect(page.getByTestId("review-row").first()).toContainText("Toʻgʻrisi: B");
   await page.screenshot({ path: "e2e/.results/miniapp-quick-result.png", fullPage: true });
 });
@@ -113,10 +112,9 @@ test("BR-QT02: telefon soati noto'g'ri bo'lsa ham vaqt serverdan olinadi, tugaga
   await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, `/quick/${id}`);
   await page.getByRole("button", { name: "Boshlash" }).click();
   await expect(page.getByTestId("countdown")).toContainText(/Qolgan vaqt: (19|20):\d\d/);
-  await page.getByRole("tab", { name: "Javoblar" }).click();
   await page.getByRole("radio", { name: "1-savol: A" }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("● saqlandi");
+  await expect(page.getByTestId("save-state")).toHaveText("Saqlandi");
 
   await page.clock.fastForward("21:00");
-  await expect(page.getByTestId("quick-score")).toContainText("1 / 5");
+  await expect(page.getByTestId("quick-score")).toContainText("1/5");
 });

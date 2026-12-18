@@ -10,8 +10,6 @@ test("T-213: menyuda Kontent, Haftalik, Mock va Jurnal yo'q; sahifalar manzil bi
   await page.setViewportSize({ width: 1366, height: 860 });
   await loginAdmin(page, request);
   const side = page.getByRole("navigation", { name: "Boʻlimlar" });
-  if ((await side.getByRole("button", { name: "Boshqa" }).getAttribute("aria-expanded")) === "false")
-    await side.getByRole("button", { name: "Boshqa" }).click();
   await expect(side.getByRole("link", { name: "Sozlamalar", exact: true })).toBeVisible();
   for (const hidden of ["Kontent", "Haftalik", "Mock", "Jurnal"]) {
     await expect(side.getByRole("link", { name: hidden, exact: true })).toHaveCount(0);
@@ -24,10 +22,12 @@ test("T-213: menyuda Kontent, Haftalik, Mock va Jurnal yo'q; sahifalar manzil bi
   await expect(page.getByRole("heading", { name: "Jurnal" })).toHaveCount(0);
 
   // Yashirilgan bo'limlar manzil bilan ishlayveradi
-  await page.goto(`${ADMIN}/weekly`);
-  await expect(page.getByRole("heading", { level: 1, name: "Haftalik testlar" })).toBeVisible();
-  await page.goto(`${ADMIN}/mocks`);
-  await expect(page.getByRole("heading", { level: 1, name: "Mocklar" })).toBeVisible();
+  // R-10: haftalik va mock ro'yxati "Testlar" ichida
+  for (const old of ["weekly", "mocks", "offline"]) {
+    await page.goto(`${ADMIN}/${old}`);
+    await expect(page).toHaveURL(/\/admin\/tests$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Testlar" })).toBeVisible();
+  }
   await page.goto(`${ADMIN}/content`);
   await expect(page.getByRole("heading", { level: 1, name: "Kontent" })).toBeVisible();
 });

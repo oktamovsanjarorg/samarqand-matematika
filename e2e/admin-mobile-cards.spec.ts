@@ -62,10 +62,9 @@ const PAGES = [
   "/payments",
   "/attendance",
   "/groups",
-  "/offline",
-  "/weekly",
-  "/mocks",
-  "/quick",
+  "/tests",
+  "/tests?tab=reyting",
+  "/tests/new",
   "/content",
   "/settings",
   "/trash",
@@ -84,7 +83,7 @@ for (const width of [360, 375, 400])
     for (const path of PAGES) {
       await page.goto(`http://127.0.0.1:5191/admin${path}`);
       await page.waitForLoadState("networkidle");
-      if (path === "/offline" && width === 375)
+      if (path === "/tests" && width === 375)
         await page.screenshot({ path: "e2e/.results/mobile-cards-offline-375.png", fullPage: true });
       for (const x of await squeezed(page)) issues.push(`${path}: ${x}`);
     }

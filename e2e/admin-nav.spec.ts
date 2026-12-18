@@ -4,84 +4,125 @@ import { violations } from "./axe";
 import { E2E_PREFIX } from "./telegram";
 
 const API = "http://127.0.0.1:4300/api";
-/** T-368: pastki panelda to'rt ish; AI yordamchi faqat menyuda */
-const ORDER = ["Bosh sahifa", "Oʻquvchilar", "Davomat", "Toʻlovlar"];
-const MENU = [
-  "Bosh sahifa",
+const ADMIN = "http://127.0.0.1:5191/admin";
+/** R-06 (panel-01): pastki panelda besh tab; Davomat alohida tab emas */
+const TABS = ["Bugun", "Guruhlar", "Oʻquvchilar", "Toʻlovlar", "Yana"];
+/** R-06 (panel-02): yon menyu */
+const SIDE = [
+  "Bugun",
+  "Guruhlar",
   "Bot foydalanuvchilar",
-  "Xabarlar",
-  "Davomat",
   "Toʻlovlar",
+  "Xabarlar",
   "Testlar",
-  "Offline testlar",
+  "Statistika",
+  "Eʼlon yuborish",
+  "AI yordamchi",
+  "Sozlamalar",
+  "Axlat qutisi",
 ];
 
 /** Havolalar nomi (badge soni aria-hidden, nomga kirmaydi) shu tartibda */
-async function expectOrder(links: Locator, order: string[], count?: number) {
-  if (count !== undefined) await expect(links).toHaveCount(count);
+async function expectOrder(links: Locator, order: string[]) {
+  await expect(links).toHaveCount(order.length);
   for (const [i, label] of order.entries()) await expect(links.nth(i)).toHaveAccessibleName(label);
 }
 
-test("T-209: menyu va pastki panel tartibi, Davomat bo'limida guruh tanlab belgilash", async ({
+test("R-06: pastki 5 tab, Yana sahifasi va kompyuterdagi yon menyu", async ({ page, request }) => {
+  await loginAdmin(page, request, "");
+  const bottom = page.getByRole("navigation", { name: "Pastki menyu" });
+  await expectOrder(bottom.getByRole("link"), TABS);
+  await expect(bottom.getByRole("link", { name: "Bugun" })).toHaveAttribute("aria-current", "page");
+  // Telefonda tepa panel yo'q: sarlavha sahifaning o'zida
+  await expect(page.getByRole("heading", { level: 1, name: "Bugun" })).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Menyu", exact: true })).toHaveCount(0);
+  await page.screenshot({ path: "e2e/.results/admin-bottom-nav.png" });
+
+  await bottom.getByRole("link", { name: "Yana" }).click();
+  await expect(page).toHaveURL(/\/admin\/more$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Yana" })).toBeVisible();
+  await expect(bottom.getByRole("link", { name: "Yana" })).toHaveAttribute("aria-current", "page");
+  const more = page.getByRole("navigation", { name: "Boʻlimlar" });
+  await expectOrder(
+    more.getByRole("link"),
+    SIDE.slice(4).filter((l) => l !== "Toʻlovlar"),
+  );
+  await expect(page.getByRole("button", { name: "Chiqish" })).toBeVisible();
+  expect(await violations(page, "Yana")).toEqual([]);
+  await page.screenshot({ path: "e2e/.results/admin-more.png", fullPage: true });
+  await more.getByRole("link", { name: "Statistika" }).click();
+  await expect(page).toHaveURL(/\/admin\/stats$/);
+  await expect(bottom.getByRole("link", { name: "Yana" })).toHaveAttribute("aria-current", "page");
+
+  // Eng tor telefon: besh tab sig'adi, sahifa yonga kengaymaydi
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(`${ADMIN}/`);
+  await expect(bottom.getByRole("link")).toHaveCount(5);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: "e2e/.results/admin-bottom-nav-320.png" });
+
+  // Kompyuter: yon menyu, pastki panel yo'q
+  await page.setViewportSize({ width: 1366, height: 860 });
+  await expect(bottom).toBeHidden();
+  const side = page.getByRole("navigation", { name: "Boʻlimlar" });
+  await expectOrder(side.getByRole("link"), SIDE);
+  await page.screenshot({ path: "e2e/.results/admin-side-nav.png" });
+});
+
+test("R-06: eski manzillar ishlaydi: Davomat Guruhlar tabida, bot tugmalari kerakli sahifani ochadi", async ({
   page,
   request,
 }) => {
   const admin = await adminHeaders(request);
   const stamp = [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
-  const name = `Pastki Davomat${stamp}`;
-  await createStudent(request, { fullName: name });
+  await createStudent(request, { fullName: `Eski Manzil${stamp}` });
   const found = await request.get(`${API}/admin/students?filter=all&q=${stamp}`, { headers: admin });
   const ids = ((await found.json()) as { id: string }[]).map((s) => s.id);
-  const groupName = `${E2E_PREFIX}Pastki ${stamp}`;
+  const groupName = `${E2E_PREFIX}Eski ${stamp}`;
   const g = await apiPost<{ id: string }>(request, "/admin/groups", admin, { name: groupName });
   await apiPost(request, `/admin/groups/${g.id}/students`, admin, { userIds: ids });
 
-  // Telefon: pastki panelda besh bo'lim, shu tartibda
-  await loginAdmin(page, request, "");
+  await loginAdmin(page, request, `attendance?group=${g.id}`);
   const bottom = page.getByRole("navigation", { name: "Pastki menyu" });
-  await expectOrder(bottom.getByRole("link"), ORDER, ORDER.length);
-  await expect(bottom.getByRole("link", { name: "Bosh sahifa" })).toHaveClass(/text-brand/);
-  await page.screenshot({ path: "e2e/.results/admin-bottom-nav.png" });
-
-  await bottom.getByRole("link", { name: "Davomat" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Davomat" })).toBeVisible();
-  await expect(bottom.getByRole("link", { name: "Davomat" })).toHaveClass(/text-brand/);
-  await page.getByRole("group", { name: "Guruh" }).getByRole("button", { name: groupName }).click();
+  await expect(bottom.getByRole("link", { name: "Guruhlar" })).toHaveAttribute("aria-current", "page");
   const sheet = page.getByTestId("attendance");
   await expect(sheet.getByRole("heading", { name: groupName })).toBeVisible();
   await sheet.getByRole("button", { name: "Qolganlar keldi" }).click();
   await sheet.getByRole("button", { name: "Saqlash" }).click();
   await expect(sheet).toContainText("Saqlandi");
-  await expect(page).toHaveURL(new RegExp(`group=${g.id}`));
-  await page.screenshot({ path: "e2e/.results/admin-attendance-page.png", fullPage: true });
 
-  // Telefondagi menyuda ham shu tartib boshida
-  await page.getByRole("button", { name: "Menyu", exact: true }).click();
-  const menu = page.getByRole("navigation", { name: "Boʻlimlar" });
-  await expectOrder(menu.getByRole("link"), MENU);
-  // T-368: menyu chapdan chiqadi; AI yordamchi shu yerda
-  const drawer = page.getByRole("dialog", { name: "Menyu" }).locator("div.absolute");
-  expect((await drawer.boundingBox())?.x).toBe(0);
-  await expect(menu.getByRole("link", { name: "AI yordamchi" })).toBeVisible();
-  // "Boshqa" yig'ilgan: ochilsa Ota-onalar ko'rinadi
-  await expect(menu.getByRole("link", { name: "Ota-onalar" })).toHaveCount(0);
-  await menu.getByRole("button", { name: "Boshqa" }).click();
-  await expect(menu.getByRole("link", { name: "Ota-onalar" })).toBeVisible();
-  await page.screenshot({ path: "e2e/.results/admin-drawer.png" });
-  await page.getByRole("button", { name: "Yopish", exact: true }).click();
-  // Eng tor telefon
-  await page.setViewportSize({ width: 360, height: 740 });
-  await page.screenshot({ path: "e2e/.results/admin-bottom-nav-360.png" });
+  // Botdagi boshqa tugmalar (notify.adminButton) va qaysi tab yonadi
+  const cases: [string, RegExp, string][] = [
+    ["parents", /Ota-ona/, "Oʻquvchilar"],
+    ["payments?view=cheklar", /Toʻlov/, "Toʻlovlar"],
+    ["students", /Bot foydalanuvchilar/, "Oʻquvchilar"],
+    ["messages", /Xabarlar/, "Yana"],
+    ["more", /Yana/, "Yana"],
+  ];
+  for (const [path, heading, tab] of cases) {
+    await page.goto(`${ADMIN}/${path}`);
+    await expect(page.getByRole("heading", { level: 1 }).first(), path).toContainText(heading);
+    await expect(bottom.getByRole("link", { name: tab, exact: true }), path).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  }
 
-  // Kompyuter: yon panel boshida ham shu tartib, pastki panel yo'q
+  // Kompyuterda davomat sahifasida yon menyuda Guruhlar yonadi
   await page.setViewportSize({ width: 1366, height: 860 });
-  await expect(bottom).toBeHidden();
+  await page.goto(`${ADMIN}/attendance?group=${g.id}`);
   const side = page.getByRole("navigation", { name: "Boʻlimlar" });
-  await expectOrder(side.getByRole("link"), MENU);
-  await page.screenshot({ path: "e2e/.results/admin-side-nav.png" });
+  await expect(side.getByRole("link", { name: "Guruhlar", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 });
 
-test("T-371, T-373: ko'rinish almashtirish va chiqish menyu ostida: past ekranda ham, yig'ilgan panelda ham ko'rinadi", async ({
+test("T-371, T-373: kompyuterda ko'rinish almashtirish va chiqish menyu ostida: past ekranda ham, yig'ilgan panelda ham ko'rinadi", async ({
   page,
   request,
 }) => {
@@ -99,18 +140,6 @@ test("T-371, T-373: ko'rinish almashtirish va chiqish menyu ostida: past ekranda
   await expect(logout).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "e2e/.results/admin-side-views-compact.png" });
   await page.getByRole("button", { name: "Menyuni yoyish" }).click();
-  // Eng tor telefonda uch tugma bir qatorga sig'adi
-  await page.setViewportSize({ width: 320, height: 640 });
-  await page.getByRole("button", { name: "Menyu", exact: true }).click();
-  const menu = page.getByRole("dialog", { name: "Menyu" });
-  const boxes = await Promise.all(
-    ["Oʻquvchi", "Ota-ona", "Chiqish"].map((n) => menu.getByRole("button", { name: n }).boundingBox()),
-  );
-  expect(new Set(boxes.map((b) => b?.y)).size).toBe(1);
-  const panel = await menu.locator("div.absolute").boundingBox();
-  const last = boxes[2];
-  expect((last?.x ?? 999) + (last?.width ?? 0)).toBeLessThanOrEqual(panel?.width ?? 0);
-  await page.screenshot({ path: "e2e/.results/admin-drawer-320.png" });
 });
 
 test("pastki panel: bo'lim bo'lagi sekin kelsa ham bosish darhol javob beradi (skelet), keyin sahifa ochiladi", async ({

@@ -26,7 +26,7 @@ export function TopicTestPage() {
   const { id = "" } = useParams();
   // T-104: Xatolarimdan kelinsa faqat xato qilingan savollar
   const mistakes = useSearchParams()[0].get("mistakes") === "1";
-  useBackButton(mistakes ? "/mistakes" : "/lessons");
+  useBackButton(mistakes ? "/mistakes" : "/practice");
   const submit = useTopicSubmit();
   // Ochiq urinish bo'lsa server shuni qaytaradi: test qayta ochilganda javoblar saqlanib qoladi
   const attempt = useQuery({
@@ -38,7 +38,7 @@ export function TopicTestPage() {
   });
   const err = attempt.error;
   if (err instanceof ApiError && err.code === ERROR_CODES.LOCKED)
-    return <Locked title="Mavzu testi obuna bilan ochiladi" />;
+    return <Locked title="Mavzu testi toʻlovdan keyin ochiladi" />;
   if (err) return <ErrorState message={err.message} onRetry={() => attempt.refetch()} />;
   if (!attempt.data) return <TestSkeleton />;
   const a = attempt.data;

@@ -1,8 +1,7 @@
 import type { StudentMockRow } from "@samarqand/shared";
-import { ChevronRight, ClipboardList } from "lucide-react";
-import { Link } from "react-router-dom";
+import { ClipboardList } from "lucide-react";
 import { formatStamp, timeLeft } from "../../lib/time";
-import { RowIcon } from "../RowIcon";
+import { TestRow } from "../practice/TestRow";
 
 function stateText(t: StudentMockRow, now: Date): string {
   if (t.status === "UPCOMING") return `Ochiladi: ${formatStamp(t.opensAt)} · ${t.durationMin} daqiqa`;
@@ -16,26 +15,14 @@ function stateText(t: StudentMockRow, now: Date): string {
 }
 
 export function MockRow({ t, now }: { t: StudentMockRow; now: Date }) {
-  const action = t.status === "OPEN" && !t.my.submitted;
-  const body = (
-    <>
-      <RowIcon Icon={ClipboardList} tone={action ? "brand" : "muted"} />
-      <div className="min-w-0 flex-1">
-        <p className="font-bold">{t.title}</p>
-        <p className="text-sm text-hint">{stateText(t, now)}</p>
-      </div>
-      {t.status !== "UPCOMING" && <ChevronRight size={20} className="text-hint" />}
-    </>
-  );
-  if (t.status === "UPCOMING" || (t.status === "CLOSED" && !t.my.started))
-    return (
-      <div className="card flex items-center gap-3" data-testid="mock-row">
-        {body}
-      </div>
-    );
+  const closed = t.status === "UPCOMING" || (t.status === "CLOSED" && !t.my.started);
   return (
-    <Link to={`/mocks/${t.id}`} className="tap card flex items-center gap-3" data-testid="mock-row">
-      {body}
-    </Link>
+    <TestRow
+      to={closed ? undefined : `/mocks/${t.id}`}
+      testId="mock-row"
+      icon={<ClipboardList size={22} aria-hidden />}
+      title={t.title}
+      sub={stateText(t, now)}
+    />
   );
 }

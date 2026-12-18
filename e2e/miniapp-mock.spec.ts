@@ -15,9 +15,8 @@ test("BR-M05, BR-M06, T-114: o'quvchi mockni vaqt bilan yechadi, natija yopilgac
   const s = await createStudent(request, { fullName: "Mock Oquvchi", phone: "998901112251" });
   await grantFree(request, m.admin, "Mock Oquvchi");
 
-  await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/");
+  await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/practice");
   await expect(page.getByTestId("mock-home")).toContainText("2 savol · 30 daqiqa");
-  await page.getByTestId("mock-home").getByRole("link", { name: "Barchasi" }).click();
   const row = page.getByTestId("mock-row").filter({ hasText: m.body.title });
   await row.click();
 
@@ -64,10 +63,11 @@ test("BR-M05, BR-M06, T-114: o'quvchi mockni vaqt bilan yechadi, natija yopilgac
     await prisma.$disconnect();
   }
   await openAsTelegram(page, { id: parent.id, first_name: "Ota" }, "/");
-  await page.getByTestId("child").getByRole("tab", { name: "Natijalar" }).click();
+  await page.getByTestId("child").getByRole("tab", { name: "Testlar" }).click();
   const mock = page.getByTestId("child").getByTestId("child-mock");
   await expect(mock).toContainText(m.body.title);
-  await expect(mock).toContainText("25/75 · C");
+  await expect(mock).toContainText("25/75");
+  await expect(mock).toContainText("C daraja");
   await expect(mock).toContainText("taxminiy");
   await mock.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "e2e/.results/miniapp-parent-mock.png" });

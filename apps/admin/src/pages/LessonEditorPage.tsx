@@ -10,6 +10,7 @@ import { LessonAnnounce } from "../components/LessonAnnounce";
 import { DraftRestored } from "../components/DraftRestored";
 import { useLocalDraft } from "../lib/draft";
 import { BackLink } from "../components/BackNav";
+import { Bleed, PageHead } from "../components/today/LinkRow";
 
 type Draft = Pick<AdminLessonDetail, "title" | "body" | "videoUrl" | "isFree" | "isPublished">;
 const pick = (l: AdminLessonDetail): Draft => ({
@@ -20,7 +21,7 @@ const pick = (l: AdminLessonDetail): Draft => ({
   isPublished: l.isPublished,
 });
 
-const field = "w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
+const field = "w-full rounded-ctl border border-field bg-section px-3 text-sm outline-none focus:border-link";
 const BODY_HINT = "Konspekt (formula: $x^2$ yoki $$\\frac{a}{b}$$)";
 
 function Toggle(p: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
@@ -57,7 +58,7 @@ function BodyEditor({ value, onChange }: { value: string; onChange: (v: string) 
       </label>
       <div className="space-y-1">
         <span className="text-xs font-semibold text-hint">Oʻquvchi koʻradigan koʻrinish</span>
-        <div className="card min-h-40" data-testid="preview">
+        <div className="min-h-40 rounded-ctl bg-soft px-3 py-2.5" data-testid="preview">
           {value.trim() ? <MathText text={value} /> : <p className="text-sm text-hint">Matn yoʻq</p>}
         </div>
       </div>
@@ -95,7 +96,7 @@ function Editor({ lesson }: { lesson: AdminLessonDetail }) {
   const error = save.error ?? remove.error;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 bg-section px-4 py-3.5 md:rounded-block">
       {local.restored && <DraftRestored onDiscard={local.discard} />}
       <input
         value={draft.title}
@@ -153,11 +154,14 @@ export function LessonEditorPage() {
     queryFn: () => api.get<AdminLessonDetail>(`/admin/lessons/${id}`),
   });
   return (
-    <div className="space-y-4">
-      <BackLink to="/content" label="Kontent" />
+    <Bleed>
+      <div className="px-4 md:px-0">
+        <BackLink to="/content" label="Kontent" />
+      </div>
+      <PageHead title="Dars" sub={lesson.data?.title} />
       {lesson.isPending && <SkeletonList rows={3} />}
       {lesson.isError && <ErrorState message={lesson.error.message} onRetry={() => lesson.refetch()} />}
       {lesson.data && <Editor lesson={lesson.data} />}
-    </div>
+    </Bleed>
   );
 }

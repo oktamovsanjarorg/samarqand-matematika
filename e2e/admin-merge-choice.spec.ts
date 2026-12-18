@@ -39,6 +39,7 @@ test("BR-S10, T-276: yangi o'quvchi kartasida o'xshash yozuv; ustoz \"Ha, shu\" 
   await expect(card).toHaveCount(0);
 
   // Ro'yxatda bitta o'quvchi: ustoz yozgan ism bilan
+  await page.getByTestId("back-link").click();
   await page.getByPlaceholder("Ism, username yoki telefon").fill(t);
   await expect(page.getByTestId("student")).toHaveCount(1);
   await expect(page.getByTestId("student")).toContainText(`Hamidov Sanjar ${t}`);
@@ -66,6 +67,7 @@ test("BR-S10, T-276: guruh tugmasi bosilsa o'xshash yozuv bo'lsa ham birlashmayd
   await expect(card.getByTestId("merge-candidates")).toBeVisible();
   await card.getByRole("group", { name: /guruh/ }).getByRole("button", { name: groupName }).click();
   await expect(card).toHaveCount(0);
+  await page.getByTestId("back-link").click();
   await page.getByPlaceholder("Ism, username yoki telefon").fill(t);
   await expect(page.getByTestId("student")).toHaveCount(2);
 });

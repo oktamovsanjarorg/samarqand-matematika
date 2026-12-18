@@ -65,7 +65,10 @@ test("T-340: natijalar saralanadi, o'quvchi javob varaqasi ochiladi, savol stati
   await page.screenshot({ path: "e2e/.results/admin-quick-results.png", fullPage: true });
 
   // Statistika: eng qiyin savol tepada, ko'p tanlangan xato variant
-  await page.getByRole("tab", { name: "Statistika" }).click();
+  await page
+    .getByRole("group", { name: "Natija koʻrinishi" })
+    .getByRole("button", { name: "Savollar" })
+    .click();
   const items = page.getByTestId("quick-item");
   await expect(items).toHaveCount(3);
   await expect(items.first()).toContainText("2-savol");

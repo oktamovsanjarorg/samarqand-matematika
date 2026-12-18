@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createStudent, loginAdmin } from "./api";
+import { adminShell, createStudent, loginAdmin } from "./api";
 import { openAsTelegram } from "./telegram";
 
 /** Vite dev: sahifa moduli /src/pages/X.tsx dan keladi; uni uzib "chunk yuklanmadi" holatini yasaymiz */
@@ -16,11 +16,11 @@ test("T-135: Mini App sahifasi yuklanmasa oq ekran emas, menyu qoladi; qayta uri
   const nav = page.getByRole("navigation");
   await nav.getByRole("link", { name: "Profil" }).click();
   await expect(page.getByRole("alert")).toContainText(ALERT);
-  await expect(nav.getByRole("link", { name: "Testlar" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Bugun" })).toBeVisible();
   await page.screenshot({ path: "e2e/.results/miniapp-page-error.png" });
 
   // Boshqa sahifaga o'tilsa xato holati tozalanadi
-  await nav.getByRole("link", { name: "Testlar" }).click();
+  await nav.getByRole("link", { name: "Bugun" }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
 
   await page.unroute(pageModule("ProfilePage"));
@@ -37,10 +37,7 @@ test("T-135: admin sahifasi yuklanmasa menyu qoladi va xabar chiqadi", async ({ 
   await page.route(pageModule("StudentsPage"), (r) => r.abort());
   await page.goto("http://127.0.0.1:5191/admin/students");
   await expect(page.getByRole("alert")).toContainText(ALERT);
-  const shell = page
-    .getByRole("button", { name: "Menyu", exact: true })
-    .or(page.getByRole("navigation", { name: "Boʻlimlar" }));
-  await expect(shell.first()).toBeVisible();
+  await expect(adminShell(page)).toBeVisible();
   await page.screenshot({ path: "e2e/.results/admin-page-error.png" });
 
   await page.unroute(pageModule("StudentsPage"));

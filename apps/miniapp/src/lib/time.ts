@@ -1,3 +1,4 @@
+import { uzDay } from "./today";
 /** Sof vaqt funksiyalari (brauzer API'siga bog'liq emas, unit test qilinadi) */
 
 const MIN = 60_000;
@@ -65,3 +66,7 @@ export function uzToday(now: Date): string {
   const w = WEEKDAYS[d.getUTCDay()] ?? "";
   return `${w.charAt(0).toUpperCase()}${w.slice(1)}, ${d.getUTCDate()}-${MONTHS[d.getUTCMonth()]}`;
 }
+
+/** "2026-12-17" → "17-dekabr, payshanba" */
+export const uzDateWeekday = (date: string) =>
+  `${uzDay(date)}, ${WEEKDAYS[new Date(date).getUTCDay()] ?? ""}`;

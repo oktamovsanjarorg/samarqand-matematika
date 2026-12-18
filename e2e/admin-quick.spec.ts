@@ -12,6 +12,7 @@ test("T-335, T-336, BR-QT06: ustoz test yaratadi, kalitni yozadi, PDF yuklaydi v
   await loginAdmin(page, request);
   await adminNav(page, "Testlar");
   await page.getByRole("link", { name: "Yangi test" }).click();
+  await page.getByRole("link", { name: "Ilovada, faylim bor" }).click();
 
   // Ekranda ikki maydon: nom va savollar soni (− / +)
   await page.getByLabel("Test nomi").fill(title);
@@ -34,8 +35,9 @@ test("T-335, T-336, BR-QT06: ustoz test yaratadi, kalitni yozadi, PDF yuklaydi v
   await expect(page.getByRole("alert").first()).toHaveText("3, 4-savol javobi yoʻq");
   await text.fill("1-a 2-б 3-c 4-d");
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await page.getByRole("button", { name: "4-savol: D" }).click();
-  await expect(page.getByRole("button", { name: "4-savol: bekor qilingan" })).toBeVisible();
+  const voided = page.getByRole("button", { name: "4-savol: bekor qilish" });
+  await voided.click();
+  await expect(voided).toHaveAttribute("aria-pressed", "true");
   await page.getByLabel("5-savol javobi").fill("3/4");
   await expect(page.getByTestId("key-status")).toHaveText("✓ 5 ta javob tayyor");
   await page.getByRole("button", { name: "Kalitni saqlash" }).click();

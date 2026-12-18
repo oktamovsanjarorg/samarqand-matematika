@@ -1,4 +1,5 @@
 import type { AdminStudentCard } from "@samarqand/shared";
+import { Block } from "@samarqand/ui";
 import { Link } from "react-router-dom";
 import { Badge } from "../ui";
 
@@ -6,8 +7,7 @@ import { Badge } from "../ui";
 export function WeeklySection({ c }: { c: AdminStudentCard }) {
   if (!c.weekly.length) return null;
   return (
-    <section className="card space-y-2" data-testid="card-weekly">
-      <h2 className="font-bold">Haftalik testlar</h2>
+    <Block title="Haftalik testlar" testId="card-weekly">
       <ul className="divide-y divide-hint/10 text-sm">
         {c.weekly.map((w) => (
           <li key={w.id} className="flex items-center gap-2 py-1.5">
@@ -29,7 +29,7 @@ export function WeeklySection({ c }: { c: AdminStudentCard }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Block>
   );
 }
 
@@ -37,8 +37,7 @@ export function WeeklySection({ c }: { c: AdminStudentCard }) {
 export function MocksSection({ c }: { c: AdminStudentCard }) {
   if (!c.mocks.length) return null;
   return (
-    <section className="card space-y-2" data-testid="card-mocks">
-      <h2 className="font-bold">Mock imtihonlar</h2>
+    <Block title="Mock imtihonlar" testId="card-mocks">
       <ul className="divide-y divide-hint/10 text-sm">
         {c.mocks.map((m) => (
           <li key={m.id} className="flex items-center gap-2 py-1.5">
@@ -53,6 +52,6 @@ export function MocksSection({ c }: { c: AdminStudentCard }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Block>
   );
 }

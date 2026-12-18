@@ -29,12 +29,6 @@ async function seed(tg: number): Promise<string> {
   }
 }
 
-/** n kun oldingi dars kuni "KK.OO" (seed bilan bir xil: UTC sanasi) */
-const dayMonth = (n: number) => {
-  const iso = new Date(Date.now() - n * 86_400_000).toISOString();
-  return `${iso.slice(8, 10)}.${iso.slice(5, 7)}`;
-};
-
 test("T-303, T-352: bot xabaridagi «Batafsil» farzandning davomat boʻlimini ochadi; kunlar rangli belgida", async ({
   page,
   request,
@@ -49,17 +43,15 @@ test("T-303, T-352: bot xabaridagi «Batafsil» farzandning davomat boʻlimini o
   const child = page.getByTestId("child").filter({ hasText: name });
   await expect(child.getByRole("tab", { name: "Davomat" })).toHaveAttribute("aria-selected", "true");
   const att = child.getByTestId("child-attendance");
-  await expect(att).toContainText("Oxirgi 30 kun: keldi 1, kechikdi 1, kelmadi 1");
-  await expect(att.getByRole("listitem")).toHaveCount(3);
-  await expect(att.getByRole("listitem").first()).toContainText("Kelmadi");
-  await expect(child.getByTestId("child-tiles")).toContainText("67%");
+  const days = att.getByTestId("child-day");
+  await expect(days).toHaveCount(3);
+  await expect(days.first()).toContainText("Kelmadi");
   await page.screenshot({ path: "e2e/.results/miniapp-parent-panel.png", fullPage: true });
 
-  // T-352: uy vazifasi sanog'i va aynan qaysi kuni qilmagani
-  await expect(att).toContainText("Uy vazifasi: 2 tadan 1 tasini bajargan");
-  await att.getByRole("button", { name: "Vazifa qilmagan 1" }).click();
-  await expect(att.getByRole("listitem")).toHaveCount(1);
-  await expect(att.getByRole("listitem")).toContainText(dayMonth(3));
-  await expect(att.getByRole("listitem")).toContainText("Vazifa bajarilmagan");
+  // T-352: aynan qaysi kuni uy vazifasini qilmagani
+  await att.getByRole("button", { name: /Vazifa qilmagan\s*1/ }).click();
+  await expect(days).toHaveCount(1);
+  await expect(days).toContainText(/\d+-[a-z]+, [a-z]+/);
+  await expect(days).toContainText("Vazifa qilinmagan");
   await page.screenshot({ path: "e2e/.results/miniapp-parent-homework-days.png", fullPage: true });
 });

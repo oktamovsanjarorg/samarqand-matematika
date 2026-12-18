@@ -9,9 +9,9 @@ const ddmm = (iso: string) => {
 export function WeeksChart({ weeks }: { weeks: MonthStats["weeks"] }) {
   const max = Math.max(1, ...weeks.map((w) => w.topicTests + w.weeklyTests));
   return (
-    <section className="card space-y-3" aria-label="Haftalik faollik">
+    <section className="space-y-3 bg-section px-4 py-3.5 md:rounded-block" aria-label="Haftalik faollik">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-bold">Oxirgi 8 hafta</h2>
+        <h2 className="text-block">Oxirgi 8 hafta</h2>
         <p className="flex gap-3 text-xs text-hint">
           <span className="inline-flex items-center gap-1">
             <span className="size-2.5 rounded-sm bg-brand" aria-hidden /> mavzu testi

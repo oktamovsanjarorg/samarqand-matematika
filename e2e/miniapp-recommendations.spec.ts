@@ -60,11 +60,11 @@ test("T-062, BR-R01: mavzu testida xato qilgan o'quvchi Natijalar sahifasida fak
   // T-345: tavsiyalar "Natijalar" tabida
   await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/results");
   const card = page.getByTestId("recommendation").filter({ hasText: "Oddiy kasrlar" });
-  await expect(card).toContainText("3 ta savoldan 0 tasi toʻgʻri (mavzu testi 3)");
+  await expect(card).toContainText("3 ta savoldan 0 tasi toʻgʻri");
   await expect(card).toContainText("Koʻp xato: kasrlarni qoshish");
   await expect(card).toContainText("0%");
   await card.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "e2e/.results/miniapp-recommendations.png", fullPage: true });
-  await card.getByRole("link", { name: "Darsni takrorlash" }).click();
+  await card.getByRole("link").click();
   await expect(page.getByRole("heading", { name: "Kasrlarni qoʻshish" })).toBeVisible();
 });

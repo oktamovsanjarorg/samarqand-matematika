@@ -42,6 +42,7 @@ test("T-389: natija PDF qilib yuklanadi va botga yuboriladi (offline test, chop 
     sections: [{ title: "Algebra", questions: [1, 2] }],
   });
   await loginAdmin(page, request, `offline/${t.id}`);
+  await page.getByRole("button", { name: "Excel, PDF, chop etish" }).click();
   const dl = await clickPdf(page, page.getByRole("button", { name: "PDF qilib yuklab olish" }).first());
   expect(await pdfPages(dl)).toBeGreaterThanOrEqual(2);
   await dl.saveAs("e2e/.results/offline-natija.pdf");
@@ -52,7 +53,7 @@ test("T-389: natija PDF qilib yuklanadi va botga yuboriladi (offline test, chop 
   await clickPdf(page, page.getByRole("button", { name: "PDF yuklab olish" }));
 
   // Offline reyting (moslangan o'quvchi bor) ham PDF bo'ladi
-  await page.goto("http://127.0.0.1:5191/admin/offline");
+  await page.goto("http://127.0.0.1:5191/admin/tests");
   await page.getByRole("tab", { name: "Reyting" }).click();
   await page.getByRole("button", { name: "Hammasi" }).click();
   await expect(page.getByTestId("offline-ranking")).toContainText(student);
@@ -74,6 +75,7 @@ test("T-309: yuklab olish tugmasi faylni Telegram'ga ham yuboradi (Excel va rasm
     sections: [],
   });
   await loginAdmin(page, request, `offline/${t.id}`);
+  await page.getByRole("button", { name: "Excel, PDF, chop etish" }).click();
 
   // Excel: brauzerda yuklanadi va o'sha fayl nomi bilan Telegram'ga so'rov ketadi
   const [dl, sent] = await Promise.all([
@@ -87,6 +89,8 @@ test("T-309: yuklab olish tugmasi faylni Telegram'ga ham yuboradi (Excel va rasm
   await expect(page.getByTestId("notice")).toContainText("Bot faylni yubora olmadi");
   await page.screenshot({ path: "e2e/.results/admin-send-file-notice.png" });
 
+  await page.keyboard.press("Escape");
+  await page.getByTestId("offline-share-row").click();
   const box = page.getByTestId("offline-share");
   const [png, sentPng] = await Promise.all([
     page.waitForEvent("download"),

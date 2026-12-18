@@ -1,9 +1,9 @@
 import { REMIND_GAP_HOURS, type DebtRemindResult, type PaymentStudentRow } from "@samarqand/shared";
+import { Button, Sheet } from "@samarqand/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BellRing } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../lib/api";
-import { Button } from "../ui";
 
 const resultText = (r: DebtRemindResult) =>
   [
@@ -27,31 +27,24 @@ export function RemindDebtors({ rows }: { rows: PaymentStudentRow[] }) {
     },
   });
   return (
-    <div className="space-y-2" data-testid="remind">
-      {!asking && ids.length > 0 && (
-        <Button variant="secondary" onClick={() => setAsking(true)}>
-          <BellRing size={16} aria-hidden="true" /> Botdan eslatish ({ids.length})
+    <div className="space-y-2 px-4 md:px-0" data-testid="remind">
+      {ids.length > 0 && (
+        <Button variant="secondary" wide icon={<BellRing size={18} />} onClick={() => setAsking(true)}>
+          {ids.length} kishiga botdan eslatish
         </Button>
       )}
-      {asking && (
-        <div className="card space-y-2">
-          <p className="text-sm">
-            {ids.length} ta oʻquvchiga va ularning ota-onasiga toʻlov haqida bot xabari boradi. Oxirgi{" "}
-            {REMIND_GAP_HOURS} soatda eslatilganlarga qayta yuborilmaydi.
-          </p>
-          <div className="flex gap-2">
-            <Button onClick={() => send.mutate()} busy={send.isPending}>
-              Ha, yuborish
-            </Button>
-            <Button variant="ghost" onClick={() => setAsking(false)}>
-              Bekor qilish
-            </Button>
-          </div>
-        </div>
-      )}
-      {send.error && <p className="text-sm text-danger">{send.error.message}</p>}
+      <Sheet open={asking} onClose={() => setAsking(false)} title="Botdan eslatish">
+        <p data-testid="remind-ask">
+          {ids.length} ta oʻquvchiga va ularning ota-onasiga toʻlov haqida bot xabari boradi. Oxirgi{" "}
+          {REMIND_GAP_HOURS} soatda eslatilganlarga qayta yuborilmaydi.
+        </p>
+        <Button wide onClick={() => send.mutate()} disabled={send.isPending}>
+          {ids.length} kishiga yuborish
+        </Button>
+        {send.error && <p className="text-sub text-danger">{send.error.message}</p>}
+      </Sheet>
       {send.data && !asking && (
-        <p role="status" className="text-sm text-hint">
+        <p role="status" className="text-sub text-hint">
           {resultText(send.data)}
         </p>
       )}

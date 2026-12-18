@@ -22,13 +22,11 @@ describe("T-199 yordamchi huquqlari (admin)", () => {
 
   it("menyuda faqat berilgan bo'limlar, bo'sh guruh ko'rinmaydi; sozlamalar faqat ustozda", () => {
     const only = labels("ASSISTANT", ["PAYMENTS"]);
-    // T-368: har kungi ish, keyin tahlil
-    expect(only).toEqual(["Bosh sahifa", "Toʻlovlar", "Statistika", "AI yordamchi"]);
+    // R-06: har kungi ish, keyin tahlil
+    expect(only).toEqual(["Bugun", "Toʻlovlar", "Statistika", "AI yordamchi"]);
     expect(labels("ASSISTANT")).not.toContain("Sozlamalar");
     expect(labels("TEACHER")).toContain("Sozlamalar");
-    expect(labels("ASSISTANT", ["GROUPS"])).toEqual(
-      expect.arrayContaining(["Davomat", "Offline testlar", "Guruhlar"]),
-    );
+    expect(labels("ASSISTANT", ["GROUPS"])).toEqual(expect.arrayContaining(["Testlar", "Guruhlar"]));
     expect(labels("ASSISTANT", ["GROUPS"])).not.toContain("Oʻquvchilar");
   });
 });

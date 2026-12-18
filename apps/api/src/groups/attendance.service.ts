@@ -220,6 +220,13 @@ export class AttendanceService implements BeforeApplicationShutdown {
     ]);
   }
 
+  /** R-12: kelmagan o'quvchiga ustozga yozish, boshqalarga davomat sahifasi */
+  private studentButton(status: Saved["status"]) {
+    return status === "ABSENT"
+      ? this.notify.appButton("Ustozga yozish", "messages")
+      : this.notify.appButton("Davomatni koʻrish", "results?tab=davomat");
+  }
+
   private async sendNotices(group: string, date: string, rows: Saved[]) {
     if (!rows.length) return;
     const links = await this.approvedParents(rows.map((r) => r.userId));
@@ -234,14 +241,14 @@ export class AttendanceService implements BeforeApplicationShutdown {
       };
       const parents = links.filter((l) => l.student.userId === r.userId);
       await Promise.all([
-        this.notify.toUser(r.userId, attendanceStudentText(notice)),
+        this.notify.toUser(r.userId, attendanceStudentText(notice), this.studentButton(r.status)),
         ...parents.map((l) =>
           // T-304: kartochka (vidjet); T-303: "Batafsil" shu farzandning davomat bo'limini ochadi
           this.notify.cardToUser(
             l.parentId,
             attendanceParentCard({ ...notice, child: personName(l.student.user) }),
             attendanceParentText({ ...notice, child: personName(l.student.user) }),
-            this.notify.appButton("Batafsil", `?child=${l.student.id}&tab=davomat`),
+            this.notify.appButton("Davomatini koʻrish", `?child=${l.student.id}&tab=davomat`),
           ),
         ),
       ]);

@@ -1,4 +1,5 @@
 import type { AdminLessonRow, AdminTopicRow } from "@samarqand/shared";
+import { Tag } from "@samarqand/ui";
 import { FileText, ListChecks } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -6,7 +7,6 @@ import { api } from "../lib/api";
 import { moved, reorder, useTreeMutation } from "../lib/content";
 import { InlineForm } from "./InlineForm";
 import { RowActions } from "./RowActions";
-import { Badge } from "./ui";
 
 type Move = (ids: string[], i: number, dir: -1 | 1) => (() => void) | undefined;
 
@@ -19,15 +19,12 @@ function LessonRow(p: {
 }) {
   const l = p.lesson;
   return (
-    <li className="flex items-center gap-2 rounded-lg bg-surface px-2" data-testid="lesson-row">
-      <Link
-        to={`/content/lessons/${l.id}`}
-        className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-sm"
-      >
-        <FileText size={16} className="shrink-0 text-hint" />
+    <li className="flex items-center gap-2 border-t border-line" data-testid="lesson-row">
+      <Link to={`/content/lessons/${l.id}`} className="tap flex min-h-row min-w-0 flex-1 items-center gap-2">
+        <FileText size={18} aria-hidden="true" className="shrink-0 text-brand" />
         <span className="line-clamp-2 break-words">{l.title}</span>
-        {l.isFree && <Badge tone="success">Bepul</Badge>}
-        {!l.isPublished && <Badge>Qoralama</Badge>}
+        {l.isFree && <Tag tone="ok">Bepul</Tag>}
+        {!l.isPublished && <Tag tone="warn">Qoralama</Tag>}
       </Link>
       <RowActions
         name={l.title}
@@ -81,7 +78,7 @@ export function TopicBlock(p: { topic: AdminTopicRow; siblings: string[]; index:
     a.rename.error ?? a.remove.error ?? a.order.error ?? a.addLesson.error ?? a.removeLesson.error;
 
   return (
-    <section className="space-y-2 rounded-xl border border-hint/15 p-3" data-testid="topic">
+    <section className="space-y-2 px-4 py-3" data-testid="topic">
       {renaming ? (
         <InlineForm
           label="Saqlash"
@@ -93,7 +90,7 @@ export function TopicBlock(p: { topic: AdminTopicRow; siblings: string[]; index:
         />
       ) : (
         <div className="flex flex-wrap items-center gap-x-2">
-          <h3 className="min-w-40 flex-1 break-words font-bold">{topic.title}</h3>
+          <h3 className="min-w-40 flex-1 break-words font-[650]">{topic.title}</h3>
           <RowActions
             name={topic.title}
             onUp={move("topic")(p.siblings, p.index, -1)}
@@ -103,7 +100,7 @@ export function TopicBlock(p: { topic: AdminTopicRow; siblings: string[]; index:
           />
         </div>
       )}
-      <ul className="space-y-1">
+      <ul>
         {topic.lessons.map((l, i) => (
           <LessonRow
             key={l.id}

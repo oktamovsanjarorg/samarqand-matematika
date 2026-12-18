@@ -13,7 +13,7 @@ test("T-296: tugatilgan guruh roʻyxatda pastda, tanlovlarda chiqmaydi", async (
     schedule: null,
   });
 
-  await loginAdmin(page, request, `groups/${id}`);
+  await loginAdmin(page, request, `groups/${id}?bolim=sozlash`);
   await page.getByRole("button", { name: "Guruhni tugatish" }).click();
   await expect(page.getByRole("button", { name: "Qayta ochish" })).toBeVisible();
 
@@ -26,12 +26,13 @@ test("T-296: tugatilgan guruh roʻyxatda pastda, tanlovlarda chiqmaydi", async (
   await page.screenshot({ path: "e2e/.results/admin-groups-finished.png", fullPage: true });
 
   await adminNav(page, "Bot foydalanuvchilar");
-  const chips = page.getByLabel("Guruhlar");
+  await page.getByRole("button", { name: "Filtr va saralash" }).click();
+  const chips = page.getByRole("group", { name: "Guruhlar" });
   await expect(chips).toContainText(live);
   await expect(chips).not.toContainText(done);
 
   await loginAdmin(page, request, "broadcast");
-  const select = page.getByRole("combobox", { name: "Guruh" });
-  await expect(select.locator("option", { hasText: live })).toHaveCount(1);
-  await expect(select.locator("option", { hasText: done })).toHaveCount(0);
+  const targets = page.getByRole("group", { name: "Guruh", exact: true });
+  await expect(targets).toContainText(live);
+  await expect(targets).not.toContainText(done);
 });

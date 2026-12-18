@@ -21,7 +21,7 @@ test("T-247, BR-S07: band raqam: egasini guruhga qo'shish yoki raqamni ota-onani
   await loginAdmin(page, request, "students");
   await page.getByRole("button", { name: "Oʻquvchi qoʻshish" }).click();
   const form = page.getByTestId("manual-add");
-  await form.getByLabel("Guruh").selectOption({ label: group });
+  await form.getByRole("button", { name: group }).click();
   const name = form.getByLabel("Ism familiya");
   const tel = form.getByLabel("Telefon (ixtiyoriy)");
   const added = form.getByTestId("manual-added");
@@ -46,6 +46,7 @@ test("T-247, BR-S07: band raqam: egasini guruhga qo'shish yoki raqamni ota-onani
   await taken.getByRole("button", { name: "Boshqa bola: raqam ota-onaniki" }).click();
   await expect(added).toContainText(`${sibling} qoʻshildi`);
 
+  await page.keyboard.press("Escape");
   await page.getByPlaceholder("Ism, username yoki telefon").fill(`Keldi${stamp}`);
   await expect(page.getByTestId("student")).toHaveCount(2);
 });

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createStudent, sharePhone } from "./api";
 import { violations } from "./axe";
-import { newTgId, openAsTelegram } from "./telegram";
+import { newTgId, openAsTelegram, setHasPractice } from "./telegram";
 
 test("T-166: Telegram'siz ochilsa landing: bot tugmasi, kontent soni, xodim havolasisiz; WCAG AA", async ({
   page,
@@ -54,19 +54,19 @@ test.describe("Mini App", () => {
   }) => {
     const id = newTgId();
     await openAsTelegram(page, { id, first_name: "Yangi" });
-    await expect(page.getByText("1/2-qadam")).toBeVisible();
+    await expect(page.getByText("1/2. Telefon raqami")).toBeVisible();
     await page.screenshot({ path: "e2e/.results/miniapp-onboarding.png" });
     await page.getByRole("button", { name: "Raqamni ulashish" }).click();
     await expect(page.getByText("Raqam kutilmoqda…")).toBeVisible();
     await sharePhone(request, id, "998901112200");
 
-    await expect(page.getByText("2/2-qadam")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText("2/2. Ism va familiya")).toBeVisible({ timeout: 10_000 });
     const name = page.getByPlaceholder("Masalan: Aziz Karimov");
     await name.fill("Aziz");
     await expect(page.getByText(/Ism va familiyani/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Davom etish" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Boshlash" })).toBeDisabled();
     await name.fill("Aziz Karimov");
-    await page.getByRole("button", { name: "Davom etish" }).click();
+    await page.getByRole("button", { name: "Boshlash" }).click();
     await expect(page.getByRole("navigation")).toBeVisible({ timeout: 10_000 });
   });
 
@@ -77,15 +77,10 @@ test.describe("Mini App", () => {
     page.on("request", (r) => {
       if (r.url().includes("/api/me/profile")) profileCalls.push(r.url());
     });
+    await setHasPractice(page, true);
     await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" });
     const nav = page.getByRole("navigation");
-    await expect(nav.getByRole("link")).toHaveText([
-      "Testlar",
-      "Darslar",
-      "Natijalar",
-      "AI yordamchi",
-      "Profil",
-    ]);
+    await expect(nav.getByRole("link")).toHaveText(["Bugun", "Mashq", "Natijalar", "AI yordamchi", "Profil"]);
     expect(profileCalls).toEqual([]);
     // BR-A04: qabul qilinmagan o'quvchi nima yetishmayotganini ko'radi
     const access = page.getByTestId("access");
@@ -93,8 +88,8 @@ test.describe("Mini App", () => {
     await expect(access.getByLabel("Kutilmoqda")).toHaveCount(3);
     await expect(page.getByTestId("first-step")).toBeVisible();
     await page.screenshot({ path: "e2e/.results/miniapp-home-new.png" });
-    await nav.getByRole("link", { name: "Darslar" }).click();
-    await expect(page).toHaveURL(/\/lessons$/);
+    await nav.getByRole("link", { name: "Mashq" }).click();
+    await expect(page).toHaveURL(/\/practice$/);
     await nav.getByRole("link", { name: "Profil" }).click();
     await expect(page.getByText("Brauzer Testov")).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

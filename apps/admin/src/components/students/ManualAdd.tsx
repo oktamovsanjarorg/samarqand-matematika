@@ -1,17 +1,17 @@
 import { ERROR_CODES, type AdminGroupRow, type StudentAddResult } from "@samarqand/shared";
+import { Button, Chips, Field, Segment, Sheet } from "@samarqand/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, UserPlus } from "lucide-react";
+import { Check } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { api, ApiError } from "../../lib/api";
-import { Button } from "../ui";
+import { activeGroups, byUsage, readGroupUsage } from "../../lib/groups";
 import { ManualBulk } from "./ManualBulk";
-import { field, GroupSelect } from "./ManualFields";
 import { PhoneTaken } from "./PhoneTaken";
 
 function AddedList({ added }: { added: StudentAddResult[] }) {
   if (!added.length) return null;
   return (
-    <ul className="space-y-0.5 text-sm text-success" data-testid="manual-added">
+    <ul className="space-y-0.5 text-sub text-success" data-testid="manual-added">
       {added.map((a) => (
         <li key={a.id} className="flex items-center gap-1">
           <Check size={14} /> {a.fullName} qoʻshildi
@@ -21,27 +21,13 @@ function AddedList({ added }: { added: StudentAddResult[] }) {
   );
 }
 
-function PhoneField(p: { value: string; onChange: (v: string) => void }) {
-  return (
-    <label className="block space-y-1 text-sm font-semibold">
-      <span>Telefon (ixtiyoriy)</span>
-      <input
-        value={p.value}
-        onChange={(e) => p.onChange(e.target.value)}
-        inputMode="tel"
-        placeholder="90 123 45 67"
-        className={`${field} font-normal`}
-      />
-    </label>
-  );
-}
-
-/** Bittalab qo'shish (T-240): ism, telefon (ixtiyoriy), guruh. Guruh keyingisi uchun saqlanadi */
+/** Bittalab qo'shish (T-240): ism, telefon (ixtiyoriy). Guruh keyingisi uchun saqlanadi */
 function OneForm({ groupId, onDone }: { groupId: string; onDone: () => Promise<unknown> }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [added, setAdded] = useState<StudentAddResult[]>([]);
-  const nameRef = useRef<HTMLInputElement>(null);
+  const nameRef = useRef<HTMLDivElement>(null);
+  const focusName = () => nameRef.current?.querySelector("input")?.focus();
   const add = useMutation({
     mutationFn: () =>
       api.post<StudentAddResult>("/admin/students", {
@@ -56,7 +42,7 @@ function OneForm({ groupId, onDone }: { groupId: string; onDone: () => Promise<u
     setAdded((a) => [r, ...a]);
     setName("");
     setPhone("");
-    nameRef.current?.focus();
+    focusName();
     return onDone();
   };
   // T-247: raqam boshqa o'quvchida bor: xato o'rniga tanlov
@@ -66,40 +52,41 @@ function OneForm({ groupId, onDone }: { groupId: string; onDone: () => Promise<u
     if (name.trim()) add.mutate();
   };
   return (
-    <form onSubmit={submit} className="space-y-2">
-      <label className="block space-y-1 text-sm font-semibold">
-        <span>Ism familiya</span>
-        <input
-          ref={nameRef}
+    <form onSubmit={submit} className="space-y-3">
+      <div ref={nameRef}>
+        <Field
+          label="Ism familiya"
           autoFocus
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Karimov Aziz"
-          className={`${field} font-normal`}
         />
-      </label>
-      <PhoneField value={phone} onChange={setPhone} />
-      <Button type="submit" busy={add.isPending} disabled={!name.trim()}>
+      </div>
+      <Field
+        label="Telefon (ixtiyoriy)"
+        value={phone}
+        onChange={(e) => setPhone(e.target.value)}
+        inputMode="tel"
+        placeholder="90 123 45 67"
+      />
+      <Button type="submit" wide disabled={!name.trim() || add.isPending}>
         Qoʻshish
       </Button>
       {taken && (
         <PhoneTaken name={name} phone={phone} groupId={groupId} onAdded={done} onCancel={() => add.reset()} />
       )}
-      {add.error && !taken && <p className="text-sm text-danger">{add.error.message}</p>}
+      {add.error && !taken && <p className="text-sub text-danger">{add.error.message}</p>}
       <AddedList added={added} />
+      <p className="text-sub text-hint">Oʻquvchi botda shu raqamni ulashsa, oʻzi tanib olinadi.</p>
     </form>
   );
 }
 
-/**
- * O'quvchi qo'shish (T-186, T-240): odatda bittalab oddiy forma; ko'pini ro'yxat bilan ham bo'ladi.
- * O'quvchi botga kirib shu raqamni ulashganda hisobi shu yozuvga bog'lanadi.
- */
-export function ManualAdd(p: { groups: AdminGroupRow[]; defaultGroup?: string; startOpen?: boolean }) {
-  const { groups, defaultGroup = "" } = p;
-  // T-274: bosh sahifadagi "O'quvchi qo'shish" (?add=1) forma ochiq holda keladi
-  const [open, setOpen] = useState(p.startOpen ?? false);
-  const [bulk, setBulk] = useState(false);
+type Mode = "one" | "bulk";
+
+/** Sheet ochilgandagina chiziladi: har ochilishda tanlangan guruhdan boshlanadi */
+function AddBody({ groups, defaultGroup }: { groups: AdminGroupRow[]; defaultGroup: string }) {
+  const [mode, setMode] = useState<Mode>("one");
   const [groupId, setGroupId] = useState(defaultGroup);
   const qc = useQueryClient();
   const refresh = () =>
@@ -107,35 +94,48 @@ export function ManualAdd(p: { groups: AdminGroupRow[]; defaultGroup?: string; s
       qc.invalidateQueries({ queryKey: ["students"] }),
       qc.invalidateQueries({ queryKey: ["groups"] }),
     ]);
-  if (!open)
-    return (
-      <Button
-        variant="secondary"
-        onClick={() => {
-          setGroupId(defaultGroup);
-          setOpen(true);
-        }}
-      >
-        <UserPlus size={16} /> Oʻquvchi qoʻshish
-      </Button>
-    );
+  // T-297: ko'p tanlangan guruh oldinda
+  const options = [
+    ...byUsage(activeGroups(groups), readGroupUsage()).map((g) => ({ value: g.id, label: g.name })),
+    { value: "", label: "Guruhsiz" },
+  ];
   return (
-    <section className="card space-y-3" data-testid="manual-add">
-      <h2 className="font-extrabold">Oʻquvchi qoʻshish</h2>
-      <GroupSelect groups={groups} value={groupId} onChange={setGroupId} />
-      {bulk ? (
+    <>
+      <Segment
+        label="Qanday qoʻshiladi"
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: "one", label: "Bitta" },
+          { value: "bulk", label: "Roʻyxat bilan" },
+        ]}
+      />
+      <div>
+        <p className="mb-1.5 text-sub font-semibold">Guruhi</p>
+        <Chips inBlock label="Qoʻshiladigan guruh" options={options} value={groupId} onChange={setGroupId} />
+      </div>
+      {mode === "bulk" ? (
         <ManualBulk groupId={groupId} onDone={refresh} />
       ) : (
         <OneForm groupId={groupId} onDone={refresh} />
       )}
-      <div className="flex flex-wrap gap-2 border-t border-hint/15 pt-2">
-        <Button variant="ghost" onClick={() => setBulk(!bulk)}>
-          {bulk ? "Bittalab qoʻshish" : "Roʻyxat bilan qoʻshish"}
-        </Button>
-        <Button variant="ghost" onClick={() => setOpen(false)}>
-          Yopish
-        </Button>
-      </div>
-    </section>
+    </>
+  );
+}
+
+/**
+ * O'quvchi qo'shish (T-186, T-240, R-08): pastdan oyna, bittalab yoki ro'yxat bilan.
+ * O'quvchi botga kirib shu raqamni ulashganda hisobi shu yozuvga bog'lanadi.
+ */
+export function ManualAdd(p: {
+  open: boolean;
+  onClose: () => void;
+  groups: AdminGroupRow[];
+  defaultGroup: string;
+}) {
+  return (
+    <Sheet open={p.open} onClose={p.onClose} title="Oʻquvchi qoʻshish" testId="manual-add">
+      <AddBody groups={p.groups} defaultGroup={p.defaultGroup} />
+    </Sheet>
   );
 }

@@ -38,8 +38,7 @@ test("BR-W01, BR-W09, T-076: ustoz haftalik test tuzadi, natijalarni ko'radi, bo
   request,
 }) => {
   const { admin, course } = await seed(request);
-  await loginAdmin(page, request, "weekly");
-  await page.getByRole("link", { name: "Yangi test" }).click();
+  await loginAdmin(page, request, "weekly/new");
   const title = `${E2E_PREFIX}1-hafta ${Date.now()}`;
   await page.getByLabel("Nomi").fill(title);
   await page.getByLabel("Ochiladi").fill(tashkent(-3_600_000));
@@ -118,7 +117,7 @@ test("T-089: ustoz haftalik testdan nusxa oladi: savollar ko'chadi, oyna keyingi
   await page.screenshot({ path: "e2e/.results/admin-weekly-copy.png", fullPage: true });
   await page.getByRole("button", { name: "Saqlash" }).click();
   const row = page.getByTestId("weekly").filter({ hasText: `${n + 1}-hafta ${E2E_PREFIX}nusxa` });
-  await expect(row).toContainText("Ochilmagan");
+  await expect(row).toContainText("Qoralama");
   await expect(row).toContainText("2 ta savol");
 });
 
@@ -130,8 +129,7 @@ test("T-096: savollar bankida matn bo'yicha qidirib testga qo'shish", async ({ p
     text: `${word}: $2x=6$ boʻlsa, $x$ ni toping`,
     answer: { value: "3" },
   });
-  await loginAdmin(page, request, "weekly");
-  await page.getByRole("link", { name: "Yangi test" }).click();
+  await loginAdmin(page, request, "weekly/new");
   await page.getByLabel("Savolni qidirish").fill(word.toLowerCase());
   await expect(page.getByTestId("pick")).toHaveCount(1);
   await expect(page.getByTestId("pick")).toContainText(`${course} · Kasrlar`);

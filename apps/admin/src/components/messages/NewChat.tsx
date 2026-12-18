@@ -1,11 +1,11 @@
 import type { ThreadPerson } from "@samarqand/shared";
+import { Avatar } from "@samarqand/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import { whoIs } from "./ThreadList";
-import { TgAvatar } from "./tg";
 
 /**
  * T-383: "Yangi xabar" (Telegram va ona tili loyihasidagidek): botdagi istalgan o'quvchi yoki ota-onani
@@ -32,7 +32,7 @@ export function NewChat({ onClose }: { onClose: () => void }) {
         >
           <ArrowLeft size={20} />
         </button>
-        <h2 className="font-semibold">Yangi xabar</h2>
+        <h1 className="text-block">Yangi xabar</h1>
       </div>
       <div className="px-3 pb-2">
         <input
@@ -58,7 +58,7 @@ export function NewChat({ onClose }: { onClose: () => void }) {
               onClick={onClose}
               className="flex items-center gap-3 px-3 py-2 hover:bg-hint/10"
             >
-              <TgAvatar id={p.userId} name={p.name} size={44} />
+              <Avatar id={p.userId} name={p.name} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{p.name}</span>
                 <span className="block truncate text-xs text-hint">{whoIs(p)}</span>

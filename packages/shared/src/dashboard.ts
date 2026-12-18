@@ -46,9 +46,9 @@ export interface AdminDashboard {
 
 /** Menyu belgilari uchun: bo'lim → kutayotgan ishlar soni */
 export const dashboardBadges = (d: AdminDashboard): Record<string, number> => ({
-  "/students": d.todo.newStudents,
+  // R-08: ko'rib chiqish navbati (yangi o'quvchilar va ota-ona so'rovlari) O'quvchilar tabida
+  "/students": d.todo.newStudents + d.todo.pendingParents,
   "/messages": d.todo.messages,
-  "/parents": d.todo.pendingParents,
   "/payments": d.todo.pendingPayments,
   "/offline": d.todo.unmatchedOffline,
   "/weekly": d.todo.review.reduce((s, r) => s + r.count, 0),

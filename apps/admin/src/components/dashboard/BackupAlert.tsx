@@ -5,7 +5,10 @@ import { formatDate } from "../../lib/labels";
 export function BackupAlert({ since }: { since: string | null }) {
   if (!since) return null;
   return (
-    <section className="card flex items-start gap-3 border border-danger/40" data-testid="backup-stale">
+    <section
+      className="flex items-start gap-3 bg-danger/10 px-4 py-3.5 md:rounded-block"
+      data-testid="backup-stale"
+    >
       <AlertTriangle size={22} className="mt-0.5 shrink-0 text-danger" />
       <div>
         <h2 className="font-bold">Zaxira nusxa olinmayapti</h2>

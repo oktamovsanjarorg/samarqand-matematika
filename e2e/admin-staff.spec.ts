@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { acceptStaffInvite, adminLinkFor, createStudent, loginAdmin } from "./api";
+import { acceptStaffInvite, adminLinkFor, adminShell, createStudent, loginAdmin } from "./api";
 import { newTgId } from "./telegram";
 
 /** Ismda faqat harf bo'ladi (BR-S01): vaqtni harflarga aylantiramiz, har ishga tushishda boshqa ism */
@@ -15,7 +15,7 @@ test("T-086, BR-A05: ustoz o'quvchini qidirib yordamchi qiladi va qaytarib oladi
 }) => {
   const name = `Yordamchi ${letters(Date.now()).replace(/^./, (c) => c.toUpperCase())}`;
   await createStudent(request, { fullName: name });
-  await loginAdmin(page, request, "settings");
+  await loginAdmin(page, request, "settings?bolim=yordamchi");
 
   const staff = page.getByTestId("staff");
   await expect(staff.filter({ hasText: "Ustoz" }).first()).toBeVisible();
@@ -40,7 +40,7 @@ test("T-155: ustoz havola yaratadi, botga hech kirmagan odam uni ochib yordamchi
   page,
   request,
 }) => {
-  await loginAdmin(page, request, "settings");
+  await loginAdmin(page, request, "settings?bolim=yordamchi");
   // Test muhitida getMe yo'q: haqiqiy kod saqlanadi, havolaga bot nomi qo'yiladi
   await page.route("**/api/admin/staff/invite", async (route) => {
     const res = await route.fetch();
@@ -78,7 +78,7 @@ test("T-199: ustoz huquqlarni tanlab yordamchi qiladi; yordamchi menyusida faqat
 }) => {
   const name = `Huquqli ${letters(Date.now()).replace(/^./, (c) => c.toUpperCase())}`;
   const { tg } = await createStudent(request, { fullName: name });
-  await loginAdmin(page, request, "settings");
+  await loginAdmin(page, request, "settings?bolim=yordamchi");
 
   // Boshida hammasi belgilangan: faqat "To'lov cheklari" qoladi
   const box = page.getByTestId("staff-new");
@@ -105,14 +105,16 @@ test("T-199: ustoz huquqlarni tanlab yordamchi qiladi; yordamchi menyusida faqat
   // Yordamchi o'z panelida faqat ruxsat berilgan bo'limlarni ko'radi
   const helper = await browser.newPage({ viewport: page.viewportSize() ?? undefined });
   await helper.goto(await adminLinkFor(request, tg));
-  const menu = helper.getByRole("button", { name: "Menyu", exact: true });
-  await expect(menu.or(helper.getByRole("navigation", { name: "Boʻlimlar" })).first()).toBeVisible();
-  if (await menu.isVisible()) await menu.click();
-  const nav = helper.getByRole("navigation", { name: "Boʻlimlar" }).last();
+  await expect(adminShell(helper)).toBeVisible();
+  // R-06: telefonda pastki tablar huquq bo'yicha, kompyuterda yon menyu
+  const bottom = helper.getByRole("navigation", { name: "Pastki menyu" });
+  const mobile = await bottom.isVisible();
+  const nav = mobile ? bottom : helper.getByRole("navigation", { name: "Boʻlimlar" });
   await expect(nav.getByRole("link", { name: "Toʻlovlar", exact: true })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Bot foydalanuvchilar", exact: true })).toBeVisible();
+  const students = mobile ? "Oʻquvchilar" : "Bot foydalanuvchilar";
+  await expect(nav.getByRole("link", { name: students, exact: true })).toBeVisible();
   for (const hidden of ["Kontent", "Haftalik", "Guruhlar", "Sozlamalar"])
-    await expect(nav.getByRole("link", { name: hidden, exact: true })).toHaveCount(0);
+    await expect(helper.getByRole("link", { name: hidden, exact: true })).toHaveCount(0);
   await helper.screenshot({ path: "e2e/.results/admin-assistant-nav.png", fullPage: true });
   // Bosh sahifada yopiq bo'limlarga havola (maslahat, kutayotgan ish) yo'q
   await expect(helper.locator('main a[href*="/admin/content"], main a[href*="/admin/weekly"]')).toHaveCount(

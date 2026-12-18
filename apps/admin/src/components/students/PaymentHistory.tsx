@@ -1,4 +1,5 @@
 import { formatSum, type AdminStudentCard, type MyPayment, type PaymentStatus } from "@samarqand/shared";
+import { Block } from "@samarqand/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { Banknote, Check, Clock, Receipt, Undo2, X } from "lucide-react";
 import { useState } from "react";
@@ -90,14 +91,13 @@ export function PaymentHistory({ c }: { c: AdminStudentCard }) {
     );
   if (!c.payments.length) return null;
   return (
-    <section className="card" data-testid="card-payments" aria-label="Toʻlovlar tarixi">
-      <h2 className="font-extrabold">Toʻlovlar tarixi</h2>
-      <p className="text-xs text-hint">Oxirgi {c.payments.length} ta toʻlov, yangisi yuqorida</p>
-      <ul className="divide-y divide-hint/10">
+    <Block title="Tarix" testId="card-payments">
+      <p className="text-sub text-hint">Oxirgi {c.payments.length} ta toʻlov, yangisi yuqorida</p>
+      <ul className="divide-y divide-line">
         {c.payments.map((p) => (
           <Row key={p.id} p={p} onDone={done} />
         ))}
       </ul>
-    </section>
+    </Block>
   );
 }

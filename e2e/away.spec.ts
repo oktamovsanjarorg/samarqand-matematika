@@ -38,7 +38,11 @@ test("T-193, BR-W05, BR-W11: testda ilovadan chiqish ustoz navbatida signal, o'q
   await solveWeekly(request, a, { testId: w.id, png: await notebookPng(browser) });
 
   await loginAdmin(page, request, `weekly/${w.id}/review`);
-  const first = page.getByTestId("review-item").first();
+  const row = page.getByTestId("review-row").first();
+  await expect(row).toContainText("Chiqish Tekshiruvchi");
+  await expect(row).toContainText("ilovadan chiqqan");
+  await row.click();
+  const first = page.getByTestId("review-item");
   await expect(first).toContainText("Chiqish Tekshiruvchi");
   await expect(first).toContainText("Ilovadan chiqqan: 7 marta");
   await page.screenshot({ path: "e2e/.results/admin-review-away.png" });

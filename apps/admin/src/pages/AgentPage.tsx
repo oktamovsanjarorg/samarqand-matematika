@@ -28,7 +28,7 @@ export function AgentPage() {
 
 function Chat({ a }: { a: AiContext["agent"] }) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 px-4 md:px-0">
       <p className="text-sm text-hint">
         Nima qilish kerakligini oddiy soʻz bilan yozing. Oʻzgartiradigan har bir amalni avval sizga koʻrsatadi
         va tasdiqlaganingizdan keyingina bajaradi.
@@ -36,9 +36,14 @@ function Chat({ a }: { a: AiContext["agent"] }) {
       {a.items.length === 0 && (
         <div className="flex flex-wrap gap-2">
           {EXAMPLES.map((e) => (
-            <Button key={e} variant="secondary" onClick={() => a.send(e)}>
+            <button
+              key={e}
+              type="button"
+              onClick={() => a.send(e)}
+              className="tap min-h-[38px] rounded-full bg-section px-[13px] py-1.5 text-left text-sub font-semibold"
+            >
               {e}
-            </Button>
+            </button>
           ))}
         </div>
       )}

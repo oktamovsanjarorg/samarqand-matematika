@@ -229,9 +229,12 @@ importers:
 
   apps/admin:
     dependencies:
-      '@fontsource-variable/manrope':
-        specifier: 5.3.0
-        version: 5.3.0
+      '@fontsource-variable/commissioner':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@samarqand/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@samarqand/ui-tokens':
         specifier: workspace:*
         version: link:../../packages/ui-tokens
@@ -394,9 +397,12 @@ importers:
 
   apps/landing:
     dependencies:
-      '@fontsource-variable/manrope':
-        specifier: 5.3.0
-        version: 5.3.0
+      '@fontsource-variable/commissioner':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@samarqand/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@samarqand/ui-tokens':
         specifier: workspace:*
         version: link:../../packages/ui-tokens
@@ -434,12 +440,15 @@ importers:
 
   apps/miniapp:
     dependencies:
-      '@fontsource-variable/manrope':
-        specifier: 5.3.0
-        version: 5.3.0
+      '@fontsource-variable/commissioner':
+        specifier: 5.3.1
+        version: 5.3.1
       '@samarqand/math':
         specifier: workspace:*
         version: link:../../packages/math
+      '@samarqand/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@samarqand/ui-tokens':
         specifier: workspace:*
         version: link:../../packages/ui-tokens
@@ -540,6 +549,27 @@ importers:
       '@types/node':
         specifier: 22.20.5
         version: 22.20.5
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 4.1.12
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.5)(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/ui:
+    devDependencies:
+      '@types/react':
+        specifier: 18.3.31
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: 18.3.7
+        version: 18.3.7(@types/react@18.3.31)
+      react:
+        specifier: 18.3.1
+        version: 18.3.1
+      react-dom:
+        specifier: 18.3.1
+        version: 18.3.1(react@18.3.1)
       typescript:
         specifier: 5.9.3
         version: 5.9.3
@@ -988,8 +1018,8 @@ packages:
   '@fastify/rate-limit@10.3.0':
     resolution: {integrity: sha512-eIGkG9XKQs0nyynatApA3EVrojHOuq4l6fhB4eeCk4PIOeadvOJz9/4w3vGI44Go17uaXOWEcPkaD8kuKm7g6Q==}
 
-  '@fontsource-variable/manrope@5.3.0':
-    resolution: {integrity: sha512-6D5dgokHsWDDMtmXHznKa0hK229NN+1a4BLPmUCLqcO1Pw5EEhWY5RFt0AcXnVRAljFFPfRtLkJePQj6LSsV6g==}
+  '@fontsource-variable/commissioner@5.3.1':
+    resolution: {integrity: sha512-zIgQCJQ76OrCrnjOPEnZbC6wf5uAsN1S7IOybqCBaRtCE1S5OwGEfS548QEgKEt8NNlHA9etyStzIoVCd7tfzw==}
 
   '@grammyjs/types@5.0.0':
     resolution: {integrity: sha512-iq1Qrq1iPKkB8yAa0qSuIURMZOCuqTY5pWy5gHpCeL1oQ+GPadGhw/cDTVE8waJwuCzacUzuIjRv1sESvk7u7A==}
@@ -3705,7 +3735,7 @@ snapshots:
       fastify-plugin: 5.1.0
       toad-cache: 3.7.4
 
-  '@fontsource-variable/manrope@5.3.0': {}
+  '@fontsource-variable/commissioner@5.3.1': {}
 
   '@grammyjs/types@5.0.0': {}
 

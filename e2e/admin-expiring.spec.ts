@@ -44,14 +44,15 @@ test("T-127: bosh sahifada obunasi tugayotganlar, bosilsa Toʻlovlar roʻyxati; 
   }
 
   await loginAdmin(page, request);
-  await page.getByTestId("todo").filter({ hasText: "Obunasi tugayotganlar" }).click();
+  await page.getByTestId("todo").filter({ hasText: "toʻlov muddati tugayapti" }).click();
   await expect(page).toHaveURL(/\/payments\?filter=expiring/);
   await page.getByPlaceholder("Oʻquvchini qidiring: ism yoki telefon").fill(stamp);
   await expect(page.getByTestId("pay-student").filter({ hasText: name })).toBeVisible();
 
-  // Eski havola: "Hammasi"ga tushadi
+  // Eski havola: "Hammasi"ga tushadi, filtr oynasida "Tugayotgan" yo'q
   await page.goto("http://127.0.0.1:5191/admin/students?filter=expiring");
-  await expect(page.getByRole("tab", { name: "Hammasi" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tab", { name: "Tugayotgan" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Filtrni olib tashlash/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Filtr va saralash" }).click();
+  await expect(page.getByTestId("student-filters").getByText("Tugayotgan", { exact: true })).toHaveCount(0);
   await page.screenshot({ path: "e2e/.results/admin-expiring.png" });
 });

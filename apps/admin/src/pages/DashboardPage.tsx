@@ -1,99 +1,111 @@
-import type { AdminDashboard } from "@samarqand/shared";
+import { Count } from "@samarqand/ui";
+import { MessageCircle, Search, UserPlus, Wallet } from "lucide-react";
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { AdviceList } from "../components/dashboard/AdviceList";
-import { AttentionList } from "../components/dashboard/AttentionList";
 import { BackupAlert } from "../components/dashboard/BackupAlert";
 import { InviteCard } from "../components/dashboard/InviteCard";
-import { TodayHeader } from "../components/dashboard/TodayHeader";
-import { TodayLessons } from "../components/dashboard/TodayLessons";
-import { TodoList } from "../components/dashboard/TodoList";
-import { PaymentTiles } from "../components/dashboard/PaymentTiles";
-import { StatCard } from "../components/stats/StatCard";
+import { canOpen } from "../components/layout/nav";
+import { AttentionBlock } from "../components/today/AttentionBlock";
+import { todayLabel } from "../components/today/date";
+import { LessonsBlock } from "../components/today/LessonsBlock";
+import { Bleed, PageHead } from "../components/today/LinkRow";
+import { ActivityBlock, IncomeBlock } from "../components/today/SummaryBlocks";
+import { TodayHero } from "../components/today/TodayHero";
+import { TodoBlock } from "../components/today/TodoBlock";
 import { ErrorState, SkeletonList } from "../components/ui";
 import { useDashboard } from "../lib/dashboard";
 import { usePermissions } from "../lib/permissions";
-import { canOpen } from "../components/layout/nav";
 import { loadSession } from "../lib/session";
 
-/** Bugungi davomat (T-217): "Davomat" bo'limiga havola, belgilanmagan guruh birinchi ochiladi */
-function AttendanceStat({ stats, canMark }: { stats: AdminDashboard["stats"]; canMark: boolean }) {
-  if (!stats.groups) return <StatCard value="–" label="Guruh hali yoʻq" />;
-  const left = stats.groups - stats.groupsMarkedToday;
-  const text = left > 0 ? "Davomat qilish" : "Davomatni koʻrish";
+function IconLink(p: { to: string; label: string; icon: ReactNode; badge?: number }) {
   return (
-    <StatCard
-      value={`${stats.groupsMarkedToday}/${stats.groups}`}
-      label="Bugun davomat qilingan guruhlar"
-      link={canMark ? { to: "/attendance", text } : undefined}
-    />
-  );
-}
-
-/** Muvaffaqiyat o'lchovlari (T-105): haftalik testda qatnashish va ota-onalar ulanganligi */
-function Metrics({ s }: { s: AdminDashboard["stats"] }) {
-  const teacher = loadSession()?.user.role === "TEACHER";
-  return (
-    <>
-      {s.lastWeekly ? (
-        <StatCard
-          value={`${s.lastWeekly.submitted}/${s.lastWeekly.eligible}`}
-          label={`«${s.lastWeekly.title}» ni topshirgan (toʻliq kirishlilardan)`}
-        />
-      ) : (
-        <StatCard value="–" label="Yopilgan haftalik test hali yoʻq" />
+    <Link
+      to={p.to}
+      aria-label={p.label}
+      title={p.label}
+      className="tap relative grid h-11 w-11 place-items-center text-brand lg:hidden"
+    >
+      {p.icon}
+      {!!p.badge && (
+        <span aria-hidden="true" className="absolute right-0.5 top-1">
+          <Count n={p.badge} />
+        </span>
       )}
-      <StatCard
-        value={`${s.parentsLinked}/${s.students}`}
-        label="Ota-onasi ulangan oʻquvchilar"
-        // T-137: eslatma e'loni faqat ustozga (yordamchida e'lon sahifasi yo'q)
-        link={
-          teacher && s.parentsLinked < s.students
-            ? { to: "/broadcast?audience=unlinked", text: "Ulanmaganlarga eslatma" }
-            : undefined
-        }
-      />
-      {/* T-133: kuchsiz mavzuni qayta ishlaganda o'sish (00-vision) */}
-      <StatCard
-        value={s.retries.count ? `${Math.round((s.retries.improved / s.retries.count) * 100)}%` : "–"}
-        label={
-          s.retries.count
-            ? `Mavzu testini qayta ishlaganda natija oshgan (30 kun, ${s.retries.count} ta urinish)`
-            : "30 kunda mavzu testi qayta ishlanmagan"
-        }
-      />
-    </>
+    </Link>
   );
 }
 
-/** Ustozni kutayotgan ishlar va qisqa holat (T-061) */
+function DeskAction(p: { to: string; label: string; icon: ReactNode; primary?: boolean }) {
+  const tone = p.primary ? "bg-brand text-white" : "bg-section text-brand";
+  return (
+    <Link
+      to={p.to}
+      className={`tap ml-2 hidden min-h-10 items-center gap-2 rounded-ctl px-3.5 text-sm font-semibold lg:inline-flex ${tone}`}
+    >
+      {p.icon}
+      {p.label}
+    </Link>
+  );
+}
+
+/** Sarlavha: telefonda qidiruv va xabarlar belgisi, kompyuterda ikki tezkor amal (panel-01, panel-02) */
+function Head({ messages }: { messages: number }) {
+  const perms = usePermissions();
+  const students = canOpen("/students", perms);
+  return (
+    <PageHead title="Bugun" sub={todayLabel()} subTestId="today-date">
+      {students && <IconLink to="/students" label="Oʻquvchini qidirish" icon={<Search size={22} />} />}
+      {students && (
+        <IconLink to="/messages" label="Xabarlar" icon={<MessageCircle size={22} />} badge={messages} />
+      )}
+      {students && (
+        <DeskAction to="/students?add=1" label="Oʻquvchi qoʻshish" icon={<UserPlus size={16} />} />
+      )}
+      {canOpen("/payments", perms) && (
+        <DeskAction to="/payments" label="Toʻlov kiritish" icon={<Wallet size={16} />} primary />
+      )}
+    </PageHead>
+  );
+}
+
+/**
+ * Bugun (R-06, panel-01, panel-02): hozirgi dars, kutayotgan ishlar, bugungi darslar, e'tibor kerak o'quvchilar.
+ * Kompyuterda ikki ustun: o'ngda e'tibor, tushum va faollik
+ */
 export function DashboardPage() {
   const d = useDashboard();
   const perms = usePermissions();
+  const teacher = loadSession()?.user.role === "TEACHER";
+  const canMark = canOpen("/attendance", perms);
   return (
-    <div className="space-y-6">
-      <TodayHeader perms={perms} teacher={loadSession()?.user.role === "TEACHER"} />
-      {d.isPending && <SkeletonList rows={3} />}
-      {d.isError && <ErrorState message={d.error.message} onRetry={() => d.refetch()} />}
+    <Bleed>
+      <Head messages={d.data?.todo.messages ?? 0} />
+      {(d.isPending || d.isError) && (
+        <div className="px-4 md:px-0">
+          {d.isPending && <SkeletonList rows={3} />}
+          {d.isError && <ErrorState message={d.error.message} onRetry={() => d.refetch()} />}
+        </div>
+      )}
       {d.data && (
         <>
           <BackupAlert since={d.data.todo.backupStaleSince} />
-          <TodoList d={d.data} />
-          <TodayLessons lessons={d.data.lessonsToday} canMark={canOpen("/attendance", perms)} />
-          <AdviceList />
-          {canOpen("/students", perms) && <AttentionList />}
-          <section className="space-y-2" aria-label="Holat">
-            <h2 className="font-bold">Holat</h2>
-            <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
-              <StatCard value={d.data.stats.students} label="Oʻquvchilar" />
-              <StatCard value={d.data.stats.activeToday} label="Bugun kirgan" />
-              <StatCard value={d.data.stats.activeWeek} label="7 kunda faol" />
-              <AttendanceStat stats={d.data.stats} canMark={canOpen("/attendance", perms)} />
-              <Metrics s={d.data.stats} />
+          <div className="flex flex-col gap-2.5 lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start lg:gap-3.5">
+            <div className="flex flex-col gap-2.5 lg:gap-3.5">
+              <TodayHero lessons={d.data.lessonsToday} canMark={canMark} />
+              <TodoBlock d={d.data} />
+              <LessonsBlock lessons={d.data.lessonsToday} canMark={canMark} />
             </div>
-          </section>
-          {loadSession()?.user.role === "TEACHER" && <PaymentTiles />}
-          <InviteCard />
+            <div className="flex flex-col gap-2.5 lg:gap-3.5">
+              {canOpen("/students", perms) && <AttentionBlock />}
+              {teacher && <IncomeBlock />}
+              <ActivityBlock s={d.data.stats} teacher={teacher} />
+              <AdviceList />
+              <InviteCard />
+            </div>
+          </div>
         </>
       )}
-    </div>
+    </Bleed>
   );
 }

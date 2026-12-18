@@ -12,8 +12,7 @@ test("BR-M01: ustoz shablondan mock tuzadi, har bo'limga faqat mos turdagi savol
 }) => {
   const s = await seedMockBase(request);
   const title = `${E2E_PREFIX}Dekabr mock ${s.stamp}`;
-  await loginAdmin(page, request, "mocks");
-  await page.getByRole("link", { name: "Yangi mock" }).click();
+  await loginAdmin(page, request, "mocks/new");
   await page.getByLabel("Nomi").fill(title);
   await page.getByLabel("Shablon").selectOption({ label: `${E2E_PREFIX}Shablon ${s.stamp}` });
   await expect(page.getByText("Vaqt: 30 daqiqa")).toBeVisible();
@@ -88,7 +87,7 @@ test("T-053b, T-076, T-112, T-113: ustoz mock natijalarini bo'limlar bo'yicha ko
   await page.getByTestId("student").first().getByRole("link", { name: "Natija Mockchi" }).click();
   // T-113: bepul rejimda qadamlar kirishga ta'sir qilmasligi aytiladi
   await expect(page.getByTestId("card-status")).toContainText("Ustoz bepul ochgan");
-  await page.getByRole("tab", { name: "Natijalar" }).click();
+  await page.getByRole("tab", { name: "Natija" }).click();
   const mocks = page.getByTestId("card-mocks");
   await expect(mocks.getByRole("listitem").first()).toContainText(`${m.body.title}50/75Ctaxminiy`);
   await mocks.scrollIntoViewIfNeeded();

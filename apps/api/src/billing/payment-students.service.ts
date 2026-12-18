@@ -16,7 +16,7 @@ const SELECT = {
     select: {
       fullName: true,
       group: { select: { name: true } },
-      parents: { where: { status: "APPROVED" }, take: 1, select: { id: true } },
+      parents: { where: { status: "APPROVED" }, take: 1, select: { phone: true } },
     },
   },
   followUps: { orderBy: { createdAt: "desc" }, take: 5, select: FOLLOW_UP_SELECT },
@@ -49,6 +49,11 @@ function openFollowUps(u: Row, active: boolean) {
   return active ? [] : u.followUps.filter((f) => !paidAt || f.createdAt > paidAt).map(toFollowUp);
 }
 
+const studentOf = (u: Row) => ({
+  groupName: u.student?.group?.name ?? null,
+  parentPhone: u.student?.parents[0]?.phone ?? null,
+});
+
 function toRow(u: Row, now: Date): PaymentStudentRow {
   const end = u.subscriptions[0]?.endsAt;
   const active = !!end && end > now;
@@ -57,11 +62,12 @@ function toRow(u: Row, now: Date): PaymentStudentRow {
     id: u.id,
     name: personName(u),
     phone: u.phone,
-    groupName: u.student?.group?.name ?? null,
+    ...studentOf(u),
     paidUntil: active ? end.toISOString() : null,
+    expiredAt: end && !active ? end.toISOString() : null,
     lastPayment: last && { ...last, at: last.at.toISOString() },
     followUps: openFollowUps(u, active),
-    reachable: u.telegramId !== null || !!u.student?.parents.length,
+    reachable: u.telegramId !== null || !!studentOf(u).parentPhone,
   };
 }
 

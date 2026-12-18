@@ -1,7 +1,7 @@
 import type { ChildPeriod, ChildProgress } from "@samarqand/shared";
 import { Facts } from "./Facts";
 import { attendancePercent, dayMonth, hasData, monthYear } from "./growth";
-import { monthFacts } from "./lessons";
+import { totalFacts } from "./lessons";
 
 const pct = (n: number | null) => (n === null ? "Yoʻq" : `${n}%`);
 const homework = ({ homework: h }: ChildPeriod) => {
@@ -56,7 +56,7 @@ export function AllTime({ d }: { d: ChildProgress }) {
           </p>
         )}
       </div>
-      <Facts items={monthFacts(total, d.days, false)} />
+      <Facts items={totalFacts(total)} />
       <Months months={d.history} />
     </div>
   );

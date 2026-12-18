@@ -66,6 +66,28 @@ describe("ota-ona kabineti (T-069, BR-PA01)", () => {
       paidUntil: null,
     });
     expect(JSON.stringify(s)).not.toMatch(/suspic|signal|aiVerdict/i);
+    expect(s).toMatchObject({ lastLesson: null, nextLesson: null });
+  });
+
+  it("R-02 (BR-G02): oxirgi dars uy vazifasi va ustoz izohi bilan, keyingi dars jadvaldan", async () => {
+    const child = await f.student();
+    const p = await parentOf(child, "APPROVED");
+    const g = await f.prisma.group.create({ data: { name: "Ota-ona guruhi", schedule: "har kuni 16:00" } });
+    await f.prisma.studentProfile.update({ where: { userId: child.id }, data: { groupId: g.id } });
+    const date = new Date(new Date(Date.now() - 24 * 3600_000).toISOString().slice(0, 10));
+    await f.prisma.attendance.create({
+      data: { groupId: g.id, userId: child.id, date, status: "LATE", homework: "NOT_DONE", note: "kitobsiz" },
+    });
+    const s = (await f.call("GET", `/me/children/${p.studentId}`, p.headers)).json() as ChildSummary;
+    await f.prisma.group.delete({ where: { id: g.id } });
+    const lesson = {
+      date: date.toISOString().slice(0, 10),
+      status: "LATE",
+      homework: "NOT_DONE",
+      note: "kitobsiz",
+    };
+    expect(s.lastLesson).toEqual(lesson);
+    expect(s.nextLesson?.time).toBe("16:00");
   });
 
   it("tasdiqlanmagan yoki boshqa farzand 404; o'quvchiga 403; ro'yxatda kutilayotgan holat bilan", async () => {

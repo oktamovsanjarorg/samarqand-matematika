@@ -48,6 +48,8 @@ export class ChildSummaryService {
       recent: stats.recent,
       group: school.group,
       attendance: school.attendance,
+      lastLesson: school.attendance[0] ?? null,
+      nextLesson: school.nextLesson,
       weekly,
       // Testlar faqat to'liq kirishli o'quvchiga ochiq (BR-A04): aks holda "boshlamagan" chalg'itadi
       open: access.full ? open : [],

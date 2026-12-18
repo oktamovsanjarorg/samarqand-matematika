@@ -80,8 +80,8 @@ export function PlansSection() {
   const plans = useQuery({ queryKey: ["plans"], queryFn: () => api.get<AdminPlan[]>("/admin/plans") });
   const done = () => qc.invalidateQueries({ queryKey: ["plans"] });
   return (
-    <section className="card space-y-3">
-      <h2 className="font-bold">Tariflar</h2>
+    <section className="space-y-3 bg-section px-4 py-3.5 md:rounded-block">
+      <h2 className="sr-only">Tariflar</h2>
       {plans.isPending && <SkeletonList rows={2} />}
       {plans.data?.length === 0 && (
         <EmptyState title="Tarif yoʻq" hint="Oʻquvchi toʻlov qilishi uchun kamida bitta tarif kerak" />

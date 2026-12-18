@@ -30,6 +30,8 @@ export interface TgWebApp {
   /** Bot API 6.9+: raqamni botga ulashish oynasi. Raqam botga xabar bo'lib boradi */
   requestContact?(cb?: (shared: boolean) => void): void;
   openLink?(url: string): void;
+  /** t.me havolasini Telegram ichida ochadi (ulashish oynasi) */
+  openTelegramLink?(url: string): void;
 }
 
 declare global {

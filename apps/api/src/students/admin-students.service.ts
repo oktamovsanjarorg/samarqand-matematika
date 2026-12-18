@@ -62,6 +62,10 @@ const activeUntil = (u: Row) => {
   const end = u.subscriptions[0]?.endsAt;
   return end && end > new Date() ? end.toISOString() : null;
 };
+const expiredAt = (u: Row) => {
+  const end = u.subscriptions[0]?.endsAt;
+  return end && end <= new Date() ? end.toISOString() : null;
+};
 
 /** Filtr sharti: "unpaid" — pullik rejimda qabul qilingan, lekin hozir faol obunasi yo'q */
 export function filterWhere(filter: StudentFilter, now = new Date()): Prisma.UserWhereInput {
@@ -119,6 +123,7 @@ const toRow = (u: Row, att = NO_ATTENDANCE): AdminStudentRow => ({
   acceptedAt: iso(u.student?.acceptedAt),
   groupName: u.student?.group?.name ?? null,
   paidUntil: activeUntil(u),
+  expiredAt: expiredAt(u),
   parentPhones: parentsBy(u, "APPROVED").map((p) => p.phone),
   notedParentPhones: u.student?.parentPhones ?? [],
   createdAt: u.createdAt.toISOString(),

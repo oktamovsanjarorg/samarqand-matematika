@@ -15,7 +15,7 @@ export interface ShareCardData {
 
 const SIZE = 900;
 const PAD = 70;
-const FONT = '"Manrope Variable", sans-serif';
+const FONT = '"Commissioner Variable", sans-serif';
 const WHITE = "white";
 const SOFT = "rgba(255, 255, 255, 0.78)";
 

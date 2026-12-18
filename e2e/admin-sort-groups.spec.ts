@@ -40,7 +40,7 @@ test("T-321: guruhlar oʻquvchilar soni boʻyicha, guruh aʼzolari ism boʻyicha
   await expect(groups.first()).toContainText(small);
   await page.screenshot({ path: "e2e/.results/admin-sort-groups.png", fullPage: true });
 
-  await loginAdmin(page, request, `groups/${id}`);
+  await loginAdmin(page, request, `groups/${id}?bolim=oquvchilar`);
   const members = page.getByTestId("members");
   const first = members.locator("li").first();
   await expect(members.getByRole("combobox", { name: "Saralash" })).toHaveValue("name");

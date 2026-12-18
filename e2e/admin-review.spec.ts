@@ -17,37 +17,48 @@ test("BR-W05, BR-W06, T-102: ustoz navbatda bir xil xatoni ko'radi, ball qo'yadi
   await solveWeekly(request, b, { testId: id, png });
 
   await loginAdmin(page, request, `weekly/${id}/review`);
-  await expect(page.getByRole("tab", { name: "Tekshirilmagan (4)" })).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Shubhali (2)" })).toBeVisible();
-  const first = page.getByTestId("review-item").first();
-  await expect(first).toContainText("Bir xil xato: yana 1 kishi");
-  await expect(first).toContainText("Navbat Birinchi · 2-savol");
-  await expect(first).toContainText("Avtomatik: 0 ball (yechim rasmi yoʻq)");
-  await first.getByLabel("Izoh").fill("Daraja: 2·2·2 = 8, koʻpaytirishni tekshir");
-  await first.getByRole("button", { name: "0 ball" }).click();
-  await expect(page.getByRole("tab", { name: "Tekshirilmagan (3)" })).toBeVisible();
-  const photoCard = page.getByTestId("review-item").filter({ hasText: "1-savol" }).first();
-  await expect(photoCard.getByRole("img", { name: "Yechim rasmi 1" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Kutyapti 4" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Shubhali 2" })).toBeVisible();
+  await page.screenshot({ path: "e2e/.results/admin-review-list.png", fullPage: true });
+  // Bitta ekranda bitta yechim: shubhalisi birinchi
+  await page.getByRole("button", { name: "Tekshirishni boshlash" }).click();
+  const card = page.getByTestId("review-item");
+  await expect(card).toContainText("Bir xil xato: yana 1 kishi");
+  await expect(card).toContainText("Navbat Birinchi");
+  await expect(card).toContainText("2-savol");
+  await expect(card).toContainText("Avtomatik: 0 ball (yechim rasmi yoʻq)");
+  await page.getByLabel("Izoh").fill("Daraja: 2·2·2 = 8, koʻpaytirishni tekshir");
+  await page.getByRole("button", { name: "0 ball" }).click();
+  await page.getByRole("button", { name: "Roʻyxatga qaytish" }).click();
+  await expect(page.getByRole("tab", { name: "Kutyapti 3" })).toBeVisible();
+
+  // T-102: bitta savolni hamma o'quvchida ketma-ket tekshirish
+  await page
+    .getByRole("group", { name: "Savol" })
+    .getByRole("button", { name: /^1-savol/ })
+    .click();
+  await expect(page.getByTestId("review-row")).toHaveCount(2);
+  await page.getByTestId("review-row").first().click();
+  await expect(card).toContainText("1-savol");
+  await expect(card.getByRole("img", { name: "Yechim rasmi 1" })).toBeVisible();
   // T-356: rasm to'liq ekranda, Escape yopadi
-  await photoCard.getByRole("button", { name: "Yechim rasmi 1: kattalashtirish" }).click();
+  await card.getByRole("button", { name: "Yechim rasmi 1: kattalashtirish" }).click();
   const viewer = page.getByRole("dialog", { name: "Yechim rasmi 1" });
   await viewer.getByRole("button", { name: "Kattalashtirish" }).click();
   await expect(viewer.getByTestId("zoom-percent")).toHaveText("150%");
   await page.keyboard.press("Escape");
   await expect(viewer).toHaveCount(0);
-  await photoCard.getByRole("button", { name: "1 ball" }).click();
   await page.screenshot({ path: "e2e/.results/admin-review.png", fullPage: true });
-  await page.getByRole("tab", { name: "Hammasi (4)" }).click();
-  await expect(page.getByText("Ustoz: 0 ball")).toBeVisible();
-  // T-102: bitta savolni hamma o'quvchida ketma-ket tekshirish
-  await page.getByLabel("Savol").selectOption({ label: "1-savol (1 ta tekshirilmagan)" });
-  await expect(page.getByRole("tab", { name: "Hammasi (2)" })).toBeVisible();
-  await expect(page.getByTestId("review-item")).toHaveCount(2);
-  for (const card of await page.getByTestId("review-item").all()) await expect(card).toContainText("1-savol");
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: "e2e/.results/admin-review-by-question.png", fullPage: true });
-  await page.getByLabel("Savol").selectOption({ label: "Hamma savollar" });
-  await expect(page.getByTestId("review-item")).toHaveCount(4);
+  await page.getByRole("button", { name: "1 ball" }).click();
+  // Ikkinchi o'quvchining shu savoli ochiladi
+  await expect(card).toContainText("1-savol");
+  await page.getByRole("button", { name: "Roʻyxatga qaytish" }).click();
+  await page.getByRole("tab", { name: "Hammasi 2" }).click();
+  await expect(page.getByTestId("review-row").filter({ hasText: "1 ball" })).toHaveCount(1);
+  await page.getByRole("group", { name: "Savol" }).getByRole("button", { name: "Hamma savol" }).click();
+  await expect(page.getByTestId("review-row")).toHaveCount(4);
+  await expect(page.getByTestId("review-row").filter({ hasText: "0 ball" })).toHaveCount(1);
+  await page.screenshot({ path: "e2e/.results/admin-review-all.png", fullPage: true });
 
   expect((await close()).ok()).toBe(true);
   await openAsTelegram(page, { id: a.tg, first_name: "Oquvchi" }, `/weekly/${id}`);

@@ -19,13 +19,13 @@ test("T-191: qayta ochilganda oxirgi holat kirishni kutmasdan chiziladi, boshqa 
 }) => {
   const s = await createStudent(request, { fullName: "Kesh Tekshiruvchi", phone: "998901112291" });
   await openAsTelegram(page, { id: s.tg, first_name: "Kesh" });
-  await expect(page.getByText("Assalomu alaykum, Kesh")).toBeVisible();
+  await expect(page.getByText("Salom, Kesh")).toBeVisible();
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).join())).toContain(`skd-q:${s.tg}`);
 
   // Qayta ochish: kirish javobi ushlab turiladi, sahifa baribir keshdan chiziladi
   const release = await holdLogin(page);
   await openAsTelegram(page, { id: s.tg, first_name: "Kesh" });
-  await expect(page.getByText("Assalomu alaykum, Kesh")).toBeVisible();
+  await expect(page.getByText("Salom, Kesh")).toBeVisible();
   await expect(page.getByRole("navigation")).toBeVisible();
   await page.screenshot({ path: "e2e/.results/miniapp-instant-cache.png" });
   // Kirish tugagach sahifa so'rovlari token bilan ketadi (401'siz)
@@ -41,7 +41,7 @@ test("T-191: qayta ochilganda oxirgi holat kirishni kutmasdan chiziladi, boshqa 
   const releaseOther = await holdLogin(page);
   await openAsTelegram(page, { id: newTgId(), first_name: "Boshqa" });
   await page.waitForTimeout(500);
-  await expect(page.getByText("Assalomu alaykum, Kesh")).toHaveCount(0);
+  await expect(page.getByText("Salom, Kesh")).toHaveCount(0);
   await expect(page.getByRole("navigation")).toHaveCount(0);
   releaseOther();
 });

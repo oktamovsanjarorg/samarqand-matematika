@@ -23,8 +23,9 @@ import {
   validationError,
 } from "../lib/questions";
 import { BackLink } from "../components/BackNav";
+import { Bleed, PageHead } from "../components/today/LinkRow";
 
-const field = "w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
+const field = "w-full rounded-ctl border border-field bg-section px-3 text-sm";
 
 function TextWithPreview(p: { label: string; value: string; rows: number; onChange: (v: string) => void }) {
   return (
@@ -113,7 +114,7 @@ function Form({ initial, topicId, id }: { initial: QuestionInput; topicId: strin
   const save = useSave(q, topicId, id, local.clear);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 bg-section px-4 py-3.5 md:rounded-block">
       {local.restored && <DraftRestored onDiscard={local.discard} />}
       <label className="block space-y-1">
         <span className="text-xs font-semibold text-hint">Savol turi</span>
@@ -169,15 +170,17 @@ export function QuestionEditPage() {
   });
   const tId = existing.data?.topicId ?? topicId;
   return (
-    <div className="space-y-4">
-      <BackLink to={`/content/topics/${tId}/questions`} label="Savollar" />
-      <h1 className="text-xl font-extrabold">{id ? "Savolni tahrirlash" : "Yangi savol"}</h1>
+    <Bleed>
+      <div className="px-4 md:px-0">
+        <BackLink to={`/content/topics/${tId}/questions`} label="Savollar" />
+      </div>
+      <PageHead title={id ? "Savolni tahrirlash" : "Yangi savol"} />
       {id && existing.isPending && <SkeletonList rows={3} />}
       {existing.isError && <ErrorState message={existing.error.message} onRetry={() => existing.refetch()} />}
       {!id && <Form initial={emptyQuestion()} topicId={topicId} />}
       {existing.data && (
         <Form initial={existing.data} topicId={existing.data.topicId} id={existing.data.id} />
       )}
-    </div>
+    </Bleed>
   );
 }

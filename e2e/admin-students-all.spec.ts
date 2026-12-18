@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { adminHeaders, apiPost, createStudent, internal, loginAdmin, requestParentLink } from "./api";
+import { studentFilters } from "./students";
 import { newTgId } from "./telegram";
 
 const API = "http://127.0.0.1:4300/api";
@@ -23,21 +24,21 @@ test("T-298: «Hammasi»da /start bosgan va ota-ona ham koʻrinadi; «Toʻlagan�
   await requestParentLink(request, s.tg, parentPhone);
 
   await loginAdmin(page, request, "students");
-  await expect(page.getByRole("tab", { name: "Toʻlagan" })).toBeVisible();
   const search = page.getByPlaceholder("Ism, username yoki telefon");
   await search.fill(starter);
   const row = page.getByTestId("student").filter({ hasText: starter });
   await expect(row).toBeVisible();
-  await expect(row.getByTestId("student-tags").getByText("botda")).toHaveAttribute("data-step", "ok");
+  await expect(row).toContainText("qabul qilinmagan");
 
   await search.fill(parentPhone.slice(-7));
   const parent = page.locator('[data-role="parent"]');
   await expect(parent).toContainText("ota-ona");
   await expect(parent).toContainText(`Farzandi: ${child}`);
-  await expect(page.getByRole("group", { name: "Kimlar koʻrinadi" }).getByText("Ota-onalar")).toBeVisible();
+  const kinds = page.getByRole("tablist", { name: "Kimlar koʻrinadi" });
+  await expect(kinds.getByRole("tab", { name: /^Ota-onalar/ })).toBeVisible();
   await page.screenshot({ path: "e2e/.results/admin-students-all.png", fullPage: true });
 
-  await page.getByRole("tab", { name: "Toʻlagan" }).click();
+  await studentFilters(page, (f) => f.getByRole("button", { name: "Toʻlagan" }).click());
   await expect(page.locator('[data-role="parent"]')).toHaveCount(0);
 });
 
@@ -60,14 +61,14 @@ test("T-387: «Bot foydalanuvchilar»: bir bosishda faqat ota-onalar yoki faqat 
 
   await loginAdmin(page, request, "students");
   await expect(page.getByRole("heading", { level: 1, name: "Bot foydalanuvchilar" })).toBeVisible();
-  const who = page.getByRole("group", { name: "Kimlar koʻrinadi" });
+  const who = page.getByRole("tablist", { name: "Kimlar koʻrinadi" });
   const parents = page.locator('[data-role="parent"]');
   // Ota-ona qatori ham data-testid="student" va "Farzandi: …" matnini oladi: faqat o'quvchi qatorlari
   const studentRow = page
     .locator('[data-testid="student"]:not([data-role="parent"])')
     .filter({ hasText: child });
 
-  await who.getByRole("button", { name: /^Ota-onalar/ }).click();
+  await who.getByRole("tab", { name: /^Ota-onalar/ }).click();
   await expect(page).toHaveURL(/who=parents/);
   await expect(parents.first()).toBeVisible();
   await expect(studentRow).toHaveCount(0);
@@ -75,16 +76,16 @@ test("T-387: «Bot foydalanuvchilar»: bir bosishda faqat ota-onalar yoki faqat 
   await page.getByPlaceholder("Ism, username yoki telefon").fill(parentPhone.slice(-7));
   await expect(parents).toHaveCount(1);
   await page.reload();
-  await expect(who.getByRole("button", { name: /^Ota-onalar/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(who.getByRole("tab", { name: /^Ota-onalar/ })).toHaveAttribute("aria-selected", "true");
   await page.screenshot({ path: "e2e/.results/admin-students-parents.png", fullPage: true });
 
-  await who.getByRole("button", { name: /^Oʻquvchilar/ }).click();
+  await who.getByRole("tab", { name: /^Oʻquvchilar/ }).click();
   await expect(page).toHaveURL(/who=students/);
   await page.getByPlaceholder("Ism, username yoki telefon").fill(child);
   await expect(studentRow).toBeVisible();
   await expect(parents).toHaveCount(0);
 
   // To'lov tabi ham URL'da
-  await page.getByRole("tab", { name: "Toʻlamagan" }).click();
+  await studentFilters(page, (f) => f.getByRole("button", { name: "Toʻlamagan" }).click());
   await expect(page).toHaveURL(/filter=unpaid/);
 });

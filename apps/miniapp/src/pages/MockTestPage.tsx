@@ -1,12 +1,12 @@
 import { ERROR_CODES, type MockAttemptView, type MockOpen, type MockWaiting } from "@samarqand/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Hourglass } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { Locked } from "../components/Locked";
 import { Countdown } from "../components/mock/Countdown";
 import { MockResultView } from "../components/mock/MockResultView";
 import { ErrorState, TestSkeleton } from "../components/states";
 import { Runner } from "../components/test/Runner";
+import { WaitingScreen } from "../components/test/WaitingScreen";
 import { useBackButton } from "../hooks/useBackButton";
 import { ApiError, post } from "../lib/api";
 import { mockKey, useMockSubmit } from "../lib/mock";
@@ -15,21 +15,11 @@ import { formatStamp } from "../lib/time";
 /** Topshirilgan yoki vaqt tugagan, oyna ochiq: natija yo'q (BR-M06) */
 function Waiting({ v }: { v: MockWaiting }) {
   return (
-    <div className="space-y-4">
-      <div className="card flex flex-col items-center gap-3 py-8 text-center" data-testid="waiting">
-        <Hourglass size={32} className="text-brand" />
-        <p className="font-bold">Mock topshirildi</p>
-        <p className="text-sm text-hint">
-          Natija va toʻgʻri javoblar oyna yopilgach chiqadi: <b>{formatStamp(v.closesAt)}</b>
-        </p>
-      </div>
-      <Link
-        to="/mocks"
-        className="tap flex h-12 items-center justify-center rounded-xl border border-hint/25 font-semibold"
-      >
-        Mocklar
-      </Link>
-    </div>
+    <WaitingScreen
+      label={`Mock topshirildi, ${formatStamp(v.submittedAt)}`}
+      closesAt={v.closesAt}
+      back={{ to: "/mocks", text: "Mocklar" }}
+    />
   );
 }
 
@@ -43,7 +33,7 @@ function MockRunner({ v, mockId }: { v: MockOpen; mockId: string }) {
       trackAway
       kicker="Mock"
       title={v.title}
-      banner={
+      timer={
         <Countdown
           deadline={v.deadline}
           onExpire={() => void qc.invalidateQueries({ queryKey: mockKey(mockId) })}
@@ -62,7 +52,7 @@ function MockRunner({ v, mockId }: { v: MockOpen; mockId: string }) {
 /** Mock: yechish (AI o'chiq), kutish yoki natija */
 export function MockTestPage() {
   const { id = "" } = useParams();
-  useBackButton("/mocks");
+  useBackButton("/practice");
   const q = useQuery({
     queryKey: mockKey(id),
     queryFn: () => post<MockAttemptView>(`/mocks/${id}/attempts`),
@@ -72,7 +62,7 @@ export function MockTestPage() {
   });
   const err = q.error;
   if (err instanceof ApiError && err.code === ERROR_CODES.LOCKED)
-    return <Locked title="Mock obuna bilan ochiladi" />;
+    return <Locked title="Mock toʻlovdan keyin ochiladi" />;
   if (err) return <ErrorState message={err.message} onRetry={() => q.refetch()} />;
   if (!q.data) return <TestSkeleton />;
   const v = q.data;

@@ -15,7 +15,11 @@ export function InviteCard() {
   const link = q.data?.link;
   if (!link) return null;
   return (
-    <section className="card space-y-3" aria-label="Oʻquvchilarni taklif qilish" data-testid="invite">
+    <section
+      className="space-y-3 bg-section px-4 py-3.5 md:rounded-block"
+      aria-label="Oʻquvchilarni taklif qilish"
+      data-testid="invite"
+    >
       <div>
         <h2 className="font-bold">Oʻquvchilarni taklif qilish</h2>
         <p className="text-sm text-hint">

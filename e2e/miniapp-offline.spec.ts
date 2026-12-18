@@ -39,11 +39,13 @@ test("T-181, T-184: o'quvchi offline natijasini ball, o'rin, fan bo'limlari va h
   await expect(card).toContainText("75 dan");
   await page.screenshot({ path: "e2e/.results/miniapp-offline.png", fullPage: true });
   await card.click();
-  await expect(page.getByTestId("offline-summary")).toContainText("2-oʻrin / 2");
+  await expect(page.getByTestId("offline-summary")).toContainText("2 kishidan 2-oʻrin");
   const sections = page.getByTestId("offline-sections");
   await expect(sections).toContainText("Algebra");
   await expect(sections).toContainText("1/2");
   await expect(sections).toContainText("Eng zaif boʻlim: Algebra");
-  await expect(page.getByTestId("offline-answers").locator("span.rounded-lg")).toHaveCount(3);
+  await expect(page.getByRole("img", { name: "1–3-savollar: 1 tasi toʻgʻri" })).toBeVisible();
+  await page.getByRole("button", { name: "Raqamlari" }).click();
+  await expect(page.getByTestId("answer-numbers").getByRole("listitem")).toHaveCount(3);
   await page.screenshot({ path: "e2e/.results/miniapp-offline-result.png", fullPage: true });
 });

@@ -22,19 +22,20 @@ test("T-260, BR-C06: o'chirilgan offline test axlat qutisidan natijalari bilan t
     "30 kun ichida «Axlat qutisi»dan tiklash mumkin",
   );
   await page.getByRole("button", { name: "Ha, oʻchirish" }).click();
-  await expect(page).toHaveURL(/\/admin\/offline$/);
+  await expect(page).toHaveURL(/\/admin\/tests$/);
   await expect(page.getByText(title)).toBeHidden();
 
   await page.goto("http://127.0.0.1:5191/admin/trash");
   const row = page.getByTestId("trash-row").filter({ hasText: title });
   await expect(row).toContainText("Offline test");
-  await expect(row).toContainText("30 kundan keyin butunlay oʻchadi");
+  await expect(row).toContainText("yana 30 kun");
   await expect(row.getByRole("button", { name: "Butunlay oʻchirish" })).toBeVisible();
   await page.screenshot({ path: "e2e/.results/admin-trash-offline.png", fullPage: true });
   await row.getByRole("button", { name: "Tiklash" }).click();
   await expect(row).toBeHidden();
 
   await page.goto(`http://127.0.0.1:5191/admin/offline/${t.id}`);
+  await page.getByRole("tab", { name: "Oʻquvchilar" }).click();
   await expect(page.getByText("Birinchi Qator")).toBeVisible();
 });
 
@@ -51,6 +52,7 @@ test("T-265, T-286: offline test natijalari Excel'ga va PDF: ball, daraja, fan b
     sections: [{ title: "Algebra", questions: [1, 2] }],
   });
   await loginAdmin(page, request, `offline/${t.id}`);
+  await page.getByRole("button", { name: "Excel, PDF, chop etish" }).click();
   const xlsx = await downloadText(page, page.getByRole("button", { name: "Excelʼga yuklab olish" }));
   expect(xlsx.name).toMatch(/Excel offline \d+ 2026-12-02\.xlsx$/);
   expect(xlsx.text).toContain(

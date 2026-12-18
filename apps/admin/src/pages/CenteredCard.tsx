@@ -1,13 +1,15 @@
 import type { ReactNode } from "react";
 
-export function CenteredCard({ title, children }: { title: string; children: ReactNode }) {
+/** Kirish sahifalari (panel-24): logotip, nom va ostida oq blok */
+export function CenteredCard(p: { title: string; sub?: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-full items-center justify-center p-4">
-      <div className="card w-full max-w-sm space-y-4 text-center">
+    <main className="mx-auto flex min-h-full w-full max-w-sm flex-col justify-center gap-4 py-8">
+      <div className="space-y-2 px-6 text-center">
         <img src="/admin/logo.jpg" alt="Samarqand matematika maktabi" className="mx-auto h-32 w-32" />
-        <h1 className="text-xl font-extrabold text-brand">{title}</h1>
-        {children}
+        <h1 className="text-title">{p.title}</h1>
+        {p.sub && <p className="text-hint">{p.sub}</p>}
       </div>
-    </div>
+      <div className="space-y-3 bg-section px-4 py-4 md:rounded-block">{p.children}</div>
+    </main>
   );
 }

@@ -1,19 +1,17 @@
 import { STAFF_PERMISSIONS, TRASH_ANY_PERMS, type RoleName, type StaffPermission } from "@samarqand/shared";
 import {
   ChartColumn,
-  ClipboardCheck,
-  LayoutDashboard,
-  CreditCard,
-  FileSpreadsheet,
+  Ellipsis,
   ListChecks,
   Megaphone,
   MessageCircle,
   Settings,
   Sparkles,
+  Sun,
   Trash2,
   UserRound,
-  Users,
   UsersRound,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -25,6 +23,8 @@ export interface NavItem {
   perm?: Need;
   /** T-387: telefonning pastki panelida qisqa nom (uzun nom sig'maydi) */
   short?: string;
+  /** R-06: "Yana" sahifasida nom ostidagi izoh */
+  sub?: string;
 }
 
 type Need = StaffPermission | readonly StaffPermission[];
@@ -32,11 +32,9 @@ const allowed = (need: Need, perms: readonly StaffPermission[]) =>
   typeof need === "string" ? perms.includes(need) : need.some((p) => perms.includes(p));
 
 export interface NavGroup {
-  /** Sarlavhasiz guruh (eng tepadagi "Bosh sahifa") */
+  /** Guruh kaliti; menyuda guruhlar orasida faqat chiziq (docs/redesign/mockups/panel-02) */
   title: string | null;
   items: NavItem[];
-  /** T-368: kam ishlatiladiganlar: yig'ilgan turadi, ichidagi sahifa ochiq bo'lsa o'zi ochiladi */
-  collapsible?: boolean;
 }
 
 /** T-199: sahifa yo'li → yordamchi huquqi (bosh sahifadagi havolalar ham shunga qarab yashiriladi) */
@@ -48,7 +46,11 @@ const PATH_PERMS: [string, Need][] = [
   ["/trash", TRASH_ANY_PERMS],
   ["/weekly", "TESTS"],
   ["/mocks", "TESTS"],
-  ["/tests", "TESTS"],
+  // R-10: ro'yxat ikkala huquqqa ochiq, yaratish turiga qarab
+  ["/tests/new/paper", "GROUPS"],
+  ["/tests/new/file", "TESTS"],
+  ["/tests/new/bank", "TESTS"],
+  ["/tests", ["TESTS", "GROUPS"]],
   ["/groups", "GROUPS"],
   ["/offline", "GROUPS"],
   ["/attendance", "GROUPS"],
@@ -66,19 +68,20 @@ export function canOpen(to: string, perms: readonly StaffPermission[]): boolean 
   return !hit || allowed(hit[1], perms);
 }
 
-/** T-209, T-368: telefonda pastki panel: har kungi to'rt ish. AI yordamchi faqat menyuda */
-const BOTTOM_PATHS = ["/", "/students", "/attendance", "/payments"];
+/** R-06: "Yana" sahifasi (telefonda pastki menyuning beshinchi tabi) */
+export const MORE_PATH = "/more";
 
 /**
- * T-368: menyu ona tili loyihasidagidek: tepada Bosh sahifa, keyin har kungi ish, tahlil, boshqaruv; kam
- * ishlatiladiganlar "Boshqa" ichida yig'ilgan
+ * R-06 (panel-01, panel-02): tepada har kungi ish, keyin tahlil va boshqaruv. "Davomat" alohida bo'lim emas:
+ * Bugun va Guruhlar ichida (Sanjar qarori 2). Ota-onalar "Ko'rib chiqish" navbatida (R-08)
  */
 const COMMON_GROUPS: NavGroup[] = [
-  { title: null, items: [{ to: "/", label: "Bosh sahifa", Icon: LayoutDashboard }] },
   {
-    title: "Har kunlik ish",
+    title: null,
     items: [
-      // T-387: o'quvchilar va ota-onalar bitta ro'yxatda, ichida "O'quvchilar | Ota-onalar" almashtirgichi
+      { to: "/", label: "Bugun", Icon: Sun },
+      { to: "/groups", label: "Guruhlar", Icon: UsersRound, perm: "GROUPS" },
+      // T-387: nom ustoz so'rovi bilan; pastki panelda qisqasi
       {
         to: "/students",
         label: "Bot foydalanuvchilar",
@@ -86,65 +89,116 @@ const COMMON_GROUPS: NavGroup[] = [
         Icon: UserRound,
         perm: "STUDENTS",
       },
-      // T-359: o'quvchi va ota-onalar bilan yozishma
+      { to: "/payments", label: "Toʻlovlar", Icon: Wallet, perm: "PAYMENTS" },
       { to: "/messages", label: "Xabarlar", Icon: MessageCircle, perm: "STUDENTS" },
-      // T-209: guruh tanlab davomat qilish uchun alohida bo'lim
-      { to: "/attendance", label: "Davomat", Icon: ClipboardCheck, perm: "GROUPS" },
-      { to: "/payments", label: "Toʻlovlar", Icon: CreditCard, perm: "PAYMENTS" },
-      // 8-bosqich: tez test (fayl + kalit). T-213: Kontent, Haftalik va Mock menyuda yo'q (manzil bilan ochiladi)
-      { to: "/tests", label: "Testlar", Icon: ListChecks, perm: "TESTS" },
-      { to: "/offline", label: "Offline testlar", Icon: FileSpreadsheet, perm: "GROUPS" },
-    ],
-  },
-  {
-    title: "Tahlil",
-    items: [
-      // T-162: oy bo'yicha o'quv natijalari
-      { to: "/stats", label: "Statistika", Icon: ChartColumn },
-      // T-177: AI bitta bo'limda — buyruq va savol (T-156), o'quvchilar suhbatlari (T-042)
-      { to: "/ai", label: "AI yordamchi", Icon: Sparkles },
-    ],
-  },
-  {
-    title: "Boshqaruv",
-    items: [
-      { to: "/groups", label: "Guruhlar", Icon: UsersRound, perm: "GROUPS" },
-      // T-099, T-260: o'chirilgan kontent, offline test va ota-ona ulanishini tiklash
-      { to: "/trash", label: "Axlat qutisi", Icon: Trash2, perm: TRASH_ANY_PERMS },
+      // R-10: qog'ozdagi va ilovadagi testlar bitta bo'limda
+      {
+        to: "/tests",
+        label: "Testlar",
+        sub: "Qogʻozda va ilovada",
+        Icon: ListChecks,
+        perm: ["TESTS", "GROUPS"],
+      },
     ],
   },
 ];
 
-/** Kam ishlatiladiganlar; e'lon va sozlamalar faqat ustozda (BR-B05, T-116) */
-const more = (teacher: boolean): NavGroup => ({
-  title: "Boshqa",
-  collapsible: true,
-  items: [
-    ...(teacher ? [{ to: "/broadcast", label: "Eʼlon yuborish", Icon: Megaphone }] : []),
-    { to: "/parents", label: "Ota-onalar", Icon: Users, perm: "STUDENTS" },
-    ...(teacher ? [{ to: "/settings", label: "Sozlamalar", Icon: Settings }] : []),
-  ],
-});
+/** Tahlil va boshqaruv; e'lon va sozlamalar faqat ustozda (BR-B05, T-116) */
+function rest(teacher: boolean): NavGroup[] {
+  return [
+    {
+      title: "Tahlil",
+      items: [
+        { to: "/stats", label: "Statistika", Icon: ChartColumn },
+        ...(teacher ? [{ to: "/broadcast", label: "Eʼlon yuborish", Icon: Megaphone }] : []),
+        {
+          to: "/ai",
+          label: "AI yordamchi",
+          sub: "Buyruq berish, oʻquvchilar suhbatlari",
+          Icon: Sparkles,
+        },
+      ],
+    },
+    {
+      title: "Boshqaruv",
+      items: [
+        ...(teacher
+          ? [{ to: "/settings", label: "Sozlamalar", sub: "Tarif, karta, yordamchilar", Icon: Settings }]
+          : []),
+        // T-099, T-260: o'chirilgan kontent, offline test va ota-ona ulanishini tiklash
+        { to: "/trash", label: "Axlat qutisi", Icon: Trash2, perm: TRASH_ANY_PERMS },
+      ],
+    },
+  ];
+}
 
 export function navGroups(role: RoleName, perms: readonly StaffPermission[]): NavGroup[] {
-  const groups = [...COMMON_GROUPS, more(role === "TEACHER")];
+  const groups = [...COMMON_GROUPS, ...rest(role === "TEACHER")];
   // T-199: ustozda hamma huquq bor; yordamchida berilmagan bo'lim va bo'sh guruh ko'rinmaydi
   return groups
     .map((g) => ({ ...g, items: g.items.filter((i) => !i.perm || allowed(i.perm, perms)) }))
     .filter((g) => g.items.length > 0);
 }
 
+/** Menyuda o'z qatori yo'q sahifalar qaysi bo'limda yonadi (eski manzillar ham shu yerga tushadi) */
+const OWNER: Record<string, string> = {
+  "/parents": "/students",
+  "/attendance": "/groups",
+  "/weekly": "/tests",
+  "/mocks": "/tests",
+  "/offline": "/tests",
+};
+
+const under = (pathname: string, to: string) =>
+  to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`);
+
+/** Sahifa egasi bo'lgan menyu yo'li: "/attendance" → "/groups" */
+export function ownerPath(pathname: string): string {
+  const alias = Object.keys(OWNER).find((p) => under(pathname, p));
+  return alias ? (OWNER[alias] ?? pathname) : pathname;
+}
+
+/** Menyu qatori shu sahifada yonadimi */
+export const isActive = (to: string, pathname: string) => under(ownerPath(pathname), to);
+
+/** Menyuda yo'q, lekin o'z nomi bor sahifalar (orqaga havolasi uchun) */
+const EXTRA_LABELS: [string, string][] = [
+  ["/attendance", "Davomat"],
+  [MORE_PATH, "Yana"],
+];
+
 /** Sahifa qaysi bo'limda (T-205): "orqaga" havolasi shu nom bilan qaytaradi */
 export function sectionLabel(pathname: string): string {
+  const extra = EXTRA_LABELS.find(([p]) => under(pathname, p));
+  if (extra) return extra[1];
   const items = navGroups("TEACHER", STAFF_PERMISSIONS).flatMap((g) => g.items);
-  const hits = items.filter((i) => pathname === i.to || (i.to !== "/" && pathname.startsWith(`${i.to}/`)));
+  const hits = items.filter((i) => under(pathname, i.to));
   return hits.sort((a, b) => b.to.length - a.to.length)[0]?.label ?? "Orqaga";
 }
 
-/** T-209: pastki panel bo'limlari; huquq bo'yicha yashirilganlari tushib qoladi */
+/** R-06: pastki panelning birinchi to'rt tabi; beshinchisi doim "Yana" */
+const TAB_PATHS = ["/", "/groups", "/students", "/payments"];
+const MORE_ITEM: NavItem = { to: MORE_PATH, label: "Yana", Icon: Ellipsis };
+
+/** Pastki panel: huquq bo'yicha yashirilgan tab tushib qoladi, "Yana" doim oxirida */
 export function bottomItems(groups: NavGroup[]): NavItem[] {
   const items = groups.flatMap((g) => g.items);
-  return BOTTOM_PATHS.flatMap((to) => items.filter((i) => i.to === to)).map((i) =>
+  const tabs = TAB_PATHS.flatMap((to) => items.filter((i) => i.to === to)).map((i) =>
     i.short ? { ...i, label: i.short } : i,
   );
+  return [...tabs, MORE_ITEM];
+}
+
+/** "Yana" sahifasidagi bo'limlar: pastki panelda bor tablar takrorlanmaydi */
+export function moreGroups(groups: NavGroup[]): NavGroup[] {
+  return groups
+    .map((g) => ({ ...g, items: g.items.filter((i) => !TAB_PATHS.includes(i.to)) }))
+    .filter((g) => g.items.length > 0);
+}
+
+/** Qaysi tab yonadi: o'z tabi bo'lmagan hamma sahifa (Xabarlar, Testlar, Sozlamalar...) "Yana" ostida */
+export function activeTab(tabs: NavItem[], pathname: string): string {
+  const owner = ownerPath(pathname);
+  const hit = tabs.find((t) => t.to !== MORE_PATH && under(owner, t.to));
+  return hit?.to ?? MORE_PATH;
 }

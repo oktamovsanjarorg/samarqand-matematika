@@ -1,9 +1,7 @@
 import type { StudentOfflineResult } from "@samarqand/shared";
-import { useQuery } from "@tanstack/react-query";
 import { FileSpreadsheet } from "lucide-react";
 import { Link } from "react-router-dom";
-import { api } from "../../lib/api";
-import { useAuth } from "../../store/auth";
+import { useOfflineResults } from "../../lib/me";
 
 const num = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ","));
 const day = (d: string) => d.split("-").reverse().join(".");
@@ -32,12 +30,7 @@ function ResultCard({ r }: { r: StudentOfflineResult }) {
 
 /** Offline (qog'ozda) yozilgan test natijalari: ustoz yuklagan, bo'limlar bo'yicha (T-056c) */
 export function OfflineResults() {
-  const isStudent = useAuth((s) => s.user?.role === "STUDENT");
-  const list = useQuery({
-    queryKey: ["offline-results"],
-    queryFn: () => api<StudentOfflineResult[]>("/me/offline-results"),
-    enabled: isStudent,
-  });
+  const list = useOfflineResults();
   if (!list.data?.length) return null;
   return (
     <section className="space-y-2">

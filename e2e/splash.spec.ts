@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { adminHeaders, createStudent, loginAdmin } from "./api";
+import { adminHeaders, adminShell, createStudent, loginAdmin } from "./api";
 import { newTgId, openAsTelegram } from "./telegram";
 
 test("T-365: skriptlar kelguncha logotip chiziladi, kirish bitta so'rovda oldindan ketadi, keyin ekran ochiladi", async ({
@@ -82,6 +82,6 @@ test("T-365: admin panelda ham logotip chiziladi va sahifa ochilgach yo'qoladi",
   await expect(splash).toBeVisible();
   await page.waitForTimeout(700);
   await page.screenshot({ path: "e2e/.results/splash-admin.png" });
-  await expect(page.getByRole("button", { name: "Menyu", exact: true })).toBeVisible();
+  await expect(adminShell(page)).toBeVisible();
   await expect(splash).toBeHidden();
 });

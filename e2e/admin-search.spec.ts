@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { adminHeaders, adminNav, apiPost, createStudent, loginAdmin, requestParentLink } from "./api";
+import { adminHeaders, apiPost, createStudent, loginAdmin, requestParentLink } from "./api";
 import { E2E_PREFIX } from "./telegram";
 
 const letters = () => [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
@@ -25,7 +25,7 @@ test("T-301: Ota-onalar va Guruhlarda qidiruv: ism tartibi va apostrof farq qilm
   await search.fill(`yoq-${tag}`);
   await expect(page.getByText("Qidiruv boʻyicha topilmadi")).toBeVisible();
 
-  await adminNav(page, "Ota-onalar");
+  await page.goto("http://127.0.0.1:5191/admin/parents");
   // Guruhlar sahifasining qidiruv maydoni hali turgan bo'lishi mumkin: avval yangi sahifa ochilsin
   await expect(page.getByRole("heading", { name: "Ota-onalar", level: 1 })).toBeVisible();
   await expect(page.getByTestId("parent-link").first()).toBeVisible();

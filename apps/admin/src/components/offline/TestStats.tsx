@@ -1,158 +1,102 @@
 import { formatQuestionList, type AdminOfflineTestDetail } from "@samarqand/shared";
-import type { ReactNode } from "react";
+import { Block } from "@samarqand/ui";
 import { fmtScore } from "../../lib/offline";
 
 type T = AdminOfflineTestDetail;
 
-export function Card({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
-  return (
-    <section className="card space-y-3">
-      <div>
-        <h2 className="font-bold">{title}</h2>
-        {hint && <p className="text-xs text-hint">{hint}</p>}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="card">
-      <p className="text-xs font-semibold text-hint">{label}</p>
-      <p className="text-xl font-extrabold tabular-nums">{value}</p>
-      {hint && <p className="truncate text-xs text-hint">{hint}</p>}
-    </div>
-  );
-}
-
-/** T-310: o'rtacha ball tanlangan hisob turida: Rasch (shkala, daraja) yoki oddiy (to'g'ri javoblar soni) */
-function ScoreTile({ t }: { t: T }) {
-  const value = t.avgScore === null ? "—" : fmtScore(t.avgScore);
-  return t.scoring === "PLAIN" ? (
-    <Tile
-      label="Oʻrtacha ball (oddiy)"
-      value={`${value} / ${t.questionCount}`}
-      hint="Har toʻgʻri javob 1 ball"
-    />
-  ) : (
-    <Tile
-      label="Oʻrtacha ball (Rasch)"
-      value={value}
-      hint={`${t.scaleMax} dan · darajali: ${t.rows.filter((r) => r.grade).length} ta`}
-    />
-  );
-}
-
-/** Asosiy raqamlar: qatnashchi, o'rtacha ball, o'rtacha foiz, xabar holati */
-export function Tiles({ t }: { t: T }) {
-  const waiting = t.rows.filter((r) => r.userId && !r.notifiedAt).length;
-  const avgCorrect = t.rows.length ? t.rows.reduce((a, r) => a + r.correct, 0) / t.rows.length : null;
-  return (
-    <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" data-testid="offline-tiles">
-      <Tile label="Qatnashchi" value={String(t.count)} hint={`${t.matched} tasi oʻquvchiga moslangan`} />
-      <ScoreTile t={t} />
-      <Tile
-        label="Oʻrtacha foiz"
-        value={t.avgPercent === null ? "—" : `${fmtScore(t.avgPercent)}%`}
-        hint={[
-          t.stats.median === null ? null : `mediana ${fmtScore(t.stats.median)}%`,
-          avgCorrect === null ? null : `${fmtScore(avgCorrect)} / ${t.questionCount} toʻgʻri`,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-      />
-      <Tile
-        label="Holat"
-        value={t.publishedAt ? "eʼlon qilingan" : "eʼlon qilinmagan"}
-        hint={waiting ? `${waiting} ta oʻquvchi kutmoqda` : undefined}
-      />
-    </div>
-  );
-}
-
-/** Gorizontal ustunlar: soni yoki foiz */
-export function Bars(p: {
-  items: { label: string; value: number; suffix?: string }[];
-  max?: number;
-  warn?: boolean;
+/** Ustun: nom, foiz va chiziq. Yarmidan kam bo'lsa qizil (shakl bilan ham: ostida son turadi) */
+export function Bar({
+  label,
+  hint,
+  pct,
+  testId,
+}: {
+  label: string;
+  hint?: string;
+  pct: number;
+  testId?: string;
 }) {
-  const top = p.max ?? Math.max(1, ...p.items.map((i) => i.value));
   return (
-    <ul className="space-y-1.5">
-      {p.items.map((b) => (
-        <li key={b.label} className="flex items-center gap-3 text-sm">
-          <span className="w-24 shrink-0 truncate text-hint">{b.label}</span>
-          <div className="h-3 flex-1 overflow-hidden rounded bg-hint/10">
-            <div
-              className={`h-full rounded ${p.warn && b.value < 50 ? "bg-danger" : "bg-brand"}`}
-              style={{ width: `${(b.value / top) * 100}%` }}
-            />
-          </div>
-          <b className="w-20 text-right text-xs tabular-nums">
-            {fmtScore(b.value)}
-            {b.suffix ?? ""}
-          </b>
-        </li>
-      ))}
-    </ul>
+    <li data-testid={testId}>
+      <div className="mb-1 flex justify-between gap-3">
+        <span>
+          {label} {hint && <span className="text-sub text-hint">({hint})</span>}
+        </span>
+        <b className="tabular-nums">{fmtScore(pct)}%</b>
+      </div>
+      <div className="h-1.5 rounded-full bg-track">
+        <div
+          className={`h-full rounded-full ${pct < 50 ? "bg-danger" : "bg-brand"}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </li>
   );
 }
 
 /** Fan bo'limlari bo'yicha o'rtacha to'g'ri javob ulushi */
 export function SectionAverages({ t }: { t: T }) {
   return (
-    <ul className="space-y-2 text-sm" data-testid="offline-sections">
+    <ul className="space-y-3" data-testid="offline-sections">
       {t.stats.sections.map((s) => (
-        <li key={s.title}>
-          <div className="mb-1 flex justify-between gap-3">
-            <span>
-              {s.title} <span className="text-xs text-hint">({formatQuestionList(s.questions)})</span>
-            </span>
-            <b className="tabular-nums">{fmtScore(s.avgPercent)}%</b>
-          </div>
-          <div className="h-1.5 rounded-full bg-hint/10">
-            <div
-              className={`h-full rounded-full ${s.avgPercent < 50 ? "bg-danger" : "bg-brand"}`}
-              style={{ width: `${s.avgPercent}%` }}
-            />
-          </div>
-        </li>
+        <Bar key={s.title} label={s.title} hint={formatQuestionList(s.questions)} pct={s.avgPercent} />
       ))}
     </ul>
   );
 }
 
-export function Hardest({ t }: { t: T }) {
-  const hard = [...t.stats.questions].sort((a, b) => a.correctPct - b.correctPct).slice(0, 8);
+/** Gorizontal ustunlar: soni (daraja va foiz taqsimoti) */
+export function Counts({ title, items }: { title: string; items: { label: string; value: number }[] }) {
+  const top = Math.max(1, ...items.map((i) => i.value));
   return (
-    <Bars
-      items={hard.map((x) => ({ label: `${x.q}-savol`, value: x.correctPct, suffix: "%" }))}
-      max={100}
-      warn
-    />
+    <Block title={title}>
+      <ul className="space-y-1.5">
+        {items.map((b) => (
+          <li key={b.label} className="flex items-center gap-3">
+            <span className="w-20 shrink-0 truncate text-sub text-hint">{b.label}</span>
+            <div className="h-2.5 flex-1 overflow-hidden rounded bg-track">
+              <div className="h-full rounded bg-brand" style={{ width: `${(b.value / top) * 100}%` }} />
+            </div>
+            <b className="w-8 text-right tabular-nums">{b.value}</b>
+          </li>
+        ))}
+      </ul>
+    </Block>
   );
 }
 
-/** Har savol: to'g'ri yechganlar ulushi (qizil: yarmidan kam) */
+/** Har savol: to'g'ri yechganlar ulushi (qizil: yarmidan kam). Yarmidan kamida "−" belgisi ham bor */
 export function QuestionGrid({ t }: { t: T }) {
   const tone = (p: number) =>
     p < 50 ? "bg-danger/10 text-danger" : p < 75 ? "bg-accent/10 text-accent" : "bg-success/10 text-success";
   return (
-    <div
-      className="grid grid-cols-[repeat(auto-fill,minmax(52px,1fr))] gap-1.5"
-      data-testid="offline-questions"
-    >
+    <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-10" data-testid="offline-questions">
       {t.stats.questions.map((x) => (
         <div
           key={x.q}
           title={`${x.q}-savol: ${x.correctPct}% toʻgʻri, ${x.blankPct}% boʻsh`}
-          className={`rounded-lg px-1 py-1.5 text-center text-xs ${tone(x.correctPct)}`}
+          className={`rounded-lg px-1 py-1.5 text-center ${tone(x.correctPct)}`}
         >
-          <p className="text-[10px]">{x.q}</p>
+          <p className="text-cap">{x.q}</p>
           <b>{Math.round(x.correctPct)}%</b>
         </div>
       ))}
     </div>
   );
+}
+
+/** Eng qiyin savollar (kamida bitta noto'g'ri yoki bo'sh javobi bor) */
+export function hardest(t: T, n = 5) {
+  return [...t.stats.questions].sort((a, b) => a.correctPct - b.correctPct).slice(0, n);
+}
+
+/** Eng zaif bo'lim va eng qiyin savol haqida bitta gap (bo'lim bo'lmasa faqat savol) */
+export function weakNote(t: T): string | null {
+  const sec = [...t.stats.sections].sort((a, b) => a.avgPercent - b.avgPercent)[0];
+  const q = hardest(t, 1)[0];
+  if (sec && sec.avgPercent < 50)
+    return `${sec.title}ni darsda takrorlash kerak: oʻrtacha ${fmtScore(sec.avgPercent)}%.${q ? ` Eng qiyini ${q.q}-savol (${Math.round(q.correctPct)}%).` : ""}`;
+  return q && q.correctPct < 50
+    ? `Eng qiyin savol: ${q.q}-savol, ${Math.round(q.correctPct)}% yechgan.`
+    : null;
 }

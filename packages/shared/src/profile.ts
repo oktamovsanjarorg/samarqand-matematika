@@ -1,4 +1,4 @@
-import type { AttendanceStatus } from "./groups";
+import type { AttendanceStatus, HomeworkStatus } from "./groups";
 import { z } from "zod";
 import type { PhoneMatch } from "./phone-match";
 import { telegramProfileSchema } from "./telegram-profile";
@@ -56,6 +56,8 @@ export interface MyProfile {
   match: PhoneMatch | null;
   /** BR-A04 qadamlari: Asosiy ekranda nima yetishmayotgani ko'rsatiladi */
   access: { full: boolean; accepted: boolean; parentApproved: boolean; paid: boolean; mode: StudentAccess };
+  /** R-02: o'quvchiga ko'rinadigan nashr qilingan test yoki dars bormi ("Mashq" tabi); boshqa rollarda false */
+  hasPractice: boolean;
 }
 
 export interface AdminStudentRow {
@@ -75,6 +77,8 @@ export interface AdminStudentRow {
   groupName: string | null;
   /** Faol obuna tugash vaqti; obuna yo'q yoki tugagan bo'lsa null (T-110) */
   paidUntil: string | null;
+  /** R-08: obuna qachon tugagan (faol obuna yo'q, lekin oldin bo'lgan); aks holda null */
+  expiredAt: string | null;
   /** Tasdiqlangan ota-onalar telefoni (T-123): ustoz qo'ng'iroq qilishi uchun */
   parentPhones: string[];
   /** Ustoz yozgan ota-ona raqamlari (T-224, T-280): shu raqamli odam botga kirsa ota-ona bo'lib ulanadi */
@@ -119,13 +123,29 @@ export const studentBlockBody = z.object({
   reason: z.string().trim().max(300).nullable().optional(),
 });
 
-/** Profil: offline maktab ma'lumoti (T-065). Faqat o'quvchi o'zi ko'radi */
+/** Bitta darsdagi belgi (BR-G02): uy vazifasi va ustoz izohi botdagi xabar bilan bir xil (BR-G03) */
+export interface MyAttendance {
+  date: string;
+  status: AttendanceStatus;
+  homework: HomeworkStatus | null;
+  note: string | null;
+}
+
+/** Guruh jadvalidan keyingi dars: Toshkent sanasi (YYYY-MM-DD) va vaqti (HH:MM, yozilmagan bo'lsa null) */
+export interface NextLesson {
+  date: string;
+  time: string | null;
+}
+
+/** Profil: offline maktab ma'lumoti (T-065). O'quvchi, tasdiqlangan ota-ona va ustoz kartasi ko'radi */
 export interface MySchool {
   group: { name: string; schedule: string | null } | null;
   /** Ota-ona ulanishlari: tasdiqlangan va ustoz ko'rib chiqishini kutayotgan */
   parents: { approved: number; pending: number };
   /** Oxirgi 30 kun davomati, yangisi birinchi */
-  attendance: { date: string; status: AttendanceStatus }[];
+  attendance: MyAttendance[];
+  /** Guruhsiz, faol bo'lmagan guruhda yoki jadval tushunilmasa null */
+  nextLesson: NextLesson | null;
 }
 
 /** T-196: "yangi o'quvchi" xabaridagi guruh tugmasi. callback_data Telegram'da ≤64 bayt (cuid 25 belgi) */

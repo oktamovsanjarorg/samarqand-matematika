@@ -24,7 +24,7 @@ test("T-244, BR-G01: yangi o'quvchi qabul qilinib qo'shiladi, boshqa guruhdan ko
   const movedId = await find(encodeURIComponent(moved));
   await apiPost(request, `/admin/students/${movedId}/accept`, admin, { groupId: a.id });
 
-  await loginAdmin(page, request, `groups/${b.id}`);
+  await loginAdmin(page, request, `groups/${b.id}?bolim=oquvchilar`);
   const members = page.getByTestId("members");
   const search = page.getByLabel("Oʻquvchini qidirish");
   const candidate = (n: string) => page.getByTestId("candidate").filter({ hasText: n });
@@ -45,6 +45,8 @@ test("T-244, BR-G01: yangi o'quvchi qabul qilinib qo'shiladi, boshqa guruhdan ko
 
   // Kartada ham: guruh almashtirish tasdiqsiz bajarilmaydi
   await page.goto(`http://127.0.0.1:5191/admin/students/${movedId}?tab=settings`);
+  const open = () => page.getByRole("button", { name: /^Guruhini almashtirish/ }).click();
+  await open();
   const select = page.getByLabel("Guruh", { exact: true });
   await select.selectOption({ label: from });
   const confirm = page.getByTestId("move-confirm");
@@ -55,5 +57,6 @@ test("T-244, BR-G01: yangi o'quvchi qabul qilinib qo'shiladi, boshqa guruhdan ko
   await confirm.getByRole("button", { name: "Ha, koʻchirish" }).click();
   await expect(confirm).toHaveCount(0);
   await page.reload();
+  await open();
   await expect(page.getByLabel("Guruh", { exact: true }).locator("option:checked")).toHaveText(from);
 });

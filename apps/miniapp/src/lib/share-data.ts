@@ -26,3 +26,11 @@ export function mockCard(qc: QueryClient, r: MockResult): ShareCardData {
     name: nameOf(qc),
   };
 }
+
+/** Tez va qog'ozdagi test kartasi: ball va o'rin tayyor holda keladi */
+export function simpleCard(
+  qc: QueryClient,
+  c: Pick<ShareCardData, "kicker" | "title" | "big" | "sub">,
+): ShareCardData {
+  return { ...c, name: nameOf(qc) };
+}

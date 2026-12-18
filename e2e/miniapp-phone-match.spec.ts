@@ -56,8 +56,12 @@ test("T-224, BR-S11: o'quvchi raqami ro'yxatda: 'men shu o'quvchiman' desa ism s
   await page.getByRole("button", { name: "Raqamni ulashish" }).click();
   await sharePhone(request, id, `998${kid}`);
 
-  const me = page.getByRole("button", { name: /Men shu oʻquvchiman/ });
-  await expect(me).toContainText(name, { timeout: 10_000 });
+  const me = page.getByRole("button", { name: new RegExp(name) });
+  await expect(me).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { name: "Bu sizmisiz?" })).toBeVisible();
+  // R-03: ro'yxatdagi o'quvchiga qadam sanog'i chiqmaydi
+  await expect(page.getByText("2/2")).toHaveCount(0);
+  expect(await violations(page, "onboarding-match")).toEqual([]);
   await page.screenshot({ path: "e2e/.results/miniapp-phone-match-self.png" });
   await me.click();
   await expect(page.getByRole("navigation")).toBeVisible({ timeout: 10_000 });

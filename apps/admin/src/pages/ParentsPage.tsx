@@ -1,23 +1,19 @@
 import {
   keepOrder,
   matchesSearch,
-  PARENT_FLAGS,
   time,
   type AdminParentLink,
   type ParentLinkStatus,
   type SortOption,
 } from "@samarqand/shared";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, MessageCircle, Phone } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { RejectForm, StatusTabs } from "../components/ReviewParts";
-import { Badge, Button, EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
+import { StatusTabs } from "../components/ReviewParts";
+import { ParentLinkCard } from "../components/students/ParentLinkCard";
+import { BackLink } from "../components/BackNav";
+import { Badge, EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
-import { formatDate } from "../lib/labels";
-import { StudentLink } from "../components/BackNav";
 import { SearchBox } from "../components/SearchBox";
-import { ConfirmDelete } from "../components/ConfirmDelete";
 import { SortMenu } from "../components/SortMenu";
 import { useSort } from "../lib/sort";
 
@@ -29,111 +25,6 @@ const PARENT_SORTS: SortOption<AdminParentLink>[] = [
   { id: "created", label: "Soʻrov sanasi", value: (l) => time(l.createdAt), dir: "desc" },
   { id: "reviewed", label: "Koʻrib chiqilgan sana", value: (l) => time(l.reviewedAt), dir: "desc" },
 ];
-
-/** Tasdiqlangan ota-onani ajratish (T-207, BR-S09) */
-function Unlink({ link, onDone }: { link: AdminParentLink; onDone: () => Promise<unknown> }) {
-  const qc = useQueryClient();
-  return (
-    <ConfirmDelete
-      label="Ota-onani ajratish"
-      testId="unlink-parent"
-      path={`/admin/parent-links/${link.id}`}
-      final={false}
-      confirmLabel="Ha, ajratish"
-      warning={
-        <>
-          {link.parentName} va «{link.studentName}» ulanishi uziladi: ota-ona farzandining natija va
-          toʻlovlarini endi koʻrmaydi. Qayta soʻrov yuborsa, yana sizning tasdigʻingizga tushadi. Ulanish 30
-          kun axlat qutisida turadi.
-        </>
-      }
-      onDone={() =>
-        Promise.all([
-          onDone(),
-          qc.invalidateQueries({ queryKey: ["students"] }),
-          qc.invalidateQueries({ queryKey: ["student"] }),
-        ])
-      }
-    />
-  );
-}
-
-function LinkTitle({ link }: { link: AdminParentLink }) {
-  return (
-    <div>
-      <p className="font-bold">
-        {link.parentName} <span className="text-hint">→</span>{" "}
-        <StudentLink id={link.studentId} className="text-link underline underline-offset-2">
-          {link.studentName}
-        </StudentLink>
-      </p>
-      <p className="text-xs text-hint">
-        {link.parentUsername ? `@${link.parentUsername} · ` : ""}
-        {formatDate(link.createdAt)}
-      </p>
-    </div>
-  );
-}
-
-function LinkCard({ link }: { link: AdminParentLink }) {
-  const qc = useQueryClient();
-  const [rejecting, setRejecting] = useState(false);
-  const done = () => qc.invalidateQueries({ queryKey: ["parent-links"] });
-  const approve = useMutation({
-    mutationFn: () => api.post(`/admin/parent-links/${link.id}/approve`),
-    onSuccess: done,
-  });
-
-  return (
-    <li className="card space-y-3" data-testid="parent-link">
-      <LinkTitle link={link} />
-      <div className="flex flex-wrap items-center gap-x-6 text-sm font-semibold text-link">
-        <a href={`tel:${link.phone}`} className="flex min-h-11 items-center gap-1">
-          <Phone size={14} aria-hidden="true" /> {link.phone}
-        </a>
-        <Link to={`/messages/${link.parentId}`} className="flex min-h-11 items-center gap-1">
-          <MessageCircle size={14} aria-hidden="true" /> Xabar yozish
-        </Link>
-      </div>
-      {link.flags.length > 0 && (
-        <ul className="space-y-1">
-          {link.flags.map((f) => (
-            <li key={f} className="flex items-center gap-2 text-sm text-danger">
-              <AlertTriangle size={14} /> {PARENT_FLAGS[f]}
-            </li>
-          ))}
-        </ul>
-      )}
-      {link.status === "APPROVED" && <Unlink link={link} onDone={done} />}
-      {link.status === "REJECTED" && link.rejectReason && (
-        <p className="text-sm text-hint">Sabab: {link.rejectReason}</p>
-      )}
-      {link.status === "PENDING" && (
-        <div className="space-y-2">
-          <p className="text-xs text-hint">
-            Raqamga qoʻngʻiroq qilib, haqiqatan ota-onasi ekanini tekshiring.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => approve.mutate()} busy={approve.isPending}>
-              Tasdiqlash
-            </Button>
-            <Button variant="secondary" onClick={() => setRejecting((v) => !v)}>
-              Rad etish
-            </Button>
-          </div>
-          {rejecting && (
-            <RejectForm
-              url={`/admin/parent-links/${link.id}/reject`}
-              placeholder="Sabab (ota-onaga yuboriladi)"
-              onDone={done}
-            />
-          )}
-          {approve.error && <p className="text-sm text-danger">{approve.error.message}</p>}
-        </div>
-      )}
-    </li>
-  );
-}
 
 /** T-301: ota-ona ismi, username, farzand ismi yoki telefon bo'yicha topilganlar */
 function Links({
@@ -152,7 +43,7 @@ function Links({
   return (
     <ul className="space-y-2">
       {rows.map((l) => (
-        <LinkCard key={l.id} link={l} />
+        <ParentLinkCard key={l.id} link={l} />
       ))}
     </ul>
   );
@@ -169,6 +60,7 @@ export function ParentsPage() {
 
   return (
     <div className="space-y-4">
+      <BackLink to="/students" label="Bot foydalanuvchilar" />
       <PageTitle title="Ota-onalar" />
       <StatusTabs value={status} onChange={setStatus} />
       <div className="flex flex-wrap items-center gap-2">

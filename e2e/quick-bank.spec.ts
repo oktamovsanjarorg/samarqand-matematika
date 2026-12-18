@@ -36,8 +36,9 @@ test("T-343, BR-QT01: ustoz bankdan test yig'adi, o'quvchi KaTeX savollarni yech
   const title = `${E2E_PREFIX}Bankdan test ${Date.now()}`;
   await loginAdmin(page, request);
   await adminNav(page, "Testlar");
-  await page.getByRole("link", { name: "Bankdan" }).click();
-  await expect(page.getByRole("tab", { name: "Savollar bankidan" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("link", { name: "Yangi test" }).click();
+  await page.getByRole("link", { name: "Ilovada, savollar bankidan" }).click();
+  await page.getByRole("link", { name: "Oddiy test" }).click();
   await page.getByLabel("Test nomi").fill(title);
   await page.getByRole("button", { name: new RegExp(topic) }).click();
   await page.getByLabel("Savollar soni").fill("3");
@@ -49,7 +50,6 @@ test("T-343, BR-QT01: ustoz bankdan test yig'adi, o'quvchi KaTeX savollarni yech
 
   // Kalit bankdan tayyor, fayl kerak emas: savollar formulalar bilan ko'rinadi
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
-  await expect(page.getByText("Savollar bankidan: 2 ta")).toBeVisible();
   await page.getByRole("tab", { name: "Savollar" }).click();
   await expect(page.getByTestId("bank-question")).toHaveCount(2);
   await expect(page.getByTestId("bank-question").first().locator(".katex").first()).toBeVisible();
@@ -67,9 +67,10 @@ test("T-343, BR-QT01: ustoz bankdan test yig'adi, o'quvchi KaTeX savollarni yech
   await expect(sheet.locator(".katex").first()).toBeVisible();
   await page.getByRole("radio", { name: "1-savol: B" }).click();
   await page.getByLabel("2-savol javobi").fill("4");
-  await expect(page.getByTestId("save-state")).toHaveText("● saqlandi");
+  await expect(page.getByTestId("save-state")).toHaveText("Saqlandi");
   await expect(page.getByTestId("filled")).toHaveText("2/2");
   await page.screenshot({ path: "e2e/.results/miniapp-quick-bank.png", fullPage: true });
   await page.getByRole("button", { name: "Topshirish" }).click();
-  await expect(page.getByTestId("quick-score")).toContainText("2 / 2");
+  await page.getByRole("dialog").getByRole("button", { name: "Topshirish" }).click();
+  await expect(page.getByTestId("quick-score")).toContainText("2/2");
 });

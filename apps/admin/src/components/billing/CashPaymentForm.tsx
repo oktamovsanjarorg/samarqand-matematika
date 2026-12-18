@@ -1,12 +1,10 @@
 import { cashPaymentBody, formatSum, type AdminPlan } from "@samarqand/shared";
+import { Button, Chips, Field } from "@samarqand/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Banknote } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../lib/api";
 import { formatDate, uzText } from "../../lib/labels";
-import { Button } from "../ui";
 
-const field = "min-h-11 w-full rounded-xl border border-hint/25 bg-section px-3 text-sm";
 const DAY = 86_400_000;
 
 /** Tasdiqlashdagi bilan bir xil hisob (BR-B03): faol obuna bo'lsa uning oxiridan */
@@ -14,15 +12,6 @@ const extendsTo = (paidUntil: string | null, days: number) => {
   const end = paidUntil ? new Date(paidUntil).getTime() : 0;
   return new Date(Math.max(end, Date.now()) + days * DAY).toISOString();
 };
-
-function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block space-y-1 text-sm">
-      <span className="text-hint">{label}</span>
-      {children}
-    </label>
-  );
-}
 
 function Fields(p: {
   plans: AdminPlan[];
@@ -32,49 +21,40 @@ function Fields(p: {
 }) {
   const { plans, form, set } = p;
   return (
-    <div className="grid gap-2 sm:grid-cols-[1fr_10rem]">
-      <Labeled label="Tarif">
-        <select
+    <>
+      <Field
+        label="Olingan summa, soʻm"
+        value={form.amount}
+        onChange={(e) => set({ amount: e.target.value })}
+        inputMode="numeric"
+      />
+      <div>
+        <p className="mb-1.5 text-sub font-semibold">Muddat</p>
+        <Chips
+          inBlock
+          label="Tarif"
+          options={plans.map((x) => ({ value: x.id, label: `${uzText(x.name)} · ${x.durationDays} kun` }))}
           value={form.planId}
-          onChange={(e) => {
-            // T-291: guruh narxi bo'lsa tarif almashganda ham summa shu qoladi
+          // T-291: guruh narxi bo'lsa tarif almashganda ham summa shu qoladi
+          onChange={(id) =>
             set({
               ...blank(
-                plans.find((x) => x.id === e.target.value),
+                plans.find((x) => x.id === id),
                 p.price,
               ),
               note: form.note,
-            });
-          }}
-          className={field}
-        >
-          {plans.map((p) => (
-            <option key={p.id} value={p.id}>
-              {uzText(p.name)} · {formatSum(p.priceUzs)} soʻm · {p.durationDays} kun
-            </option>
-          ))}
-        </select>
-      </Labeled>
-      <Labeled label="Olingan summa, soʻm">
-        <input
-          value={form.amount}
-          onChange={(e) => set({ amount: e.target.value })}
-          inputMode="numeric"
-          className={field}
+            })
+          }
         />
-      </Labeled>
-      <div className="sm:col-span-2">
-        <Labeled label="Izoh">
-          <input
-            value={form.note}
-            onChange={(e) => set({ note: e.target.value })}
-            maxLength={300}
-            placeholder="Ixtiyoriy: kim berdi"
-            className={field}
-          />
-        </Labeled>
       </div>
-    </div>
+      <Field
+        label="Izoh"
+        value={form.note}
+        onChange={(e) => set({ note: e.target.value })}
+        maxLength={300}
+        placeholder="Ixtiyoriy: kim berdi"
+      />
+    </>
   );
 }
 
@@ -124,39 +104,41 @@ export function CashPaymentForm(props: {
   const plan = active.find((p) => p.id === f.planId);
   const body = toBody(f);
   if (plans.isPending) return <div className="skeleton h-24" />;
-  if (plans.error) return <p className="text-sm text-danger">{plans.error.message}</p>;
-  if (!plan) return <p className="text-sm text-hint">Avval Sozlamalarda tarif qoʻshing.</p>;
+  if (plans.error) return <p className="text-sub text-danger">{plans.error.message}</p>;
+  if (!plan) return <p className="text-sub text-hint">Avval Sozlamalarda tarif qoʻshing.</p>;
   // Ikki marta bosilib ikki to'lov yozilmasin: keyingisi faqat "yana" tugmasi bilan
   if (save.isSuccess)
     return (
       <div className="space-y-2">
-        <p className="text-sm font-semibold text-success">Qayd etildi, obuna ochildi.</p>
-        <Button variant="secondary" onClick={() => save.reset()}>
+        <p className="font-semibold text-success">Qayd etildi, obuna ochildi.</p>
+        <Button variant="secondary" wide onClick={() => save.reset()}>
           Yana naqd toʻlov qayd etish
         </Button>
       </div>
     );
+  const until = formatDate(extendsTo(paidUntil, plan.durationDays)).slice(0, 10);
+  const running = paidUntil && new Date(paidUntil).getTime() > Date.now();
   return (
-    <div className="space-y-3">
+    <div className="space-y-3.5">
       <Fields plans={active} form={f} set={(x) => setForm({ ...f, ...x })} price={props.price} />
-      <div className="rounded-xl bg-success/10 p-3 text-sm" data-testid="cash-extends-to">
+      <div className="rounded-ctl bg-soft px-3 py-2.5 text-sub" data-testid="cash-extends-to">
         <p>
-          Obuna <b>{formatDate(extendsTo(paidUntil, plan.durationDays)).slice(0, 10)}</b> gacha boʻladi
+          Obuna <b>{until}</b> gacha boʻladi. Oʻquvchi va ota-onasiga xabar boradi.
         </p>
-        <p className="text-xs text-hint">
-          {paidUntil && new Date(paidUntil).getTime() > Date.now()
+        <p className="text-hint">
+          {running
             ? `Hozirgi obuna (${formatDate(paidUntil).slice(0, 10)} gacha) ustiga +${plan.durationDays} kun`
             : `Bugundan boshlab ${plan.durationDays} kun`}
         </p>
       </div>
       <Button
+        wide
         onClick={() => save.mutate(body)}
-        busy={save.isPending}
-        disabled={!cashPaymentBody.safeParse(body).success}
+        disabled={save.isPending || !cashPaymentBody.safeParse(body).success}
       >
-        <Banknote size={16} /> {formatSum(body.amountUzs || 0)} soʻm naqd olindi
+        Qabul qildim, {formatSum(body.amountUzs || 0)} soʻm
       </Button>
-      {save.error && <p className="text-sm text-danger">{save.error.message}</p>}
+      {save.error && <p className="text-sub text-danger">{save.error.message}</p>}
     </div>
   );
 }

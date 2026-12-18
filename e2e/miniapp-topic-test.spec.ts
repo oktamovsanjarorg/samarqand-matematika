@@ -83,9 +83,10 @@ test("BR-Q01, BR-Q03, BR-P03, T-079, T-083: o'quvchi mavzu testini yechadi va na
   await expect(page.getByLabel("Javob", { exact: true })).toHaveValue("0,5");
 
   // T-024: Asosiy ekranda tugallanmagan test
-  await page.getByRole("navigation").last().getByRole("link", { name: "Testlar" }).click();
+  // R-09: yechish paytida pastki menyu yashirin, chiqish Telegram "orqaga" tugmasi bilan
+  await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/");
   await expect(page.getByTestId("continue")).toContainText("Kasrlar · 3/4 javob");
-  await page.getByTestId("continue").click();
+  await page.getByTestId("continue").getByRole("link").click();
 
   await page.getByRole("button", { name: "4-savol" }).click();
   await page.getByRole("button", { name: "Yakunlash" }).click();
@@ -106,7 +107,7 @@ test("BR-Q01, BR-Q03, BR-P03, T-079, T-083: o'quvchi mavzu testini yechadi va na
 /** T-024, T-345: natija "Natijalar" tabida, yutuqlar Profilda */
 async function checkStats(page: Page, courseTitle: string) {
   const nav = page.getByRole("navigation").last();
-  await nav.getByRole("link", { name: "Testlar" }).click();
+  await nav.getByRole("link", { name: "Bugun" }).click();
   await expect(page.getByTestId("continue")).toHaveCount(0);
   await expect(page.getByTestId("access")).toHaveCount(0);
   await expect(page.getByTestId("streak-chip")).toContainText("1");
@@ -115,19 +116,15 @@ async function checkStats(page: Page, courseTitle: string) {
   const results = page.getByTestId("results");
   await expect(results).toContainText("Kasrlar");
   await expect(results).toContainText("2/3");
-  await expect(results).toContainText(/\d{2}\.\d{2}/);
-  await expect(page.getByTestId("tiles")).toContainText("1");
+  await expect(results).toContainText(/Mavzu testi, \d{1,2}-[a-z]+/);
   await expect(page.getByTestId("tiles")).toContainText("67%");
   await expect(page.getByTestId("topics")).toContainText("Kasrlar");
   // T-083: xato savol bo'lsa turtki
   await expect(page.getByTestId("mistakes-home")).toContainText("1 ta savol, 1 ta mavzu");
   await page.screenshot({ path: "e2e/.results/miniapp-results.png", fullPage: true });
   await nav.getByRole("link", { name: "Profil" }).click();
-  // T-169 (T-344 dan Profilda): bugun test topshirildi, seriya 1 kun, birinchi nishon olingan
-  await expect(page.getByTestId("streak")).toContainText("1 kun");
-  await expect(page.getByTestId("activity")).toContainText("Bugun shugʻullandingiz");
+  // T-169, R-04: birinchi nishon olingach Profilda "Yutuqlar" chiqadi
   await expect(page.getByTestId("badges").locator('[data-done="true"]')).toContainText("Birinchi qadam");
-  await page.getByTestId("progress").scrollIntoViewIfNeeded();
   await page.getByTestId("progress").screenshot({ path: "e2e/.results/miniapp-progress.png" });
   await page.screenshot({ path: "e2e/.results/miniapp-profile.png" });
   await nav.getByRole("link", { name: "Natijalar" }).click();
@@ -147,10 +144,11 @@ async function checkStats(page: Page, courseTitle: string) {
   await page.getByRole("dialog").getByRole("button", { name: "Topshirish" }).click();
   await expect(page.getByTestId("score")).toContainText("1/1");
   await nav.getByRole("link", { name: "Natijalar" }).click();
-  await page.getByRole("link", { name: /Xatolarim/ }).click();
-  await expect(page.getByText("Xato yoʻq")).toBeVisible();
+  // Hammasi tuzatilgach "Xatolarim" qatori chiqmaydi (R-04)
+  await expect(page.getByRole("link", { name: /Xatolarim/ })).toHaveCount(0);
   // T-067: Darslar ro'yxatida mavzuning eng yaxshi natijasi
-  await nav.getByRole("link", { name: "Darslar" }).click();
+  await nav.getByRole("link", { name: "Mashq" }).click();
+  await page.getByRole("tab", { name: "Mavzular" }).click();
   const topic = page.getByTestId("course").filter({ hasText: courseTitle }).getByTestId("topic");
   await expect(topic.getByTestId("best")).toHaveText("67%");
   // T-104: xatolar ustida ishlash mavzu natijasiga kirmaydi
@@ -171,11 +169,11 @@ test("BR-A04, T-088: to'liq kirishsiz o'quvchiga mavzu testi yopiq, qolgan qadam
     .filter({ hasText: title })
     .getByRole("link", { name: /Mavzu testi/ })
     .click();
-  await expect(page.getByText("Mavzu testi obuna bilan ochiladi")).toBeVisible();
+  await expect(page.getByText("Mavzu testi toʻlovdan keyin ochiladi")).toBeVisible();
   // T-088: aynan qaysi qadam qolgani va to'lovga yo'l
   const steps = page.getByTestId("access");
   await expect(steps.getByText("Ustoz qabul qildi")).toBeVisible();
   await expect(steps.getByLabel("Kutilmoqda")).toHaveCount(3);
-  await expect(steps.getByRole("link", { name: "Obunani toʻlash" })).toBeVisible();
+  await expect(steps.getByRole("link", { name: /Oylik toʻlov/ })).toBeVisible();
   await page.screenshot({ path: "e2e/.results/miniapp-locked.png", fullPage: true });
 });

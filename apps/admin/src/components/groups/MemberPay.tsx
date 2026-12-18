@@ -4,7 +4,7 @@ import { Banknote } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../lib/api";
 import { formatDate } from "../../lib/labels";
-import { CashPaymentForm } from "../billing/CashPaymentForm";
+import { CashSheet } from "../billing/CashSheet";
 import { Badge } from "../ui";
 
 /** Guruh a'zolarining obunasi (T-216): faqat to'lov huquqi borga so'raladi */
@@ -28,18 +28,17 @@ export function MemberPay(p: { id: string; name: string; paidUntil: string | nul
       </Badge>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
         aria-label={`${name}: naqd toʻlov`}
         className="flex h-9 items-center gap-1 rounded-lg px-2 font-semibold text-link"
       >
         <Banknote size={16} /> Naqd
       </button>
-      {open && (
-        <div className="order-last basis-full rounded-xl border border-hint/15 p-3" data-testid="member-cash">
-          <CashPaymentForm studentId={id} paidUntil={paidUntil} price={p.price} />
-        </div>
-      )}
+      <CashSheet
+        student={open ? { id, name, paidUntil, price: p.price } : null}
+        onClose={() => setOpen(false)}
+      />
     </>
   );
 }

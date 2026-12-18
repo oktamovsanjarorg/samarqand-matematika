@@ -38,7 +38,8 @@ test("Oylik jadvalda katak shu yerning oʻzida tahrirlanadi; guruh tanlovi chapd
   const report = page.getByLabel("Oylik davomat");
   const row = report.getByTestId("month-row").filter({ hasText: fullName });
   const cell = row.getByRole("button", { name: `${fullName}, ${human(date)}: Kelmadi` });
-  await expect(cell).toHaveText("Y");
+  await expect(cell).toHaveAttribute("data-cell", "miss");
+  await expect(row).toContainText("0%");
 
   // Katak bosiladi → menyu → "Kechikdi": jadval va jami sonlar darhol, server ham shu
   await cell.click();
@@ -46,8 +47,9 @@ test("Oylik jadvalda katak shu yerning oʻzida tahrirlanadi; guruh tanlovi chapd
   await expect(menu).toContainText("Oʻquvchi va ota-onasiga xabar boradi");
   await menu.getByRole("radio", { name: /Kechikdi/ }).click();
   await expect(menu).toHaveCount(0);
-  await expect(row.getByRole("button", { name: /: Kechikdi$/ })).toHaveText("K");
-  await expect(row.getByRole("cell").last()).toHaveText("1");
+  await expect(row.getByRole("button", { name: /: Kechikdi$/ })).toHaveAttribute("data-cell", "half");
+  // Kechikkan ham kelgan hisoblanadi
+  await expect(row).toContainText("100%");
   await expect
     .poll(async () => {
       const r = await request.get(`${API}/admin/groups/${g.id}/attendance?date=${date}`, { headers: admin });
@@ -63,7 +65,7 @@ test("Oylik jadvalda katak shu yerning oʻzida tahrirlanadi; guruh tanlovi chapd
   // Belgini olib tashlash
   await row.getByRole("button", { name: /: Kechikdi$/ }).click();
   await menu.getByRole("button", { name: "Belgini olib tashlash" }).click();
-  await expect(row.getByRole("button", { name: /: Belgi yoʻq$/ })).toHaveText("·");
+  await expect(row.getByRole("button", { name: /: Belgi yoʻq$/ })).toHaveAttribute("data-cell", "none");
 
   // Telefonda guruhlar chiplar qatorida, sahifa yon tomonga kengaymaydi
   const overflow = await page.evaluate(

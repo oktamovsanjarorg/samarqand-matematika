@@ -31,6 +31,8 @@ test("T-240: o'quvchini oddiy forma bilan bittalab qo'shish, telefon ixtiyoriy",
   await form.getByRole("button", { name: "Qoʻshish", exact: true }).click();
   await expect(form.locator(".text-danger")).toBeVisible();
 
+  await page.keyboard.press("Escape");
+  await expect(form).toHaveCount(0);
   await page.getByPlaceholder("Ism, username yoki telefon").fill(stamp);
   await expect(page.getByTestId("student")).toHaveCount(2);
 });

@@ -1,44 +1,39 @@
 import type { StudentQuickRow } from "@samarqand/shared";
-import { CheckCircle2, ChevronRight, ClipboardList, Clock, Lock } from "lucide-react";
-import { Link } from "react-router-dom";
+import { CheckCircle2, ClipboardList, Clock, Lock } from "lucide-react";
 import { formatStamp } from "../../lib/time";
-import { RowIcon } from "../RowIcon";
+import { TestRow } from "../practice/TestRow";
 
-type Tone = "brand" | "muted" | "success";
-
-function status(t: StudentQuickRow): { text: string; tone: Tone } {
+function status(t: StudentQuickRow): string {
   if (t.attempt?.submitted)
-    return {
-      text:
-        t.attempt.score !== null
-          ? `Topshirildi · ${String(t.attempt.score).replace(".", ",")} ball`
-          : "Topshirildi",
-      tone: "success",
-    };
-  if (t.attempt) return { text: "Davom ettirish", tone: "brand" };
-  if (t.window === "upcoming" && t.opensAt)
-    return { text: `Ochiladi: ${formatStamp(t.opensAt)}`, tone: "muted" };
-  if (t.window === "closed") return { text: "Yopilgan", tone: "muted" };
-  return { text: t.closesAt ? `Ochiq · ${formatStamp(t.closesAt)} gacha` : "Ochiq", tone: "brand" };
+    return t.attempt.score !== null
+      ? `Topshirildi · ${String(t.attempt.score).replace(".", ",")} ball`
+      : "Topshirildi";
+  if (t.attempt) return "Davom ettirish";
+  if (t.window === "upcoming" && t.opensAt) return `Ochiladi: ${formatStamp(t.opensAt)}`;
+  if (t.window === "closed") return "Yopilgan";
+  return t.closesAt ? `Ochiq · ${formatStamp(t.closesAt)} gacha` : "Ochiq";
 }
 
-const ICON = { brand: ClipboardList, success: CheckCircle2, muted: Clock };
-const TEXT = { brand: "text-brand", success: "text-success", muted: "text-hint" };
+function icon(t: StudentQuickRow) {
+  if (t.attempt?.submitted) return CheckCircle2;
+  if (t.window === "closed" && !t.attempt) return Lock;
+  return t.window === "upcoming" ? Clock : ClipboardList;
+}
 
 export function QuickRow({ t }: { t: StudentQuickRow }) {
-  const s = status(t);
-  const Icon = t.window === "closed" && !t.attempt ? Lock : ICON[s.tone];
+  const Icon = icon(t);
   return (
-    <Link to={`/quick/${t.id}`} className="tap card flex items-center gap-3" data-testid="quick-row">
-      <RowIcon Icon={Icon} tone={s.tone} />
-      <span className="min-w-0 flex-1">
-        <span className="block break-words font-bold">{t.title}</span>
-        <span className="block text-xs text-hint">
+    <TestRow
+      to={`/quick/${t.id}`}
+      testId="quick-row"
+      icon={<Icon size={22} aria-hidden />}
+      title={t.title}
+      sub={
+        <>
           {t.questionCount} ta savol{t.durationMin ? ` · ${t.durationMin} daqiqa` : ""}
-        </span>
-        <span className={`block text-sm font-semibold ${TEXT[s.tone]}`}>{s.text}</span>
-      </span>
-      <ChevronRight size={18} className="shrink-0 text-hint" />
-    </Link>
+          <span className="block font-semibold text-brand">{status(t)}</span>
+        </>
+      }
+    />
   );
 }

@@ -68,6 +68,13 @@ export class ParentsController {
     return this.approver.approve(parseBody(parentApproveBody, body));
   }
 
+  /** R-02: ilovadagi "Telegram'da yuborish": o'quvchining o'z ota-ona havolasi (/ota bilan bir xil) */
+  @Roles("STUDENT")
+  @Get("me/parent-invite")
+  myInvite(@CurrentUser() u: JwtUser) {
+    return this.invite.forStudent(u.sub);
+  }
+
   @Roles("PARENT")
   @Get("me/children")
   children(@CurrentUser() u: JwtUser) {
@@ -93,7 +100,7 @@ export class ParentsController {
   @Perm("STUDENTS")
   @Get("admin/students/:id/parent-invite")
   inviteFor(@Param("id") id: string) {
-    return this.invite.forAdmin(id);
+    return this.invite.forStudent(id);
   }
 
   @Roles("TEACHER", "ASSISTANT")

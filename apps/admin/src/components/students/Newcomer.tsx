@@ -1,18 +1,17 @@
 import type { AdminGroupRow, AdminStudentRow, MergeCandidateRow, StudentMergeDone } from "@samarqand/shared";
+import { Avatar, Button } from "@samarqand/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link2, UsersRound } from "lucide-react";
+import { Phone } from "lucide-react";
 import { api } from "../../lib/api";
 import { formatDate } from "../../lib/labels";
 import { loadSession } from "../../lib/session";
-import { Avatar, Button } from "../ui";
 import { StudentLink } from "../BackNav";
 
 /** T-276: birlashtirilgandan keyin ro'yxat tepasida turadigan qisqa xabar */
 export const mergedNote = (name: string, r: StudentMergeDone) =>
   `${name} roʻyxatdagi «${r.name}» (${r.group ?? "guruhsiz"}) bilan birlashtirildi`;
 
-const chip =
-  "tap min-h-10 rounded-full border border-hint/25 bg-section px-3.5 text-sm font-semibold disabled:opacity-50";
+const chip = "tap min-h-10 rounded-full bg-soft px-3.5 text-sub font-semibold disabled:opacity-50";
 
 function useActions(s: AdminStudentRow, onMerged: (note: string) => void) {
   const qc = useQueryClient();
@@ -20,6 +19,7 @@ function useActions(s: AdminStudentRow, onMerged: (note: string) => void) {
     Promise.all([
       qc.invalidateQueries({ queryKey: ["students"] }),
       qc.invalidateQueries({ queryKey: ["groups"] }),
+      qc.invalidateQueries({ queryKey: ["dashboard"] }),
     ]);
   const accept = useMutation({
     mutationFn: (groupId: string | null) => api.post(`/admin/students/${s.id}/accept`, { groupId }),
@@ -52,35 +52,34 @@ function useActions(s: AdminStudentRow, onMerged: (note: string) => void) {
 /** T-276 (BR-S10): ismi o'xshash qo'lda kiritilgan yozuvlar; birlashtirishni ustoz o'zi tanlaydi */
 function Candidates(p: { list: MergeCandidateRow[]; busy: boolean; onPick: (id: string) => void }) {
   return (
-    <div
-      className="space-y-2 rounded-xl border border-brand/25 bg-brand/5 p-3"
-      data-testid="merge-candidates"
-    >
-      <p className="flex items-center gap-1.5 text-sm font-bold">
-        <Link2 size={16} className="text-brand" />{" "}
+    <div className="space-y-2 rounded-ctl bg-soft p-3" data-testid="merge-candidates">
+      <p className="text-sub font-semibold">
         {p.list.some((c) => c.claimed)
           ? "Oʻquvchi roʻyxatdagi yozuv menman dedi. Tasdiqlaysizmi?"
           : "Roʻyxatingizda oʻxshash oʻquvchi bor. Shu oʻquvchimi?"}
       </p>
       <ul className="space-y-1.5">
         {p.list.map((c) => (
-          <li key={c.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-section px-3 py-2">
+          <li key={c.id} className="flex flex-wrap items-center gap-2">
             <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold">{c.fullName}</p>
-              {c.claimed && (
-                <p className="text-xs font-bold text-success">✓ Oʻquvchi oʻzi shu yozuvni tanladi</p>
-              )}
-              <p className="truncate text-xs text-hint">
+              <p className="truncate font-[650]">{c.fullName}</p>
+              {c.claimed && <p className="text-cap text-success">✓ Oʻquvchi oʻzi shu yozuvni tanladi</p>}
+              <p className="truncate text-sub text-hint">
                 {[c.group ?? "guruhsiz", c.phone].filter(Boolean).join(" · ")}
               </p>
             </div>
-            <Button onClick={() => p.onPick(c.id)} disabled={p.busy} aria-label={`Ha, ${c.fullName}`}>
+            <Button
+              size="sm"
+              onClick={() => p.onPick(c.id)}
+              disabled={p.busy}
+              aria-label={`Ha, ${c.fullName}`}
+            >
               Ha, shu
             </Button>
           </li>
         ))}
       </ul>
-      <p className="text-xs text-hint">
+      <p className="text-cap text-hint">
         «Ha, shu» bosilsa ustoz yozgan ism, guruh, davomat, natijalar va ota-onalar shu oʻquvchiga oʻtadi.
       </p>
     </div>
@@ -95,11 +94,11 @@ function GroupChoices(p: {
   onPick: (id: string | null) => void;
 }) {
   return (
-    <div className="space-y-1.5">
-      <p className="flex items-center gap-1.5 text-xs font-semibold text-hint">
-        <UsersRound size={14} /> {p.other ? "Boshqa odam boʻlsa, guruhini tanlang:" : "Guruhini tanlang:"}
+    <div>
+      <p className="mb-1.5 text-sub font-semibold">
+        {p.other ? "Boshqa odam boʻlsa, guruhini tanlang:" : "Guruhi"}
       </p>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${p.name}: guruh`}>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={`${p.name}: guruh`}>
         {p.groups.map((g) => (
           <button key={g.id} type="button" className={chip} disabled={p.busy} onClick={() => p.onPick(g.id)}>
             {g.name}
@@ -108,12 +107,41 @@ function GroupChoices(p: {
         <button
           type="button"
           className={`${chip} text-hint`}
+          aria-label="Guruhsiz qabul qilish"
           disabled={p.busy}
           onClick={() => p.onPick(null)}
         >
-          Guruhsiz qabul qilish
+          Guruhsiz
         </button>
       </div>
+    </div>
+  );
+}
+
+function Head({ s, name }: { s: AdminStudentRow; name: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <Avatar id={s.id} name={name} />
+      <div className="min-w-0 flex-1">
+        <StudentLink id={s.id} className="block break-words font-[650]">
+          {name}
+        </StudentLink>
+        <p className="text-sub text-hint">
+          {[s.fullName ? "Yangi oʻquvchi" : "ismini hali yozmagan", formatDate(s.createdAt)].join(", ")}
+        </p>
+        <p className="text-sub text-hint">
+          {[s.phone, s.username && `@${s.username}`].filter(Boolean).join(" · ")}
+        </p>
+      </div>
+      {s.phone && (
+        <a
+          href={`tel:${s.phone}`}
+          aria-label={`${name}: qoʻngʻiroq`}
+          className="tap grid h-11 w-11 shrink-0 place-items-center text-brand"
+        >
+          <Phone size={20} aria-hidden="true" />
+        </a>
+      )}
     </div>
   );
 }
@@ -134,21 +162,8 @@ export function Newcomer(p: {
   const name = s.fullName ?? s.telegramName;
   const list = similar.data ?? [];
   return (
-    <li className="card space-y-3" data-testid="newcomer">
-      <div className="flex items-center gap-3">
-        <Avatar name={name} />
-        <div className="min-w-0">
-          <StudentLink id={s.id} className="font-bold text-link hover:underline">
-            {name}
-          </StudentLink>
-          <p className="text-xs text-hint">
-            {[s.fullName ? null : "ismini hali yozmagan", s.phone, s.username && `@${s.username}`]
-              .filter(Boolean)
-              .join(" · ")}
-            {` · kirgan ${formatDate(s.createdAt)}`}
-          </p>
-        </div>
-      </div>
+    <li className="space-y-3 bg-section px-4 py-3.5 md:rounded-block" data-testid="newcomer">
+      <Head s={s} name={name} />
       {list.length > 0 && <Candidates list={list} busy={a.busy} onPick={(id) => a.merge.mutate(id)} />}
       <GroupChoices
         name={name}
@@ -157,17 +172,17 @@ export function Newcomer(p: {
         busy={a.busy}
         onPick={(g) => a.accept.mutate(g)}
       />
-      <div className="flex flex-wrap justify-end gap-1 border-t border-hint/10 pt-2">
-        <Button variant="ghost" onClick={() => a.block.mutate()} disabled={a.busy}>
+      <div className="flex flex-wrap justify-end gap-4 text-sub font-semibold text-hint">
+        <button type="button" className="min-h-tap" onClick={() => a.block.mutate()} disabled={a.busy}>
           Begona: bloklash
-        </Button>
+        </button>
         {teacher && (
-          <Button variant="ghost" onClick={() => a.remove.mutate()} disabled={a.busy}>
+          <button type="button" className="min-h-tap" onClick={() => a.remove.mutate()} disabled={a.busy}>
             Oʻchirish
-          </Button>
+          </button>
         )}
       </div>
-      {a.error && <p className="text-sm text-danger">{a.error.message}</p>}
+      {a.error && <p className="text-sub text-danger">{a.error.message}</p>}
     </li>
   );
 }

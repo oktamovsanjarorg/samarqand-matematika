@@ -1,117 +1,81 @@
-import type { AdminStudentRow, StudentFilter } from "@samarqand/shared";
+import type { AdminStudentRow } from "@samarqand/shared";
+import { EmptyState, ErrorState, IconButton, Segment } from "@samarqand/ui";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { SlidersHorizontal, UserPlus, X } from "lucide-react";
 import { useDeferredValue, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { ExportButton } from "../components/ExportButton";
+import { Navigate, useSearchParams } from "react-router-dom";
+import { BackFrom } from "../components/BackNav";
+import { SearchBox } from "../components/SearchBox";
+import { FILTER_LABELS, FilterSheet, type ListFilter } from "../components/students/FilterSheet";
+import { Inbox, REVIEW_PATH } from "../components/students/Inbox";
 import { ManualAdd } from "../components/students/ManualAdd";
-import { Inbox } from "../components/students/Inbox";
 import { StudentRow } from "../components/students/StudentRow";
-import { GroupRail, type RailItem } from "../components/groups/GroupRail";
-import { Chip, EmptyState, ErrorState, PageTitle, SkeletonList } from "../components/ui";
+import { StudentTable } from "../components/students/StudentTable";
+import { Bleed, PageHead } from "../components/today/LinkRow";
+import { SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
-import { activeGroups, bumpGroupUsage, byUsage, readGroupUsage, useGroups } from "../lib/groups";
-import { exportStudents } from "../lib/students-export";
-import { useSort, type SortState } from "../lib/sort";
 import type { ExportFormat } from "../lib/download";
+import { activeGroups, bumpGroupUsage, byUsage, readGroupUsage, useGroups } from "../lib/groups";
+import { useSort } from "../lib/sort";
+import { exportStudents } from "../lib/students-export";
 import { STUDENT_SORTS } from "../lib/students-sort";
 import { byWho, countWho, parseWho, type Who } from "../lib/students-who";
-import { SortMenu } from "../components/SortMenu";
+import { useWide } from "../lib/wide";
 
-/** "Tugayotgan" tabi yo'q (Sanjar, 2026-12-17): eski ?filter=expiring "Hammasi"ga tushadi */
-type ListFilter = Exclude<StudentFilter, "new" | "expiring">;
-const TABS: Record<ListFilter, string> = {
-  all: "Hammasi",
-  paid: "Toʻlagan",
-  unpaid: "Toʻlamagan",
-};
 const EMPTY: Record<ListFilter, string> = {
   all: "Hech kim topilmadi",
   paid: "Hozir obunasi faol oʻquvchi yoʻq",
   unpaid: "Hamma toʻlagan",
 };
 
-/**
- * Guruh tanlovi elementlari: "Hammasi", guruhlar, "Guruhsiz". T-297: ko'p bosilgan guruh oldinda. Tartib
- * sahifa ochilganda olinadi, bosganda ro'yxat sakramasin
- */
-function useGroupItems(): [RailItem[], (id: string) => void] {
+/** Guruh tanlovi: "Hamma guruh", guruhlar (T-297: ko'p bosilgani oldinda), "Guruhsiz" */
+function useGroupOptions() {
   const groups = useGroups();
   const [usage] = useState(readGroupUsage);
-  const items: RailItem[] = [
-    { id: "", name: "Hammasi" },
+  const options = [
+    { value: "", label: "Hamma guruh" },
     ...byUsage(activeGroups(groups.data), usage).map((g) => ({
-      id: g.id,
-      name: g.name,
+      value: g.id,
+      label: g.name,
       count: g.studentCount,
     })),
-    { id: "none", name: "Guruhsiz" },
+    { value: "none", label: "Guruhsiz" },
   ];
-  return [items, (id) => id && id !== "none" && bumpGroupUsage(id)];
+  return { groups: groups.data ?? [], options };
 }
 
-function FilterTabs({ value, onChange }: { value: ListFilter; onChange: (f: ListFilter) => void }) {
+/** T-298, T-387: "Hammasi"da ota-onalar ham keladi; bir bosishda faqat o'quvchilar yoki faqat ota-onalar */
+function WhoSwitch(p: { rows: AdminStudentRow[]; who: Who; onChange: (w: Who) => void }) {
+  const n = countWho(p.rows);
+  if (!n.parents && p.who === "all")
+    return <p className="px-4 text-sub text-hint md:px-0">{n.students} ta oʻquvchi</p>;
   return (
-    <div className="flex max-w-full overflow-x-auto rounded-xl bg-section p-1" role="tablist">
-      {(["all", "paid", "unpaid"] as const).map((f) => (
-        <button
-          key={f}
-          type="button"
-          role="tab"
-          aria-selected={value === f}
-          onClick={() => onChange(f)}
-          className={`min-h-10 shrink-0 rounded-lg px-3 text-sm font-semibold ${value === f ? "bg-brand text-white" : "text-hint"}`}
-        >
-          {TABS[f]}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/**
- * T-298, T-387: "Hammasi"da ota-onalar ham keladi. Sanoq qatori o'zi almashtirgich: bir bosishda faqat
- * o'quvchilar yoki faqat ota-onalar. Ota-onalar bo'lmasa (to'lov tabi yoki guruh tanlangan) oddiy sanoq
- */
-function WhoSwitch({
-  rows,
-  who,
-  onChange,
-}: {
-  rows: AdminStudentRow[];
-  who: Who;
-  onChange: (w: Who) => void;
-}) {
-  const n = countWho(rows);
-  if (!n.parents && who === "all") return <p className="text-xs text-hint">{n.students} ta oʻquvchi</p>;
-  const opts: [Who, string, number][] = [
-    ["all", "Hammasi", rows.length],
-    ["students", "Oʻquvchilar", n.students],
-    ["parents", "Ota-onalar", n.parents],
-  ];
-  return (
-    <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Kimlar koʻrinadi">
-      {opts.map(([w, label, count]) => (
-        <Chip key={w} on={who === w} onClick={() => onChange(w)}>
-          {label} <span className="font-normal tabular-nums">{count}</span>
-        </Chip>
-      ))}
-    </div>
+    <Segment
+      label="Kimlar koʻrinadi"
+      className="mx-4 md:mx-0"
+      value={p.who}
+      onChange={p.onChange}
+      options={[
+        { value: "all", label: `Hammasi ${p.rows.length}` },
+        { value: "students", label: `Oʻquvchilar ${n.students}` },
+        { value: "parents", label: `Ota-onalar ${n.parents}` },
+      ]}
+    />
   );
 }
 
 function StudentList(p: {
   list: UseQueryResult<AdminStudentRow[]>;
+  rows: AdminStudentRow[];
   filter: ListFilter;
   who: Who;
-  onWho: (w: Who) => void;
   showGroup: boolean;
-  sort: (rows: AdminStudentRow[]) => AdminStudentRow[];
+  searching: boolean;
 }) {
   const { list } = p;
+  const wide = useWide();
   if (list.isPending) return <SkeletonList />;
   if (list.isError) return <ErrorState message={list.error.message} onRetry={() => list.refetch()} />;
-  const shown = byWho(list.data, p.who);
   if (!list.data.length)
     return (
       <EmptyState
@@ -119,52 +83,47 @@ function StudentList(p: {
         hint="Oʻquvchilar botdan ilovani ochganda shu yerda paydo boʻladi"
       />
     );
+  if (!p.rows.length)
+    return (
+      <EmptyState
+        title={p.who === "parents" ? "Ota-ona topilmadi" : "Oʻquvchi topilmadi"}
+        hint={
+          p.who === "parents" ? "Ota-onalar toʻlov va guruh tanlanmaganda koʻrinadi" : "Boshqacha qidiring"
+        }
+      />
+    );
+  if (wide) return <StudentTable rows={p.rows} />;
   return (
-    <>
-      <WhoSwitch rows={list.data} who={p.who} onChange={p.onWho} />
-      {!shown.length ? (
-        <EmptyState
-          title={p.who === "parents" ? "Ota-ona topilmadi" : "Oʻquvchi topilmadi"}
-          hint={
-            p.who === "parents" ? "Ota-onalar «Hammasi» tabida, guruh tanlanmaganda koʻrinadi" : undefined
-          }
-        />
-      ) : (
-        <ul className="card divide-y divide-hint/10 py-0">
-          {p.sort(shown).map((s) => (
-            <StudentRow key={s.id} s={s} showGroup={p.showGroup} />
-          ))}
-        </ul>
-      )}
-    </>
+    <ul className="bg-section md:rounded-block">
+      {p.rows.map((s) => (
+        <StudentRow key={s.id} s={s} showGroup={p.showGroup} searching={p.searching} />
+      ))}
+    </ul>
   );
 }
 
-/** Qidiruv, saralash va yuklab olish (ro'yxat bo'sh bo'lsa yuklab olish yo'q) */
-function ListTools(p: {
-  q: string;
-  onQ: (q: string) => void;
-  sort: SortState<AdminStudentRow>;
-  onExport?: (f: ExportFormat) => void;
-}) {
+/** Yashirin tanlov ko'rinib tursin: qo'llangan filtr ro'yxat tepasida, bosilsa olib tashlanadi */
+function Applied({ items }: { items: { label: string; clear: () => void }[] }) {
+  if (!items.length) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <label className="flex min-h-11 min-w-[12rem] flex-1 items-center gap-2 rounded-xl border border-hint/25 bg-section px-3">
-        <Search size={16} className="text-hint" />
-        <input
-          value={p.q}
-          onChange={(e) => p.onQ(e.target.value)}
-          placeholder="Ism, username yoki telefon"
-          className="w-full bg-transparent text-sm outline-none"
-        />
-      </label>
-      <SortMenu sort={p.sort} />
-      {p.onExport && <ExportButton onExport={p.onExport} />}
+    <div className="flex flex-wrap gap-2 px-4 md:px-0">
+      {items.map((i) => (
+        <button
+          key={i.label}
+          type="button"
+          onClick={i.clear}
+          aria-label={`Filtrni olib tashlash: ${i.label}`}
+          className="tap inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-brand px-3 text-sub font-semibold text-white"
+        >
+          {i.label}
+          <X size={14} aria-hidden="true" />
+        </button>
+      ))}
     </div>
   );
 }
 
-/** Guruh, to'lov tabi va "kimlar" (T-387) URL'da; boshqa parametrlar (saralash) saqlanadi. Bo'sh qiymat o'chiriladi */
+/** Guruh, to'lov holati va "kimlar" (T-387) URL'da; boshqa parametrlar (saralash) saqlanadi */
 function withParam(prev: URLSearchParams, key: string, value: string) {
   const next = new URLSearchParams(prev);
   if (value) next.set(key, value);
@@ -172,9 +131,9 @@ function withParam(prev: URLSearchParams, key: string, value: string) {
   return next;
 }
 
-/** T-387: to'lov tabi, kimlar va guruh URL'da: havola va "orqaga" shu ko'rinishni ochadi */
+/** T-387: tanlovlar URL'da: havola va "orqaga" shu ko'rinishni ochadi */
 function useListParams() {
-  // T-127: bosh sahifadan ?filter=new bilan kelinadi
+  // T-127: bosh sahifadan ?filter=new bilan kelinadi; eski ?filter=expiring "Hammasi"ga tushadi
   const [params, setParams] = useSearchParams();
   const asked = params.get("filter");
   const set = (key: string, value: string) =>
@@ -189,58 +148,104 @@ function useListParams() {
     setWho: (w: Who) => set("who", w === "all" ? "" : w),
     group: params.get("group") ?? "",
     setGroup: (g: string) => set("group", g),
+    closeAdd: () => set("add", ""),
   };
 }
 
-/** O'quvchilar (T-185): ko'rib chiqish kerak bo'lganlar, guruh bo'yicha ro'yxat, belgilar */
-export function StudentsPage() {
-  const { params, asked, filter, setFilter, who, setWho, group, setGroup } = useListParams();
-  const groups = useGroups();
-  const [groupItems, bump] = useGroupItems();
-  const sort = useSort("students", STUDENT_SORTS);
-  const [q, setQ] = useState("");
-  const query = useDeferredValue(q.trim());
-  const list = useQuery({
+function useStudents(filter: ListFilter, query: string, group: string) {
+  return useQuery({
     queryKey: ["students", filter, query, group],
     queryFn: () =>
       api.get<AdminStudentRow[]>(
         `/admin/students?filter=${filter}&q=${encodeURIComponent(query)}&group=${encodeURIComponent(group)}`,
       ),
   });
-  const rows = list.data;
-  const exportRows = rows?.length
-    ? (f: ExportFormat) => exportStudents(sort.apply(byWho(rows, who)), filter, f)
-    : undefined;
+}
+
+function appliedOf(url: ReturnType<typeof useListParams>, groups: { value: string; label: string }[]) {
+  const group = url.group && groups.find((o) => o.value === url.group)?.label;
+  return [
+    ...(url.filter === "all"
+      ? []
+      : [{ label: FILTER_LABELS[url.filter], clear: () => url.setFilter("all") }]),
+    ...(group ? [{ label: group, clear: () => url.setGroup("") }] : []),
+  ];
+}
+
+function Head(p: { onFilter: () => void; onAdd: () => void }) {
   return (
-    <div className="space-y-4">
-      <PageTitle title="Bot foydalanuvchilar">
-        <FilterTabs value={filter} onChange={setFilter} />
-      </PageTitle>
+    <PageHead title="Bot foydalanuvchilar">
+      <IconButton label="Filtr va saralash" icon={<SlidersHorizontal size={22} />} onClick={p.onFilter} />
+      <IconButton label="Oʻquvchi qoʻshish" icon={<UserPlus size={22} />} onClick={p.onAdd} />
+    </PageHead>
+  );
+}
+
+/** Bot foydalanuvchilar (T-185, R-08 panel-07): qidiruv, almashtirgich va ro'yxat; qolgani filtr oynasida */
+function Students() {
+  const url = useListParams();
+  const { groups, options } = useGroupOptions();
+  const sort = useSort("students", STUDENT_SORTS);
+  const [q, setQ] = useState("");
+  const [filtering, setFiltering] = useState(false);
+  // T-274: bosh sahifadagi "O'quvchi qo'shish" (?add=1) oyna ochiq holda keladi
+  const [adding, setAdding] = useState(url.params.get("add") === "1");
+  const query = useDeferredValue(q.trim());
+  const list = useStudents(url.filter, query, url.group);
+  const rows = sort.apply(byWho(list.data ?? [], url.who));
+  const exportRows = list.data?.length ? (f: ExportFormat) => exportStudents(rows, url.filter, f) : undefined;
+  const applied = appliedOf(url, options);
+  return (
+    <Bleed>
+      <Head onFilter={() => setFiltering(true)} onAdd={() => setAdding(true)} />
       <ManualAdd
-        groups={groups.data ?? []}
-        defaultGroup={group === "none" ? "" : group}
-        startOpen={params.get("add") === "1"}
-      />
-      <Inbox groups={groups.data ?? []} open={asked === "new"} />
-      <GroupRail
-        label="Guruhlar"
-        items={groupItems}
-        value={group}
-        onChange={(id) => {
-          bump(id);
-          setGroup(id);
+        open={adding}
+        onClose={() => {
+          setAdding(false);
+          url.closeAdd();
         }}
-      >
-        <ListTools q={q} onQ={setQ} sort={sort} onExport={exportRows} />
-        <StudentList
-          list={list}
-          filter={filter}
-          who={who}
-          onWho={setWho}
-          showGroup={group === "" || group === "none"}
-          sort={sort.apply}
-        />
-      </GroupRail>
-    </div>
+        groups={groups}
+        defaultGroup={url.group === "none" ? "" : url.group}
+      />
+      <FilterSheet
+        open={filtering}
+        onClose={() => setFiltering(false)}
+        filter={url.filter}
+        onFilter={url.setFilter}
+        groups={options}
+        group={url.group}
+        onGroup={(id) => {
+          if (id && id !== "none") bumpGroupUsage(id);
+          url.setGroup(id);
+        }}
+        sort={sort}
+        onExport={exportRows}
+      />
+      <div className="px-4 md:px-0">
+        <SearchBox value={q} onChange={setQ} placeholder="Ism, username yoki telefon" />
+      </div>
+      {list.data && <WhoSwitch rows={list.data} who={url.who} onChange={url.setWho} />}
+      <Applied items={applied} />
+      <Inbox />
+      <StudentList
+        list={list}
+        rows={rows}
+        filter={url.filter}
+        who={url.who}
+        showGroup={url.group === "" || url.group === "none"}
+        searching={query !== ""}
+      />
+    </Bleed>
+  );
+}
+
+/** Eski havola (?filter=new, botdagi va bosh sahifadagi) ko'rib chiqish navbatiga o'tadi */
+export function StudentsPage() {
+  const [params] = useSearchParams();
+  if (params.get("filter") === "new") return <Navigate to={REVIEW_PATH} replace />;
+  return (
+    <BackFrom label="Bot foydalanuvchilar">
+      <Students />
+    </BackFrom>
   );
 }

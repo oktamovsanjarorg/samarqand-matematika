@@ -6,20 +6,17 @@ import { seedWeekly } from "./weekly-seed";
 
 const day = (ago: number) => new Date(new Date(Date.now() - ago * 24 * 3600_000).toISOString().slice(0, 10));
 
-/** T-303: holat kataklari; davomat va natijalar o'z bo'limida; oxirida Umumiy'ga qaytadi */
+/** T-303: davomat va testlar o'z bo'limida; oxirida Umumiy'ga qaytadi */
 async function checkTabs(page: Page, child: Locator) {
-  // T-303: holat kataklari; davomat va natijalar o'z bo'limida
-  const tiles = child.getByTestId("child-tiles");
-  await expect(tiles).toContainText("50%");
-  await expect(tiles).toContainText("1 marta kelmadi");
-  await tiles.getByRole("button", { name: /Davomat/ }).click();
-  await expect(child.getByTestId("child-attendance")).toContainText(
-    "Oxirgi 30 kun: keldi 1, kechikdi 0, kelmadi 1",
-  );
-  await expect(child.getByTestId("child-attendance")).toContainText("Kelmadi");
+  // Tepada bitta javob: oxirgi dars; shu oy panjarasi
+  await expect(child.getByTestId("child-lesson")).toContainText("Darsga kelmadi");
+  await child.getByRole("tab", { name: "Davomat" }).click();
+  const att = child.getByTestId("child-attendance");
+  await expect(att.getByTestId("child-day")).toHaveCount(2);
+  await expect(att.getByRole("button", { name: /Kelmagan\s*1/ })).toBeVisible();
   await page.screenshot({ path: "e2e/.results/miniapp-parent-attendance.png", fullPage: true });
-  await child.getByRole("tab", { name: "Natijalar" }).click();
-  await expect(child.getByTestId("child-results")).toContainText("Mavzu testlari: 0 ta");
+  await child.getByRole("tab", { name: "Testlar" }).click();
+  await expect(child).toContainText("Hali test natijasi yoʻq");
   await child.getByRole("tab", { name: "Umumiy" }).click();
 }
 
@@ -68,9 +65,7 @@ test("T-069, T-070, T-073, BR-PA01: ota-ona Asosiy sahifada farzandining davomat
     "Pullik darslar yopiq: ustoz qabul qilmagan, toʻlov qilinmagan",
   );
   // T-121: ota-ona obunani o'zi to'laydi
-  await expect(
-    child.getByTestId("child-access").getByRole("link", { name: "Obunani toʻlash" }),
-  ).toBeVisible();
+  await expect(child.getByTestId("child-access").getByRole("link", { name: "Toʻlov qilish" })).toBeVisible();
   await expect(page.getByTestId("child-pending").filter({ hasText: "Kichik Farzand" })).toContainText(
     "ustoz tasdigʻini kutmoqda",
   );
@@ -82,12 +77,13 @@ test("T-069, T-070, T-073, BR-PA01: ota-ona Asosiy sahifada farzandining davomat
   // T-073: Profil: farzandlar holati, bot xabarlari, yana farzand ulash yo'li
   await page.getByRole("link", { name: "Profil" }).click();
   const kids = page.getByTestId("parent-child");
-  await expect(kids.filter({ hasText: "Farzand Sinov" })).toContainText("Tasdiqlangan");
+  await expect(kids.filter({ hasText: "Farzand Sinov" })).toContainText("Ota guruhi");
   await expect(kids.filter({ hasText: "Kichik Farzand" })).toContainText("Kutilmoqda");
-  await expect(page.getByTestId("parent-notices")).toContainText("darsga kelmasa yoki kechiksa");
-  await expect(page.getByTestId("parent-add")).toContainText("/ota");
-  await expect(page.getByTestId("tiles")).toHaveCount(0);
+  await expect(page.getByTestId("parent-notices")).toContainText("Darsga kelmagani, kechikkani");
   await page.screenshot({ path: "e2e/.results/miniapp-parent-profile.png", fullPage: true });
+  await page.getByTestId("parent-add").getByRole("button").click();
+  await expect(page.getByTestId("parent-add-steps")).toContainText("/ota");
+  await expect(page.getByTestId("tiles")).toHaveCount(0);
 });
 
 test("T-138: ota-ona farzandining hozir ochiq haftalik testini va topshirmaganini ko'radi (ballsiz)", async ({
