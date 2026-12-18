@@ -1,4 +1,4 @@
-import type { AdminStudentCard } from "@samarqand/shared";
+import { canTakeCash, type AdminStudentCard } from "@samarqand/shared";
 import { Button, Hero } from "@samarqand/ui";
 import { Plus } from "lucide-react";
 import { daysLeft, formatDate } from "../../lib/labels";
@@ -11,7 +11,7 @@ import { PaymentHistory } from "./PaymentHistory";
  * oyna), to'lovlar tarixi
  */
 export function BillingTab({ c, onPay }: { c: AdminStudentCard; onPay: () => void }) {
-  const canPay = usePermissions().includes("PAYMENTS");
+  const canPay = canTakeCash(usePermissions());
   if (!canPay && !c.payments.length) return <EmptyState title="Toʻlov hali yoʻq" />;
   const until = c.paidUntil;
   return (

@@ -1,11 +1,25 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query, Res } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Res,
+} from "@nestjs/common";
 import {
   cardInput,
   cashPaymentBody,
   debtRemindInput,
   followUpInput,
+  ERROR_CODES,
   incomeMonth,
   PAYMENT_STATUSES,
+  paymentsHidden,
   PAYMENT_STUDENT_FILTERS,
   planInput,
   rejectPaymentBody,
@@ -28,6 +42,8 @@ const asStatus = (s?: string): PaymentStatus =>
 const asFilter = (s?: string): PaymentStudentFilter =>
   PAYMENT_STUDENT_FILTERS.includes(s as PaymentStudentFilter) ? (s as PaymentStudentFilter) : "all";
 
+const HIDDEN = { code: ERROR_CODES.NO_PERMISSION, message: "Oʻquvchini qidiring: toʻlovlar roʻyxati yopiq" };
+
 /** BR-B05: cheklarni ustoz va yordamchi tekshiradi; tarif va karta faqat ustozda */
 @Controller("admin")
 export class AdminBillingController {
@@ -41,12 +57,17 @@ export class AdminBillingController {
     private readonly forecast: ForecastService,
   ) {}
 
-  /** To'lovlar sahifasidagi o'quvchilar (T-220): obuna holati, oxirgi to'lov, qidiruv */
+  /**
+   * To'lovlar sahifasidagi o'quvchilar (T-220): obuna holati, oxirgi to'lov, qidiruv. t1218: faqat naqd huquqli
+   * yordamchiga (to'lov statistikasi yashirin) faqat qidiruv, oxirgi to'lov va qarz ishlarisiz
+   */
   @Get("payments/students")
   @Roles("TEACHER", "ASSISTANT")
-  @Perm("PAYMENTS")
-  studentList(@Query("filter") filter?: string, @Query("q") q?: string) {
-    return this.students.list(asFilter(filter), q);
+  @Perm("PAYMENTS", "CASH")
+  studentList(@CurrentUser() u: JwtUser, @Query("filter") filter?: string, @Query("q") q?: string) {
+    if (!paymentsHidden(u.permissions ?? [])) return this.students.list(asFilter(filter), q);
+    if (!q?.trim()) throw new ForbiddenException(HIDDEN);
+    return this.students.list("all", q, { hidden: true });
   }
 
   /** Qarzdor bilan ishlash (T-361, BR-B10): qo'ng'iroq, va'da yoki sabab */
@@ -66,10 +87,10 @@ export class AdminBillingController {
     return this.debtors.remind(u.sub, parseBody(debtRemindInput, body).userIds);
   }
 
-  /** Naqd to'lovni qayd etish (BR-B09): cheklar kabi ustoz va to'lov huquqi bor yordamchi */
+  /** Naqd to'lovni qayd etish (BR-B09): ustoz va to'lov yoki faqat naqd (t1218) huquqi bor yordamchi */
   @Post("students/:id/cash-payments")
   @Roles("TEACHER", "ASSISTANT")
-  @Perm("PAYMENTS")
+  @Perm("PAYMENTS", "CASH")
   recordCash(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
     return this.cash.record(u.sub, id, parseBody(cashPaymentBody, body));
   }
@@ -138,7 +159,7 @@ export class AdminBillingController {
   /** Ro'yxat naqd to'lov formasi uchun yordamchiga ham kerak (BR-B09); o'zgartirish faqat ustozda */
   @Get("plans")
   @Roles("TEACHER", "ASSISTANT")
-  @Perm("PAYMENTS")
+  @Perm("PAYMENTS", "CASH")
   plansList() {
     return this.plans.adminList();
   }

@@ -1,15 +1,15 @@
 import { STAFF_PERMISSIONS } from "@samarqand/shared";
 import { describe, expect, it } from "vitest";
 import { canOpen, navGroups } from "../components/layout/nav";
-import { permissionsOf, togglePermission } from "./permissions";
+import { paymentsState, permissionsOf, setPayments, togglePermission } from "./permissions";
 
 const labels = (role: "TEACHER" | "ASSISTANT", perms = [...STAFF_PERMISSIONS]) =>
   navGroups(role, perms).flatMap((g) => g.items.map((i) => i.label));
 
 describe("T-199 yordamchi huquqlari (admin)", () => {
   it("ustozda hammasi; eski sessiyada (huquqsiz) ham hammasi; yordamchida berilgani", () => {
-    expect(permissionsOf({ role: "TEACHER", permissions: [] })).toHaveLength(6);
-    expect(permissionsOf({ role: "ASSISTANT" })).toHaveLength(6);
+    expect(permissionsOf({ role: "TEACHER", permissions: [] })).toHaveLength(STAFF_PERMISSIONS.length);
+    expect(permissionsOf({ role: "ASSISTANT" })).toHaveLength(STAFF_PERMISSIONS.length);
     expect(permissionsOf({ role: "ASSISTANT", permissions: ["PAYMENTS"] })).toEqual(["PAYMENTS"]);
     expect(permissionsOf(null)).toEqual([]);
   });
@@ -40,5 +40,21 @@ describe("T-199 bosh sahifa havolalari", () => {
     expect(canOpen("/ai/chats", ["CONTENT"])).toBe(false);
     expect(canOpen("/ai", [])).toBe(true);
     expect(canOpen("/attendance?group=x", ["STUDENTS"])).toBe(false);
+  });
+});
+
+describe("t1218 to'lov statistikasini yashirish", () => {
+  it("yashirilsa faqat CASH, ochilsa PAYMENTS; o'chirilsa ikkalasi ham yo'q", () => {
+    expect(setPayments(["CONTENT", "PAYMENTS"], true, true)).toEqual(["CONTENT", "CASH"]);
+    expect(setPayments(["CONTENT", "CASH"], true, false)).toEqual(["CONTENT", "PAYMENTS"]);
+    expect(setPayments(["PAYMENTS", "CASH"], false, false)).toEqual([]);
+    expect(paymentsState(["CASH"])).toEqual({ on: true, hidden: true });
+    expect(paymentsState(["PAYMENTS", "CASH"])).toEqual({ on: true, hidden: false });
+    expect(paymentsState(["CONTENT"])).toEqual({ on: false, hidden: false });
+  });
+
+  it("faqat naqd huquqida To'lovlar menyusi ochiq", () => {
+    expect(labels("ASSISTANT", ["CASH"])).toContain("Toʻlovlar");
+    expect(canOpen("/payments", ["CASH"])).toBe(true);
   });
 });

@@ -13,6 +13,7 @@ import {
 } from "@nestjs/common";
 import {
   adminStudentPatch,
+  paymentsHidden,
   STUDENT_FILTERS,
   studentAcceptBody,
   studentBlockBody,
@@ -66,10 +67,10 @@ export class AdminStudentsController {
     return this.students.list(f, q?.slice(0, 100), group?.slice(0, 40));
   }
 
-  /** O'quvchi kartasi (T-068) */
+  /** O'quvchi kartasi (T-068). t1218: to'lov statistikasi yashirin yordamchiga to'lov tarixisiz */
   @Get(":id")
-  one(@Param("id") id: string) {
-    return this.card.get(id);
+  one(@CurrentUser() u: JwtUser, @Param("id") id: string) {
+    return this.card.get(id, { payments: !paymentsHidden(u.permissions ?? []) });
   }
 
   /** Qabul qilish (T-185); o'xshash yozuv bo'lsa ham birlashtirilmaydi, buni ustoz o'zi tanlaydi (T-276) */

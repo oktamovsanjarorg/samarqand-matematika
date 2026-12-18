@@ -57,7 +57,7 @@ const PATH_PERMS: [string, Need][] = [
   ["/students", "STUDENTS"],
   ["/parents", "STUDENTS"],
   ["/messages", "STUDENTS"],
-  ["/payments", "PAYMENTS"],
+  ["/payments", ["PAYMENTS", "CASH"]],
   ["/ai/chats", "CHATS"],
 ];
 
@@ -89,7 +89,7 @@ const COMMON_GROUPS: NavGroup[] = [
         Icon: UserRound,
         perm: "STUDENTS",
       },
-      { to: "/payments", label: "Toʻlovlar", Icon: Wallet, perm: "PAYMENTS" },
+      { to: "/payments", label: "Toʻlovlar", Icon: Wallet, perm: ["PAYMENTS", "CASH"] },
       { to: "/messages", label: "Xabarlar", Icon: MessageCircle, perm: "STUDENTS" },
       // R-10: qog'ozdagi va ilovadagi testlar bitta bo'limda
       {

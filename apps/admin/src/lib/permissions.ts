@@ -24,3 +24,19 @@ export function togglePermission(
 ): StaffPermission[] {
   return STAFF_PERMISSIONS.filter((x) => (x === p ? on : list.includes(x)));
 }
+
+/**
+ * t1218: "To'lovlar" belgisi va uning ichidagi "To'lov statistikasini yashirish". Yashirilsa yordamchida faqat
+ * CASH qoladi (naqd qabul qiladi, summalar va ro'yxatlar ko'rinmaydi), aks holda to'liq PAYMENTS
+ */
+export function setPayments(list: StaffPermission[], on: boolean, hidden: boolean): StaffPermission[] {
+  const without = list.filter((p) => p !== "PAYMENTS" && p !== "CASH");
+  if (!on) return without;
+  return togglePermission(without, hidden ? "CASH" : "PAYMENTS", true);
+}
+
+/** Picker'dagi holat: to'lov ochiqmi va statistikasi yashirinmi */
+export const paymentsState = (list: readonly StaffPermission[]) => ({
+  on: list.includes("PAYMENTS") || list.includes("CASH"),
+  hidden: !list.includes("PAYMENTS") && list.includes("CASH"),
+});

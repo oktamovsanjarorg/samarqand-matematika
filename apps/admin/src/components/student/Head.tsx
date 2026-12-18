@@ -1,4 +1,4 @@
-import type { AdminStudentCard } from "@samarqand/shared";
+import { canTakeCash, type AdminStudentCard } from "@samarqand/shared";
 import { Avatar, Tag } from "@samarqand/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Banknote, MessageCircle, Pencil, Phone } from "lucide-react";
@@ -72,7 +72,7 @@ function Who({ s, onRename }: { s: Student; onRename: () => void }) {
 }
 
 function Actions({ s, onPay }: { s: Student; onPay: () => void }) {
-  const canPay = usePermissions().includes("PAYMENTS");
+  const canPay = canTakeCash(usePermissions());
   return (
     <div className="flex flex-wrap gap-2">
       {s.phone && (
