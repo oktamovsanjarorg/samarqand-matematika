@@ -1,5 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { adminNav, createStudent, loginAdmin } from "./api";
+import { studentFilters } from "./students";
 
 /** Raqamlarni harfga aylantiradi: ismda raqam bo'lmaydi (BR-S01), lekin har ishga tushishda noyob */
 const letters = (n: number) =>
@@ -26,18 +27,19 @@ test("T-320: oʻquvchilar ism boʻyicha saralanadi, teskari tartib, tanlov URL v
   const names = new RegExp(`(Aziz|Botir|Gʻayrat) ${tag}`);
 
   const sort = page.getByRole("combobox", { name: "Saralash" });
-  await expect(sort).toHaveValue("name");
+  const flip = () => studentFilters(page, (f) => f.getByRole("button", { name: /Teskarisiga/ }).click());
+  await studentFilters(page, () => expect(sort).toHaveValue("name"));
   await expect.poll(() => texts(rows, names)).toEqual([`Aziz ${tag}`, `Botir ${tag}`, `Gʻayrat ${tag}`]);
 
-  await page.getByRole("button", { name: /Teskarisiga/ }).click();
+  await flip();
   await expect(page).toHaveURL(/sort=name\.desc/);
   await expect.poll(() => texts(rows, names)).toEqual([`Gʻayrat ${tag}`, `Botir ${tag}`, `Aziz ${tag}`]);
   await page.screenshot({ path: "e2e/.results/admin-sort-students.png", fullPage: true });
 
   // Variant tanlansa o'zining standart yo'nalishi bilan; menyudan chiqib qaytilsa tanlov saqlanadi
-  await sort.selectOption("created");
+  await studentFilters(page, () => sort.selectOption("created"));
   await expect(page).toHaveURL(/sort=created\.desc/);
   await adminNav(page, "Guruhlar");
   await adminNav(page, "Bot foydalanuvchilar");
-  await expect(page.getByRole("combobox", { name: "Saralash" })).toHaveValue("created");
+  await studentFilters(page, () => expect(sort).toHaveValue("created"));
 });

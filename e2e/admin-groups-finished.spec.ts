@@ -26,7 +26,8 @@ test("T-296: tugatilgan guruh roʻyxatda pastda, tanlovlarda chiqmaydi", async (
   await page.screenshot({ path: "e2e/.results/admin-groups-finished.png", fullPage: true });
 
   await adminNav(page, "Bot foydalanuvchilar");
-  const chips = page.getByLabel("Guruhlar");
+  await page.getByRole("button", { name: "Filtr va saralash" }).click();
+  const chips = page.getByRole("group", { name: "Guruhlar" });
   await expect(chips).toContainText(live);
   await expect(chips).not.toContainText(done);
 

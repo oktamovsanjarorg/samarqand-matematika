@@ -19,6 +19,9 @@ const ContentPage = lazy(() => import("./pages/ContentPage").then((m) => ({ defa
 const LessonEditorPage = lazy(() =>
   import("./pages/LessonEditorPage").then((m) => ({ default: m.LessonEditorPage })),
 );
+const ReviewQueuePage = lazy(() =>
+  import("./pages/ReviewQueuePage").then((m) => ({ default: m.ReviewQueuePage })),
+);
 const ParentsPage = lazy(() => import("./pages/ParentsPage").then((m) => ({ default: m.ParentsPage })));
 const PaymentsPage = lazy(() => loadPayments().then((m) => ({ default: m.PaymentsPage })));
 const MessagesPage = lazy(() => import("./pages/MessagesPage").then((m) => ({ default: m.MessagesPage })));
@@ -101,6 +104,15 @@ const aiRoutes = (
   </>
 );
 
+/** R-08: ro'yxat, ko'rib chiqish navbati va o'quvchi kartasi */
+const studentRoutes = (
+  <>
+    <Route path="students" element={<StudentsPage />} />
+    <Route path="students/review" element={<ReviewQueuePage />} />
+    <Route path="students/:id" element={<StudentPage />} />
+  </>
+);
+
 /** R-06: telefondagi "Yana" tabi va statistika */
 const moreRoutes = (
   <>
@@ -134,8 +146,7 @@ export function App() {
               <Route path="content/topics/:topicId/questions" element={<QuestionsPage />} />
               <Route path="content/topics/:topicId/questions/new" element={<QuestionEditPage />} />
               <Route path="content/questions/:id" element={<QuestionEditPage />} />
-              <Route path="students" element={<StudentsPage />} />
-              <Route path="students/:id" element={<StudentPage />} />
+              {studentRoutes}
               <Route path="parents" element={<ParentsPage />} />
               <Route path="payments" element={<PaymentsPage />} />
               {/* T-359: bitta marshrut: suhbat almashganda ro'yxat qayta ochilmaydi */}

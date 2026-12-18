@@ -36,7 +36,7 @@ test("T-061, T-105, R-06: Bugun sahifasida kutayotgan ishlar, bosilsa bo'limga o
   await page.setViewportSize({ width: 1366, height: 860 });
   await page.screenshot({ path: "e2e/.results/admin-dashboard-desktop.png" });
   await card.click();
-  await expect(page).toHaveURL(/\/admin\/students\?filter=new$/);
+  await expect(page).toHaveURL(/\/admin\/students\/review$/);
 });
 
 test("R-06: kompyuterda ikki ustun va sarlavhadagi tezkor amallar; telefonda qidiruv va xabarlar belgisi", async ({

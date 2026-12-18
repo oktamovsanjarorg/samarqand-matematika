@@ -114,6 +114,8 @@ export interface PaymentStudentRow {
   groupName: string | null;
   /** Faol obuna tugashi; null: hozir to'lanmagan */
   paidUntil: string | null;
+  /** R-08: qarz qachondan (tugagan obunaning oxiri); faol yoki hech to'lamaganda null */
+  expiredAt: string | null;
   /** Oxirgi tasdiqlangan to'lov (chek yoki naqd) */
   lastPayment: { at: string; amountUzs: number; method: PaymentMethod } | null;
   /** T-361: oxirgi to'lovdan keyingi ishlar (yangisi birinchi, 5 tagacha); faol obunada bo'sh */

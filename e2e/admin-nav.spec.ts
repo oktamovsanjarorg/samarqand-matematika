@@ -19,7 +19,6 @@ const SIDE = [
   "Statistika",
   "Eʼlon yuborish",
   "AI yordamchi",
-  "Ota-onalar",
   "Sozlamalar",
   "Axlat qutisi",
 ];
