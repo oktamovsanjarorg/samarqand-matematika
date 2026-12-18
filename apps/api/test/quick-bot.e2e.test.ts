@@ -63,12 +63,14 @@ describe("T-342 bot: kalit yoki rasm → 'Qaysi testga biriktiray?'", () => {
     const s = await loginAs(app);
     tgIds.push(s.telegramId);
     const other = await assistant(["STUDENTS"]);
-    expect((await post("quick-targets", { from: from(s.telegramId) }, {})).statusCode).toBe(401);
+    expect((await post("quick-targets", { from: from(s.telegramId), kind: "pages" }, {})).statusCode).toBe(
+      401,
+    );
     expect(
       (await post("quick-attach", { from: from(s.telegramId), testId: id, key: "abcda" }, {})).statusCode,
     ).toBe(401);
     for (const u of [s, other]) {
-      expect((await post("quick-targets", { from: from(u.telegramId) })).json()).toEqual({
+      expect((await post("quick-targets", { from: from(u.telegramId), kind: "pages" })).json()).toEqual({
         status: "forbidden",
       });
       const r = await post("quick-attach", { from: from(u.telegramId), testId: id, key: "abcda" });
@@ -77,20 +79,55 @@ describe("T-342 bot: kalit yoki rasm → 'Qaysi testga biriktiray?'", () => {
     expect((await detail(id)).keyVersion).toBe(1);
   });
 
-  it("ro'yxat: eng yangi testlar, 'Testlar' huquqli yordamchiga ham", async () => {
-    const id = await quickTest("Yangi ro'yxatdagi", [{ from: 1, to: 5, type: "choice" }], 5);
+  const targets = async (tg: bigint, want: object) => {
+    const r = (await post("quick-targets", { from: from(tg), ...want })).json<QuickTargetsResult>();
+    return r.status === "ok" ? r.tests.map((t) => t.id) : r.status;
+  };
+
+  it("kalit: faqat savollar soni teng va hamma bo'limi variantli testlar, 'Testlar' huquqli yordamchiga ham", async () => {
+    const fits = await quickTest("Mos kalit", [{ from: 1, to: 37, type: "choice" }], 37);
+    const mixed = await quickTest(
+      "Aralash",
+      [
+        { from: 1, to: 30, type: "choice" },
+        { from: 31, to: 37, type: "numeric" },
+      ],
+      37,
+    );
+    const other = await quickTest("Boshqa son", [{ from: 1, to: 36, type: "choice" }], 36);
     const a = await assistant(["TESTS"]);
-    const r = (await post("quick-targets", { from: from(a.telegramId) })).json<QuickTargetsResult>();
-    expect(r.status).toBe("ok");
-    if (r.status !== "ok") return;
+    const got = await targets(a.telegramId, { kind: "key", answers: 37 });
+    expect(got).toContain(fits);
+    expect(got).not.toContain(mixed);
+    expect(got).not.toContain(other);
+    const r = (await post("quick-targets", { from: from(a.telegramId), kind: "key", answers: 37 })).json();
     expect(r.tests[0]).toEqual({
-      id,
-      title: "Yangi ro'yxatdagi",
-      questionCount: 5,
+      id: fits,
+      title: "Mos kalit",
+      questionCount: 37,
       pageCount: 0,
-      keyMissing: 5,
+      keyMissing: 37,
     });
-    expect(r.tests.length).toBeLessThanOrEqual(8);
+    // Mos test yo'q: bo'sh ro'yxat, bot hech narsa so'ramaydi
+    expect(await targets(a.telegramId, { kind: "key", answers: 199 })).toEqual([]);
+    expect(
+      (await post("quick-targets", { from: from(a.telegramId), kind: "key", answers: 2 })).statusCode,
+    ).toBe(400);
+  });
+
+  it("rasm: faqat nashr qilinmagan yangi qoralamalar", async () => {
+    const draft = await quickTest("Qoralama", [{ from: 1, to: 5, type: "choice" }], 5);
+    const old = await quickTest("Eski qoralama", [{ from: 1, to: 5, type: "choice" }], 5);
+    await prisma.quickTest.update({
+      where: { id: old },
+      data: { createdAt: new Date(Date.now() - 8 * 86_400_000) },
+    });
+    const published = await quickTest("Nashr qilingan", [{ from: 1, to: 5, type: "choice" }], 5);
+    await prisma.quickTest.update({ where: { id: published }, data: { publishedAt: new Date() } });
+    const got = await targets(teacher.telegramId, { kind: "pages" });
+    expect(got).toContain(draft);
+    expect(got).not.toContain(old);
+    expect(got).not.toContain(published);
   });
 
   it("BR-QT03: kalit saqlanadi, versiya oshadi, auditga tushadi", async () => {

@@ -65,7 +65,11 @@ function Body({ s }: { s: PaymentStats }) {
         <List>
           <Row title="Faol toʻlovi bor" value={`${now.paying}/${now.accepted}`} />
           <CountRow title="Toʻlamagan" n={now.unpaid} to={list("unpaid")} bad />
-          <CountRow title={`${EXPIRING_DAYS} kunda tugaydi`} n={now.expiring} to={list("expiring")} />
+          <CountRow
+            title={`${EXPIRING_DAYS} kunda tugaydi`}
+            n={now.expiring}
+            to="/payments?filter=expiring"
+          />
         </List>
       </Block>
       <PaymentGroups rows={s.groups} />

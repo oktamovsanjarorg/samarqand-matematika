@@ -2,7 +2,7 @@
 
 import { SURFACE } from "@samarqand/ui-tokens/chrome";
 
-type TgEvent = "themeChanged" | "activated" | "deactivated" | "fullscreenChanged";
+type TgEvent = "themeChanged" | "activated" | "deactivated" | "fullscreenChanged" | "fullscreenFailed";
 
 export interface TgWebApp {
   initData: string;
@@ -24,6 +24,7 @@ export interface TgWebApp {
   /** Bot API 8.0+: to'liq ekran (kompyuterda kichik oyna o'rniga) */
   isFullscreen?: boolean;
   requestFullscreen?(): void;
+  exitFullscreen?(): void;
   /** Bot API 6.1+: tepadagi "orqaga" tugmasi */
   BackButton?: { show(): void; hide(): void; onClick(cb: () => void): void; offClick(cb: () => void): void };
   /** Bot API 6.9+: raqamni botga ulashish oynasi. Raqam botga xabar bo'lib boradi */

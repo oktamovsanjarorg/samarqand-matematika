@@ -26,7 +26,6 @@ const EMPTY: Record<ListFilter, string> = {
   all: "Hech kim topilmadi",
   paid: "Hozir obunasi faol oʻquvchi yoʻq",
   unpaid: "Hamma toʻlagan",
-  expiring: "Yaqin kunlarda obunasi tugaydigan oʻquvchi yoʻq",
 };
 
 /** Guruh tanlovi: "Hamma guruh", guruhlar (T-297: ko'p bosilgani oldinda), "Guruhsiz" */
@@ -134,11 +133,12 @@ function withParam(prev: URLSearchParams, key: string, value: string) {
 
 /** T-387: tanlovlar URL'da: havola va "orqaga" shu ko'rinishni ochadi */
 function useListParams() {
+  // T-127: bosh sahifadan ?filter=new bilan kelinadi; eski ?filter=expiring "Hammasi"ga tushadi
   const [params, setParams] = useSearchParams();
   const asked = params.get("filter");
   const set = (key: string, value: string) =>
     setParams((prev) => withParam(prev, key, value), { replace: true });
-  const filter: ListFilter = asked === "unpaid" || asked === "expiring" || asked === "paid" ? asked : "all";
+  const filter: ListFilter = asked === "unpaid" || asked === "paid" ? asked : "all";
   return {
     params,
     asked,

@@ -67,6 +67,7 @@ export async function openAsTelegram(
     onEvent(e, cb) { (this.__on[e] ||= []).push(cb); },
     offEvent(e, cb) { this.__on[e] = (this.__on[e] || []).filter((f) => f !== cb); },
     requestFullscreen() { this.isFullscreen = true; (this.__on.fullscreenChanged || []).forEach((f) => f()); },
+    exitFullscreen() { this.isFullscreen = false; (this.__on.fullscreenChanged || []).forEach((f) => f()); },
     BackButton: { show() {}, hide() {}, onClick() {}, offClick() {} },
     requestContact(cb) { window.__contactRequested = true; if (cb) cb(true); },
     openLink(url) { window.__openedLink = url; },

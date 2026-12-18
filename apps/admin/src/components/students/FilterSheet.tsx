@@ -5,12 +5,12 @@ import type { SortState } from "../../lib/sort";
 import { ExportButton } from "../ExportButton";
 import { SortMenu } from "../SortMenu";
 
-export type ListFilter = Exclude<StudentFilter, "new">;
+/** "Tugayotgan" tabi yo'q (Sanjar, 2026-12-17): yaqinda tugaydiganlar To'lovlar bo'limida */
+export type ListFilter = Exclude<StudentFilter, "new" | "expiring">;
 export const FILTER_LABELS: Record<ListFilter, string> = {
   all: "Hammasi",
   paid: "Toʻlagan",
   unpaid: "Toʻlamagan",
-  expiring: "Tugayotgan",
 };
 
 export interface GroupOption {

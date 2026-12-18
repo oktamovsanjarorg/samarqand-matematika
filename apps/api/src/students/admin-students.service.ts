@@ -15,6 +15,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { trashRecord } from "../trash/trash-people";
 import { demoteOrphanParent } from "../parents/parent-role";
 import { studentSnapshot } from "../trash/trash-student";
+import { isStudent, STUDENT_WHERE } from "../common/student-where";
 
 const SELECT = {
   id: true,
@@ -52,6 +53,8 @@ const SELECT = {
   // Eng oxirgi tugaydigan obuna: hozirdan keyin bo'lsa faol (T-110)
   subscriptions: { orderBy: { endsAt: "desc" }, take: 1, select: { endsAt: true } },
 } as const;
+/** Sahifadagi "Oʻquvchilar/Ota-onalar" sonlari shu roʻyxatdan sanaladi: kesilsa sonlar yolgʻon chiqadi */
+const LIST_LIMIT = 2000;
 type Row = Prisma.UserGetPayload<{ select: typeof SELECT }>;
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
@@ -93,9 +96,14 @@ const NO_ATTENDANCE: Attendance30 = { present: 0, absent: 0, total: 0 };
 const parentsBy = (u: Row, status: "APPROVED" | "PENDING") =>
   (u.student?.parents ?? []).filter((p) => p.status === status);
 
+const rowRole = (u: Row): AdminStudentRow["role"] => {
+  if (u.role === "PARENT") return "PARENT";
+  return isStudent(u) ? "STUDENT" : "GUEST";
+};
+
 /** T-185: guruh, bloklash, kutilayotgan ota-ona va davomat */
 const extras = (u: Row, att: Attendance30) => ({
-  role: u.role === "PARENT" ? ("PARENT" as const) : ("STUDENT" as const),
+  role: rowRole(u),
   children: u.children.flatMap((c) => (c.student.fullName ? [c.student.fullName] : [])),
   groupId: u.student?.groupId ?? null,
   linked: u.telegramId !== null,
@@ -166,16 +174,19 @@ export class AdminStudentsService {
   /** filter "new": ustoz hali qabul qilmaganlar, "unpaid": to'lamaganlar. q: ism, username yoki telefon */
   async list(filter: StudentFilter, q?: string, groupId?: string): Promise<AdminStudentRow[]> {
     // T-298: "Hammasi" (guruh tanlanmagan) — o'quvchilar bilan ota-onalar ham
-    const parentsToo = filter === "all" && !groupId;
+    // "new" — hali o'quvchi bo'lmaganlar navbati, shuning uchun mezon unga qo'llanmaydi
+    const everyone = filter === "all" && !groupId;
+    let who: Prisma.UserWhereInput = STUDENT_WHERE;
+    if (filter === "new") who = { role: "STUDENT" };
+    if (everyone) who = { role: { in: ["STUDENT", "PARENT"] } };
     const where: Prisma.UserWhereInput = {
-      role: parentsToo ? { in: ["STUDENT", "PARENT"] } : "STUDENT",
-      AND: [filterWhere(filter), groupWhere(groupId), searchWhere(q)],
+      AND: [who, filterWhere(filter), groupWhere(groupId), searchWhere(q)],
     };
     const rows = await this.prisma.user.findMany({
       where,
       select: SELECT,
       orderBy: { createdAt: "desc" },
-      take: 200,
+      take: LIST_LIMIT,
     });
     const att = await this.attendance30(rows.map((r) => r.id));
     return rows.map((r) => toRow(r, att.get(r.id)));

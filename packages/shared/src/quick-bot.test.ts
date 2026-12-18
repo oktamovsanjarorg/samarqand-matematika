@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { QuickSection } from "./quick";
-import { botKeyFor, keyAnswerCount, looksLikeKey, quickAttachBody } from "./quick-bot";
+import { botKeyFor, keyAnswerCount, looksLikeKey, quickAttachBody, quickTargetsBody } from "./quick-bot";
 
 const choice = (from: number, to: number, options = 4): QuickSection => ({
   title: "",
@@ -75,5 +75,16 @@ describe("T-342 botdan kelgan kalit (BR-QT06)", () => {
     expect(quickAttachBody.safeParse({ from, testId: "t", fileIds: ["f"] }).success).toBe(true);
     expect(quickAttachBody.safeParse({ from, testId: "t" }).success).toBe(false);
     expect(quickAttachBody.safeParse({ from, testId: "t", key: "a", fileIds: ["f"] }).success).toBe(false);
+  });
+});
+
+describe("T-342 mos testlar so'rovi", () => {
+  const from = { id: 1, first_name: "U" };
+  it("kalitda javoblar soni shart (kamida 5), rasmda yo'q", () => {
+    expect(quickTargetsBody.safeParse({ from, kind: "key", answers: 30 }).success).toBe(true);
+    expect(quickTargetsBody.safeParse({ from, kind: "key" }).success).toBe(false);
+    expect(quickTargetsBody.safeParse({ from, kind: "key", answers: 3 }).success).toBe(false);
+    expect(quickTargetsBody.safeParse({ from, kind: "pages" }).success).toBe(true);
+    expect(quickTargetsBody.safeParse({ from }).success).toBe(false);
   });
 });

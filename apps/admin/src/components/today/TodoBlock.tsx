@@ -76,7 +76,7 @@ const drafts = (d: AdminDashboard): Draft[] => [
   })),
   {
     // T-127: eslatish uchun: obunasi bir hafta ichida tugaydi va hali uzaytirilmagan
-    to: "/students?filter=expiring",
+    to: "/payments?filter=expiring",
     count: d.stats.expiringSoon,
     name: "Toʻlov muddati tugayotganlar",
     title: (n) => `${n} kishining toʻlov muddati tugayapti`,

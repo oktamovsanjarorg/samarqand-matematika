@@ -188,3 +188,21 @@ test.describe("Admin: ota-onalar", () => {
     await page.screenshot({ path: "e2e/.results/admin-student-parent-phone.png" });
   });
 });
+
+test.describe("Admin: oʻquvchi mezoni", () => {
+  test("BR-S12: qabul qilinmagan begona «tasdiqlanmagan» va oʻquvchilar sonida yoʻq", async ({
+    page,
+    request,
+  }) => {
+    const name = `Mehmon ${unique()}ov`;
+    await createStudent(request, { fullName: name, phone: "998901112277" });
+    await loginAdmin(page, request, "students");
+    await page.getByPlaceholder("Ism, username yoki telefon").fill(name);
+    const row = page.getByTestId("student").filter({ hasText: name });
+    await expect(row).toContainText("tasdiqlanmagan");
+    await expect(page.getByText("0 ta oʻquvchi")).toBeVisible();
+    await page.screenshot({ path: "e2e/.results/admin-students-guest.png" });
+    await page.getByRole("button", { name: "Guruhsiz", exact: true }).click();
+    await expect(row).toHaveCount(0);
+  });
+});

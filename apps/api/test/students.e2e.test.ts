@@ -166,6 +166,10 @@ describe("Admin: o'quvchilar", () => {
     for (const s of [soon, renewed, later, free])
       await call("POST", `/admin/students/${s.id}/accept`, teacher);
     await call("PATCH", `/admin/students/${free.id}`, teacher, { accessMode: "FREE" });
+    const count = async () =>
+      ((await call("GET", "/admin/dashboard", teacher)).json() as { stats: { expiringSoon: number } }).stats
+        .expiringSoon;
+    const before = await count();
     const plan = await prisma.plan.create({
       data: { name: `T127 ${Date.now()}`, priceUzs: 1, durationDays: 30 },
     });
@@ -185,8 +189,13 @@ describe("Admin: o'quvchilar", () => {
     ).map((r) => r.id);
     expect(ids).toContain(soon.id);
     for (const s of [renewed, later, free]) expect(ids).not.toContain(s.id);
-    const d = (await call("GET", "/admin/dashboard", teacher)).json() as { stats: { expiringSoon: number } };
-    expect(d.stats.expiringSoon).toBeGreaterThanOrEqual(1);
+    // Bosh sahifadagi son To'lovlar ro'yxati kabi faqat guruhdagilar: guruhsiz "soon" sanalmaydi
+    expect(await count()).toBe(before);
+    const group = await prisma.group.create({ data: { name: `T127 ${Date.now()}` } });
+    await prisma.studentProfile.update({ where: { userId: soon.id }, data: { groupId: group.id } });
+    expect(await count()).toBe(before + 1);
+    await prisma.studentProfile.update({ where: { userId: soon.id }, data: { groupId: null } });
+    await prisma.group.delete({ where: { id: group.id } });
   });
 
   it("T-123: qatorda faqat tasdiqlangan ota-onalar telefoni", async () => {

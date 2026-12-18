@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createStudent, internal, loginAdmin, requestParentLink } from "./api";
+import { adminHeaders, apiPost, createStudent, internal, loginAdmin, requestParentLink } from "./api";
 import { studentFilters } from "./students";
 import { newTgId } from "./telegram";
 
@@ -51,6 +51,13 @@ test("T-387: «Bot foydalanuvchilar»: bir bosishda faqat ota-onalar yoki faqat 
   const s = await createStudent(request, { fullName: child });
   const parentPhone = `99894${String(Date.now()).slice(-7)}`;
   await requestParentLink(request, s.tg, parentPhone);
+  // BR-S12: «Oʻquvchilar»da faqat qabul qilingan yoki guruhdagi hisob turadi
+  const admin = await adminHeaders(request);
+  const found = await request.get(`${API}/admin/students?filter=all&q=${encodeURIComponent(child)}`, {
+    headers: admin,
+  });
+  const [kid] = (await found.json()) as { id: string }[];
+  await apiPost(request, `/admin/students/${kid?.id}/accept`, admin, {});
 
   await loginAdmin(page, request, "students");
   await expect(page.getByRole("heading", { level: 1, name: "Bot foydalanuvchilar" })).toBeVisible();
