@@ -2,6 +2,7 @@ import type { MyRecommendations } from "@samarqand/shared";
 import { useQuery } from "@tanstack/react-query";
 import { History, SquarePen, type LucideIcon } from "lucide-react";
 import { useState } from "react";
+import { useLocation } from "react-router-dom";
 import { ChatList } from "../components/tutor/ChatList";
 import { starters } from "../components/tutor/prompts";
 import { TutorChat } from "../components/tutor/TutorChat";
@@ -32,6 +33,8 @@ export function TutorPage() {
     queryFn: () => api<MyRecommendations>("/me/recommendations"),
     enabled: isStudent,
   });
+  // R-09: darsdan kelingan bo'lsa, o'sha dars haqidagi savol birinchi taklif bo'ladi
+  const ask = (useLocation().state as { ask?: string } | null)?.ask;
   const go = (id?: string) => open.mutate(id, { onSuccess: () => setListOpen(false) });
   return (
     <div className="flex min-h-full flex-col gap-3">
@@ -58,7 +61,7 @@ export function TutorPage() {
         <TutorChat
           key={open.data?.id}
           input={{ mode: "FREE" }}
-          starters={starters((weak.data?.items ?? []).map((w) => w.topicTitle))}
+          starters={[...(ask ? [ask] : []), ...starters((weak.data?.items ?? []).map((w) => w.topicTitle))]}
         />
       )}
     </div>

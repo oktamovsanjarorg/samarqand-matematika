@@ -46,9 +46,8 @@ test("T-338, T-339, BR-QT01: o'quvchi fayl va javob varaqasini bitta ekranda ko'
   expect((await request.post(`${API}/admin/quick-tests/${id}/publish`, { headers: admin })).ok()).toBe(true);
 
   await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/practice");
-  // T-344, R-03: Mashqda "Testlar" bloki, to'liq ro'yxat "Barchasi" orqali
-  await page.getByTestId("quick-home").getByRole("link", { name: "Barchasi" }).click();
-  const row = page.getByTestId("quick-row").filter({ hasText: title });
+  // R-09: Mashqda ochiq testlar bitta ro'yxatda
+  const row = page.getByTestId("quick-home").getByTestId("quick-row").filter({ hasText: title });
   await expect(row).toContainText("4 ta savol · 20 daqiqa");
   await row.click();
   await expect(page.getByText("Bir marta topshiriladi")).toBeVisible();

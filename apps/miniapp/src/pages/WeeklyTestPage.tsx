@@ -67,7 +67,7 @@ export function WeeklyTestPage() {
   });
   const err = q.error;
   if (err instanceof ApiError && err.code === ERROR_CODES.LOCKED)
-    return <Locked title="Haftalik test obuna bilan ochiladi" />;
+    return <Locked title="Haftalik test toʻlovdan keyin ochiladi" />;
   if (err) return <ErrorState message={err.message} onRetry={() => q.refetch()} />;
   if (!q.data) return <TestSkeleton />;
   const v = q.data;

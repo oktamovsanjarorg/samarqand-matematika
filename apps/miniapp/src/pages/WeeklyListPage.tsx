@@ -1,3 +1,4 @@
+import { Block } from "@samarqand/ui";
 import { EmptyState, ErrorState } from "../components/states";
 import { RankingCard } from "../components/weekly/RankingCard";
 import { WeeklyRow } from "../components/weekly/WeeklyRow";
@@ -24,13 +25,13 @@ export function WeeklyListPage() {
           hint="Ustoz test qoʻyganda shu yerda chiqadi va bot xabar beradi"
         />
       )}
-      <ul className="space-y-2">
-        {list.data?.map((t) => (
-          <li key={t.id}>
-            <WeeklyRow t={t} now={now} />
-          </li>
-        ))}
-      </ul>
+      {!!list.data?.length && (
+        <Block flush>
+          {list.data.map((t) => (
+            <WeeklyRow key={t.id} t={t} now={now} />
+          ))}
+        </Block>
+      )}
       <RankingCard path="/weekly-ranking" heading="Umumiy reyting" />
     </div>
   );

@@ -69,6 +69,8 @@ test("T-344, T-345, R-03: o'quvchi ilovasi: Bugun, Mashq, Natijalar, AI yordamch
   await page.waitForLoadState("networkidle");
   await page.screenshot({ path: "e2e/.results/look-home.png" });
   await nav.getByRole("link", { name: "Mashq" }).click();
+  await page.screenshot({ path: "e2e/.results/look-practice.png" });
+  await page.getByRole("tab", { name: "Mavzular" }).click();
   await expect(page.getByTestId("topic").first()).toBeVisible();
   await page.screenshot({ path: "e2e/.results/look-lessons.png" });
   await nav.getByRole("link", { name: "Natijalar" }).click();

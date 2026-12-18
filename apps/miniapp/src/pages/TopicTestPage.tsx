@@ -38,7 +38,7 @@ export function TopicTestPage() {
   });
   const err = attempt.error;
   if (err instanceof ApiError && err.code === ERROR_CODES.LOCKED)
-    return <Locked title="Mavzu testi obuna bilan ochiladi" />;
+    return <Locked title="Mavzu testi toʻlovdan keyin ochiladi" />;
   if (err) return <ErrorState message={err.message} onRetry={() => attempt.refetch()} />;
   if (!attempt.data) return <TestSkeleton />;
   const a = attempt.data;

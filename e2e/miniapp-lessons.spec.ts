@@ -56,6 +56,6 @@ test("BR-C01, BR-C02: o'quvchi darslarni ko'radi, bepul dars ochiq, pullik yopiq
   await page.screenshot({ path: "e2e/.results/miniapp-lesson.png", fullPage: true });
 
   await footer.getByRole("link", { name: /Keyingi dars.*Yopiq dars/ }).click();
-  await expect(page.getByText("Bu dars obuna bilan ochiladi")).toBeVisible();
+  await expect(page.getByText("Bu dars toʻlovdan keyin ochiladi")).toBeVisible();
   await expect(page.getByText("maxfiy")).toHaveCount(0);
 });

@@ -1,48 +1,55 @@
 import type { LessonLink, LessonView } from "@samarqand/shared";
-import { ChevronLeft, ChevronRight, ClipboardCheck, Lock } from "lucide-react";
+import { Block, List, Row } from "@samarqand/ui";
+import { Bot, ChevronLeft, ChevronRight, ClipboardCheck, Lock } from "lucide-react";
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-function Neighbor({ l, dir }: { l: LessonLink; dir: "prev" | "next" }) {
-  const next = dir === "next";
+function LinkRow(p: { to: string; state?: unknown; icon: ReactNode; title: string; sub?: ReactNode }) {
   return (
-    <Link
-      to={`/lessons/${l.id}`}
-      className={`tap card flex min-w-0 flex-1 items-center gap-2 ${next ? "flex-row-reverse text-right" : ""}`}
-    >
-      {next ? (
-        <ChevronRight size={18} className="shrink-0 text-hint" />
-      ) : (
-        <ChevronLeft size={18} className="shrink-0 text-hint" />
-      )}
-      <div className="min-w-0 flex-1">
-        <p className="text-xs text-hint">{next ? "Keyingi dars" : "Oldingi dars"}</p>
-        <p className="flex items-center gap-1 truncate text-sm font-semibold">
-          {l.locked && <Lock size={12} className="shrink-0 text-hint" aria-label="Yopiq" />}
-          <span className="truncate">{l.title}</span>
-        </p>
-      </div>
+    <Link to={p.to} state={p.state} className="tap block border-t border-line first:border-t-0">
+      <List>
+        <Row
+          icon={p.icon}
+          title={p.title}
+          sub={p.sub}
+          value={<ChevronRight size={18} className="text-hint" aria-hidden />}
+        />
+      </List>
     </Link>
   );
 }
 
-/** Dars oxiri: mavzu testi va qo'shni darslar (T-066) */
+function Neighbor({ l, next }: { l: LessonLink; next?: boolean }) {
+  const Icon = l.locked ? Lock : next ? ChevronRight : ChevronLeft;
+  return (
+    <LinkRow
+      to={`/lessons/${l.id}`}
+      icon={<Icon size={20} aria-label={l.locked ? "Yopiq" : undefined} />}
+      title={`${next ? "Keyingi dars" : "Oldingi dars"}: ${l.title}`}
+    />
+  );
+}
+
+/** Dars oxiri: AI dan so'rash, mavzu testi va qo'shni darslar (T-066, ilova-04) */
 export function LessonFooter({ l }: { l: LessonView }) {
   return (
-    <div className="space-y-3" data-testid="lesson-footer">
+    <Block flush testId="lesson-footer">
+      <LinkRow
+        to="/tutor"
+        state={{ ask: `«${l.title}» darsini tushuntirib ber` }}
+        icon={<Bot size={20} aria-hidden />}
+        title="Shu darsni AIʼdan soʻrash"
+        sub="Dars mavzusi suhbatga qoʻshiladi"
+      />
       {l.questionCount > 0 && (
-        <Link
+        <LinkRow
           to={`/topics/${l.topicId}/test`}
-          className="tap flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-4 font-bold text-white"
-        >
-          <ClipboardCheck size={20} /> Mavzu testini ishlash · {l.questionCount} savol
-        </Link>
+          icon={<ClipboardCheck size={20} aria-hidden />}
+          title={`Mavzu testini ishlash · ${l.questionCount} savol`}
+        />
       )}
-      {(l.prev ?? l.next) && (
-        <nav className="flex gap-2" aria-label="Darslar">
-          {l.prev ? <Neighbor l={l.prev} dir="prev" /> : <div className="flex-1" />}
-          {l.next ? <Neighbor l={l.next} dir="next" /> : <div className="flex-1" />}
-        </nav>
-      )}
-    </div>
+      {l.prev && <Neighbor l={l.prev} />}
+      {l.next && <Neighbor l={l.next} next />}
+    </Block>
   );
 }
