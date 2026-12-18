@@ -17,7 +17,7 @@ function Hits({ query }: { query: string }) {
   if (found.isError) return <p className="text-sm text-danger">{found.error.message}</p>;
   if (found.data.length === 0) return <p className="text-sm text-hint">Savol topilmadi</p>;
   return (
-    <ul className="card divide-y divide-hint/10 p-0" data-testid="question-hits">
+    <ul className="-mx-4 divide-y divide-line border-y border-line" data-testid="question-hits">
       {found.data.map((q) => (
         <li key={q.id}>
           <Link
@@ -45,7 +45,7 @@ export function QuestionSearch() {
   const query = useDeferredValue(q.trim());
   return (
     <div className="space-y-2">
-      <label className="flex min-h-11 items-center gap-2 rounded-xl border border-hint/25 bg-section px-3">
+      <label className="flex min-h-11 items-center gap-2 rounded-ctl border border-field bg-section px-3">
         <Search size={16} className="shrink-0 text-hint" />
         <input
           type="search"
