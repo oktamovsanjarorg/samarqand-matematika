@@ -77,7 +77,8 @@ test("T-344, T-345, R-03: o'quvchi ilovasi: Bugun, Mashq, Natijalar, AI yordamch
   await expect(page.getByRole("heading", { name: "Natijalar" })).toBeVisible();
   await page.screenshot({ path: "e2e/.results/look-results.png" });
   await nav.getByRole("link", { name: "Profil" }).click();
-  // T-344: yutuqlar Asosiydan Profilga ko'chdi
-  await expect(page.getByTestId("progress")).toContainText("Yutuqlarim");
+  // R-04: hali yutuq yo'q: blok chiqmaydi
+  await expect(page.getByTestId("family")).toBeVisible();
+  await expect(page.getByTestId("progress")).toHaveCount(0);
   await page.screenshot({ path: "e2e/.results/look-profile.png" });
 });
