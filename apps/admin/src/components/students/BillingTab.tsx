@@ -1,4 +1,4 @@
-import type { AdminStudentCard } from "@samarqand/shared";
+import { canTakeCash, type AdminStudentCard } from "@samarqand/shared";
 import { Button, Hero } from "@samarqand/ui";
 import { Plus } from "lucide-react";
 import { daysLeft, formatDate } from "../../lib/labels";
@@ -13,7 +13,7 @@ import { PricingBlock } from "./PricingBlock";
  * oyna), to'lovlar tarixi. T-398: ustozga to'lov rejimi (bepul yoki chegirma)
  */
 export function BillingTab({ c, onPay }: { c: AdminStudentCard; onPay: () => void }) {
-  const canPay = usePermissions().includes("PAYMENTS");
+  const canPay = canTakeCash(usePermissions());
   if (!canPay && !c.payments.length) return <EmptyState title="Toʻlov hali yoʻq" />;
   const until = c.paidUntil;
   const free = c.student.accessMode === "FREE";

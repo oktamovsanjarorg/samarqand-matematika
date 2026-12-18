@@ -1,5 +1,55 @@
 import { STAFF_PERMISSION_LABELS, STAFF_PERMISSIONS, type StaffPermission } from "@samarqand/shared";
-import { togglePermission } from "../../lib/permissions";
+import { paymentsState, setPayments, togglePermission } from "../../lib/permissions";
+
+/** Belgilanadigan bo'limlar: CASH alohida belgi emas, "To'lovlar" ichidagi "yashirish" tanlovi (t1218) */
+const SECTIONS = STAFF_PERMISSIONS.filter((p) => p !== "CASH");
+
+function Check(p: { checked: boolean; onChange: (on: boolean) => void; title: string; hint: string }) {
+  return (
+    <label className="tap flex min-h-11 cursor-pointer items-start gap-3 rounded-lg p-2">
+      <input
+        type="checkbox"
+        checked={p.checked}
+        onChange={(e) => p.onChange(e.target.checked)}
+        className="mt-0.5 h-5 w-5 shrink-0 accent-brand"
+      />
+      <span className="min-w-0">
+        <span className="block text-sm font-semibold">{p.title}</span>
+        <span className="block text-xs text-hint">{p.hint}</span>
+      </span>
+    </label>
+  );
+}
+
+/** t1218: to'lov bo'limi va ichida "statistikani yashirish" (faqat naqd qabul qiladi, pulni ko'rmaydi) */
+function PaymentsCheck({
+  value,
+  onChange,
+}: {
+  value: StaffPermission[];
+  onChange: (v: StaffPermission[]) => void;
+}) {
+  const s = paymentsState(value);
+  return (
+    <div>
+      <Check
+        checked={s.on}
+        onChange={(on) => onChange(setPayments(value, on, s.hidden))}
+        {...STAFF_PERMISSION_LABELS.PAYMENTS}
+      />
+      {s.on && (
+        <div className="ml-8">
+          <Check
+            checked={s.hidden}
+            onChange={(hidden) => onChange(setPayments(value, true, hidden))}
+            title="Toʻlov statistikasini yashirish"
+            hint="Faqat naqd toʻlov qabul qiladi: tushum, cheklar, qarzdorlar va toʻlov tarixi koʻrinmaydi"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** Yordamchi bo'limlarini belgilash (T-199): har biri nomi va qisqa izohi bilan */
 export function PermissionPicker({
@@ -15,20 +65,18 @@ export function PermissionPicker({
     <fieldset className="space-y-1" data-testid="permission-picker">
       <legend className="text-sm font-semibold">{label}</legend>
       <div className="grid gap-1 sm:grid-cols-2">
-        {STAFF_PERMISSIONS.map((p) => (
-          <label key={p} className="tap flex min-h-11 cursor-pointer items-start gap-3 rounded-lg p-2">
-            <input
-              type="checkbox"
+        {SECTIONS.map((p) =>
+          p === "PAYMENTS" ? (
+            <PaymentsCheck key={p} value={value} onChange={onChange} />
+          ) : (
+            <Check
+              key={p}
               checked={value.includes(p)}
-              onChange={(e) => onChange(togglePermission(value, p, e.target.checked))}
-              className="mt-0.5 h-5 w-5 shrink-0 accent-brand"
+              onChange={(on) => onChange(togglePermission(value, p, on))}
+              {...STAFF_PERMISSION_LABELS[p]}
             />
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold">{STAFF_PERMISSION_LABELS[p].title}</span>
-              <span className="block text-xs text-hint">{STAFF_PERMISSION_LABELS[p].hint}</span>
-            </span>
-          </label>
-        ))}
+          ),
+        )}
       </div>
       {value.length === 0 && (
         <p className="text-xs text-hint">Hech biri belgilanmasa, faqat bosh sahifa va statistika ochiladi.</p>
@@ -37,9 +85,10 @@ export function PermissionPicker({
   );
 }
 
-/** Ro'yxatda qisqa ko'rinish: berilgan bo'limlar nomlari */
+/** Ro'yxatda qisqa ko'rinish: berilgan bo'limlar nomlari (to'liq to'lov huquqida CASH alohida aytilmaydi) */
 export function permissionSummary(list: StaffPermission[]): string {
-  if (list.length === STAFF_PERMISSIONS.length) return "Hamma boʻlimlar";
+  if (SECTIONS.every((p) => list.includes(p))) return "Hamma boʻlimlar";
   if (!list.length) return "Faqat bosh sahifa";
-  return list.map((p) => STAFF_PERMISSION_LABELS[p].title).join(", ");
+  const shown = list.includes("PAYMENTS") ? list.filter((p) => p !== "CASH") : list;
+  return shown.map((p) => STAFF_PERMISSION_LABELS[p].title).join(", ");
 }
