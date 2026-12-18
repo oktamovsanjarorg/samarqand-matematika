@@ -1,10 +1,17 @@
-import { PAYMENT_STUDENT_FILTERS, paymentsHidden, type PaymentStudentFilter } from "@samarqand/shared";
+import {
+  PAYMENT_STUDENT_FILTERS,
+  paymentsHidden,
+  type PaymentStudentFilter,
+  type PaymentStudentRow,
+} from "@samarqand/shared";
 import { EmptyState, IconButton, Segment } from "@samarqand/ui";
 import { Plus, X } from "lucide-react";
-import { useDeferredValue, useRef, useState } from "react";
+import { useDeferredValue, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { BackFrom } from "../components/BackNav";
+import { CashSheet } from "../components/billing/CashSheet";
 import { IncomeCard } from "../components/billing/IncomeCard";
+import { PaymentPicker } from "../components/billing/PaymentPicker";
 import { PaymentsHero } from "../components/billing/PaymentsHero";
 import { PaymentStudents, usePaymentStudents } from "../components/billing/PaymentStudents";
 import { ReceiptQueue, usePayments } from "../components/billing/ReceiptQueue";
@@ -92,17 +99,17 @@ export function PaymentsPage() {
   const teacher = loadSession()?.user.role === "TEACHER";
   const [q, setQ] = useState("");
   const query = useDeferredValue(q.trim());
-  const search = useRef<HTMLDivElement>(null);
-  const enter = () => search.current?.querySelector("input")?.focus();
+  const [picking, setPicking] = useState(false);
+  const [cash, setCash] = useState<PaymentStudentRow | null>(null);
   return (
     <BackFrom label="Toʻlovlar">
       <Bleed>
         <PageHead title="Toʻlovlar">
-          <IconButton label="Toʻlov kiritish" icon={<Plus size={22} />} onClick={enter} />
+          <IconButton label="Toʻlov kiritish" icon={<Plus size={22} />} onClick={() => setPicking(true)} />
         </PageHead>
         {/* BR-B05: pul statistikasi faqat ustozga (server ham tekshiradi) */}
         {teacher && <PaymentsHero />}
-        <div className="px-4 md:px-0" ref={search}>
+        <div className="px-4 md:px-0">
           <SearchBox
             value={q}
             onChange={setQ}
@@ -117,6 +124,15 @@ export function PaymentsPage() {
           </div>
         )}
       </Bleed>
+      <PaymentPicker
+        open={picking}
+        onClose={() => setPicking(false)}
+        onPick={(s) => {
+          setPicking(false);
+          setCash(s);
+        }}
+      />
+      <CashSheet student={cash && { ...cash, price: cash.priceUzs }} onClose={() => setCash(null)} />
     </BackFrom>
   );
 }
