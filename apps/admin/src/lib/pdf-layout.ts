@@ -56,13 +56,26 @@ function fitWidths(rows: string[][], measure: Measure) {
 export const introHeight = (lines: number) =>
   TITLE_SIZE * 1.5 + Math.max(0, lines - 1) * INTRO_SIZE * 1.6 + 8;
 
-export function layoutTable(cells: CsvCell[][], measure: Measure, introLines: number): TableLayout {
+/** headRows: sarlavha qatorlari soni (guruh sarlavhasi bilan 2); introPt: birinchi sahifa tepa bloki balandligi (pt) */
+export interface LayoutOpts {
+  headRows?: number;
+  introPt?: number;
+}
+
+export function layoutTable(
+  cells: CsvCell[][],
+  measure: Measure,
+  introLines: number,
+  opts: LayoutOpts = {},
+): TableLayout {
   const rows = cells.map((r) => r.map(cellText));
   const [head = [], ...body] = rows;
   const { page, font, widths } = fitWidths(rows.length ? rows : [[""]], measure);
   const rowH = Math.round(font * 1.9 * 10) / 10;
   const room = (first: boolean) =>
-    Math.floor((page.h - MARGIN * 2 - FOOTER - (first ? introHeight(introLines) : 0)) / rowH) - 1;
+    Math.floor(
+      (page.h - MARGIN * 2 - FOOTER - (first ? (opts.introPt ?? introHeight(introLines)) : 0)) / rowH,
+    ) - (opts.headRows ?? 1);
   const pages: string[][][] = [];
   let rest = body;
   do {
