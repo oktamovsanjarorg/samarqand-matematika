@@ -55,7 +55,7 @@ test("BR-B09, T-214, T-215: ustoz naqd toʻlovni kartada qayd etadi, roʻyxat, t
   // Mini App: obuna faol, tarixda "Naqd", naqd to'lash yo'li tariflar narxi bilan
   await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/billing");
   await expect(page.getByTestId("active")).toContainText("Toʻlangan");
-  await expect(page.getByTestId("history")).toContainText("Naqd");
-  await expect(page.getByTestId("cash")).toContainText(`${plan} · 30 kun`);
+  await expect(page.getByTestId("history")).toContainText("naqd");
+  await expect(page.getByTestId("cash")).toContainText(`${plan}, 30 kun`);
   await page.screenshot({ path: "e2e/.results/miniapp-cash.png", fullPage: true });
 });
