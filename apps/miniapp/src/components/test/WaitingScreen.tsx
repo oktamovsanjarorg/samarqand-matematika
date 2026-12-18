@@ -25,7 +25,7 @@ export function WaitingScreen(p: { label: string; closesAt: string; back: { to: 
   return (
     <Screen>
       <Hero label={p.label} value={`Natija ${formatStamp(p.closesAt)} dan keyin chiqadi`} testId="waiting">
-        <p className="mt-1">Bot xabar beradi, kutib turish shart emas</p>
+        <p className="mt-1">Toʻgʻri javoblar ham oyna yopilgach chiqadi. Bot xabar beradi.</p>
       </Hero>
       <Block flush>
         <LinkRow
