@@ -2,7 +2,6 @@ import type { StudentWeeklyRow, WeeklyAttemptView } from "@samarqand/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../store/auth";
 import { api, post } from "./api";
-import { FRESH_MS } from "./me";
 
 /** Haftalik testlar ro'yxati: faqat o'quvchida (ota-onaga yopiq) */
 export function useWeeklyList() {
@@ -11,7 +10,7 @@ export function useWeeklyList() {
     queryKey: ["weekly"],
     queryFn: () => api<StudentWeeklyRow[]>("/weekly"),
     enabled: isStudent,
-    staleTime: FRESH_MS,
+    staleTime: 0,
   });
 }
 

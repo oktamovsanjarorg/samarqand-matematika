@@ -22,20 +22,21 @@ test("T-191: qayta ochilganda oxirgi holat kirishni kutmasdan chiziladi, boshqa 
   await expect(page.getByText("Salom, Kesh")).toBeVisible();
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).join())).toContain(`skd-q:${s.tg}`);
 
-  // Qayta ochish: kirish javobi ushlab turiladi, sahifa baribir keshdan chiziladi
+  // Qayta ochish: kirish javobi ushlab turiladi, sahifa baribir keshdan chiziladi.
+  // t1218: sahifa so'rovlari kirishni kutmay initData bilan (tma) ketadi va 401 olmaydi
+  const early: { status: number; auth: string }[] = [];
+  page.on("response", async (r) => {
+    if (!r.url().includes("/api/me/")) return;
+    early.push({ status: r.status(), auth: (await r.request().headerValue("authorization")) ?? "" });
+  });
   const release = await holdLogin(page);
   await openAsTelegram(page, { id: s.tg, first_name: "Kesh" });
   await expect(page.getByText("Salom, Kesh")).toBeVisible();
   await expect(page.getByRole("navigation")).toBeVisible();
   await page.screenshot({ path: "e2e/.results/miniapp-instant-cache.png" });
-  // Kirish tugagach sahifa so'rovlari token bilan ketadi (401'siz)
-  const statuses: number[] = [];
-  page.on("response", (r) => {
-    if (r.url().includes("/api/me/")) statuses.push(r.status());
-  });
+  await expect.poll(() => early.length).toBeGreaterThan(0);
+  expect(early.every((x) => x.status === 200 && x.auth.startsWith("tma "))).toBe(true);
   release();
-  await expect.poll(() => statuses.length).toBeGreaterThan(0);
-  expect(statuses.filter((x) => x === 401)).toEqual([]);
 
   // Shu telefonda boshqa akkaunt: oldingi o'quvchining ma'lumoti chizilmaydi
   const releaseOther = await holdLogin(page);

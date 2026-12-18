@@ -23,6 +23,15 @@ function zodInEntry(bundle) {
 }
 
 /**
+ * t1218: asosiy shrift (lotin, variable) HTML bilan birga so'raladi. Aks holda u CSS yuklanib sahifa chizilgandan
+ * keyin topiladi: sekin internetda bir aylanish kech keladi va matn chizilgach shrift almashadi.
+ */
+function fontPreload(bundle, base) {
+  const font = Object.keys(bundle ?? {}).find((f) => /-latin-wght-normal-[^/]+\.woff2$/.test(f));
+  return font ? `<link rel="preload" href="${base}${font}" as="font" type="font/woff2" crossorigin>` : "";
+}
+
+/**
  * T-365: tez birinchi ekran (Mini App va admin).
  * 1. Logotip, uslubi va tokenlar index.html ichida: tarmoqdan hech narsa kutmay chiziladi.
  * 2. Asosiy CSS havolasi logotipdan keyin turadi: head'dagi CSS butun sahifani, shu jumladan logotipni to'sardi.
@@ -60,7 +69,8 @@ export function splash({ boot } = {}) {
         return rest
           .replace(
             /<title>/,
-            () => `${style}\n    ${boot ? `<script src="${base}${file}"></script>\n    ` : ""}<title>`,
+            () =>
+              `${style}\n    ${fontPreload(ctx.bundle, base)}${boot ? `<script src="${base}${file}"></script>\n    ` : ""}<title>`,
           )
           .replace(
             '<div id="root">',

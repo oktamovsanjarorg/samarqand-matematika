@@ -10,12 +10,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../store/auth";
 import { api } from "./api";
 
-/**
- * t1218: "har ochilishda yangilanadi" ro'yxatlari uchun. 0 bo'lsa bitta ochilishda har yangi komponent (masalan
- * "Bugun"ning skeletdan keyingi bloklari) shu so'rovni qaytadan yuborardi. Topshirilgandan keyin baribir invalidate.
- */
-export const FRESH_MS = 15_000;
-
 export const useProfile = () =>
   useQuery({ queryKey: ["profile"], queryFn: () => api<MyProfile>("/me/profile") });
 
@@ -26,7 +20,7 @@ export function useStats() {
     queryKey: ["stats"],
     queryFn: () => api<MyStats>("/me/stats"),
     enabled: isStudent,
-    staleTime: FRESH_MS,
+    staleTime: 0,
   });
 }
 
