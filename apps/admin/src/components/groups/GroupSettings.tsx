@@ -132,7 +132,7 @@ export function GroupSettings({ g }: { g: AdminGroupDetail }) {
   return (
     <>
       <SettingsForm g={g} teacher={teacher} />
-      {teacher && <GroupBillingBlock key={JSON.stringify(g.billing)} g={g} />}
+      {teacher && <GroupBillingBlock g={g} />}
       <Block flush>
         <ul>
           {/* T-119: e'lonni faqat ustoz yuboradi (T-116) */}
