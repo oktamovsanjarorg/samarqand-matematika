@@ -4,9 +4,9 @@ import { cx } from "./cx";
 export type ChipStatus = "PRESENT" | "LATE" | "ABSENT";
 
 const LOOK = {
-  PRESENT: { mark: "✓", word: "keldi", tone: "bg-success/10 text-success" },
-  LATE: { mark: "⏱", word: "kechikdi", tone: "bg-accent/10 text-accent" },
-  ABSENT: { mark: "✕", word: "kelmadi", tone: "bg-danger/10 text-danger" },
+  PRESENT: { mark: "✔️", word: "keldi", tone: "bg-success/10 text-success" },
+  LATE: { mark: "🕒", word: "kechikdi", tone: "bg-accent/10 text-accent" },
+  ABSENT: { mark: "❌", word: "kelmadi", tone: "bg-danger/10 text-danger" },
 } as const;
 
 /** "2026-12-12" → "12.12" */
@@ -16,7 +16,7 @@ export function chipDate(date: string): string {
 }
 
 /**
- * Davomat belgilari: har dars uchun sana + belgi + so'z (rang bilan birga, faqat rangga tayanmaydi).
+ * Davomat belgilari: har dars uchun sana + belgi (✔️ keldi, 🕒 kechikdi, ❌ kelmadi); so'z tooltip va ekran o'quvchi uchun. Faqat rangga tayanmaydi.
  * `rows` tartibi saqlanadi: eskisi chapda, eng yangisi o'ngda (chaqiruvchi tartiblaydi).
  */
 export function AttendanceChips(props: { rows: { date: string; status: ChipStatus }[]; label: string }) {
@@ -36,7 +36,7 @@ export function AttendanceChips(props: { rows: { date: string; status: ChipStatu
           >
             <span aria-hidden="true">{l.mark}</span>
             <span className="tabular-nums">{chipDate(r.date)}</span>
-            <span className="font-normal">{l.word}</span>
+            <span className="sr-only">{l.word}</span>
           </li>
         );
       })}

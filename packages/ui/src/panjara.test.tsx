@@ -62,6 +62,7 @@ describe("AttendanceChips", () => {
     const out = html(<AttendanceChips rows={rows} label="3 darsdan 2 tasiga keldi" />);
     expect(out).toContain('aria-label="3 darsdan 2 tasiga keldi"');
     expect(out).toContain("12.12");
+    expect(out).toContain("🕒");
     expect(out).toContain("kechikdi");
     expect(out).toContain("kelmadi");
     expect(out.indexOf("10.12")).toBeLessThan(out.indexOf("14.12"));

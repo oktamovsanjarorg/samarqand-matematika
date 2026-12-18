@@ -41,8 +41,8 @@ test("Oʻquvchi kartasi → Davomat: uchburchak oʻrniga sana + belgi + soʻz ch
   const school = page.getByTestId("card-school");
   const chips = school.getByTestId("attendance-chips");
   await expect(chips.locator("li")).toHaveCount(5);
-  await expect(chips.locator("li").first()).toContainText("keldi");
-  await expect(chips.locator("li").last()).toContainText("kechikdi");
+  await expect(chips.locator("li").first()).toContainText("✔️");
+  await expect(chips.locator("li").last()).toContainText("🕒");
   for (const [name, width] of [
     ["desktop", 1280],
     ["mobil", 390],
