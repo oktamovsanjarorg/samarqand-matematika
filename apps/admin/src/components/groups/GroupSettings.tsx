@@ -8,6 +8,7 @@ import { buildSchedule, scheduleParts } from "../../lib/group-schedule";
 import { loadSession } from "../../lib/session";
 import { LinkRow } from "../today/LinkRow";
 import { DeleteGroup } from "./DeleteGroup";
+import { GroupBillingBlock } from "./GroupBillingBlock";
 import { ScheduleFields } from "./ScheduleFields";
 
 const digits = (v: string) => v.replace(/[^\d\s]/g, "");
@@ -131,6 +132,7 @@ export function GroupSettings({ g }: { g: AdminGroupDetail }) {
   return (
     <>
       <SettingsForm g={g} teacher={teacher} />
+      {teacher && <GroupBillingBlock g={g} />}
       <Block flush>
         <ul>
           {/* T-119: e'lonni faqat ustoz yuboradi (T-116) */}

@@ -14,6 +14,7 @@ import {
 import {
   cardInput,
   cashPaymentBody,
+  paidUntilBody,
   debtRemindInput,
   followUpInput,
   ERROR_CODES,
@@ -35,6 +36,7 @@ import { CashPaymentsService } from "./cash-payments.service";
 import { DebtorsService } from "./debtors.service";
 import { ForecastService } from "./forecast.service";
 import { IncomeService } from "./income.service";
+import { PaidUntilService } from "./paid-until.service";
 import { PaymentStudentsService } from "./payment-students.service";
 import { PlansService } from "./plans.service";
 import { StudentPricingService } from "./student-pricing.service";
@@ -58,6 +60,7 @@ export class AdminBillingController {
     private readonly debtors: DebtorsService,
     private readonly forecast: ForecastService,
     private readonly pricing: StudentPricingService,
+    private readonly paidUntil: PaidUntilService,
   ) {}
 
   /**
@@ -104,6 +107,14 @@ export class AdminBillingController {
   @Roles("TEACHER")
   async setPricing(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
     await this.pricing.set(u.sub, id, parseBody(studentPricingBody, body));
+  }
+
+  /** t1218: "sanadan sanagacha" guruhda to'langan sanani tahrirlash (sabab bilan, auditga); faqat ustoz */
+  @Put("students/:id/paid-until")
+  @HttpCode(204)
+  @Roles("TEACHER")
+  async setPaidUntil(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
+    await this.paidUntil.set(u.sub, id, parseBody(paidUntilBody, body));
   }
 
   @Get("payments")

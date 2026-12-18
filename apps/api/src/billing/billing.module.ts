@@ -8,6 +8,7 @@ import { DebtorsService } from "./debtors.service";
 import { ForecastService } from "./forecast.service";
 import { IncomeService } from "./income.service";
 import { ParentBillingController } from "./parent-billing.controller";
+import { PaidUntilService } from "./paid-until.service";
 import { PaymentStudentsService } from "./payment-students.service";
 import { PaymentsService } from "./payments.service";
 import { PlansService } from "./plans.service";
@@ -23,6 +24,7 @@ import { SubscriptionReminders } from "./subscription-reminders";
     AdminPaymentsService,
     CashPaymentsService,
     StudentPricingService,
+    PaidUntilService,
     IncomeService,
     ForecastService,
     DebtorsService,

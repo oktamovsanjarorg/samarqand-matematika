@@ -57,7 +57,10 @@ export class StudentCardService {
           select: MY_PAYMENT_SELECT,
         }),
         mockHistory(this.prisma, id, { now, take: 6 }),
-        this.prisma.studentProfile.findUnique({ where: { userId: id }, select: PRICE_SELECT }),
+        this.prisma.studentProfile.findUnique({
+          where: { userId: id },
+          select: { ...PRICE_SELECT, group: { select: { priceUzs: true, billingMode: true } } },
+        }),
       ]);
     return {
       student,
@@ -69,6 +72,7 @@ export class StudentCardService {
         mode: facts.mode,
       },
       paidUntil,
+      billingMode: price?.group?.billingMode ?? "ROLLING",
       priceUzs: monthlyPrice(price),
       reasons,
       weak: recs.items,

@@ -51,7 +51,7 @@ Course → Topic → Lesson (body: Markdown + LaTeX, videoUrl, isFree, isPublish
 ## Guruhlar va davomat
 
 ```
-Group (name, schedule, isActive) ← StudentProfile.groupId (bitta guruh, BR-G01)
+Group (name, schedule, isActive, billingMode ROLLING|CALENDAR|TERM + billingDay | termEndsAt: to'lov turi, BR-B13) ← StudentProfile.groupId (bitta guruh, BR-G01)
 Attendance (userId, groupId, date, status PRESENT|ABSENT|LATE, homework, note, markedBy, notifiedStatus, notifiedHomework, notifiedNote): o'quvchi va kun bo'yicha bitta (BR-G02); notified* o'quvchi va ota-onaga oxirgi yuborilgan xabar (BR-G03)
 ```
 

@@ -5,6 +5,7 @@ import { daysLeft, formatDate } from "../../lib/labels";
 import { usePermissions } from "../../lib/permissions";
 import { loadSession } from "../../lib/session";
 import { EmptyState } from "../ui";
+import { PaidUntilEdit } from "./PaidUntilEdit";
 import { PaymentHistory } from "./PaymentHistory";
 import { PricingBlock } from "./PricingBlock";
 
@@ -25,7 +26,12 @@ export function BillingTab({ c, onPay }: { c: AdminStudentCard; onPay: () => voi
         label={until ? "Toʻlangan" : "Toʻlov"}
         value={until ? `${formatDate(until).slice(0, 10)} gacha` : free ? "Bepul" : "Faol obuna yoʻq"}
       >
-        {until && <p className="text-sub text-white/85">yana {daysLeft(until)} kun</p>}
+        {until && (
+          <div className="flex items-center gap-2">
+            <p className="text-sub text-white/85">yana {daysLeft(until)} kun</p>
+            {teacher && c.billingMode === "ROLLING" && <PaidUntilEdit id={c.student.id} until={until} />}
+          </div>
+        )}
         {canPay && (
           <Button variant="inverse" wide className="mt-3" icon={<Plus size={18} />} onClick={onPay}>
             Toʻlov kiritish

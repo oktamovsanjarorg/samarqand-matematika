@@ -6,6 +6,7 @@ import {
   type AttendanceStatus,
   type HomeworkStatus,
 } from "./groups-consts";
+import type { GroupBilling } from "./group-billing";
 
 export * from "./groups-consts";
 
@@ -36,6 +37,8 @@ export interface AdminGroupRow {
   schedule: string | null;
   /** T-291: guruh oylik narxi; null bo'lsa tarif narxi */
   priceUzs: number | null;
+  /** t1218: to'lov turi (guruh bo'yicha qarz va muddat shunga qarab hisoblanadi) */
+  billing: GroupBilling;
   isActive: boolean;
   studentCount: number;
   /** Bugun (Toshkent) davomat to'liq belgilangan: hamma a'zoga belgi qo'yilgan (T-217, T-253) */

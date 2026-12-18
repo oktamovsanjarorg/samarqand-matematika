@@ -1,3 +1,4 @@
+import type { GroupBillingMode } from "./group-billing";
 import type { MyPayment } from "./billing";
 import type { StudentOfflineResult } from "./offline";
 import type { ChildWeeklyRow } from "./parent";
@@ -58,6 +59,8 @@ export interface AdminStudentCard {
   access: MyProfile["access"];
   /** Faol obuna qachongacha (T-094); faol obuna yo'q bo'lsa null */
   paidUntil: string | null;
+  /** t1218: o'quvchi guruhining to'lov turi (guruhsiz: ROLLING); sana tahriri faqat ROLLING'da */
+  billingMode: GroupBillingMode;
   /** T-398: oylik narxi (guruh narxi chegirma bilan); guruhda narx yo'q yoki bepul bo'lsa null */
   priceUzs: number | null;
   reasons: AttentionReason[];
