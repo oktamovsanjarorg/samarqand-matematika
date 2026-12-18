@@ -5,6 +5,7 @@ import {
   type StudentOfflineDetail,
   type StudentOfflineResult,
 } from "@samarqand/shared";
+import type { Prisma } from "@samarqand/db";
 import type { JwtUser } from "../auth/decorators";
 import { PrismaService } from "../prisma/prisma.service";
 import { asRasch, asSections, day } from "./offline-views";
@@ -89,9 +90,26 @@ export class MyOfflineService {
   }
 
   /** O'quvchi o'ziniki, ota-ona faqat tasdiqlangan farzandiniki; boshqa holatda 404 */
-  async detail(viewer: JwtUser, id: string): Promise<StudentOfflineDetail> {
+  detail(viewer: JwtUser, id: string): Promise<StudentOfflineDetail> {
     const owner =
       viewer.role === "PARENT" ? { user: { student: childWhere(viewer) } } : { userId: viewer.sub };
+    return this.load(id, owner);
+  }
+
+  /** Xodim o'quvchi kartasidan: o'quvchining bitta natijasi, ko'rinishi o'quvchinikidek */
+  staffDetail(userId: string, id: string): Promise<StudentOfflineDetail> {
+    return this.load(id, { userId });
+  }
+
+  /** Xodim: o'quvchining barcha (e'lon qilingan) natijalari batafsil, yuklab olish uchun */
+  async staffAll(userId: string): Promise<StudentOfflineDetail[]> {
+    const list = await this.list(userId);
+    const out: StudentOfflineDetail[] = [];
+    for (const x of list) out.push(await this.load(x.id, { userId }));
+    return out;
+  }
+
+  private async load(id: string, owner: Prisma.OfflineResultWhereInput): Promise<StudentOfflineDetail> {
     const r = await this.prisma.offlineResult.findFirst({
       where: { id, ...owner, ...PUBLISHED },
       select: {

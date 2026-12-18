@@ -44,10 +44,11 @@ export async function seedWeekly(request: APIRequestContext) {
     isPublished: true,
   };
   const w = await apiPost<{ id: string }>(request, "/admin/weekly", admin, body);
-  const close = () =>
+  /** agoMs: oyna qancha oldin yopilgan (kichik bo'lsa o'quvchi kartasidagi tarixga tushadi) */
+  const close = (agoMs = 60_000) =>
     request.put(`${API}/admin/weekly/${w.id}`, {
       headers: admin,
-      data: { ...body, opensAt: at(-2 * HOUR), closesAt: at(-60_000) },
+      data: { ...body, opensAt: at(-2 * HOUR), closesAt: at(-agoMs) },
     });
   return { admin, id: w.id, questionIds, close };
 }

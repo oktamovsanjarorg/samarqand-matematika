@@ -19,7 +19,7 @@ import { Bleed } from "../components/today/LinkRow";
 import { EmptyState, ErrorState, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
 import { downloadTable } from "../lib/download";
-import { studentResultRows } from "../lib/results-export";
+import { fetchStudentDetails, studentDetailRows } from "../lib/results-detail";
 
 function Results({ c }: { c: AdminStudentCard }) {
   if (!c.weekly.length && !c.mocks.length && !c.offline.length)
@@ -33,7 +33,13 @@ function Results({ c }: { c: AdminStudentCard }) {
   return (
     <>
       <div className="flex justify-end px-4 md:px-0">
-        <ExportButton onExport={(f) => downloadTable(f, `${name} natijalari`, studentResultRows(c))} />
+        <ExportButton
+          onExport={(f) =>
+            void fetchStudentDetails(c).then((d) =>
+              downloadTable(f, `${name} natijalari`, studentDetailRows(c, d)),
+            )
+          }
+        />
       </div>
       <WeeklySection c={c} />
       <MocksSection c={c} />

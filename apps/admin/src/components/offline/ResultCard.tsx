@@ -1,4 +1,5 @@
 import { Image as ImageIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { downloadPng } from "../../lib/canvas";
 import { resultCardImage } from "../../lib/offline-image";
 import {
@@ -7,6 +8,7 @@ import {
   weakestSection,
   type AdminOfflineResultRow,
   type AdminOfflineTestDetail,
+  type OfflineSectionScore,
 } from "@samarqand/shared";
 import { fmtScore } from "../../lib/offline";
 
@@ -34,8 +36,37 @@ function CardImage({ t, r }: { t: AdminOfflineTestDetail; r: AdminOfflineResultR
 
 export function ResultCard({ t, r }: { t: AdminOfflineTestDetail; r: AdminOfflineResultRow }) {
   const w = t.rasch.items.map((i) => i.w);
-  const secs = sectionScores(t.sections, r.answers, r.score, w);
-  const pts = questionPoints(r.answers, r.score, w);
+  return (
+    <ResultBody
+      view={{
+        scaleMax: t.scaleMax,
+        score: r.score,
+        percent: r.percent,
+        grade: r.grade,
+        answers: r.answers,
+        sections: sectionScores(t.sections, r.answers, r.score, w),
+        points: questionPoints(r.answers, r.score, w),
+      }}
+    >
+      <CardImage t={t} r={r} />
+    </ResultBody>
+  );
+}
+
+export interface ResultView {
+  scaleMax: number;
+  score: number;
+  percent: number;
+  grade: string | null;
+  answers: string;
+  sections: OfflineSectionScore[];
+  points: number[];
+}
+
+/** Natija ko'rinishi: ustoz ro'yxatida ham, o'quvchi kartasidagi oynada ham bir xil */
+export function ResultBody({ view: r, children }: { view: ResultView; children?: ReactNode }) {
+  const secs = r.sections;
+  const pts = r.points;
   const weak = weakestSection(secs);
   const wrong = [...r.answers].flatMap((x, j) => (x === "c" ? [] : [j + 1]));
   return (
@@ -43,7 +74,7 @@ export function ResultCard({ t, r }: { t: AdminOfflineTestDetail; r: AdminOfflin
       <div className="grid grid-cols-3 gap-2 text-center">
         <div className="rounded-lg bg-section p-2">
           <p className="text-xs text-hint">Ball</p>
-          <p className="text-lg font-extrabold">{`${fmtScore(r.score)}/${t.scaleMax}`}</p>
+          <p className="text-lg font-extrabold">{`${fmtScore(r.score)}/${r.scaleMax}`}</p>
         </div>
         <div className="rounded-lg bg-section p-2">
           <p className="text-xs text-hint">Foiz</p>
@@ -82,7 +113,7 @@ export function ResultCard({ t, r }: { t: AdminOfflineTestDetail; r: AdminOfflin
       <p className="text-xs text-hint">
         Xato yoki boʻsh ({wrong.length} ta): {wrong.join(", ") || "yoʻq"}
       </p>
-      <CardImage t={t} r={r} />
+      {children}
     </div>
   );
 }

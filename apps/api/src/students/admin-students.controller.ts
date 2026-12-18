@@ -28,6 +28,7 @@ import {
 } from "@samarqand/shared";
 import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
+import { MyOfflineService } from "../offline/my-offline.service";
 import { AdminStudentsService } from "./admin-students.service";
 import { ManualStudentsService } from "./manual-students.service";
 import { StudentCardService } from "./student-card.service";
@@ -44,6 +45,7 @@ export class AdminStudentsController {
     private readonly manual: ManualStudentsService,
     private readonly merger: StudentMergeService,
     private readonly phones: StudentPhonesService,
+    private readonly offline: MyOfflineService,
   ) {}
 
   /** Bitta o'quvchini oddiy formadan qo'shish (T-240) */
@@ -71,6 +73,18 @@ export class AdminStudentsController {
   @Get(":id")
   one(@CurrentUser() u: JwtUser, @Param("id") id: string) {
     return this.card.get(id, { payments: !paymentsHidden(u.permissions ?? []) });
+  }
+
+  /** Kartadagi offline natija: o'quvchiga ko'rinadigan batafsil natija (har savol, bo'limlar) */
+  @Get(":id/offline-results/:resultId")
+  offlineResult(@Param("id") id: string, @Param("resultId") resultId: string) {
+    return this.offline.staffDetail(id, resultId);
+  }
+
+  /** Kartani Excel/PDF qilib yuklash uchun: hamma offline natijalar batafsil */
+  @Get(":id/offline-results")
+  offlineResults(@Param("id") id: string) {
+    return this.offline.staffAll(id);
   }
 
   /** Qabul qilish (T-185); o'xshash yozuv bo'lsa ham birlashtirilmaydi, buni ustoz o'zi tanlaydi (T-276) */
