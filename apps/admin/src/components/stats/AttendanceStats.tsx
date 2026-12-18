@@ -1,32 +1,35 @@
 import type { MonthStats } from "@samarqand/shared";
-import { Link, useSearchParams } from "react-router-dom";
+import { Block } from "@samarqand/ui";
+import { useSearchParams } from "react-router-dom";
 import { activeGroups, useGroups } from "../../lib/groups";
 import { AttendanceMonthReport } from "../groups/AttendanceMonth";
 import { GroupRail } from "../groups/GroupRail";
-import { StatCard } from "./StatCard";
+import { Meter } from "./Meter";
 import { percent } from "./StudyStats";
 
 function Attendance({ a }: { a: MonthStats["attendance"] }) {
   return (
-    <section className="card space-y-2" aria-label="Davomat guruhlar boʻyicha">
-      <h2 className="font-bold">Davomat guruhlar boʻyicha</h2>
+    <Block title="Davomat guruhlar boʻyicha">
+      <p className="mb-1 text-sub text-hint">
+        Oy boʻyicha {percent(a.rate)}, {a.absent} marta kelmagan
+      </p>
       {a.byGroup.length === 0 ? (
-        <p className="text-sm text-hint">Bu oyda davomat olinmagan</p>
+        <p className="text-sub text-hint">Bu oyda davomat olinmagan</p>
       ) : (
-        <ul className="divide-y divide-hint/15 text-sm">
+        <ul aria-label="Davomat guruhlar boʻyicha">
           {a.byGroup.map((g) => (
-            <li key={g.groupId} className="flex items-center justify-between gap-2 py-2">
-              <Link to={`/groups/${g.groupId}`} className="min-w-0 truncate font-semibold text-link">
-                {g.name}
-              </Link>
-              <span className="shrink-0 tabular-nums text-hint">
-                {g.days} kun · kelmagan {g.absent} · <b className="text-text">{percent(g.rate)}</b>
-              </span>
-            </li>
+            <Meter
+              key={g.groupId}
+              name={g.name}
+              value={percent(g.rate)}
+              percent={g.rate ?? 0}
+              to={`/groups/${g.groupId}`}
+              linkLabel={`${g.name}: ${percent(g.rate)}, ${g.days} kun, ${g.absent} marta kelmagan`}
+            />
           ))}
         </ul>
       )}
-    </section>
+    </Block>
   );
 }
 
@@ -57,15 +60,10 @@ function GroupReport({ month }: { month: string }) {
 export function AttendanceStats({ s, month }: { s: MonthStats; month: string }) {
   return (
     <>
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
-        <StatCard
-          value={percent(s.attendance.rate)}
-          label="Davomat"
-          hint={`${s.attendance.absent} marta kelmagan`}
-        />
-      </div>
       <Attendance a={s.attendance} />
-      <GroupReport month={month} />
+      <div className="px-4 md:px-0">
+        <GroupReport month={month} />
+      </div>
     </>
   );
 }
