@@ -42,12 +42,8 @@ test("Oylik jadvalda katak shu yerning oʻzida tahrirlanadi; guruh tanlovi chapd
   // Jami sonlar: keldi 0, kelmadi 1, kechikdi 0
   await expect(row).toHaveText(/010$/);
 
-  // Katak bosiladi → menyu → "Kechikdi": jadval va jami sonlar darhol, server ham shu
+  // Bir marta bosish holatni aylantiradi: kelmadi → kechikdi (jadval va jami sonlar darhol, server ham shu)
   await cell.click();
-  const menu = page.getByTestId("mark-menu");
-  await expect(menu).toContainText("Oʻquvchi va ota-onasiga xabar boradi");
-  await menu.getByRole("radio", { name: /Kechikdi/ }).click();
-  await expect(menu).toHaveCount(0);
   await expect(row.getByRole("button", { name: /: Kechikdi$/ })).toHaveAttribute("data-cell", "half");
   await expect(row).toHaveText(/001$/);
   await expect
@@ -57,13 +53,28 @@ test("Oylik jadvalda katak shu yerning oʻzida tahrirlanadi; guruh tanlovi chapd
     })
     .toBe("LATE");
 
-  // Esc menyuni yopadi, hech narsa o'zgarmaydi
-  await row.getByRole("button", { name: /: Kechikdi$/ }).click();
+  // Tez ketma-ket bosish: oxirgi holat saqlanadi (kechikdi → keldi → kelmadi → kechikdi)
+  const late = row.getByRole("button", { name: /: Kechikdi$/ });
+  await late.click();
+  await row.getByRole("button", { name: /: Keldi$/ }).click();
+  await row.getByRole("button", { name: /: Kelmadi$/ }).click();
+  await expect(row.getByRole("button", { name: /: Kechikdi$/ })).toHaveAttribute("data-cell", "half");
+  await expect
+    .poll(async () => {
+      const r = await request.get(`${API}/admin/groups/${g.id}/attendance?date=${date}`, { headers: admin });
+      return ((await r.json()) as { rows: { status: string | null }[] }).rows[0]?.status;
+    })
+    .toBe("LATE");
+
+  // O'ng tugma menyu: bugun xabar boradi; Esc yopadi
+  const menu = page.getByTestId("mark-menu");
+  await row.getByRole("button", { name: /: Kechikdi$/ }).click({ button: "right" });
+  await expect(menu).toContainText("Oʻquvchi va ota-onasiga xabar boradi");
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
 
-  // Belgini olib tashlash
-  await row.getByRole("button", { name: /: Kechikdi$/ }).click();
+  // Belgini olib tashlash menyuda
+  await row.getByRole("button", { name: /: Kechikdi$/ }).click({ button: "right" });
   await menu.getByRole("button", { name: "Belgini olib tashlash" }).click();
   await expect(row.getByRole("button", { name: /: Belgi yoʻq$/ })).toHaveAttribute("data-cell", "none");
 
@@ -88,7 +99,6 @@ test("Oylik jadvalda katak shu yerning oʻzida tahrirlanadi; guruh tanlovi chapd
     data: { date, marks: [{ userId, status: "PRESENT" }] },
   });
   await page.reload();
-  await row.getByRole("button", { name: /: Keldi$/ }).click();
-  await expect(menu.getByRole("radio", { name: /Keldi/ })).toHaveAttribute("aria-checked", "true");
+  await expect(row.getByRole("button", { name: /: Keldi$/ })).toHaveAttribute("data-cell", "full");
   await page.screenshot({ path: "e2e/.results/admin-attendance-inline-desktop.png" });
 });
