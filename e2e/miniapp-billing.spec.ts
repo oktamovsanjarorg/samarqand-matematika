@@ -29,7 +29,8 @@ test("BR-B01..B03: o'quvchi tarif tanlaydi, chek yuboradi, tasdiqdan keyin obuna
   const s = await createStudent(request, { fullName: "Obuna Oluvchi", phone: "998901112205" });
   await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" });
   await page.getByRole("link", { name: /Oylik toʻlov/ }).click();
-  await expect(page.getByRole("heading", { name: "Obuna" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Toʻlov" })).toBeVisible();
+  await page.getByRole("button", { name: /Karta orqali toʻlash/ }).click();
   await page.getByRole("radio", { name: new RegExp(plan) }).click();
   await expect(page.getByTestId("card")).toContainText("8600 0000 0000 0000");
   await page.getByLabel("Chek rasmi").setInputFiles({ name: "chek.png", mimeType: "image/png", buffer: png });
@@ -58,8 +59,9 @@ test("BR-B01..B03: o'quvchi tarif tanlaydi, chek yuboradi, tasdiqdan keyin obuna
   );
 
   await page.reload();
-  await expect(page.getByTestId("active")).toContainText("Obuna faol");
-  await expect(page.getByTestId("history")).toContainText("Tasdiqlandi");
+  await expect(page.getByTestId("active")).toContainText("Toʻlangan");
+  await expect(page.getByTestId("history")).toContainText("karta");
+  await expect(page.getByTestId("history")).not.toContainText("Tekshirilmoqda");
   await page.screenshot({ path: "e2e/.results/miniapp-billing-active.png", fullPage: true });
   expect(planId).toBeTruthy();
 });

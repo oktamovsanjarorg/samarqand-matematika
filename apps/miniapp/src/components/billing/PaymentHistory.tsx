@@ -1,61 +1,71 @@
 import { formatSum, type MyPayment, type PaymentStatus } from "@samarqand/shared";
-import { formatDate, useCancelPayment } from "../../lib/billing";
+import { Block, Button, List, Row, Tag } from "@samarqand/ui";
+import { Banknote, CreditCard } from "lucide-react";
+import { useCancelPayment } from "../../lib/billing";
+import { uzDay } from "../../lib/today";
+import { resultDay } from "../results/results";
 
-const STATUS: Record<PaymentStatus, { label: string; tone: string }> = {
-  PENDING: { label: "Tekshirilmoqda", tone: "bg-hint/10 text-hint" },
-  APPROVED: { label: "Tasdiqlandi", tone: "bg-success/10 text-success" },
-  REJECTED: { label: "Rad etildi", tone: "bg-danger/10 text-danger" },
+/** Tasdiqlangan to'lovda belgi yo'q: belgi faqat e'tibor kerak bo'lsa (DESIGN.md) */
+const STATUS: Partial<Record<PaymentStatus, { label: string; tone: "warn" | "bad" }>> = {
+  PENDING: { label: "Tekshirilmoqda", tone: "warn" },
+  REJECTED: { label: "Rad etildi", tone: "bad" },
 };
 
 /** Kim yuborgani (T-121): ota-ona sahifasida farzand yuborgani, o'quvchida ota-ona yuborgani belgilanadi */
 const by = (p: MyPayment, parent: boolean) =>
   parent ? (p.byParent ? null : "Farzandingiz yubordi") : p.byParent ? "Ota-onangiz yubordi" : null;
 
-/** parent: ota-ona faqat o'zi yuborgan chekni bekor qiladi (BR-B07) */
-export function PaymentHistory({
-  payments,
-  base,
-  parent,
-}: {
+interface Props {
   payments: MyPayment[];
   base: string;
   parent: boolean;
-}) {
+}
+
+/** parent: ota-ona faqat o'zi yuborgan chekni bekor qiladi (BR-B07) */
+export function PaymentHistory({ payments, base, parent }: Props) {
   const cancel = useCancelPayment(base);
   if (payments.length === 0) return null;
   return (
-    <section className="card space-y-3" data-testid="history">
-      <h2 className="font-bold">Toʻlovlar</h2>
-      <ul className="space-y-3">
-        {payments.map((p) => (
-          <li key={p.id} className="space-y-1">
-            <div className="flex items-center gap-2 text-sm">
-              <span className="min-w-0 flex-1">
-                <b>{p.planName}</b> · {formatSum(p.amountUzs)} soʻm
-              </span>
-              <span className={`rounded-lg px-2 py-0.5 text-xs font-semibold ${STATUS[p.status].tone}`}>
-                {STATUS[p.status].label}
-              </span>
-            </div>
-            <p className="text-xs text-hint">
-              {formatDate(p.createdAt)}
-              {p.method === "CASH" ? " · Naqd" : by(p, parent) && ` · ${by(p, parent)}`}
-            </p>
-            {p.reviewNote && <p className="text-sm text-danger">Sabab: {p.reviewNote}</p>}
-            {p.status === "PENDING" && (!parent || p.byParent) && (
-              <button
-                type="button"
-                onClick={() => cancel.mutate(p.id)}
-                disabled={cancel.isPending}
-                className="text-sm font-semibold text-link"
-              >
-                Chekni bekor qilish
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-      {cancel.error && <p className="text-sm text-danger">{cancel.error.message}</p>}
-    </section>
+    <Block flush title="Toʻlovlar tarixi" testId="history">
+      <List>
+        {payments.map((p) => {
+          const Icon = p.method === "CASH" ? Banknote : CreditCard;
+          const status = STATUS[p.status];
+          const who = p.method === "CASH" ? null : by(p, parent);
+          return (
+            <Row
+              key={p.id}
+              icon={<Icon size={22} aria-hidden />}
+              title={uzDay(resultDay(p.createdAt))}
+              sub={
+                <>
+                  {p.planName}, {p.method === "CASH" ? "naqd" : "karta"}
+                  {who && <span className="block">{who}</span>}
+                  {p.reviewNote && <span className="block text-danger">Sabab: {p.reviewNote}</span>}
+                  {p.status === "PENDING" && (!parent || p.byParent) && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="mt-1.5"
+                      onClick={() => cancel.mutate(p.id)}
+                      disabled={cancel.isPending}
+                    >
+                      Chekni bekor qilish
+                    </Button>
+                  )}
+                </>
+              }
+              value={
+                <span className="flex flex-col items-end gap-1">
+                  {formatSum(p.amountUzs)}
+                  {status && <Tag tone={status.tone}>{status.label}</Tag>}
+                </span>
+              }
+            />
+          );
+        })}
+      </List>
+      {cancel.error && <p className="px-4 pb-3 text-sub text-danger">{cancel.error.message}</p>}
+    </Block>
   );
 }

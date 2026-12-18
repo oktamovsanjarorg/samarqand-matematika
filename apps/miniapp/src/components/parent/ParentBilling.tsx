@@ -1,14 +1,12 @@
 import { formatSum, type BillingView } from "@samarqand/shared";
-import { Block, Hero, List, Note, Row } from "@samarqand/ui";
-import { ChevronDown, ChevronRight, CreditCard } from "lucide-react";
-import { useState } from "react";
+import { Block, Hero } from "@samarqand/ui";
 import { useBackButton } from "../../hooks/useBackButton";
 import { billingBase, useBilling } from "../../lib/billing";
 import { formatDay } from "../../lib/me";
 import { useChildren } from "../../lib/parent";
 import { uzDay } from "../../lib/today";
 import { PaymentHistory } from "../billing/PaymentHistory";
-import { ReceiptForm } from "../billing/ReceiptForm";
+import { CardPay } from "../billing/CardPay";
 import { ErrorState } from "../states";
 import { useChildSummary } from "./Child";
 import { Loading, ParentScreen } from "./ParentScreen";
@@ -55,39 +53,6 @@ function Cash({ v }: { v: BillingView }) {
   );
 }
 
-/** Karta yo'li bosilganda ochiladi: ko'pchilik naqd to'laydi (BR-B09) */
-function Card({ v, base }: { v: BillingView; base: string }) {
-  const [open, setOpen] = useState(false);
-  if (v.payments.some((p) => p.status === "PENDING"))
-    return (
-      <Block testId="pending">
-        <Note>Chekingiz tekshirilmoqda. Tasdiqlansa, bot orqali xabar keladi.</Note>
-      </Block>
-    );
-  if (!v.card || !v.plans.length) return null;
-  const Arrow = open ? ChevronDown : ChevronRight;
-  return (
-    <>
-      <Block flush>
-        <List>
-          <Row
-            icon={<CreditCard size={20} aria-hidden />}
-            title="Karta orqali toʻlash"
-            sub="Pul oʻtkazib, chek rasmini yuborasiz"
-            value={<Arrow size={18} className="text-hint" aria-hidden />}
-            onClick={() => setOpen(!open)}
-          />
-        </List>
-      </Block>
-      {open && (
-        <div className="px-4 md:px-0">
-          <ReceiptForm view={v} base={base} />
-        </div>
-      )}
-    </>
-  );
-}
-
 /** Farzand uchun to'lov (T-121, BR-B07): naqd (BR-B09) yoki karta */
 export function ParentBilling({ studentId }: { studentId: string }) {
   const base = billingBase(studentId);
@@ -106,10 +71,8 @@ export function ParentBilling({ studentId }: { studentId: string }) {
       </header>
       <Status v={v} full={full} />
       <Cash v={v} />
-      <Card v={v} base={base} />
-      <div className="px-4 empty:hidden md:px-0">
-        <PaymentHistory payments={v.payments} base={base} parent />
-      </div>
+      <CardPay v={v} base={base} />
+      <PaymentHistory payments={v.payments} base={base} parent />
     </ParentScreen>
   );
 }

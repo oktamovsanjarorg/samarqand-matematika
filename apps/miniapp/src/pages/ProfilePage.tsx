@@ -1,38 +1,37 @@
-import { ROLE_LABELS } from "@samarqand/shared";
 import { ParentProfile } from "../components/parent/ParentProfile";
-import { ProgressSection } from "../components/home/progress/ProgressSection";
-import { LinkList, STUDENT_LINKS } from "../components/profile/HistoryLinks";
-import { NameEditor } from "../components/profile/NameEditor";
-import { SchoolCard } from "../components/profile/SchoolCard";
+import { Achievements } from "../components/profile/Achievements";
+import { Family } from "../components/profile/Family";
+import { ProfileHead } from "../components/profile/ProfileHead";
+import { ProfileLinks } from "../components/profile/ProfileLinks";
 import { useProfile, useSchool } from "../lib/me";
 import { useAuth } from "../store/auth";
 
-export function ProfilePage() {
-  const user = useAuth((s) => s.user);
-  const profile = useProfile();
+/** O'quvchi profili (R-04, ilova-12) */
+function StudentProfilePage({ id, fallback }: { id: string; fallback: string }) {
+  const fullName = useProfile().data?.fullName;
   const school = useSchool().data;
-  if (!user) return null;
-  if (user.role === "PARENT") return <ParentProfile />;
-  const name = profile.data?.fullName ?? [user.firstName, user.lastName].filter(Boolean).join(" ");
+  const staff = useAuth((s) => !!s.user?.staffView);
+  const group = school && (school.group?.name ?? "Guruhga biriktirilmagan");
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-extrabold">Profil</h1>
-      <div className="card flex items-center gap-3 border-0 bg-brand text-white">
-        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-section text-xl font-extrabold text-brand">
-          {name.charAt(0).toUpperCase()}
-        </span>
-        <div className="min-w-0">
-          <p className="truncate text-lg font-extrabold">{name}</p>
-          <p className="text-sm text-white/90">{ROLE_LABELS[user.role]}</p>
-        </div>
-      </div>
-      {/* Xodim ko'rinishida emas: u o'quvchining ismini panelda o'zgartiradi */}
-      {user.role === "STUDENT" && !user.staffView && profile.data?.fullName && (
-        <NameEditor name={profile.data.fullName} />
-      )}
-      {school && <SchoolCard s={school} />}
-      {user.role === "STUDENT" && <ProgressSection />}
-      {user.role === "STUDENT" && <LinkList links={STUDENT_LINKS} label="Ustoz va obuna" />}
+    <div className="-mx-4 -mt-4 flex flex-col gap-2.5 pb-3.5 md:mx-auto md:max-w-xl">
+      {/* Xodim ko'rinishida ism panelda o'zgartiriladi */}
+      <ProfileHead
+        id={id}
+        name={fullName ?? fallback}
+        sub={group ?? undefined}
+        editable={staff ? undefined : (fullName ?? undefined)}
+      />
+      <ProfileLinks school={school} />
+      {school && <Family parents={school.parents} />}
+      <Achievements />
     </div>
   );
+}
+
+export function ProfilePage() {
+  const user = useAuth((s) => s.user);
+  if (!user) return null;
+  if (user.role === "PARENT") return <ParentProfile />;
+  const fallback = [user.firstName, user.lastName].filter(Boolean).join(" ");
+  return <StudentProfilePage id={user.id} fallback={fallback} />;
 }
