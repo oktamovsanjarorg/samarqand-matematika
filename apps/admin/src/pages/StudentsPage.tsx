@@ -11,6 +11,7 @@ import { Inbox, REVIEW_PATH } from "../components/students/Inbox";
 import { ManualAdd } from "../components/students/ManualAdd";
 import { StudentRow } from "../components/students/StudentRow";
 import { StudentTable } from "../components/students/StudentTable";
+import { UNGROUPED, UNGROUPED_LABEL, Ungrouped } from "../components/students/Ungrouped";
 import { Bleed, PageHead } from "../components/today/LinkRow";
 import { SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
@@ -28,7 +29,7 @@ const EMPTY: Record<ListFilter, string> = {
   unpaid: "Hamma toʻlagan",
 };
 
-/** Guruh tanlovi: "Hamma guruh", guruhlar (T-297: ko'p bosilgani oldinda), "Guruhsiz" */
+/** Guruh tanlovi: "Hamma guruh" va faol guruhlar (T-297: ko'p bosilgani oldinda). Guruhsiz guruh emas (BR-S13) */
 function useGroupOptions() {
   const groups = useGroups();
   const [usage] = useState(readGroupUsage);
@@ -39,7 +40,6 @@ function useGroupOptions() {
       label: g.name,
       count: g.studentCount,
     })),
-    { value: "none", label: "Guruhsiz" },
   ];
   return { groups: groups.data ?? [], options };
 }
@@ -163,7 +163,9 @@ function useStudents(filter: ListFilter, query: string, group: string) {
 }
 
 function appliedOf(url: ReturnType<typeof useListParams>, groups: { value: string; label: string }[]) {
-  const group = url.group && groups.find((o) => o.value === url.group)?.label;
+  const group =
+    url.group &&
+    (url.group === UNGROUPED ? UNGROUPED_LABEL : groups.find((o) => o.value === url.group)?.label);
   return [
     ...(url.filter === "all"
       ? []
@@ -205,7 +207,7 @@ function Students() {
           url.closeAdd();
         }}
         groups={groups}
-        defaultGroup={url.group === "none" ? "" : url.group}
+        defaultGroup={url.group === UNGROUPED ? "" : url.group}
       />
       <FilterSheet
         open={filtering}
@@ -215,7 +217,7 @@ function Students() {
         groups={options}
         group={url.group}
         onGroup={(id) => {
-          if (id && id !== "none") bumpGroupUsage(id);
+          if (id && id !== UNGROUPED) bumpGroupUsage(id);
           url.setGroup(id);
         }}
         sort={sort}
@@ -227,12 +229,13 @@ function Students() {
       {list.data && <WhoSwitch rows={list.data} who={url.who} onChange={url.setWho} />}
       <Applied items={applied} />
       <Inbox />
+      <Ungrouped hidden={url.group !== ""} to={`?group=${UNGROUPED}`} />
       <StudentList
         list={list}
         rows={rows}
         filter={url.filter}
         who={url.who}
-        showGroup={url.group === "" || url.group === "none"}
+        showGroup={url.group === "" || url.group === UNGROUPED}
         searching={query !== ""}
       />
     </Bleed>

@@ -140,8 +140,10 @@ export interface PaymentStudentRow {
 
 /** Oy oxirigacha kutilayotgan tushum (T-364, BR-B11): taxmin, va'da emas */
 export interface IncomeForecast {
-  /** Shu oy tushgani */
+  /** Shu oy faol o'quvchilardan tushgani (BR-S13) */
   receivedUzs: number;
+  /** Shu oy guruhda bo'lmaganlardan (guruhdan chiqqan, arxiv guruh) tushgani: kutilganga kirmaydi */
+  outsideUzs: number;
   /** Hozir to'lamaganlar */
   unpaid: { count: number; sumUzs: number };
   /** Faol obunasi shu oy oxirigacha tugaydiganlar */

@@ -14,15 +14,12 @@ afterAll(async () => {
 });
 
 /** BR-S12: bosh sahifa sonlariga faqat qabul qilingan (yoki guruhdagi) o'quvchi kiradi */
-const accept = (userId: string) =>
-  f.prisma.studentProfile.update({ where: { userId }, data: { acceptedAt: new Date() } });
 const dashboard = async () => (await f.call("GET", "/admin/dashboard", f.teacher)).json() as AdminDashboard;
 
 describe("admin bosh sahifa (T-061)", () => {
   it("kutayotgan ishlar soni o'zgarishga qarab oshadi", async () => {
     const before = await dashboard();
-    const child = await f.student();
-    await accept(child.id);
+    const child = await f.pupil(true);
     const parent = await f.student(false);
     await f.prisma.user.update({ where: { id: parent.id }, data: { role: "PARENT" } });
     const profile = await f.prisma.studentProfile.findUniqueOrThrow({
@@ -79,9 +76,8 @@ describe("admin bosh sahifa (T-061)", () => {
   it("T-105: oxirgi yopilgan haftalikda qatnashish (xodimsiz) va ota-onasi ulangan o'quvchilar", async () => {
     const before = await dashboard();
     const id = await f.weekly(await f.questions());
-    const [a, b, staff] = [await f.student(), await f.student(), await f.student()];
+    const [a, b, staff] = [await f.pupil(true), await f.student(), await f.student()];
     await f.prisma.user.update({ where: { id: staff.id }, data: FULL_ASSISTANT });
-    await accept(a.id);
     await f.prisma.weeklyAttempt.createMany({
       data: [a, b, staff].map((u) => ({ weeklyTestId: id, userId: u.id, submittedAt: new Date() })),
     });

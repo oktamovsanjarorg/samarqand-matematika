@@ -15,6 +15,7 @@ import { dayMonth, daysUntil } from "../notify/when";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { monthlyPrice, PRICE_SELECT } from "./student-price";
+import { ACTIVE_STUDENT } from "../common/active-student";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Necha kun oldin eslatiladi */
@@ -105,10 +106,9 @@ export class SubscriptionReminders implements OnModuleInit, OnModuleDestroy {
       where: {
         reminderStage: { lt: stage },
         endsAt,
+        // BR-S13: guruhsiz yoki guruhdan chiqqan o'quvchi to'lamaydi, eslatma ham olmaydi
         user: {
-          role: "STUDENT",
-          isBlocked: false,
-          student: { accessMode: "AUTO" },
+          AND: [ACTIVE_STUDENT, { student: { is: { accessMode: "AUTO" } } }],
           payments: { none: { status: "PENDING" } },
         },
       },

@@ -1,7 +1,7 @@
 import type { AttendanceSheet } from "@samarqand/shared";
 import { personName, PERSON_SELECT } from "../common/person";
 import type { PrismaService } from "../prisma/prisma.service";
-import { GROUP_MEMBERS } from "../common/student-where";
+import { GROUP_MEMBER } from "../common/active-student";
 
 const DAY_MS = 86_400_000;
 const TASHKENT_MS = 5 * 3_600_000;
@@ -21,7 +21,7 @@ export async function loadSheet(prisma: PrismaService, groupId: string, date: st
   const dayEnd = new Date(dayOf(date).getTime() + DAY_MS - TASHKENT_MS);
   const [members, marks] = await Promise.all([
     prisma.studentProfile.findMany({
-      where: { groupId, ...GROUP_MEMBERS },
+      where: { groupId, ...GROUP_MEMBER },
       select: { userId: true, groupJoinedAt: true, user: { select: PERSON_SELECT } },
     }),
     prisma.attendance.findMany({

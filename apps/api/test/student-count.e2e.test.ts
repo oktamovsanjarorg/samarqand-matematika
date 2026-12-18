@@ -20,7 +20,7 @@ const counts = async () => ({
 const rowsOf = (query: string) => get<AdminStudentRow[]>(`/admin/students?${query}`);
 
 describe("BR-S12: oʻquvchi soni faqat haqiqiy oʻquvchilar", () => {
-  it("BR-S12: begona va ota-ona sanalmaydi, qabul qilingan sanaladi", async () => {
+  it("BR-S12, BR-S13: begona, ota-ona va guruhsiz qabul qilingan sanalmaydi; faol guruhdagi sanaladi", async () => {
     const before = await counts();
     const guest = await f.student(false);
     const parent = await f.student(false);
@@ -33,7 +33,11 @@ describe("BR-S12: oʻquvchi soni faqat haqiqiy oʻquvchilar", () => {
       update: { acceptedAt: new Date() },
       create: { userId: pupil.id, acceptedAt: new Date() },
     });
+    // BR-S13: guruhsiz qabul qilingan o'quvchi soniga kirmaydi
+    expect(await counts()).toEqual(before);
+    const inGroup = await f.pupil();
     expect(await counts()).toEqual({ home: before.home + 1, stats: before.stats + 1 });
+    expect((await rowsOf("filter=all&group=none")).map((r) => r.id)).not.toContain(inGroup.id);
 
     const loose = (await rowsOf("filter=all&group=none")).map((r) => r.id);
     expect(loose).toContain(pupil.id);
@@ -57,8 +61,8 @@ describe("BR-S12: oʻquvchi soni faqat haqiqiy oʻquvchilar", () => {
       const s = await f.student(false);
       await f.prisma.studentProfile.upsert({
         where: { userId: s.id },
-        update: { groupId },
-        create: { userId: s.id, groupId },
+        update: { groupId, acceptedAt: new Date() },
+        create: { userId: s.id, groupId, acceptedAt: new Date() },
       });
       ids.push(s.id);
     }

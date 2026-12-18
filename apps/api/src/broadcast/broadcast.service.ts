@@ -11,7 +11,7 @@ import { NotifyService } from "../notify/notify.service";
 import type { PostMessage } from "../notify/post-sender";
 import { PrismaService } from "../prisma/prisma.service";
 import { BroadcastPhotos } from "./broadcast-photos.service";
-import { recipientsOf, type Recipient } from "./broadcast-recipients";
+import { audienceOf, type Recipient } from "./broadcast-recipients";
 
 type Delivery = { userId: string; chatId: bigint | null; messageId: number | null };
 
@@ -33,8 +33,8 @@ export class BroadcastService {
     const { text, audience, groupId } = input;
     if (groupId && !(await this.prisma.group.count({ where: { id: groupId } })))
       throw new NotFoundException("Guruh topilmadi");
-    const people = await recipientsOf(this.prisma, input);
-    if (input.dryRun) return { recipients: people.length, sent: 0 };
+    const { people, offBot } = await audienceOf(this.prisma, input);
+    if (input.dryRun) return { recipients: people.length, sent: 0, offBot };
     const photo = await this.photo(input);
 
     // Yozuv avval yaratiladi: yuborish yarmida server to'xtasa ham tarixda qoladi
@@ -61,7 +61,7 @@ export class BroadcastService {
       ...(groupId ? { entityId: groupId } : {}),
       data: { audience, groupId, recipients: people.length, sent, text },
     });
-    return { recipients: people.length, sent };
+    return { recipients: people.length, sent, offBot };
   }
 
   /** "Menga sinov": aynan ketadigan ko'rinishda, faqat yozayotgan ustozga. Tarixga tushmaydi */

@@ -48,7 +48,7 @@ describe("ustozdan eʼlon (T-116)", () => {
     const body = { text: "Ertaga dars <b>yoʻq</b>", groupId };
 
     const dry = (await send({ ...body, audience: "all", dryRun: true })).json() as BroadcastResult;
-    expect(dry).toEqual({ recipients: 3, sent: 0 });
+    expect(dry).toEqual({ recipients: 3, sent: 0, offBot: 0 });
     expect(f.messagesTo(a.telegramId)).toEqual([]);
     expect(
       ((await send({ ...body, audience: "parents", dryRun: true })).json() as BroadcastResult).recipients,
@@ -56,7 +56,7 @@ describe("ustozdan eʼlon (T-116)", () => {
 
     const res = await send({ ...body, audience: "all", dryRun: false });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ recipients: 3, sent: 3 });
+    expect(res.json()).toEqual({ recipients: 3, sent: 3, offBot: 0 });
     expect(f.messagesTo(a.telegramId)).toEqual([
       "📢 <b>Ustozdan eʼlon</b>\n\nErtaga dars &lt;b&gt;yoʻq&lt;/b&gt;",
     ]);
@@ -116,7 +116,7 @@ describe("ustozdan eʼlon (T-116)", () => {
         groupId: g,
         dryRun: false,
       });
-      expect(res.json()).toEqual({ recipients: 2, sent: 2 });
+      expect(res.json()).toEqual({ recipients: 2, sent: 2, offBot: 0 });
       expect(f.messagesTo(pendingOnly.telegramId)).toHaveLength(1);
       expect(f.messagesTo(alone.telegramId)).toHaveLength(1);
       for (const u of [linked, pa]) expect(f.messagesTo(u.telegramId)).toEqual([]);

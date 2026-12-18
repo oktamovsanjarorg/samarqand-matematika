@@ -3,7 +3,7 @@ import type { Prisma } from "@samarqand/db";
 import type { IncomeForecast } from "@samarqand/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { filterWhere } from "../students/admin-students.service";
-import { IN_GROUP } from "./in-group";
+import { ACTIVE_STUDENT } from "../common/active-student";
 import { monthBounds, tashkentMonth } from "./month-bounds";
 import { monthlyPrice, PRICE_SELECT } from "./student-price";
 
@@ -25,39 +25,34 @@ const total = (rows: Row[]) => ({
   sumUzs: rows.reduce((s, u) => s + (priceOf(u) ?? 0), 0),
 });
 
-/** Oy oxirigacha kutilayotgan tushum (T-364, BR-B11): faqat guruhdagi o'quvchilar */
+/** Oy oxirigacha kutilayotgan tushum (T-364, BR-B11): faqat faol o'quvchilar (BR-S13) */
 @Injectable()
 export class ForecastService {
   constructor(private readonly prisma: PrismaService) {}
 
   async get(now = new Date()): Promise<IncomeForecast> {
     const month = monthBounds(tashkentMonth(now));
-    const student = { role: "STUDENT", isBlocked: false } as const;
-    const [got, unpaid, due] = await Promise.all([
-      this.prisma.payment.aggregate({
-        where: { status: "APPROVED", reviewedAt: month },
-        _sum: { amountUzs: true },
-      }),
+    const paid = { status: "APPROVED", reviewedAt: month } as const;
+    const [got, all, unpaid, due] = await Promise.all([
+      this.prisma.payment.aggregate({ where: { ...paid, user: ACTIVE_STUDENT }, _sum: { amountUzs: true } }),
+      this.prisma.payment.aggregate({ where: paid, _sum: { amountUzs: true } }),
       this.prisma.user.findMany({
-        where: { ...student, AND: [filterWhere("unpaid", now), IN_GROUP] },
+        where: { AND: [ACTIVE_STUDENT, filterWhere("unpaid", now)] },
         select: SELECT,
       }),
       this.prisma.user.findMany({
         where: {
-          ...student,
-          student: {
-            acceptedAt: { not: null },
-            accessMode: "AUTO",
-            groupId: { not: null },
-          },
+          AND: [ACTIVE_STUDENT, { student: { is: { accessMode: "AUTO" } } }],
           // Uzaytirilgan obuna (oy oxiridan keyin tugaydi) kirmaydi
           subscriptions: { some: { endsAt: { gt: now, lt: month.lt } }, none: { endsAt: { gte: month.lt } } },
         },
         select: SELECT,
       }),
     ]);
+    const receivedUzs = got._sum.amountUzs ?? 0;
     return {
-      receivedUzs: got._sum.amountUzs ?? 0,
+      receivedUzs,
+      outsideUzs: (all._sum.amountUzs ?? 0) - receivedUzs,
       unpaid: total(unpaid),
       due: total(due),
       noPrice: [...unpaid, ...due].filter((u) => priceOf(u) === null).length,

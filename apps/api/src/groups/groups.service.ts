@@ -15,7 +15,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { groupSnapshot } from "../trash/trash-group";
 import { trashRecord } from "../trash/trash-people";
 import { fullyMarked, markedTodayCounts } from "./marked-today";
-import { GROUP_MEMBERS } from "../common/student-where";
+import { GROUP_MEMBER } from "../common/active-student";
 
 const ROW_SELECT = {
   id: true,
@@ -26,7 +26,7 @@ const ROW_SELECT = {
   billingDay: true,
   termEndsAt: true,
   isActive: true,
-  _count: { select: { students: { where: GROUP_MEMBERS } } },
+  _count: { select: { students: { where: GROUP_MEMBER } } },
 } as const;
 
 const toRow = (
@@ -93,7 +93,7 @@ export class GroupsService {
       select: {
         ...ROW_SELECT,
         students: {
-          where: GROUP_MEMBERS,
+          where: GROUP_MEMBER,
           select: {
             userId: true,
             fullName: true,

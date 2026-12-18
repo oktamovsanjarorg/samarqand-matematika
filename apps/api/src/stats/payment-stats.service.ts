@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@samarqand/db";
 import { PAYMENT_STATS_MONTHS, type PaymentGroupRow, type PaymentStats } from "@samarqand/shared";
-import { IN_GROUP } from "../billing/in-group";
+import { ACTIVE_STUDENT } from "../common/active-student";
 import { PrismaService } from "../prisma/prisma.service";
 import { filterWhere } from "../students/admin-students.service";
 import { incomeByMonth, payersOf, shiftMonth } from "./payment-stats-calc";
@@ -9,11 +9,16 @@ import { monthRange } from "./stats-calc";
 
 type Range = { from: Date; to: Date };
 
-/** Qabul qilingan o'quvchi: "To'lamagan" filtri (T-110) bilan bir xil asos, to'lamaganlar + to'laganlar = hammasi */
+/**
+ * To'lovchi o'quvchi: faol o'quvchi (BR-S13) va pullik rejimda. "To'lamagan" filtri (T-110) bilan bir xil asos,
+ * to'lamaganlar + to'laganlar = hammasi
+ */
 const ACCEPTED: Prisma.UserWhereInput = {
-  role: "STUDENT",
-  student: { acceptedAt: { not: null }, accessMode: "AUTO" },
+  AND: [ACTIVE_STUDENT, { student: { is: { accessMode: "AUTO" } } }],
 };
+const unpaidIn = (now: Date, extra: Prisma.UserWhereInput = {}): Prisma.UserWhereInput => ({
+  AND: [ACTIVE_STUDENT, filterWhere("unpaid", now), extra],
+});
 
 /** To'lov statistikasi (T-211): faqat ustozga (BR-B05); bekor qilingan to'lov (BR-B08) rad etilgan hisoblanadi */
 @Injectable()
@@ -98,18 +103,11 @@ export class PaymentStatsService {
     });
     const rows = await Promise.all(
       groups.map(async (g) => {
-        const inGroup: Prisma.UserWhereInput = {
-          role: "STUDENT",
-          student: { acceptedAt: { not: null }, accessMode: "AUTO", groupId: g.id },
-        };
+        const inGroup: Prisma.UserWhereInput = { AND: [ACCEPTED, { student: { is: { groupId: g.id } } }] };
         const [members, paying, unpaid, income] = await Promise.all([
           this.prisma.user.count({ where: inGroup }),
           this.prisma.user.count({ where: { ...inGroup, subscriptions: { some: { endsAt: { gt: now } } } } }),
-          this.prisma.user.count({
-            where: {
-              AND: [{ role: "STUDENT", ...filterWhere("unpaid", now) }, { student: { groupId: g.id } }],
-            },
-          }),
+          this.prisma.user.count({ where: unpaidIn(now, { student: { is: { groupId: g.id } } }) }),
           this.prisma.payment.aggregate({
             where: {
               status: "APPROVED",
@@ -129,13 +127,15 @@ export class PaymentStatsService {
 
   private async now(now: Date) {
     const u = this.prisma.user;
-    const free = { role: "STUDENT", student: { acceptedAt: { not: null }, accessMode: "FREE" } } as const;
+    const free: Prisma.UserWhereInput = {
+      AND: [ACTIVE_STUDENT, { student: { is: { accessMode: "FREE" } } }],
+    };
     const [accepted, paying, unpaid, expiring, freeCount] = await Promise.all([
-      u.count({ where: { AND: [ACCEPTED, IN_GROUP] } }),
-      u.count({ where: { AND: [ACCEPTED, IN_GROUP], subscriptions: { some: { endsAt: { gt: now } } } } }),
-      u.count({ where: { role: "STUDENT", AND: [filterWhere("unpaid", now), IN_GROUP] } }),
-      u.count({ where: { role: "STUDENT", AND: [filterWhere("expiring", now), IN_GROUP] } }),
-      u.count({ where: { AND: [free, IN_GROUP], isBlocked: false } }),
+      u.count({ where: ACCEPTED }),
+      u.count({ where: { AND: [ACCEPTED], subscriptions: { some: { endsAt: { gt: now } } } } }),
+      u.count({ where: unpaidIn(now) }),
+      u.count({ where: { AND: [ACTIVE_STUDENT, filterWhere("expiring", now)] } }),
+      u.count({ where: free }),
     ]);
     return { accepted, paying, unpaid, expiring, free: freeCount };
   }

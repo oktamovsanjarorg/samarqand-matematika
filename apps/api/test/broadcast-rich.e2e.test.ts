@@ -48,7 +48,7 @@ describe("boy e'lon (T-362)", () => {
     const before = sentPosts.length;
     const text = "Salom, {ism}! **Ertaga** dars __yoʻq__";
     const body = { text, photo, audience: "students", groupId, dryRun: false };
-    expect((await call("", body)).json()).toEqual({ recipients: 3, sent: 2 });
+    expect((await call("", body)).json()).toEqual({ recipients: 3, sent: 2, offBot: 1 });
     expect(f.messagesTo(a.telegramId).at(-1)).toContain(
       "Salom, Anvar &lt;A&gt;! <b>Ertaga</b> dars <i>yoʻq</i>",
     );

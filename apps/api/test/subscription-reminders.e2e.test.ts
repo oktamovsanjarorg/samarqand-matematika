@@ -46,7 +46,7 @@ async function parentOf(childId: string) {
 
 describe("Obuna tugashi eslatmasi (T-090, T-230)", () => {
   it("BR-B06: 3 kun qolganda va tugaganda o'quvchi va ota-onaga bir martadan", async () => {
-    const s = await f.student(false);
+    const s = await f.pupil();
     const p = await parentOf(s.id);
     await sub(s.id, 2 * DAY);
     await tick();
@@ -78,7 +78,7 @@ describe("Obuna tugashi eslatmasi (T-090, T-230)", () => {
   });
 
   it("BR-B06, T-230: tugaganiga 3 kun bo'lib to'lanmasa o'quvchi va ota-onaga yana bir marta", async () => {
-    const s = await f.student(false);
+    const s = await f.pupil();
     const p = await parentOf(s.id);
     await sub(s.id, -3 * DAY - 60_000, 2);
     await tick();
@@ -92,7 +92,7 @@ describe("Obuna tugashi eslatmasi (T-090, T-230)", () => {
     expect(f.buttonsTo(s.telegramId)[0]).toMatchObject({ url: "https://miniapp.test/billing" });
 
     // To'lagan (yangi obuna) o'quvchiga eslatma yo'q
-    const paid = await f.student(false);
+    const paid = await f.pupil();
     await sub(paid.id, -3 * DAY - 60_000, 2);
     await sub(paid.id, 27 * DAY);
     await tick();
@@ -100,15 +100,15 @@ describe("Obuna tugashi eslatmasi (T-090, T-230)", () => {
   });
 
   it("BR-B06: uzaytirilgan obuna, tekshirilayotgan chek va FREE rejimda eslatma yo'q", async () => {
-    const renewed = await f.student(false);
+    const renewed = await f.pupil();
     await sub(renewed.id, 2 * DAY);
     await sub(renewed.id, 32 * DAY);
 
-    const pending = await f.student(false);
+    const pending = await f.pupil();
     await sub(pending.id, DAY);
     await f.prisma.payment.create({ data: { userId: pending.id, planId, amountUzs: 1 } });
 
-    const free = await f.student(true);
+    const free = await f.pupil(true);
     await sub(free.id, DAY);
 
     await tick();
@@ -116,7 +116,7 @@ describe("Obuna tugashi eslatmasi (T-090, T-230)", () => {
   });
 
   it("bir kundan oldin tugagan obuna uchun xabar ketmaydi", async () => {
-    const s = await f.student(false);
+    const s = await f.pupil();
     await sub(s.id, -2 * DAY, 1);
     await tick();
     expect(f.messagesTo(s.telegramId)).toEqual([]);
