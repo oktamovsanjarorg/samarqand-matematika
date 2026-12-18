@@ -39,7 +39,7 @@ test("50-band, R-07: oylik panjarada kun bosilsa o'sha kun varag'i tuzatish uchu
   const cell = month.getByRole("button", { name: `${fullName}, ${human}: Kelmadi` });
   await expect(cell).toHaveAttribute("data-cell", "miss");
   await page.screenshot({ path: "e2e/.results/admin-attendance-panjara.png", fullPage: true });
-  await cell.click();
+  await cell.click({ button: "right" });
   await page.getByTestId("mark-menu").getByRole("link", { name: "Kun varagʻini ochish" }).click();
   await expect(page).toHaveURL(new RegExp(`/groups/${g.id}\\?sana=${day}`));
   const sheet = page.getByTestId("attendance");

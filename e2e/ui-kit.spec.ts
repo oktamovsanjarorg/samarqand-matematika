@@ -13,8 +13,10 @@ test("R-01: /_kit dizayn tizimi kirishsiz ochiladi, Commissioner shrifti va axe 
   expect(await page.locator("body").evaluate((el) => getComputedStyle(el).fontFamily)).toContain(
     "Commissioner Variable",
   );
-  await expect(page.getByRole("img", { name: "7 darsdan 6 tasiga keldi, bittasiga kechikdi" })).toBeVisible();
-  await expect(page.locator('[data-testid="kit-panjara"] [data-cell]')).toHaveCount(8);
+  await expect(
+    page.getByRole("list", { name: "5 darsdan 4 tasiga keldi, bittasiga kechikdi" }),
+  ).toBeVisible();
+  await expect(page.locator('[data-testid="kit-panjara"] [data-status]')).toHaveCount(5);
   // Qatorlar orasida chiziq: birinchisida yo'q, keyingilarida bor
   const lines = await page
     .locator('[data-testid="kit-list"] li')

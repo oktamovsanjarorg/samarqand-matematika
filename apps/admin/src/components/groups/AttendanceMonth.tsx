@@ -1,7 +1,7 @@
 import { ATTENDANCE_STATUSES, type AttendanceMonth, type AttendanceStatus } from "@samarqand/shared";
-import { Panjara, PanjaraLegend, cx, type PanjaraCell } from "@samarqand/ui";
+import { AttendanceChipsLegend, cx } from "@samarqand/ui";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Copy } from "lucide-react";
 import { useCallback, useState } from "react";
 import { api } from "../../lib/api";
 import { shiftMonth } from "../../lib/day-label";
@@ -10,9 +10,9 @@ import { ATTENDANCE_LABELS, tashkentToday } from "../../lib/groups";
 import { StudentLink } from "../BackNav";
 import { ExportButton } from "../ExportButton";
 import { monthName } from "../today/date";
-import { MarkMenu, useMonthMark, type MarkTarget } from "./MarkMenu";
-
-const human = (date: string) => date.split("-").reverse().slice(0, 2).join(".");
+import { MarkCell, human } from "./MarkCell";
+import { MarkMenu, type MarkTarget } from "./MarkMenu";
+import { nextStatus, useMonthMark } from "./use-month-mark";
 
 function exportCsv(groupName: string, m: AttendanceMonth, format: ExportFormat) {
   downloadTable(format, `${groupName} davomat ${m.month}`, [
@@ -31,115 +31,129 @@ function exportCsv(groupName: string, m: AttendanceMonth, format: ExportFormat) 
 
 type Row = AttendanceMonth["rows"][number];
 
-/** DESIGN.md: to'la keldi, yarim kechikdi, bo'sh-qizil kelmadi, kulrang belgilanmagan */
-const CELL: Record<AttendanceStatus, PanjaraCell> = { PRESENT: "full", LATE: "half", ABSENT: "miss" };
-const SIDE = 22;
-/** Panjara qadami (packages/ui: side/2 + 2.2) va chetdan boshlanishi */
-const STEP = SIDE / 2 + 2.2;
+const TOTAL_HEAD: Record<AttendanceStatus, string> = { PRESENT: "✔️", LATE: "🕒", ABSENT: "❌" };
+const STICKY = "sticky left-0 z-10 bg-section";
 
-/** Kelgan (kechikkan ham) kunlar ulushi; belgisi yo'q bo'lsa null */
-export function cameShare(r: Row): number | null {
-  const total = ATTENDANCE_STATUSES.reduce((s, x) => s + r.counts[x], 0);
-  return total ? Math.round(((r.counts.PRESENT + r.counts.LATE) / total) * 100) : null;
+/** Ota-onaga yuborish uchun matn: "Ali, 12.2026 davomati — keldi: 02.12, 04.12; kelmadi: 06.12" */
+export function parentText(r: Row, dates: string[], month: string): string {
+  const list = (s: AttendanceStatus) =>
+    dates
+      .filter((d) => r.marks[d] === s && !r.elsewhere?.[d])
+      .map(human)
+      .join(", ");
+  const parts = ATTENDANCE_STATUSES.map((s) => [s, list(s)] as const)
+    .filter(([, l]) => l)
+    .map(([s, l]) => `${ATTENDANCE_LABELS[s].toLowerCase()}: ${l}`);
+  return `${r.name}, ${month.slice(5)}.${month.slice(0, 4)} davomati — ${parts.join("; ") || "belgi yoʻq"}`;
 }
 
-/** Uchburchak ustidagi ko'rinmas tugma: o'z uchburchagi kengligida (qo'shnisi bilan ustma-ust tushmaydi) */
-function CellButton(p: { r: Row; date: string; i: number; open: boolean; onOpen: (t: MarkTarget) => void }) {
-  const { r, date: d } = p;
-  const s = r.marks[d];
-  const from = r.elsewhere?.[d];
-  const label = s ? ATTENDANCE_LABELS[s] : "Belgi yoʻq";
+function CopyButton({ name, text }: { name: string; text: string }) {
+  const [done, setDone] = useState(false);
   return (
     <button
       type="button"
-      disabled={!!from}
-      data-cell={s ? CELL[s] : "none"}
-      aria-haspopup="dialog"
-      aria-expanded={p.open}
-      aria-label={`${r.name}, ${human(d)}: ${label}${from ? ` — avvalgi guruhda: ${from}` : ""}`}
-      title={`${human(d)}: ${label}`}
-      onClick={(e) =>
-        p.onOpen({ userId: r.userId, name: r.name, date: d, status: s, anchor: e.currentTarget })
-      }
-      style={{ left: 1.5 + p.i * STEP + SIDE / 2 - STEP / 2, width: STEP }}
-      className={cx(
-        "absolute inset-y-0 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-link disabled:cursor-default",
-        from && "bg-section/60",
-        p.open && "outline outline-2 outline-link",
-      )}
-    />
+      aria-label={`Nusxalash: ${name}`}
+      title="Ota-onaga yuborish uchun sanali matnni nusxalash"
+      onClick={() => {
+        void navigator.clipboard?.writeText(text).then(() => {
+          setDone(true);
+          setTimeout(() => setDone(false), 1500);
+        });
+      }}
+      className="tap grid h-9 w-9 place-items-center rounded-ctl text-brand"
+    >
+      {done ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+    </button>
   );
 }
 
-/**
- * O'quvchi qatori: ism, panjara (har uchburchak bitta dars) va foiz. Uchburchak ustida ko'rinmas tugma:
- * bosilsa shu yerda tahrirlanadi. `elsewhere` (48-band): avvalgi guruhda qo'yilgan, bu yerda tahrirlanmaydi
- */
+function GridHead({ dates }: { dates: string[] }) {
+  return (
+    <tr className="text-cap text-hint">
+      <th className={cx(STICKY, "px-2 py-2 text-left font-semibold")}>Oʻquvchi</th>
+      {dates.map((d) => (
+        <th key={d} className="px-0.5 py-1 font-semibold tabular-nums" title={human(d)}>
+          {d.slice(8)}
+        </th>
+      ))}
+      {ATTENDANCE_STATUSES.map((s) => (
+        <th key={s} className="px-1.5 py-2" title={ATTENDANCE_LABELS[s]}>
+          {TOTAL_HEAD[s]}
+        </th>
+      ))}
+      <th className="px-1" />
+    </tr>
+  );
+}
+
 function MonthRow(p: {
   r: Row;
-  dates: string[];
-  target: MarkTarget | null;
+  m: AttendanceMonth;
+  isOpen: (r: Row, d: string) => boolean;
   onOpen: (t: MarkTarget) => void;
+  onCycle: (userId: string, date: string, s: AttendanceStatus | undefined) => void;
 }) {
-  const { r, dates } = p;
-  const pct = cameShare(r);
+  const { r, m } = p;
   return (
-    <li
-      data-testid="month-row"
-      className="flex min-h-11 items-center gap-3 border-b border-line py-1 last:border-0"
-    >
-      <span className="w-28 shrink-0 truncate text-sub font-semibold">
+    <tr data-testid="month-row">
+      <th
+        scope="row"
+        className={cx(STICKY, "max-w-32 truncate border-b border-line px-2 py-1 text-left font-semibold")}
+      >
         <StudentLink id={r.userId} className="text-text hover:underline">
           {r.name}
         </StudentLink>
         {r.left && <span className="block text-cap font-normal text-hint">guruhdan chiqqan</span>}
-      </span>
-      <span className="relative min-w-0 flex-1 overflow-x-auto">
-        <span className="relative block w-fit">
-          <span aria-hidden="true">
-            <Panjara
-              cells={dates.map((d) => (r.marks[d] ? CELL[r.marks[d]] : "none"))}
-              label=""
-              side={SIDE}
-            />
-          </span>
-          {dates.map((d, i) => (
-            <CellButton
-              key={d}
-              r={r}
-              date={d}
-              i={i}
-              open={p.target?.userId === r.userId && p.target.date === d}
-              onOpen={p.onOpen}
-            />
-          ))}
-        </span>
-      </span>
-      <b className="w-10 shrink-0 text-right text-sub tabular-nums">{pct === null ? "—" : `${pct}%`}</b>
-    </li>
+      </th>
+      {m.dates.map((d) => (
+        <MarkCell key={d} r={r} date={d} open={p.isOpen(r, d)} onOpen={p.onOpen} onCycle={p.onCycle} />
+      ))}
+      {ATTENDANCE_STATUSES.map((s) => (
+        <td key={s} className="border-b border-line px-1.5 text-center tabular-nums">
+          {r.counts[s]}
+        </td>
+      ))}
+      <td className="border-b border-line">
+        <CopyButton name={r.name} text={parentText(r, m.dates, m.month)} />
+      </td>
+    </tr>
   );
 }
 
 function Grid({ m, groupId }: { m: AttendanceMonth; groupId: string }) {
   const [target, setTarget] = useState<MarkTarget | null>(null);
   const save = useMonthMark(groupId, m.month);
+  const cycle = (userId: string, date: string, s: AttendanceStatus | undefined) =>
+    save.mark(userId, date, nextStatus(s), s ?? null);
   const close = useCallback(() => setTarget(null), []);
+  const isOpen = (r: Row, d: string) => target?.userId === r.userId && target.date === d;
   return (
     <div data-testid="attendance-month">
-      <ul>
-        {m.rows.map((r) => (
-          <MonthRow key={r.userId} r={r} dates={m.dates} target={target} onOpen={setTarget} />
-        ))}
-      </ul>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sub">
+          <thead>
+            <GridHead dates={m.dates} />
+          </thead>
+          <tbody>
+            {m.rows.map((r) => (
+              <MonthRow key={r.userId} r={r} m={m} isOpen={isOpen} onOpen={setTarget} onCycle={cycle} />
+            ))}
+          </tbody>
+        </table>
+      </div>
       {save.error && (
         <p className="pt-2 text-sub text-danger" role="alert">
-          {save.error.message}
+          Saqlanmadi, avvalgi holat qaytarildi: {save.error}
         </p>
       )}
       <div className="pt-2.5">
-        <PanjaraLegend kind="attendance" />
+        <AttendanceChipsLegend />
       </div>
-      <p className="pt-2 text-sub text-hint">Uchburchakni bosing: shu kunni joyida tuzatasiz.</p>
+      <p className="pt-2 text-sub text-hint">
+        Katakni bosing: holat almashadi (keldi → kelmadi → kechikdi). Belgini olib tashlash va kun varagʻi:
+        katakni uzoq bosing yoki oʻng tugma. Nusxalash tugmasi oʻquvchining sanali davomatini ota-onaga
+        yuborish uchun matn qilib oladi.
+      </p>
       {m.rows.some((r) => r.elsewhere) && (
         <p className="pt-1 text-cap text-hint">Xira kunlar oʻquvchining avvalgi guruhidagi davomati.</p>
       )}
@@ -148,8 +162,8 @@ function Grid({ m, groupId }: { m: AttendanceMonth; groupId: string }) {
           target={target}
           groupId={groupId}
           onClose={close}
-          onPick={(status) => {
-            save.mutate({ userId: target.userId, date: target.date, status });
+          onRemove={() => {
+            save.mark(target.userId, target.date, null, target.status ?? null);
             setTarget(null);
           }}
         />

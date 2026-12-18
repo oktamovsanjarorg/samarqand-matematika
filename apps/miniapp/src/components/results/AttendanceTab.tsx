@@ -3,18 +3,16 @@ import {
   Block,
   EmptyState,
   List,
-  Panjara,
-  PanjaraLegend,
+  AttendanceChips,
+  AttendanceChipsLegend,
   Row,
   Skeleton,
   Tag,
-  type PanjaraCell,
 } from "@samarqand/ui";
 import type { ComponentProps } from "react";
 import { useSchool } from "../../lib/me";
 import { monthName, thisMonth, uzDay, weekdayName } from "../../lib/today";
 
-const CELL = { PRESENT: "full", LATE: "half", ABSENT: "miss" } as const satisfies Record<string, PanjaraCell>;
 const STATUS: Record<AttendanceStatus, string> = { PRESENT: "Keldi", LATE: "Kechikdi", ABSENT: "Kelmadi" };
 type Tone = ComponentProps<typeof Tag>["tone"];
 const HOMEWORK: Record<HomeworkStatus, { text: string; tone: Tone }> = {
@@ -35,13 +33,9 @@ function Month({ rows }: { rows: MyAttendance[] }) {
         </p>
         {missed > 0 && <Tag tone="bad">{missed} marta kelmagan</Tag>}
       </div>
-      <Panjara
-        cells={rows.map((r) => CELL[r.status])}
-        label={`Shu oy ${rows.length} darsdan ${came} tasiga keldingiz`}
-        side={34}
-      />
+      <AttendanceChips rows={rows} label={`Shu oy ${rows.length} darsdan ${came} tasiga keldingiz`} />
       <div className="mt-2.5">
-        <PanjaraLegend kind="attendance" />
+        <AttendanceChipsLegend />
       </div>
     </Block>
   );
@@ -69,13 +63,7 @@ export function AttendanceTab() {
   if (school.isLoading) return <Skeleton className="mx-4 h-40" />;
   const rows = school.data?.attendance ?? [];
   if (!rows.length)
-    return (
-      <EmptyState
-        title="Hali davomat yoʻq"
-        hint="Ustoz darsda belgilagach, shu yerda chiqadi."
-        art={<Panjara cells={["none", "none", "none", "none", "none"]} label="Belgilanmagan darslar" />}
-      />
-    );
+    return <EmptyState title="Hali davomat yoʻq" hint="Ustoz darsda belgilagach, shu yerda chiqadi." />;
   const month = thisMonth(rows, new Date());
   return (
     <div className="flex flex-col gap-2.5" data-testid="attendance">
