@@ -19,10 +19,14 @@ const exportCsv = (m: IncomeMonth, format: ExportFormat) =>
 /** t1218: shogirdlar oyligi (xarajat) chiqarilgan bo'lsa, sof tushum */
 function Net({ m }: { m: IncomeMonth }) {
   if (!m.salariesUzs) return null;
+  const net = m.sumUzs - m.salariesUzs;
   return (
     <p className="text-sm" data-testid="income-net">
       <span className="text-hint">Shogirdlar oyligi: −{formatSum(m.salariesUzs)} soʻm · </span>
-      <b className="tabular-nums">Sof: {formatSum(m.sumUzs - m.salariesUzs)} soʻm</b>
+      <b className="tabular-nums">
+        Sof: {net < 0 ? "−" : ""}
+        {formatSum(Math.abs(net))} soʻm
+      </b>
     </p>
   );
 }
