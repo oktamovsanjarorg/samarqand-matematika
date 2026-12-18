@@ -34,10 +34,13 @@ test("BR-B01, BR-B03..B05, T-109, T-111: ustoz tarif va kartani sozlaydi, chekni
 }) => {
   const plan = `${E2E_PREFIX}Oylik ${Date.now()}`;
   await loginAdmin(page, request, "settings");
+  await page.getByRole("link", { name: "Tarif va narxlar" }).click();
   await page.getByLabel("Tarif nomi").fill(plan);
   await page.getByLabel("Narx").fill("150000");
   await page.getByRole("button", { name: "Qoʻshish" }).click();
   await expect(page.getByTestId("plan").filter({ hasText: plan })).toContainText("150 000 soʻm · 30 kun");
+  await page.getByTestId("back-link").click();
+  await page.getByRole("link", { name: "Toʻlov kartasi" }).click();
   await page.getByLabel("Karta raqami").fill("8600 0000 0000 0000");
   await page.getByLabel("Karta egasi").fill(`${E2E_PREFIX}Ustoz`);
   await page.getByRole("button", { name: "Kartani saqlash" }).click();
