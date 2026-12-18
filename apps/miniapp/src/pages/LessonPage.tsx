@@ -1,10 +1,12 @@
 import { ERROR_CODES, type LessonView } from "@samarqand/shared";
+import { Button } from "@samarqand/ui";
 import { useQuery } from "@tanstack/react-query";
 import { PlayCircle } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { LessonFooter } from "../components/lesson/LessonFooter";
 import { Locked } from "../components/Locked";
 import { MathText } from "../components/MathText";
+import { Screen, ScreenHead } from "../components/Screen";
 import { ErrorState } from "../components/states";
 import { useBackButton } from "../hooks/useBackButton";
 import { api, ApiError } from "../lib/api";
@@ -17,7 +19,7 @@ function openVideo(url: string) {
 
 export function LessonPage() {
   const { id = "" } = useParams();
-  useBackButton("/practice");
+  useBackButton("/practice?tab=topics");
   const lesson = useQuery({
     queryKey: ["lesson", id],
     queryFn: () => api<LessonView>(`/lessons/${id}`),
@@ -33,32 +35,29 @@ export function LessonPage() {
       </div>
     );
   if (err instanceof ApiError && err.code === ERROR_CODES.LOCKED)
-    return <Locked title="Bu dars obuna bilan ochiladi" />;
+    return <Locked title="Bu dars toʻlovdan keyin ochiladi" />;
   if (err) return <ErrorState message={err.message} onRetry={() => lesson.refetch()} />;
   const l = lesson.data;
 
   return (
-    <article className="space-y-4">
-      <div>
-        <p className="text-xs font-semibold text-hint">
-          {l.courseTitle} · {l.topicTitle}
-        </p>
-        <h1 className="text-xl font-extrabold">{l.title}</h1>
-      </div>
+    <Screen>
+      <ScreenHead title={l.title} sub={`${l.courseTitle} · ${l.topicTitle}`} />
       {l.videoUrl && (
-        <button
-          type="button"
-          onClick={() => openVideo(l.videoUrl ?? "")}
-          className="tap card flex w-full items-center gap-3 text-left"
-        >
-          <PlayCircle size={28} className="text-brand" />
-          <span className="font-semibold">Video darsni koʻrish</span>
-        </button>
+        <div className="px-4 md:px-0">
+          <Button
+            variant="secondary"
+            wide
+            icon={<PlayCircle size={20} aria-hidden />}
+            onClick={() => openVideo(l.videoUrl ?? "")}
+          >
+            Video darsni koʻrish
+          </Button>
+        </div>
       )}
-      <div className="card text-[15px] leading-relaxed">
+      <article className="bg-section px-4 py-3.5 text-body leading-relaxed md:rounded-block">
         {l.body.trim() ? <MathText text={l.body} /> : <p className="text-hint">Konspekt hali yozilmagan.</p>}
-      </div>
+      </article>
       <LessonFooter l={l} />
-    </article>
+    </Screen>
   );
 }

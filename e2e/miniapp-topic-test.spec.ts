@@ -152,6 +152,7 @@ async function checkStats(page: Page, courseTitle: string) {
   await expect(page.getByText("Xato yoʻq")).toBeVisible();
   // T-067: Darslar ro'yxatida mavzuning eng yaxshi natijasi
   await nav.getByRole("link", { name: "Mashq" }).click();
+  await page.getByRole("tab", { name: "Mavzular" }).click();
   const topic = page.getByTestId("course").filter({ hasText: courseTitle }).getByTestId("topic");
   await expect(topic.getByTestId("best")).toHaveText("67%");
   // T-104: xatolar ustida ishlash mavzu natijasiga kirmaydi
@@ -172,7 +173,7 @@ test("BR-A04, T-088: to'liq kirishsiz o'quvchiga mavzu testi yopiq, qolgan qadam
     .filter({ hasText: title })
     .getByRole("link", { name: /Mavzu testi/ })
     .click();
-  await expect(page.getByText("Mavzu testi obuna bilan ochiladi")).toBeVisible();
+  await expect(page.getByText("Mavzu testi toʻlovdan keyin ochiladi")).toBeVisible();
   // T-088: aynan qaysi qadam qolgani va to'lovga yo'l
   const steps = page.getByTestId("access");
   await expect(steps.getByText("Ustoz qabul qildi")).toBeVisible();

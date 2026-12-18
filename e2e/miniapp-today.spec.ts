@@ -124,7 +124,7 @@ test("R-03: botdagi eski tugmalar o'z sahifasini ochadi, eski Darslar manzili Ma
 }) => {
   const s = await createStudent(request, { fullName: "Tugma Sinov", phone: "998901110303" });
   await openAsTelegram(page, { id: s.tg, first_name: "Tugma" }, "/lessons");
-  await expect(page).toHaveURL(/\/practice$/);
+  await expect(page).toHaveURL(/\/practice\?tab=topics$/);
   // Bot xabarlaridagi manzillar (notify.appButton): hech biri bosh sahifaga tashlab yubormaydi
   for (const path of ["weekly/x", "mocks/x", "lessons/x", "offline/x", "quick/x", "billing", "messages"]) {
     await page.goto(`http://127.0.0.1:5190/${path}`);

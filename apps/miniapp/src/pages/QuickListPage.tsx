@@ -1,3 +1,4 @@
+import { Block } from "@samarqand/ui";
 import { QuickRow } from "../components/quick/QuickRow";
 import { EmptyState, ErrorState, TestSkeleton } from "../components/states";
 import { useBackButton } from "../hooks/useBackButton";
@@ -15,9 +16,13 @@ export function QuickListPage() {
       {list.data.length === 0 && (
         <EmptyState title="Hozircha test yoʻq" hint="Ustoz test yuborsa botda xabar keladi" />
       )}
-      {list.data.map((t) => (
-        <QuickRow key={t.id} t={t} />
-      ))}
+      {list.data.length > 0 && (
+        <Block flush>
+          {list.data.map((t) => (
+            <QuickRow key={t.id} t={t} />
+          ))}
+        </Block>
+      )}
     </div>
   );
 }

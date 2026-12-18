@@ -86,7 +86,7 @@ function AppRoutes() {
         <Route index element={<HomePage />} />
         <Route path="practice" element={<PracticePage />} />
         {/* R-03: eski "Darslar" manzili */}
-        <Route path="lessons" element={<Navigate to="/practice" replace />} />
+        <Route path="lessons" element={<Navigate to="/practice?tab=topics" replace />} />
         <Route path="lessons/:id" element={<LessonPage />} />
         <Route path="topics/:id/test" element={<TopicTestPage />} />
         <Route path="attempts/:id" element={<AttemptResultPage />} />

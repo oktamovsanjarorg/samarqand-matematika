@@ -62,7 +62,7 @@ export function MockTestPage() {
   });
   const err = q.error;
   if (err instanceof ApiError && err.code === ERROR_CODES.LOCKED)
-    return <Locked title="Mock obuna bilan ochiladi" />;
+    return <Locked title="Mock toʻlovdan keyin ochiladi" />;
   if (err) return <ErrorState message={err.message} onRetry={() => q.refetch()} />;
   if (!q.data) return <TestSkeleton />;
   const v = q.data;

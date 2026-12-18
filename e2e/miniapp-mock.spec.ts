@@ -17,7 +17,6 @@ test("BR-M05, BR-M06, T-114: o'quvchi mockni vaqt bilan yechadi, natija yopilgac
 
   await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/practice");
   await expect(page.getByTestId("mock-home")).toContainText("2 savol · 30 daqiqa");
-  await page.getByTestId("mock-home").getByRole("link", { name: "Barchasi" }).click();
   const row = page.getByTestId("mock-row").filter({ hasText: m.body.title });
   await row.click();
 
