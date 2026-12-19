@@ -68,7 +68,10 @@ test("T-063, BR-R02: bosh sahifada e'tibor kerak o'quvchi sababi bilan", async (
       where: { telegramId: BigInt(s.tg) },
       data: {
         lastSeenAt: new Date(Date.now() - 9 * 24 * 3600_000),
-        student: { update: { acceptedAt: new Date() } },
+        // BR-S13: "e'tibor kerak" faqat faol guruhdagi o'quvchilar
+        student: {
+          update: { acceptedAt: new Date(), group: { create: { name: `${E2E_PREFIX}Eʼtibor ${s.tg}` } } },
+        },
       },
     });
   } finally {
@@ -91,7 +94,7 @@ test("T-063, BR-R02: bosh sahifada e'tibor kerak o'quvchi sababi bilan", async (
   // T-299: bosiladigan kataklar; davomat o'z tabida
   await expect(page.getByTestId("overview-tiles")).toContainText("Toʻlov");
   await page.getByRole("tab", { name: "Davomat" }).click();
-  await expect(page.getByTestId("card-school")).toContainText("Guruhsiz");
+  await expect(page.getByTestId("card-school")).toContainText(`${E2E_PREFIX}Eʼtibor ${s.tg}`);
   await page.getByRole("tab", { name: "Umumiy" }).click();
   await page.screenshot({ path: "e2e/.results/admin-student-card.png", fullPage: true });
   await page.setViewportSize({ width: 1280, height: 800 });

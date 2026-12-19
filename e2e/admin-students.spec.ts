@@ -32,11 +32,16 @@ test.describe("Admin: o'quvchilar", () => {
     await expect(unpaid).not.toContainText("ota-ona yoʻq");
     await page.screenshot({ path: "e2e/.results/admin-students-unpaid.png" });
 
-    // Guruhsizlar chipida ham bor
+    // BR-S13: "Guruhsiz" guruh emas: chiplarda yo'q, alohida "Guruhga qo'shilmaganlar" qatorida
     await studentFilters(page, async (f) => {
       await f.getByRole("group", { name: "Toʻlov holati" }).getByRole("button", { name: "Hammasi" }).click();
-      await f.getByRole("button", { name: "Guruhsiz", exact: true }).click();
+      await expect(f.getByRole("button", { name: "Guruhsiz", exact: true })).toHaveCount(0);
     });
+    await expect(page.getByTestId("ungrouped")).toContainText("guruhga qoʻshilmagan");
+    await page.getByTestId("ungrouped").click();
+    await expect(
+      page.getByRole("button", { name: "Filtrni olib tashlash: Guruhga qoʻshilmaganlar" }),
+    ).toBeVisible();
     await expect(page.getByTestId("student").filter({ hasText: name })).toContainText("guruhsiz");
     await page.screenshot({ path: "e2e/.results/admin-students.png", fullPage: true });
 
@@ -202,8 +207,9 @@ test.describe("Admin: oʻquvchi mezoni", () => {
     await expect(row).toContainText("qabul qilinmagan");
     await expect(page.getByText("0 ta oʻquvchi")).toBeVisible();
     await page.screenshot({ path: "e2e/.results/admin-students-guest.png" });
-    // R-08: guruh tanlovi "Filtr va saralash" oynasida
-    await studentFilters(page, (f) => f.getByRole("button", { name: "Guruhsiz", exact: true }).click());
+    // BR-S13: "Guruhga qo'shilmaganlar" navbatida faqat qabul qilinganlar, begona yo'q
+    await loginAdmin(page, request, "students?group=none");
+    await page.getByPlaceholder("Ism, username yoki telefon").fill(name);
     await expect(row).toHaveCount(0);
   });
 });

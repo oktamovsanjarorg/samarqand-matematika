@@ -5,7 +5,7 @@ import { PERSON_SELECT, personName } from "../common/person";
 import { RANKED } from "../common/ranked";
 import { PrismaService } from "../prisma/prisma.service";
 import { attendanceOf, monthRange, pct, topOf, weekIndex, weekStarts } from "./stats-calc";
-import { STUDENT_WHERE } from "../common/student-where";
+import { ACTIVE_STUDENT } from "../common/active-student";
 
 type Range = { from: Date; to: Date };
 
@@ -40,7 +40,7 @@ export class StatsService {
 
   private async students(r: Range) {
     const [total, newThisMonth] = await Promise.all([
-      this.prisma.user.count({ where: STUDENT_WHERE }),
+      this.prisma.user.count({ where: ACTIVE_STUDENT }),
       this.prisma.studentProfile.count({ where: { ...RANKED, acceptedAt: { gte: r.from, lt: r.to } } }),
     ]);
     return { total, newThisMonth };

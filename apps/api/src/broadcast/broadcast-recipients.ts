@@ -1,36 +1,40 @@
 import type { Prisma } from "@samarqand/db";
 import type { BroadcastAudience } from "@samarqand/shared";
+import { ACTIVE_STUDENT } from "../common/active-student";
 import { PERSON_SELECT } from "../common/person";
 import type { PrismaService } from "../prisma/prisma.service";
 
 const SELECT = { id: true, telegramId: true, ...PERSON_SELECT } satisfies Prisma.UserSelect;
 export type Recipient = Prisma.UserGetPayload<{ select: typeof SELECT }>;
 
+/** O'quvchi sharti: faol o'quvchi (BR-S13), kerak bo'lsa bitta guruhdan; unlinked (T-137): tasdiqlangan ota-onasi yo'q */
+function studentWhere(t: { audience: BroadcastAudience; groupId: string | null }): Prisma.UserWhereInput {
+  const extra: Prisma.StudentProfileWhereInput = {
+    ...(t.groupId ? { groupId: t.groupId } : {}),
+    ...(t.audience === "unlinked" ? { parents: { none: { status: "APPROVED" } } } : {}),
+  };
+  return { AND: [ACTIVE_STUDENT, { student: { is: extra } }] };
+}
+
 /**
- * Qabul qilingan, bloklanmagan o'quvchilar (guruh bo'yicha) va ularning tasdiqlangan ota-onalari.
- * unlinked (T-137): faqat tasdiqlangan ota-onasi yo'q o'quvchilar (BR-A04 ulanish ulushi uchun)
+ * Faol o'quvchilar (BR-S13) va ularning tasdiqlangan ota-onalari. Har kim bir marta.
+ * `offBot`: ulardan botga ulanmaganlar (qo'lda kiritilgan): xabar bormaydi, "yetmadi" bo'lib saqlanadi (BR-N02)
  */
-export async function recipientsOf(
+export async function audienceOf(
   prisma: PrismaService,
   t: { audience: BroadcastAudience; groupId: string | null },
-): Promise<Recipient[]> {
-  const student: Prisma.StudentProfileWhereInput = {
-    acceptedAt: { not: null },
-    user: { isBlocked: false },
-    ...(t.groupId ? { groupId: t.groupId } : {}),
-  };
+): Promise<{ people: Recipient[]; offBot: number }> {
+  const student = studentWhere(t);
   const unlinked = t.audience === "unlinked";
-  if (unlinked) student.parents = { none: { status: "APPROVED" } };
-  const [students, parents] = await Promise.all([
-    t.audience === "parents"
-      ? []
-      : prisma.user.findMany({ where: { role: "STUDENT", student }, select: SELECT }),
-    t.audience === "students" || unlinked
-      ? []
-      : prisma.user.findMany({
-          where: { role: "PARENT", isBlocked: false, children: { some: { status: "APPROVED", student } } },
-          select: SELECT,
-        }),
-  ]);
-  return [...students, ...parents];
+  const parent: Prisma.UserWhereInput = {
+    role: "PARENT",
+    isBlocked: false,
+    children: { some: { status: "APPROVED", student: { user: student } } },
+  };
+  const wanted = [
+    ...(t.audience === "parents" ? [] : [student]),
+    ...(t.audience === "students" || unlinked ? [] : [parent]),
+  ];
+  const people = await prisma.user.findMany({ where: { OR: wanted }, select: SELECT });
+  return { people, offBot: people.filter((p) => p.telegramId === null).length };
 }

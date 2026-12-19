@@ -35,10 +35,23 @@ function Progress({ f }: { f: IncomeForecast }) {
       </p>
       {f.noPrice > 0 && (
         <p className="text-cap text-white/85">
-          {f.noPrice} oʻquvchi hisobga kirmadi: guruh narxi ham, oldingi toʻlovi ham yoʻq
+          {f.noPrice} oʻquvchi hisobga kirmadi: guruhida narx yoʻq va oldin toʻlamagan.{" "}
+          <Link to="/groups" className="font-semibold underline">
+            Guruh narxini kiriting
+          </Link>
         </p>
       )}
     </>
+  );
+}
+
+/** BR-S13: guruhda bo'lmaganlardan tushgan pul kutilganga kirmaydi, lekin yashirilmaydi */
+function Outside({ f }: { f: IncomeForecast }) {
+  if (!f.outsideUzs) return null;
+  return (
+    <p className="text-cap text-white/85" data-testid="forecast-outside">
+      Yana {formatSum(f.outsideUzs)} soʻm guruhda boʻlmaganlardan tushdi (hisobga kirmadi)
+    </p>
   );
 }
 
@@ -79,6 +92,7 @@ export function PaymentsHero() {
     <section className="grid gap-2.5 md:grid-cols-3" aria-label="Toʻlovlar statistikasi">
       <Hero testId="forecast" label={`${month} tushgan`} value={`${formatSum(q.data.receivedUzs)} soʻm`}>
         <Progress f={q.data} />
+        <Outside f={q.data} />
         <Link to="/stats" className="mt-1 inline-block text-sub font-semibold underline">
           Batafsil statistika
         </Link>

@@ -25,7 +25,10 @@ async function group(schedule: string) {
   const g = await f.prisma.group.create({ data: { name: `Jadval ${tag()}`, schedule } });
   groupIds.push(g.id);
   const s = await f.student();
-  await f.prisma.studentProfile.update({ where: { userId: s.id }, data: { groupId: g.id } });
+  await f.prisma.studentProfile.update({
+    where: { userId: s.id },
+    data: { groupId: g.id, acceptedAt: new Date() },
+  });
   return { g, s };
 }
 

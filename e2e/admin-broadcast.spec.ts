@@ -65,7 +65,11 @@ test("T-137: bosh sahifadan ota-onasi ulanmaganlarga eslatma: auditoriya va matn
   await createStudent(request, { fullName: `Ulanmagan Oquvchi${stamp}` });
   const found = await request.get(`${API}/admin/students?filter=all&q=${stamp}`, { headers: admin });
   const [s] = (await found.json()) as { id: string }[];
-  await apiPost(request, `/admin/students/${s?.id}/accept`, admin, {});
+  // BR-S13: e'lon faqat faol guruhdagi o'quvchiga boradi
+  const g = await apiPost<{ id: string }>(request, "/admin/groups", admin, {
+    name: `${E2E_PREFIX}Ulanmagan ${stamp}`,
+  });
+  await apiPost(request, `/admin/students/${s?.id}/accept`, admin, { groupId: g.id });
 
   await loginAdmin(page, request);
   await page.getByRole("link", { name: "Ulanmaganlarga eslatma" }).click();

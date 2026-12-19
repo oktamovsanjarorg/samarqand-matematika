@@ -2,7 +2,7 @@ import { parseSchedule, type TodayLesson } from "@samarqand/shared";
 import { tashkentDate, tashkentDayStart } from "../common/time";
 import type { PrismaService } from "../prisma/prisma.service";
 import { markedTodayCounts } from "./marked-today";
-import { GROUP_MEMBERS } from "../common/student-where";
+import { GROUP_MEMBER } from "../common/active-student";
 
 const hhmm = (m: number) =>
   `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -22,7 +22,7 @@ export async function lessonsToday(prisma: PrismaService, now = new Date()): Pro
         id: true,
         name: true,
         schedule: true,
-        _count: { select: { students: { where: GROUP_MEMBERS } } },
+        _count: { select: { students: { where: GROUP_MEMBER } } },
       },
     }),
     markedTodayCounts(prisma, { now }),

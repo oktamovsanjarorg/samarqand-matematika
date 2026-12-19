@@ -2,8 +2,8 @@ import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@samarqand/db";
 import { discountOf, type PaymentStudentFilter, type PaymentStudentRow } from "@samarqand/shared";
 import { FOLLOW_UP_SELECT, toFollowUp } from "./debtors.service";
-import { IN_GROUP } from "./in-group";
 import { monthlyPrice } from "./student-price";
+import { ACTIVE_STUDENT } from "../common/active-student";
 import { personName, PERSON_SELECT } from "../common/person";
 import { PrismaService } from "../prisma/prisma.service";
 import { filterWhere, searchWhere } from "../students/admin-students.service";
@@ -78,7 +78,7 @@ function toRow(u: Row, now: Date): PaymentStudentRow {
   };
 }
 
-/** To'lovlar sahifasi (T-220): guruhdagi o'quvchilar obuna holati va oxirgi to'lovi bilan, qidiruv bilan */
+/** To'lovlar sahifasi (T-220): faol o'quvchilar (BR-S13) obuna holati va oxirgi to'lovi bilan, qidiruv bilan */
 @Injectable()
 export class PaymentStudentsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -91,7 +91,7 @@ export class PaymentStudentsService {
   ): Promise<PaymentStudentRow[]> {
     const now = new Date();
     const rows = await this.prisma.user.findMany({
-      where: { role: "STUDENT", AND: [whereOf(filter, now), searchWhere(q), IN_GROUP] },
+      where: { AND: [ACTIVE_STUDENT, whereOf(filter, now), searchWhere(q)] },
       orderBy: [{ student: { fullName: "asc" } }, { firstName: "asc" }],
       take: 200,
       select: SELECT,

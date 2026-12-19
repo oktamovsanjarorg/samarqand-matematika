@@ -57,6 +57,8 @@ export interface BroadcastResult {
   recipients: number;
   /** Telegram qabul qilgan xabarlar (botni bloklaganlarga yetmaydi); dryRun da 0 */
   sent: number;
+  /** BR-S13: `recipients` ichidan botga ulanmaganlar (qo'lda kiritilgan): ularga xabar bormaydi */
+  offBot: number;
 }
 
 /** Yuborilgan e'lonlar tarixi (T-117, T-362) */

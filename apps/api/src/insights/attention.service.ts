@@ -5,6 +5,7 @@ import { AccessService } from "../access/access.service";
 import { personName, PERSON_SELECT } from "../common/person";
 import { PrismaService } from "../prisma/prisma.service";
 import { attentionReasons } from "./attention";
+import { ACTIVE_STUDENT } from "../common/active-student";
 
 const DAY = 24 * 3600_000;
 
@@ -23,12 +24,7 @@ export class AttentionService {
 
   async list(now = new Date(), onlyId?: string): Promise<AttentionRow[]> {
     const students = await this.prisma.user.findMany({
-      where: {
-        role: "STUDENT",
-        isBlocked: false,
-        student: { acceptedAt: { not: null } },
-        ...(onlyId ? { id: onlyId } : {}),
-      },
+      where: { ...ACTIVE_STUDENT, ...(onlyId ? { id: onlyId } : {}) },
       select: {
         id: true,
         phone: true,

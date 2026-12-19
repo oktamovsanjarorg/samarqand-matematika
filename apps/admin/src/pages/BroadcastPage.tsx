@@ -187,7 +187,8 @@ export function BroadcastPage() {
   const [draft, setDraft] = useState<Draft>({ text: initial.text, photo: null, appButton: true });
   const [target, setTarget] = useState<Target>(initial.target);
   const count = useRecipients(target);
-  const n = count.data?.recipients ?? 0;
+  const offBot = count.data?.offBot ?? 0;
+  const n = (count.data?.recipients ?? 0) - offBot;
   return (
     <Bleed className="lg:max-w-2xl">
       <PageHead title="Eʼlon yuborish" />
@@ -202,8 +203,9 @@ export function BroadcastPage() {
       <Block>
         <div className="flex flex-col gap-3">
           <p className="text-sub text-hint" data-testid="broadcast-count">
-            {count.isPending ? "Hisoblanmoqda…" : `${n} kishiga boradi`}: faqat qabul qilingan oʻquvchilar va
-            tasdiqlangan ota-onalar
+            {count.isPending ? "Hisoblanmoqda…" : `${n} kishiga boradi`}: faqat faol guruhdagi oʻquvchilar va
+            ularning tasdiqlangan ota-onalari
+            {offBot > 0 && `. Yana ${offBot} kishi botga ulanmagan, ularga bormaydi`}
           </p>
           <Actions
             d={draft}

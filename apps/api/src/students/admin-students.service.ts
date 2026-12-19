@@ -161,7 +161,14 @@ export function searchWhere(q?: string): Prisma.UserWhereInput {
 /** Guruh: "" hammasi, "none" guruhsiz, aks holda guruh id */
 export function groupWhere(groupId?: string): Prisma.UserWhereInput {
   if (!groupId) return {};
-  if (groupId === "none") return { OR: [{ student: null }, { student: { groupId: null } }] };
+  // BR-S13: arxiv guruhdagi ham guruhga qo'shilmagan sanaladi
+  if (groupId === "none")
+    return {
+      OR: [
+        { student: null },
+        { student: { is: { OR: [{ groupId: null }, { group: { is: { isActive: false } } }] } } },
+      ],
+    };
   return { student: { groupId } };
 }
 

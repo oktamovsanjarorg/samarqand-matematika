@@ -13,6 +13,7 @@ import { debtParentText, debtStudentText } from "../notify/debt-texts";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { filterWhere } from "../students/admin-students.service";
+import { ACTIVE_STUDENT } from "../common/active-student";
 
 export const FOLLOW_UP_SELECT = {
   id: true,
@@ -78,10 +79,8 @@ export class DebtorsService {
     const since = new Date(now.getTime() - REMIND_GAP_HOURS * 3_600_000);
     const debtors = await this.prisma.user.findMany({
       where: {
-        AND: [filterWhere("unpaid", now)],
+        AND: [ACTIVE_STUDENT, filterWhere("unpaid", now)],
         id: { in: ids },
-        role: "STUDENT",
-        isBlocked: false,
         payments: { none: { status: "PENDING" } },
         followUps: { none: { kind: "REMIND", createdAt: { gt: since } } },
       },

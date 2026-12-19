@@ -78,6 +78,20 @@ export async function weeklyFixture() {
     return { ...s, id: u.id, telegramId: s.telegramId };
   }
 
+  /** BR-S13: faol o'quvchi (qabul qilingan, faol guruhda). Guruh birinchi chaqiruvda yaratiladi */
+  let groupId: string | null = null;
+  async function pupil(free = false) {
+    const s = await student(free);
+    groupId ??= (await prisma.group.create({ data: { name: `Faol guruh ${Date.now()}` } })).id;
+    const data = { acceptedAt: new Date(), groupId };
+    await prisma.studentProfile.upsert({
+      where: { userId: s.id },
+      update: data,
+      create: { userId: s.id, ...data },
+    });
+    return s;
+  }
+
   const tick = (now = new Date()) => app.get(WeeklyScheduler).tick(now);
   const messagesTo = (tg: bigint) => sentMessages.filter((m) => m.chatId === tg).map((m) => m.html);
   /** Xabar tugmalari (T-093) */
@@ -101,6 +115,7 @@ export async function weeklyFixture() {
     await prisma.trashItem.deleteMany({ where: { deletedById: { in: userIds } } });
     await prisma.auditLog.deleteMany({ where: { actorId: { in: userIds } } });
     await prisma.user.deleteMany({ where: { telegramId: { in: tgIds } } });
+    if (groupId) await prisma.group.deleteMany({ where: { id: groupId } });
     await prisma.$disconnect();
     await app.close();
   };
@@ -117,6 +132,7 @@ export async function weeklyFixture() {
     questions,
     weekly,
     student,
+    pupil,
     tick,
     messagesTo,
     buttonsTo,
