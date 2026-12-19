@@ -9,7 +9,7 @@ test("T-054, T-269, R-07: ustoz guruh tuzadi, o'quvchini qidirib qo'shadi va chi
   request,
 }) => {
   const name = `${E2E_PREFIX}Guruh ${Date.now()}`;
-  await createStudent(request, { fullName: "Guruhli Oquvchi", phone: "998901112261" });
+  await createStudent(request, { groupless: true, fullName: "Guruhli Oquvchi", phone: "998901112261" });
   await loginAdmin(page, request, "groups");
   // R-07: "+" pastdan oyna ochadi; jadval kunlarni bosib tanlashdan yasaladi
   await page.getByRole("button", { name: "Yangi guruh" }).click();
@@ -63,7 +63,7 @@ test("T-055, T-108, BR-G02: ustoz guruh davomatini belgilaydi va saqlaydi", asyn
   // Ismda raqam bo'lmaydi: vaqt belgisini harflarga aylantiramiz
   const stamp = [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
   const names = [`Ali Davomat${stamp}`, `Vali Davomat${stamp}`];
-  for (const fullName of names) await createStudent(request, { fullName });
+  for (const fullName of names) await createStudent(request, { groupless: true, fullName });
   const found = await request.get(`${API}/admin/students?filter=all&q=${stamp}`, { headers: admin });
   const ids = ((await found.json()) as { id: string }[]).map((s) => s.id);
   const g = await apiPost<{ id: string }>(request, "/admin/groups", admin, {
@@ -118,7 +118,7 @@ test("T-188, T-261: ustoz guruhni oqibatlarini o'qib o'chiradi va axlat qutisida
   const stamp = [...String(Date.now()).slice(-6)].map((d) => "abcdefghij"[Number(d)]).join("");
   const name = `${E2E_PREFIX}Ochiriladigan ${stamp}`;
   const student = `Qoldi Guruhsiz${stamp}`;
-  await createStudent(request, { fullName: student });
+  await createStudent(request, { groupless: true, fullName: student });
   const found = await request.get(`${API}/admin/students?filter=all&q=${stamp}`, { headers: admin });
   const ids = ((await found.json()) as { id: string }[]).map((s) => s.id);
   const g = await apiPost<{ id: string }>(request, "/admin/groups", admin, { name });
@@ -154,7 +154,7 @@ test("T-204: o'quvchi kartasida guruhni almashtirish va olib tashlash", async ({
   const gName = `${E2E_PREFIX}Karta guruh ${Date.now()}`;
   await apiPost(request, "/admin/groups", admin, { name: gName });
   const name = `Kartali Oquvchi${Date.now().toString(36).replace(/\d/g, "x")}`;
-  await createStudent(request, { fullName: name, phone: "998901112262" });
+  await createStudent(request, { groupless: true, fullName: name, phone: "998901112262" });
   await loginAdmin(page, request, "students?filter=new");
   await page
     .getByTestId("newcomer")
@@ -191,7 +191,7 @@ test("T-205: guruhdan o'quvchiga o'tib orqaga qaytish, kartadan guruhga o'tish",
   const gName = `${E2E_PREFIX}Nav guruh ${Date.now()}`;
   const g = await apiPost<{ id: string }>(request, "/admin/groups", admin, { name: gName });
   const name = `Navli Oquvchi${Date.now().toString(36).replace(/\d/g, "x")}`;
-  await createStudent(request, { fullName: name, phone: "998901112263" });
+  await createStudent(request, { groupless: true, fullName: name, phone: "998901112263" });
   const found = await request.get(`${API}/admin/students?filter=all&q=${encodeURIComponent(name)}`, {
     headers: admin,
   });

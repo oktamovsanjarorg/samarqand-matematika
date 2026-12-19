@@ -5,6 +5,7 @@ import { AuditService } from "../audit/audit.service";
 import { lessonNewText } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { MEMBER_PROFILE } from "../access/access-rules";
 
 /**
  * Yangi dars haqida xabar (T-091, BR-C05): ustoz tugmani bosadi, bir marta yuboriladi.
@@ -60,7 +61,11 @@ export class LessonAnnounceService {
 
   private async openStudents(): Promise<string[]> {
     const rows = await this.prisma.user.findMany({
-      where: { role: "STUDENT", isBlocked: false, NOT: { student: { accessMode: "CLOSED" } } },
+      where: {
+        role: "STUDENT",
+        isBlocked: false,
+        student: { ...MEMBER_PROFILE, NOT: { accessMode: "CLOSED" } },
+      },
       select: { id: true },
     });
     return rows.map((r) => r.id);

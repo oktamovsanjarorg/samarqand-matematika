@@ -8,7 +8,7 @@ test("T-061, T-105, R-06: Bugun sahifasida kutayotgan ishlar, bosilsa bo'limga o
   request,
 }) => {
   // Yangi (qabul qilinmagan) o'quvchi: "N ta yangi o'quvchi" qatori chiqadi
-  await createStudent(request, { fullName: "Yangi Kelgan" });
+  await createStudent(request, { groupless: true, fullName: "Yangi Kelgan" });
   await loginAdmin(page, request);
   await expect(page.getByRole("heading", { name: "Bugun", exact: true })).toBeVisible();
   const card = page.getByTestId("todo").filter({ hasText: /\d+ ta yangi oʻquvchi/ });
@@ -61,7 +61,11 @@ test("R-06: kompyuterda ikki ustun va sarlavhadagi tezkor amallar; telefonda qid
 });
 
 test("T-063, BR-R02: bosh sahifada e'tibor kerak o'quvchi sababi bilan", async ({ page, request }) => {
-  const s = await createStudent(request, { fullName: "Uzoq Yoqolgan", phone: "998901112281" });
+  const s = await createStudent(request, {
+    groupless: true,
+    fullName: "Uzoq Yoqolgan",
+    phone: "998901112281",
+  });
   const prisma = new PrismaClient();
   try {
     await prisma.user.update({

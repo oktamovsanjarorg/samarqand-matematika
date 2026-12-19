@@ -21,7 +21,7 @@ const list = async (filter: string, q: string) =>
 
 beforeAll(async () => {
   app = await createApp();
-  teacher = await loginAs(app, { owner: true });
+  teacher = await loginAs(app, { groupless: true, owner: true });
   tgIds.push(teacher.telegramId);
 });
 
@@ -47,7 +47,8 @@ describe("T-298: oʻquvchilar «Hammasi» va «Toʻlagan»", () => {
       headers: KEY,
       payload: { from },
     });
-    expect(ok.json()).toEqual({ role: "STUDENT", panelUrl: null });
+    // t1218: guruhsiz o'quvchiga /start javobida "guruhga qo'shilmagansiz" (member: false)
+    expect(ok.json()).toEqual({ role: "STUDENT", panelUrl: null, member: false });
     // T-370: xodimga /start tugmasi panelni ochadi
     await prisma.user.update({ where: { telegramId: id }, data: { role: "ASSISTANT" } });
     const staff = await app.inject({
@@ -56,7 +57,11 @@ describe("T-298: oʻquvchilar «Hammasi» va «Toʻlagan»", () => {
       headers: KEY,
       payload: { from },
     });
-    expect(staff.json()).toEqual({ role: "ASSISTANT", panelUrl: expect.stringMatching(/\/admin\/login$/) });
+    expect(staff.json()).toEqual({
+      role: "ASSISTANT",
+      panelUrl: expect.stringMatching(/\/admin\/login$/),
+      member: true,
+    });
     await prisma.user.update({ where: { telegramId: id }, data: { role: "STUDENT" } });
     expect((await list("all", name)).map((r) => r.telegramName)).toEqual([name]);
     expect((await list("new", name)).length).toBe(1);
@@ -76,7 +81,7 @@ describe("T-298: oʻquvchilar «Hammasi» va «Toʻlagan»", () => {
   });
 
   it("«Toʻlagan»: faol obunasi bor qabul qilingan oʻquvchi", async () => {
-    const s = await loginAs(app);
+    const s = await loginAs(app, { groupless: true });
     tgIds.push(s.telegramId);
     const u = await prisma.user.findUniqueOrThrow({ where: { telegramId: s.telegramId } });
     const name = `Tolagan ${String(s.telegramId)

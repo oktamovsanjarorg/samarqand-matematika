@@ -7,12 +7,23 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 /**
  * /start javobi (R-12, bot-01): HTML (parse_mode). Xodimga (T-370) panel to'g'ridan-to'g'ri ochiladi
  */
-export function startMessage(opts: { firstName: string; miniappUrl: string; panelUrl?: string | null }) {
+export function startMessage(opts: {
+  firstName: string;
+  miniappUrl: string;
+  panelUrl?: string | null;
+  /** t1218: false: guruhga qo'shilmagan o'quvchi (undefined: bilinmaydi, a'zo deb olinadi) */
+  member?: boolean;
+}) {
   const hello = `<b>Xush kelibsiz, ${esc(opts.firstName)}!</b>`;
   if (opts.panelUrl)
     return {
       text: `${hello}\nDarslar, davomat va toʻlovlar boshqaruv panelida.`,
       keyboard: new InlineKeyboard().webApp("Panelni ochish", opts.panelUrl),
+    };
+  if (opts.member === false)
+    return {
+      text: `${hello}\n${NOT_MEMBER_NOTE}`,
+      keyboard: new InlineKeyboard().webApp("Ilovani ochish", opts.miniappUrl),
     };
   return {
     text: `${hello}\nDavomat, natijalar va AI yordamchi ilovada.`,
@@ -26,12 +37,15 @@ export function startMessage(opts: { firstName: string; miniappUrl: string; pane
  */
 export const MESSAGE_REPLIES: Record<BotMessageStatus, string> = {
   sent: "✅ Xabaringiz ustozga yetdi. Javob shu yerga va ilovaga keladi.",
-  limit: "Bir soatda juda koʻp xabar yozildi. Birozdan keyin yozing.",
+  limit: "Juda koʻp xabar yozildi. Birozdan keyin yozing: ustoz xabarlaringizni koʻradi.",
   long: "Xabar juda uzun. Qisqaroq qilib yoki boʻlib yozing.",
   staff:
     "Siz xodimsiz. Oʻquvchi va ota-onalarga javob boshqaruv panelida, «Xabarlar» boʻlimida yoziladi: /admin",
   closed: "Hisobingiz bloklangan.",
 };
+/** t1218: guruhsiz yoki qabul qilinmagan foydalanuvchi: faqat ro'yxatdan o'tish va ustozga yozish */
+export const NOT_MEMBER_NOTE =
+  "Siz hali guruhga qoʻshilmagansiz. Ustoz tasdiqlashini kuting. Ilovada ismingizni va raqamingizni kiriting, savolingiz boʻlsa shu yerga yozing: ustozga yetadi.";
 export const MESSAGE_FAILED = "Hozir xabarni yetkazib boʻlmadi, birozdan keyin qayta yozing.";
 export const MESSAGE_TEXT_ONLY = "Hozircha faqat matnli xabar ustozga yetadi. Savolingizni yozib yuboring.";
 export const UNKNOWN_COMMAND = "Bunday buyruq yoʻq. Ustozga savolingiz boʻlsa, oddiy matn qilib yozing.";
@@ -62,7 +76,8 @@ export function parentInviteMessage(link: string) {
   return { text, keyboard: new InlineKeyboard().url("📤 Ota-onaga yuborish", share) };
 }
 
-export const PARENT_ONLY_STUDENT = "Bu buyruq oʻquvchilar uchun. Avval ilovani oching.";
+export const PARENT_ONLY_STUDENT =
+  "Bu buyruq guruhdagi oʻquvchilar uchun. Avval ilovani oching; ustoz sizni guruhga qoʻshgach ishlaydi.";
 
 /** T-231: ota-ona havolani ochdi: avval kimning ota-onasi ekanini tasdiqlaydi */
 export function parentConfirmMessage(studentName: string, code: string) {

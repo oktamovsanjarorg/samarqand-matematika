@@ -5,6 +5,10 @@ import { telegramProfileSchema } from "./telegram-profile";
 export const MESSAGE_MAX = 2000;
 /** Bir soatda bitta odamdan (BR-X02) */
 export const MESSAGES_PER_HOUR = 20;
+/** t1218: guruhsiz (o'quvchi bo'lmagan) odam sutkada shuncha xabar yozadi: ustozga takroriy xabar bilan halaqit bermaydi */
+export const GROUPLESS_MESSAGES_PER_DAY = 5;
+/** Guruhsiz odamning yangi xabari haqida ustozga shuncha vaqtda bir marta bot xabari boradi */
+export const GROUPLESS_NOTIFY_HOURS = 6;
 
 const text = z
   .string()

@@ -18,7 +18,8 @@ import {
 import { validateInitData } from "@samarqand/shared/server";
 import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
-import { IS_PUBLIC, JwtUser, PERMS_KEY, ROLES_KEY } from "./decorators";
+import { isMember } from "../access/access-rules";
+import { GROUPLESS_KEY, IS_PUBLIC, JwtUser, PERMS_KEY, ROLES_KEY } from "./decorators";
 
 interface AuthRequest {
   headers?: { authorization?: string };
@@ -71,6 +72,7 @@ function assertRead(method: string | undefined): void {
   if (!READ_METHODS.has((method ?? "").toUpperCase()))
     throw new ForbiddenException("Koʻrish rejimida oʻzgartirib boʻlmaydi");
 }
+const NOT_MEMBER_MESSAGE = "Siz hali guruhga qoʻshilmagansiz. Ustoz tasdiqlashini kuting yoki ustozga yozing";
 
 /** Global guard: JWT tekshiradi, keyin @Roles() bo'yicha ruxsatni tekshiradi */
 @Injectable()
@@ -93,6 +95,17 @@ export class AuthGuard implements CanActivate {
     req.user = { ...user, role, permissions };
     if (user.readOnly) assertRead(req.method);
 
+    this.authorize(ctx, { role, permissions, staffRole: user.staffRole, member: db.member });
+    return true;
+  }
+
+  /** @Roles, @Perm va a'zolik (t1218) tekshiruvi */
+  private authorize(
+    ctx: ExecutionContext,
+    who: { role: RoleName; permissions: StaffPermission[]; staffRole?: RoleName; member: boolean },
+  ): void {
+    const targets = [ctx.getHandler(), ctx.getClass()];
+    const { role, permissions } = who;
     const roles = this.reflector.getAllAndOverride<RoleName[] | undefined>(ROLES_KEY, targets);
     if (roles?.length && !roles.includes(role)) throw new ForbiddenException("Ruxsat yoʻq");
     const perms = this.reflector.getAllAndOverride<StaffPermission[] | undefined>(PERMS_KEY, targets);
@@ -101,7 +114,10 @@ export class AuthGuard implements CanActivate {
         code: ERROR_CODES.NO_PERMISSION,
         message: "Bu boʻlimga ruxsatingiz yoʻq. Ustozdan soʻrang",
       });
-    return true;
+    // t1218: guruhsiz yoki qabul qilinmagan o'quvchi faqat @OpenToGroupless endpoint'larga kiradi (xodim ko'rinishi bundan mustasno)
+    const open = this.reflector.getAllAndOverride<boolean>(GROUPLESS_KEY, targets);
+    if (role === "STUDENT" && !who.staffRole && !who.member && !open)
+      throw new ForbiddenException({ code: ERROR_CODES.NOT_MEMBER, message: NOT_MEMBER_MESSAGE });
   }
 
   private async resolve(
@@ -158,16 +174,28 @@ export class AuthGuard implements CanActivate {
    * Har so'rovda hisob bazadan tekshiriladi: bloklangan yoki o'chirilgan foydalanuvchining tokeni
    * darhol kuchini yo'qotadi, rol va yordamchi huquqlari ham bazadagisi olinadi (tokendagisi eskirgan bo'lishi mumkin).
    */
-  private async current(userId: string): Promise<{ role: RoleName; permissions: StaffPermission[] }> {
+  private async current(
+    userId: string,
+  ): Promise<{ role: RoleName; permissions: StaffPermission[]; member: boolean }> {
     const db = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { role: true, permissions: true, isBlocked: true, blockedReason: true },
+      select: {
+        role: true,
+        permissions: true,
+        isBlocked: true,
+        blockedReason: true,
+        student: { select: { acceptedAt: true, group: { select: { isActive: true } } } },
+      },
     });
     if (!db) throw new UnauthorizedException("Hisob topilmadi");
     if (db.isBlocked) {
       const message = db.blockedReason ? `Hisob bloklangan: ${db.blockedReason}` : "Hisob bloklangan";
       throw new UnauthorizedException({ code: ERROR_CODES.BLOCKED, message });
     }
-    return { role: db.role, permissions: db.permissions };
+    const member = isMember({
+      accepted: !!db.student?.acceptedAt,
+      groupActive: !!db.student?.group?.isActive,
+    });
+    return { role: db.role, permissions: db.permissions, member };
   }
 }

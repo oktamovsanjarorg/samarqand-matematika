@@ -18,7 +18,7 @@ const day = (ago: number) =>
 
 describe("ustozga e'tibor kerak ro'yxati (T-063, BR-R02)", () => {
   it("faolsiz va dars qoldirgan qabul qilingan o'quvchi sababi bilan; qabul qilinmagan ro'yxatda yo'q", async () => {
-    const [idle, fresh, unaccepted] = [await f.student(), await f.student(), await f.student()];
+    const [idle, fresh, unaccepted] = [await f.student(), await f.student(), await f.student(true, true)];
     for (const s of [idle, fresh])
       await f.prisma.studentProfile.update({
         where: { userId: s.id },

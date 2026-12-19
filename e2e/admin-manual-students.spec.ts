@@ -35,7 +35,11 @@ test("T-186, T-297, BR-S07, BR-S11: ustoz o'quvchini qo'lda kiritadi, o'quvchi r
   await expect(row).toContainText(`+998${phone}`);
 
   // O'quvchi botga kirib o'zi boshqa ism yozsa ham, raqam mos: "men shu o'quvchiman" deb tasdiqlaydi (BR-S11)
-  const s = await createStudent(request, { fullName: `Boshqa Ism${stamp}`, phone: `998${phone}` });
+  const s = await createStudent(request, {
+    groupless: true,
+    fullName: `Boshqa Ism${stamp}`,
+    phone: `998${phone}`,
+  });
   const res = await request.get("http://127.0.0.1:4300/api/me/profile", { headers: s.headers });
   const me = (await res.json()) as { match: { self: { id: string }[] } | null };
   const manualId = me.match?.self[0]?.id ?? "";

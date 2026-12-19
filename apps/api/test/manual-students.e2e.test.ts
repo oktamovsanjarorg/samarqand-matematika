@@ -72,7 +72,7 @@ describe("o'quvchini qo'lda kiritish (T-186, BR-S07, BR-S01, BR-S02)", () => {
       marks: [{ userId: manualId, status: "PRESENT" }],
     });
 
-    const s = await f.student(false);
+    const s = await f.student(false, true);
     // T-224 (BR-S11): avtomatik emas, o'quvchi "men shuman" deb tasdiqlaydi
     expect((await sharePhone(s.telegramId, `998${p}`)).json()).toEqual({ status: "match" });
     expect(await f.prisma.user.count({ where: { id: manualId } })).toBe(1);

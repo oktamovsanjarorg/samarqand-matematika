@@ -24,7 +24,7 @@ const pick = (tg: bigint, studentId: string, group: string | null) =>
 
 /** Ism va telefonni to'ldirgan yangi o'quvchi (ustozga xabar ketadi) */
 async function newStudent(name: string) {
-  const s = await loginAs(app);
+  const s = await loginAs(app, { groupless: true });
   tgIds.push(s.telegramId);
   const tg = Number(s.telegramId);
   await post("/me/name", s.headers, { fullName: name });
@@ -40,7 +40,7 @@ const profile = (userId: string) => prisma.studentProfile.findUniqueOrThrow({ wh
 
 beforeAll(async () => {
   app = await createApp();
-  teacher = await loginAs(app, { owner: true });
+  teacher = await loginAs(app, { groupless: true, owner: true });
   tgIds.push(teacher.telegramId);
   // "0" bilan: tugmalar nom bo'yicha saralanadi, boshqa testlarning guruhlaridan oldin turadi
   const res = await post("/admin/groups", teacher.headers, { name: "0 T-196 guruhi" });

@@ -19,6 +19,7 @@ test("BR-S10, T-276: yangi o'quvchi kartasida o'xshash yozuv; ustoz \"Ha, shu\" 
     groupId: group.id,
   });
   await createStudent(request, {
+    groupless: true,
     fullName: `Sanjar Xamidov ${t}`,
     phone: `99893${String(Date.now()).slice(-7)}`,
   });
@@ -58,6 +59,7 @@ test("BR-S10, T-276: guruh tugmasi bosilsa o'xshash yozuv bo'lsa ham birlashmayd
     groupId: group.id,
   });
   await createStudent(request, {
+    groupless: true,
     fullName: `Bobur Qodirov ${t}`,
     phone: `99894${String(Date.now()).slice(-7)}`,
   });

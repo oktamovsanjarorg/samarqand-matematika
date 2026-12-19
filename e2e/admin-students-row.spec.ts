@@ -6,7 +6,7 @@ test("R-08: ro'yxatda faqat muammo belgilanadi, o'chirish qatorda yo'q (kartanin
   request,
 }) => {
   const name = `Qator ${Math.random().toString(36).slice(2, 7).replace(/\d/g, "x")}ov`;
-  await createStudent(request, { fullName: name, phone: "998901110077" });
+  await createStudent(request, { groupless: true, fullName: name, phone: "998901110077" });
   await loginAdmin(page, request, "students");
   await page.getByPlaceholder("Ism, username yoki telefon").fill(name);
   const row = page.getByTestId("student").filter({ hasText: name });
@@ -20,7 +20,7 @@ test("R-08: ro'yxatda faqat muammo belgilanadi, o'chirish qatorda yo'q (kartanin
 
 test("R-08: kompyuterda jadval va yonida qisqa karta", async ({ page, request }) => {
   const name = `Jadval ${Math.random().toString(36).slice(2, 7).replace(/\d/g, "x")}ov`;
-  await createStudent(request, { fullName: name, phone: "998901110079" });
+  await createStudent(request, { groupless: true, fullName: name, phone: "998901110079" });
   await page.setViewportSize({ width: 1366, height: 860 });
   await loginAdmin(page, request, "students");
   await page.getByPlaceholder("Ism, username yoki telefon").fill(name);

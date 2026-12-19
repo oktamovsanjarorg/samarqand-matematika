@@ -11,7 +11,7 @@ test.describe("Admin: o'quvchilar", () => {
     request,
   }) => {
     const name = `Sardor ${unique()}ov`;
-    await createStudent(request, { fullName: name, phone: "998901234567" });
+    await createStudent(request, { groupless: true, fullName: name, phone: "998901234567" });
     await loginAdmin(page, request, "students?filter=new");
 
     // Eski havola ko'rib chiqish navbatiga o'tadi
@@ -23,13 +23,11 @@ test.describe("Admin: o'quvchilar", () => {
     await card.getByRole("button", { name: "Guruhsiz qabul qilish" }).click();
     await expect(card).toHaveCount(0);
 
-    // T-110: qabul qilingan, lekin to'lamagan o'quvchi "To'lamagan" ro'yxatida, belgi bilan
+    // t1218 (BR-S13): guruhsiz qabul qilingan hisob o'quvchi emas, to'lov qilmaydi: "To'lamagan" ro'yxatida yo'q
     await page.getByTestId("back-link").click();
     await studentFilters(page, (f) => f.getByRole("button", { name: "Toʻlamagan" }).click());
     await page.getByPlaceholder("Ism, username yoki telefon").fill(name);
-    const unpaid = page.getByTestId("student").filter({ hasText: name });
-    await expect(unpaid).toContainText("toʻlov qilinmagan");
-    await expect(unpaid).not.toContainText("ota-ona yoʻq");
+    await expect(page.getByTestId("student").filter({ hasText: name })).toHaveCount(0);
     await page.screenshot({ path: "e2e/.results/admin-students-unpaid.png" });
 
     // BR-S13: "Guruhsiz" guruh emas: chiplarda yo'q, alohida "Guruhga qo'shilmaganlar" qatorida
@@ -68,7 +66,7 @@ test.describe("Admin: o'quvchilar", () => {
 test.describe("Admin: begona o'quvchi", () => {
   test("T-185: begona yangi kirgan bloklanadi va ro'yxatda belgisi bor", async ({ page, request }) => {
     const name = `Begona ${unique()}ov`;
-    await createStudent(request, { fullName: name, phone: "998901112299" });
+    await createStudent(request, { groupless: true, fullName: name, phone: "998901112299" });
     await loginAdmin(page, request, "students?filter=new");
     const card = page.getByTestId("newcomer").filter({ hasText: name });
     await card.getByRole("button", { name: "Bloklash" }).click();
@@ -103,7 +101,7 @@ test.describe("Admin: o'quvchini o'chirish", () => {
     request,
   }) => {
     const name = `Ketgan ${unique()}ov`;
-    await createStudent(request, { fullName: name, phone: "998901113388" });
+    await createStudent(request, { groupless: true, fullName: name, phone: "998901113388" });
     await loginAdmin(page, request, "students?filter=new");
     await page
       .getByTestId("newcomer")
@@ -150,7 +148,10 @@ test.describe("Admin: ota-onalar", () => {
     page,
     request,
   }) => {
-    const a = await createStudent(request, { fullName: `Laylo ${unique()}va`, phone: "998935550001" });
+    const a = await createStudent(request, {
+      fullName: `Laylo ${unique()}va`,
+      phone: "998935550001",
+    });
     const bName = `Nodir ${unique()}ov`;
     const b = await createStudent(request, { fullName: bName, phone: "998935550002" });
     await requestParentLink(request, a.tg, "998935550001");
@@ -200,7 +201,7 @@ test.describe("Admin: oʻquvchi mezoni", () => {
     request,
   }) => {
     const name = `Mehmon ${unique()}ov`;
-    await createStudent(request, { fullName: name, phone: "998901112277" });
+    await createStudent(request, { groupless: true, fullName: name, phone: "998901112277" });
     await loginAdmin(page, request, "students");
     await page.getByPlaceholder("Ism, username yoki telefon").fill(name);
     const row = page.getByTestId("student").filter({ hasText: name });

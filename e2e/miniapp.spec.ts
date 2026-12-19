@@ -67,7 +67,9 @@ test.describe("Mini App", () => {
     await expect(page.getByRole("button", { name: "Boshlash" })).toBeDisabled();
     await name.fill("Aziz Karimov");
     await page.getByRole("button", { name: "Boshlash" }).click();
-    await expect(page.getByRole("navigation")).toBeVisible({ timeout: 10_000 });
+    // t1218 (BR-S13): ro'yxatdan o'tgan, lekin guruhsiz: yagona ekran "guruhga qo'shilmagansiz"
+    await expect(page.getByTestId("not-member")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("navigation")).toHaveCount(0);
   });
 
   test("T-189: onboarding'dan o'tgan o'quvchi uchta tab orasida yuradi", async ({ page, request }) => {
@@ -85,7 +87,7 @@ test.describe("Mini App", () => {
     // BR-A04: qabul qilinmagan o'quvchi nima yetishmayotganini ko'radi
     const access = page.getByTestId("access");
     await expect(access).toContainText("Ustoz qabul qildi");
-    await expect(access.getByLabel("Kutilmoqda")).toHaveCount(3);
+    await expect(access.getByLabel("Kutilmoqda")).toHaveCount(2);
     await expect(page.getByTestId("first-step")).toBeVisible();
     await page.screenshot({ path: "e2e/.results/miniapp-home-new.png" });
     await nav.getByRole("link", { name: "Mashq" }).click();

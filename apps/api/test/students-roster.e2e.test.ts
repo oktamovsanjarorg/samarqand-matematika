@@ -24,8 +24,8 @@ const list = async (qs: string) =>
 describe("o'quvchilar ro'yxati (T-185, BR-S03)", () => {
   it("guruh bilan qabul qilish, guruh va online filtri, 30 kunlik davomat", async () => {
     const g = await group(`Roster guruh ${Date.now()}`);
-    const a = await f.student(false);
-    const b = await f.student(false);
+    const a = await f.student(false, true);
+    const b = await f.student(false, true);
     expect((await list("filter=new")).map((r) => r.id)).toEqual(expect.arrayContaining([a.id, b.id]));
 
     const ra = (await f.call("POST", `/admin/students/${a.id}/accept`, f.teacher, { groupId: g })).json();
@@ -46,14 +46,14 @@ describe("o'quvchilar ro'yxati (T-185, BR-S03)", () => {
     });
     expect((await list(`group=${g}`))[0]?.attendance30).toEqual({ present: 1, absent: 0, total: 1 });
     // Yo'q guruhga qabul qilib bo'lmaydi
-    const c = await f.student(false);
+    const c = await f.student(false, true);
     expect(
       (await f.call("POST", `/admin/students/${c.id}/accept`, f.teacher, { groupId: "yoq" })).statusCode,
     ).toBe(404);
   });
 
   it("bloklash sabab bilan, ilovaga kira olmaydi; begona o'chiriladi", async () => {
-    const s = await f.student(false);
+    const s = await f.student(false, true);
     const r = (
       await f.call("POST", `/admin/students/${s.id}/block`, f.teacher, { blocked: true, reason: "Begona" })
     ).json();
@@ -68,7 +68,7 @@ describe("o'quvchilar ro'yxati (T-185, BR-S03)", () => {
 
   it("BR-S08: ustoz qabul qilingan o'quvchini ham o'chiradi, davomati bilan, auditga yoziladi", async () => {
     const g = await group(`Del guruh ${Date.now()}`);
-    const s = await f.student(false);
+    const s = await f.student(false, true);
     await f.call("POST", `/admin/students/${s.id}/accept`, f.teacher, { groupId: g });
     const date = new Date().toISOString().slice(0, 10);
     await f.call("PUT", `/admin/groups/${g}/attendance`, f.teacher, {
@@ -86,8 +86,8 @@ describe("o'quvchilar ro'yxati (T-185, BR-S03)", () => {
   });
 
   it("ruxsat yo'q: yordamchi o'chira olmaydi, o'quvchi bloklay olmaydi", async () => {
-    const s = await f.student(false);
-    const helper = await f.student(false);
+    const s = await f.student(false, true);
+    const helper = await f.student(false, true);
     await f.prisma.user.update({ where: { id: helper.id }, data: FULL_ASSISTANT });
     expect((await f.call("DELETE", `/admin/students/${s.id}`, helper.headers)).statusCode).toBe(403);
     expect(

@@ -9,7 +9,7 @@ beforeAll(async () => {
 afterAll(() => f.cleanup());
 
 async function parentOf(child: { id: string }, status: "APPROVED" | "PENDING") {
-  const p = await f.student(false);
+  const p = await f.student(false, true);
   await f.prisma.user.update({ where: { id: p.id }, data: { role: "PARENT" } });
   const profile = await f.prisma.studentProfile.findUniqueOrThrow({
     where: { userId: child.id },
@@ -60,7 +60,7 @@ describe("ota-ona kabineti (T-069, BR-PA01)", () => {
     // Fixture o'quvchisi FREE rejimda: obunasiz ham to'liq kirish
     expect(s.access).toEqual({
       full: true,
-      accepted: false,
+      accepted: true,
       parentApproved: true,
       paid: false,
       paidUntil: null,
@@ -124,7 +124,7 @@ describe("ota-ona kabineti (T-069, BR-PA01)", () => {
     expect(Object.keys(done ?? {}).sort()).toEqual(["closesAt", "id", "kind", "status", "title"]);
 
     // To'lov qilmagan (AUTO) farzand: testlar unga yopiq, ro'yxat bo'sh (BR-A04)
-    const unpaid = await f.student(false);
+    const unpaid = await f.student(false, true);
     await f.prisma.studentProfile.upsert({
       where: { userId: unpaid.id },
       update: { acceptedAt: new Date() },

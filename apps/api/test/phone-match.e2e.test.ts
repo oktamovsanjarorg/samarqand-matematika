@@ -41,7 +41,7 @@ describe("raqam ro'yxatdagi yozuvga mos (T-224, BR-S11)", () => {
   it("BR-S11, T-277: o'quvchi raqami mos: 'men shuman' desa ustozga ko'rinadi, ustoz tasdiqlagach birlashadi", async () => {
     const p = phone9();
     const id = await manual("Ozod Tanlovchi", p);
-    const s = await f.student(false);
+    const s = await f.student(false, true);
     expect((await share(s.telegramId, p)).json()).toEqual({ status: "match" });
     const me = await profile(s.headers);
     expect(me.needsOnboarding).toBe(true);
@@ -68,7 +68,7 @@ describe("raqam ro'yxatdagi yozuvga mos (T-224, BR-S11)", () => {
   it("BR-S05, BR-S11, T-372: ota-ona raqami ro'yxatda bo'lsa ham havolasiz ota-ona bo'lib bo'lmaydi", async () => {
     const [kid, mom] = [phone9(), phone9()];
     const childId = await manual("Bola Royxatdagi", kid, [mom]);
-    const p = await f.student(false);
+    const p = await f.student(false, true);
     expect((await share(p.telegramId, mom)).json()).toEqual({ status: "saved" });
     expect((await profile(p.headers)).match).toBeNull();
     expect((await answer(p.headers, { answer: "parent" })).statusCode).toBe(400);
@@ -80,7 +80,7 @@ describe("raqam ro'yxatdagi yozuvga mos (T-224, BR-S11)", () => {
   it("BR-S11: ism oldin kiritilgan bo'lsa ham javob kutilmaguncha onboarding (T-225)", async () => {
     const p = phone9();
     await manual("Oldin Ismli", p);
-    const s = await f.student(false);
+    const s = await f.student(false, true);
     await f.call("POST", "/me/name", s.headers, { fullName: "Oldin Kiritgan" });
     await share(s.telegramId, p);
     expect(await profile(s.headers)).toMatchObject({ needsOnboarding: true, fullName: "Oldin Kiritgan" });
@@ -91,7 +91,7 @@ describe("raqam ro'yxatdagi yozuvga mos (T-224, BR-S11)", () => {
   it("BR-S11: 'hech biri emasman': qayta so'ralmaydi, ism kiritilgach ustozga yangi o'quvchi xabari", async () => {
     const p = phone9();
     await manual("Boshqa Odam", p);
-    const s = await f.student(false);
+    const s = await f.student(false, true);
     await share(s.telegramId, p);
     expect((await answer(s.headers, { answer: "none" })).json()).toEqual({ role: "STUDENT" });
     expect(await profile(s.headers)).toMatchObject({ match: null, needsOnboarding: true, fullName: null });
@@ -126,7 +126,7 @@ describe("raqam ro'yxatdagi yozuvga mos (T-224, BR-S11)", () => {
   it("ruxsat yo'q: xodim va kirmagan foydalanuvchi javob bera olmaydi", async () => {
     expect((await answer(f.teacher, { answer: "none" })).statusCode).toBe(403);
     expect((await f.call("POST", "/me/phone-match", {}, { answer: "none" })).statusCode).toBe(401);
-    const s = await f.student(false);
+    const s = await f.student(false, true);
     expect((await answer(s.headers, { answer: "self", id: "x" })).statusCode).toBe(404);
     expect((await answer(s.headers, { answer: "x" })).statusCode).toBe(400);
   });

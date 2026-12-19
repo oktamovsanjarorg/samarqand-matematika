@@ -14,7 +14,7 @@ test("T-244, BR-G01: yangi o'quvchi qabul qilinib qo'shiladi, boshqa guruhdan ko
   const a = await apiPost<{ id: string }>(request, "/admin/groups", admin, { name: from });
   const b = await apiPost<{ id: string }>(request, "/admin/groups", admin, { name: to });
   const [moved, fresh] = [`Kochuvchi Talaba${stamp}`, `Yangi Talaba${stamp}`];
-  for (const fullName of [moved, fresh]) await createStudent(request, { fullName });
+  for (const fullName of [moved, fresh]) await createStudent(request, { groupless: true, fullName });
   const find = async (q: string) =>
     (
       (await (await request.get(`${API}/admin/students?filter=all&q=${q}`, { headers: admin })).json()) as {

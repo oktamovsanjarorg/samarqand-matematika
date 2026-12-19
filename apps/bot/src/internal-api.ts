@@ -37,7 +37,7 @@ export function createInternalApi(opts: { baseUrl: string; botToken: string; fet
   return {
     /** T-298: /start bosgan foydalanuvchi bazaga yoziladi */
     userSeen: (from: TelegramProfile) =>
-      post<{ role: string; panelUrl: string | null }>("user-seen", { from }),
+      post<{ role: string; panelUrl: string | null; member: boolean }>("user-seen", { from }),
     adminLoginLink: (p: TelegramProfile) => post<{ url: string | null }>("admin-login-link", p),
     userPhone: (body: { from: TelegramProfile; contact: { phone_number: string; user_id?: number } }) =>
       post<{ status: "saved" | "match" | "foreign" | "unknown" }>("user-phone", body),

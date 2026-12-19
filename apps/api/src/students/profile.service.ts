@@ -7,7 +7,7 @@ import {
   type UserPhoneBody,
 } from "@samarqand/shared";
 import { AccessService } from "../access/access.service";
-import { isFullAccess } from "../access/access-rules";
+import { isFullAccess, isMember } from "../access/access-rules";
 import { AuditService } from "../audit/audit.service";
 import { newStudentNote, studentRenamedNote } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
@@ -48,6 +48,7 @@ export class ProfileService {
         needsOnboarding: false,
         match: null,
         access: { full, accepted: full, parentApproved: full, paid: full, mode: "AUTO" },
+        member: true,
         // T-351: o'quvchi ko'rinishidagi xodim hamma narsani ko'radi
         hasPractice: role === "STUDENT" && (await hasPractice(this.prisma, { userId, all: true })),
       };
@@ -56,13 +57,14 @@ export class ProfileService {
       where: { userId },
       update: {},
       create: { userId },
-      select: { fullName: true },
+      select: { fullName: true, acceptedAt: true, group: { select: { isActive: true } } },
     });
     const [facts, match] = await Promise.all([
       this.access.facts(userId),
       user.phone ? this.match.pending(userId) : null,
     ]);
     const full = isFullAccess(facts);
+    const member = isMember({ accepted: !!profile.acceptedAt, groupActive: !!profile.group?.isActive });
     return {
       fullName: profile.fullName,
       hasPhone: !!user.phone,
@@ -76,7 +78,8 @@ export class ProfileService {
         paid: facts.paid,
         mode: facts.mode,
       },
-      hasPractice: await hasPractice(this.prisma, { userId, full }),
+      member,
+      hasPractice: member && (await hasPractice(this.prisma, { userId, full })),
     };
   }
 

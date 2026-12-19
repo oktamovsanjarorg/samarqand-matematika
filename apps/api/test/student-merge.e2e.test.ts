@@ -42,7 +42,7 @@ async function manual(name: string, group: string = groupId) {
 
 /** Botdan kelgan yangi o'quvchi: boshqa telefon bilan, shuning uchun BR-S07 avtomatik bog'lamaydi */
 async function newStudent(name: string) {
-  const s = await loginAs(app);
+  const s = await loginAs(app, { groupless: true });
   tgIds.push(s.telegramId);
   const tg = Number(s.telegramId);
   await post("/me/name", s.headers, { fullName: name });
@@ -56,7 +56,7 @@ async function newStudent(name: string) {
 
 beforeAll(async () => {
   app = await createApp();
-  teacher = await loginAs(app, { owner: true });
+  teacher = await loginAs(app, { groupless: true, owner: true });
   tgIds.push(teacher.telegramId);
   const res = await post("/admin/groups", teacher.headers, { name: `T-221 guruhi ${word()}` });
   groupId = (res.json() as { id: string }).id;

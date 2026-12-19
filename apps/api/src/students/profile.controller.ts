@@ -7,7 +7,7 @@ import {
   studentPickBody,
   userPhoneBody,
 } from "@samarqand/shared";
-import { CurrentUser, JwtUser, Public, Roles } from "../auth/decorators";
+import { CurrentUser, JwtUser, OpenToGroupless, Public, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { InternalGuard } from "../staff/internal.guard";
 import { MySchoolService } from "./my-school.service";
@@ -34,11 +34,13 @@ export class ProfileController {
   }
 
   @Get("me/profile")
+  @OpenToGroupless()
   my(@CurrentUser() u: JwtUser) {
     return this.profile.my(u.sub, u.role);
   }
 
   @Post("me/name")
+  @OpenToGroupless()
   @HttpCode(200)
   setName(@CurrentUser() u: JwtUser, @Body() body: unknown) {
     return this.profile.setName(u.sub, u.role, parseBody(fullNameBody, body).fullName);
@@ -47,6 +49,7 @@ export class ProfileController {
   /** T-224: raqam ro'yxatdagi yozuvga mos keldi, o'quvchi kimligini tanladi */
   @Post("me/phone-match")
   @Roles("STUDENT")
+  @OpenToGroupless()
   @HttpCode(200)
   answerMatch(@CurrentUser() u: JwtUser, @Body() body: unknown) {
     return this.profile.answerMatch(u.sub, parseBody(phoneMatchAnswer, body));

@@ -16,6 +16,7 @@ import {
 import type { RichMessage } from "../src/notify/rich-card";
 import { loadEnv } from "../src/config/env";
 import { configureApp } from "../src/setup";
+import { PrismaService } from "../src/prisma/prisma.service";
 import { STAFF_PERMISSIONS, type SolutionVerdict } from "@samarqand/shared";
 import { AI_PROVIDER, type SolutionCheckInput, type TutorInput } from "../src/ai/ai-provider";
 
@@ -184,8 +185,29 @@ export const OWNER_ID = 8_000_000_001;
 export const ALERT_ID = 8_000_000_099;
 export const tgId = () => 9_000_000_000 + Math.floor(Math.random() * 1_000_000_000);
 
-/** Telegram orqali kirib, Authorization sarlavhasini qaytaradi. owner: true bo'lsa TEACHER (OWNER_USERNAMES) */
-export async function loginAs(app: NestFastifyApplication, opts: { owner?: boolean } = {}) {
+const MEMBER_GROUP = "E2E a'zolik guruhi";
+
+/** t1218: o'quvchi ustoz tomonidan qabul qilingan va faol guruhda (isMember): barcha o'quvchi endpoint'lari ochiq */
+export async function makeMember(app: NestFastifyApplication, userId: string) {
+  const prisma = app.get(PrismaService);
+  const group =
+    (await prisma.group.findFirst({ where: { name: MEMBER_GROUP, isActive: true } })) ??
+    (await prisma.group.create({ data: { name: MEMBER_GROUP } }));
+  await prisma.studentProfile.upsert({
+    where: { userId },
+    update: { acceptedAt: new Date(), groupId: group.id },
+    create: { userId, acceptedAt: new Date(), groupId: group.id },
+  });
+}
+
+/**
+ * Telegram orqali kirib, Authorization sarlavhasini qaytaradi. owner: true bo'lsa TEACHER (OWNER_USERNAMES).
+ * Standart o'quvchi guruhda (t1218: guruhsiz o'quvchi yopiq); groupless: true: yangi, qabul qilinmagan hisob
+ */
+export async function loginAs(
+  app: NestFastifyApplication,
+  opts: { owner?: boolean; groupless?: boolean } = {},
+) {
   const id = tgId();
   const user = {
     id,
@@ -197,6 +219,7 @@ export async function loginAs(app: NestFastifyApplication, opts: { owner?: boole
     url: "/api/auth/telegram",
     payload: { initData: initData(user) },
   });
-  const { token } = res.json() as { token: string };
+  const { token, user: me } = res.json() as { token: string; user: { id: string } };
+  if (!opts.owner && !opts.groupless) await makeMember(app, me.id);
   return { telegramId: BigInt(id), headers: { authorization: `Bearer ${token}` } };
 }
