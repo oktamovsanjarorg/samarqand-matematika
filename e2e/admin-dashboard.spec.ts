@@ -61,11 +61,7 @@ test("R-06: kompyuterda ikki ustun va sarlavhadagi tezkor amallar; telefonda qid
 });
 
 test("T-063, BR-R02: bosh sahifada e'tibor kerak o'quvchi sababi bilan", async ({ page, request }) => {
-  const s = await createStudent(request, {
-    groupless: true,
-    fullName: "Uzoq Yoqolgan",
-    phone: "998901112281",
-  });
+  const s = await createStudent(request, { fullName: "Uzoq Yoqolgan", phone: "998901112281" });
   const prisma = new PrismaClient();
   try {
     await prisma.user.update({
