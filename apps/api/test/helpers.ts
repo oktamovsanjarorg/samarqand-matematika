@@ -17,8 +17,13 @@ import type { RichMessage } from "../src/notify/rich-card";
 import { loadEnv } from "../src/config/env";
 import { configureApp } from "../src/setup";
 import { PrismaService } from "../src/prisma/prisma.service";
-import { STAFF_PERMISSIONS, type SolutionVerdict } from "@samarqand/shared";
-import { AI_PROVIDER, type SolutionCheckInput, type TutorInput } from "../src/ai/ai-provider";
+import { STAFF_PERMISSIONS, type DraftVerdict, type SolutionVerdict } from "@samarqand/shared";
+import {
+  AI_PROVIDER,
+  type DraftCheckInput,
+  type SolutionCheckInput,
+  type TutorInput,
+} from "../src/ai/ai-provider";
 
 export const BOT_TOKEN = "123456:E2E_TEST_TOKEN";
 /** T-198: avvalgi testlardagi yordamchi: hamma bo'lim berilgan */
@@ -109,6 +114,13 @@ export const testAi = {
   checkSolution(input: SolutionCheckInput): Promise<SolutionVerdict | null> {
     this.calls.push(input);
     return Promise.resolve(this.respond(input));
+  },
+  /** T-404: qoralama tahlili */
+  draft: (_input: DraftCheckInput): DraftVerdict | null => null,
+  draftCalls: [] as DraftCheckInput[],
+  checkDraft(input: DraftCheckInput): Promise<DraftVerdict | null> {
+    this.draftCalls.push(input);
+    return Promise.resolve(this.draft(input));
   },
   reply: (_input: TutorInput): string | null => "Qaysi formulani bilasan?",
   tutorCalls: [] as TutorInput[],

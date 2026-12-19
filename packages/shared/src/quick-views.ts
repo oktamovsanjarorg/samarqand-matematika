@@ -7,6 +7,7 @@ import type {
   QuickState,
   QuickTestInput,
 } from "./quick";
+import type { AdminDraftView } from "./draft-review";
 import type { QuickBankQuestion } from "./quick-bank";
 
 /** Tez test: API javoblari (ustoz va o'quvchi ko'rinishi). Kalit faqat ustozga (BR-QT01) */
@@ -88,6 +89,8 @@ export interface AdminQuickSheet {
   score: number | null;
   maxScore: number | null;
   rows: { q: number; state: QuickState; yours: string | null; expected: QuickExpected | null }[];
+  /** T-404: qoralama rasmlari va AI xulosasi (rasm bo'lmasa photos bo'sh) */
+  draft: AdminDraftView;
 }
 
 /** O'quvchi ro'yxatidagi qator */
@@ -117,6 +120,9 @@ export interface QuickAttemptView {
   deadlineAt: string | null;
   serverNow: string;
   submitted: boolean;
+  /** T-404: yuklangan qoralama rasmlari (id) va majburiyligi */
+  draftPhotos: string[];
+  draftRequired: boolean;
 }
 
 export interface QuickResultView {

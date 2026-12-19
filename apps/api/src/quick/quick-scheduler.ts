@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 import { Ticker } from "../common/ticker";
 import { ENV, type Env } from "../config/env";
+import { QuickDraftReviewService } from "./quick-draft-review";
 import { QuickService } from "./quick.service";
 
 /** Tez test rejalashtiruvchisi: muddati o'tgan urinishlarni topshiradi (BR-QT02) */
@@ -10,6 +11,7 @@ export class QuickScheduler implements OnModuleInit, OnModuleDestroy {
 
   constructor(
     private readonly quick: QuickService,
+    private readonly drafts: QuickDraftReviewService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -22,7 +24,8 @@ export class QuickScheduler implements OnModuleInit, OnModuleDestroy {
     return this.ticker.stop();
   }
 
-  tick(now: Date) {
-    return this.quick.closeExpired(now);
+  async tick(now: Date) {
+    await this.quick.closeExpired(now);
+    await this.drafts.process(now);
   }
 }

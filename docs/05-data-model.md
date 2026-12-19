@@ -87,6 +87,7 @@ Rasmlar bazada emas, `MEDIA_DIR` da: `solutions/...` (yechim rasmlari), `receipt
 
 - `QuickTest`: nom, savollar soni, bo'limlar (`sections` Json: oraliq, javob turi, variantlar, ball), kalit (`answerKey` Json, savol raqami - 1 indeksda, `keyVersion`), sahifa rasmlari (`pages`, `MEDIA_DIR/tests/<id>/...`), bankdan yig'ilgan testda savol nusxasi (`bank` Json: `[{id, text, options}]`, javobsiz; T-343), guruhlar, oyna, davomiylik, natija va javoblar siyosati, `publishedAt`, `announcedAt`.
 - `QuickAttempt`: bitta o'quvchi — bitta urinish (`@@unique([testId, userId])`), javoblar (`{"1":"a"}`), muddat, ball, har savol holati (`states`) va qaysi kalit versiyasida baholangani.
+- `QuickDraftPhoto` (T-404): urinishning qoralama rasmlari (yo'l, bayt); `QuickDraftReview`: urinish bo'yicha bitta AI tahlili (`status`, `tries`, `verdict` Json, `flagged`, ustozning `disagreed` belgisi). `QuickTest.draftRequired` — qoralama majburiy.
 
 ## Migratsiyalar
 

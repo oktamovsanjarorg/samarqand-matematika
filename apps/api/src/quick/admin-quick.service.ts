@@ -27,6 +27,7 @@ const toData = (i: QuickTestInput) => ({
   durationMin: i.durationMin,
   showResult: i.showResult,
   showAnswers: i.showAnswers,
+  draftRequired: i.draftRequired,
 });
 
 type Row = Prisma.QuickTestGetPayload<{ include: { _count: { select: { attempts: true } } } }>;
@@ -88,6 +89,7 @@ export class AdminQuickService {
       durationMin: t.durationMin,
       showResult: t.showResult,
       showAnswers: t.showAnswers,
+      draftRequired: t.draftRequired,
       key: asKey(t.answerKey, t.questionCount),
       keyVersion: t.keyVersion,
       pageCount: t.pages.length,

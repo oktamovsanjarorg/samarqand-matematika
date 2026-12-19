@@ -126,6 +126,26 @@ export function TimeFields({ d, set, only }: { d: QuickDraft; set: Set; only?: "
   );
 }
 
+/** T-404: qoralama (chernovik) rasmi majburiy bo'lsin */
+export function DraftRequired({ d, set }: { d: QuickDraft; set: Set }) {
+  return (
+    <label className="flex min-h-11 items-start gap-2 text-sm">
+      <input
+        type="checkbox"
+        checked={d.draftRequired}
+        onChange={(e) => set({ draftRequired: e.target.checked })}
+        className="mt-1 h-5 w-5"
+      />
+      <span>
+        Qoralama rasmi majburiy
+        <span className="block text-xs text-hint">
+          Oʻquvchi topshirishdan oldin qoralamasini (chernovik) yuklashi shart. Yuklamasa topshira olmaydi.
+        </span>
+      </span>
+    </label>
+  );
+}
+
 /** Ochiq bo'lishi kerakmi: standartdan farq qiladigan sozlama bo'lsa (yashirin sozlama qolmasin) */
 const customized = (d: QuickDraft) =>
   d.sections.length > 1 ||
@@ -135,7 +155,8 @@ const customized = (d: QuickDraft) =>
   !!d.closes ||
   d.durationMin !== null ||
   d.showResult !== "NOW" ||
-  d.showAnswers !== "AFTER_CLOSE";
+  d.showAnswers !== "AFTER_CLOSE" ||
+  d.draftRequired;
 
 function Advanced({ d, set, locked }: { d: QuickDraft; set: Set; locked?: boolean }) {
   const [open, setOpen] = useState(() => customized(d));
@@ -167,6 +188,7 @@ function Advanced({ d, set, locked }: { d: QuickDraft; set: Set; locked?: boolea
               onChange={(showAnswers) => set({ showAnswers })}
             />
           </div>
+          <DraftRequired d={d} set={set} />
         </div>
       )}
     </section>

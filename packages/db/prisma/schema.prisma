@@ -74,6 +74,7 @@ model User {
   broadcastsGot     BroadcastDelivery[]
   quickTests        QuickTest[]         @relation("QuickTestCreator")
   quickAttempts     QuickAttempt[]
+  draftDisagreements QuickDraftReview[] @relation("DraftReviewDisagree")
   messages          DirectMessage[]     @relation("MessageOwner")
   messageReplies    DirectMessage[]     @relation("MessageAuthor")
   followUps         PaymentFollowUp[]   @relation("FollowUpStudent")
@@ -863,6 +864,8 @@ model QuickTest {
   durationMin   Int?
   showResult    QuickPolicy    @default(NOW)
   showAnswers   QuickPolicy    @default(AFTER_CLOSE)
+  /// T-404: qoralama (chernovik) rasmini yuklash majburiy (topshirishdan oldin kamida 1 rasm)
+  draftRequired Boolean        @default(false)
   publishedAt   DateTime?      @db.Timestamptz
   announcedAt   DateTime?      @db.Timestamptz
   createdById   String?
@@ -894,9 +897,47 @@ model QuickAttempt {
   /// Har savol holati: ["correct","wrong",...]
   states      Json      @default("[]")
   keyVersion  Int       @default(0)
+  draftPhotos QuickDraftPhoto[]
+  draftReview QuickDraftReview?
 
   @@unique([testId, userId])
   @@index([userId])
+}
+
+/// T-404: tez test paytida yuklangan qoralama (chernovik) rasmi. Faqat o'quvchi, ota-onasi va xodim ko'radi
+model QuickDraftPhoto {
+  id        String       @id
+  attemptId String
+  attempt   QuickAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  /// MEDIA_DIR ichidagi nisbiy yo'l
+  path      String
+  bytes     Int
+  createdAt DateTime     @default(now()) @db.Timestamptz
+
+  @@index([attemptId])
+}
+
+/// T-404: qoralamaning AI tahlili (urinish bo'yicha bitta; navbat AiReview bilan bir xil). Hukm taklif xolos (BR-W06)
+model QuickDraftReview {
+  attemptId      String         @id
+  attempt        QuickAttempt   @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  status         AiReviewStatus @default(PENDING)
+  tries          Int            @default(0)
+  /// DraftVerdict (packages/shared/src/draft-review.ts)
+  verdict        Json?
+  /// Yechimsiz belgilangan javoblar soni (shubha belgisi)
+  flagged        Int            @default(0)
+  provider       String?
+  /// Ustoz «AI xulosasiga rozi emasman» deb belgilagan
+  disagreed      Boolean        @default(false)
+  disagreedById  String?
+  disagreedBy    User?          @relation("DraftReviewDisagree", fields: [disagreedById], references: [id], onDelete: SetNull)
+  disagreedAt    DateTime?      @db.Timestamptz
+  createdAt      DateTime       @default(now()) @db.Timestamptz
+  updatedAt      DateTime       @updatedAt @db.Timestamptz
+  doneAt         DateTime?      @db.Timestamptz
+
+  @@index([status, createdAt])
 }
 
 enum MessageDirection {

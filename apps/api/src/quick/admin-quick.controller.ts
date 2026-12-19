@@ -1,9 +1,10 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Res } from "@nestjs/common";
-import { quickFromBankInput, quickKeyBody, quickTestInput } from "@samarqand/shared";
+import { draftDisagreeBody, quickFromBankInput, quickKeyBody, quickTestInput } from "@samarqand/shared";
 import type { FastifyReply } from "fastify";
 import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { AdminQuickService } from "./admin-quick.service";
+import { QuickDraftService } from "./quick-draft.service";
 import { QuickBankService } from "./quick-bank.service";
 import { QuickResultsService } from "./quick-results.service";
 
@@ -16,6 +17,7 @@ export class AdminQuickController {
     private readonly quick: AdminQuickService,
     private readonly results: QuickResultsService,
     private readonly bank: QuickBankService,
+    private readonly drafts: QuickDraftService,
   ) {}
 
   @Get()
@@ -75,6 +77,18 @@ export class AdminQuickController {
   @Get(":id/attempts/:attemptId")
   sheetOf(@Param("id") id: string, @Param("attemptId") attemptId: string) {
     return this.results.sheet(id, attemptId);
+  }
+
+  /** AI qoralama xulosasiga rozi emasman belgisi (T-404) */
+  @Put(":id/attempts/:attemptId/draft-review")
+  @HttpCode(204)
+  disagree(
+    @CurrentUser() u: JwtUser,
+    @Param("id") id: string,
+    @Param("attemptId") attemptId: string,
+    @Body() body: unknown,
+  ) {
+    return this.drafts.disagree(u.sub, id, attemptId, parseBody(draftDisagreeBody, body).disagreed);
   }
 
   /** Sahifa rasmi: tana xom bayt (image/jpeg, png, webp) */

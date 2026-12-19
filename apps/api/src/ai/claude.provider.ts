@@ -1,8 +1,15 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { Logger } from "@nestjs/common";
-import { solutionVerdict, type SolutionVerdict } from "@samarqand/shared";
-import type { AiProvider, SolutionCheckInput, SolutionPhotoInput, TutorInput } from "./ai-provider";
+import { draftVerdict, solutionVerdict, type DraftVerdict, type SolutionVerdict } from "@samarqand/shared";
+import type {
+  AiProvider,
+  DraftCheckInput,
+  SolutionCheckInput,
+  SolutionPhotoInput,
+  TutorInput,
+} from "./ai-provider";
+import { DRAFT_SYSTEM, draftUserText } from "./draft-prompt";
 import { SOLUTION_SYSTEM, solutionUserText } from "./solution-prompt";
 import { tutorSystem } from "./tutor-prompt";
 
@@ -42,6 +49,37 @@ export class ClaudeProvider implements AiProvider {
       });
       if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") {
         this.log.warn(`hukm yo'q: ${res.stop_reason}`);
+        return null;
+      }
+      return res.parsed_output;
+    } catch (e) {
+      return this.failed(e);
+    }
+  }
+
+  /** Qoralama tahlili (T-404): bitta so'rovda hamma savollar; savollar sahifalari va qoralama rasmlari oldin */
+  async checkDraft(input: DraftCheckInput): Promise<DraftVerdict | null> {
+    try {
+      const res = await this.client.beta.messages.parse({
+        model: this.model,
+        max_tokens: 16000,
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+        output_config: { effort: "high", format: betaZodOutputFormat(draftVerdict) },
+        system: [{ type: "text", text: DRAFT_SYSTEM, cache_control: { type: "ephemeral" } }],
+        messages: [
+          {
+            role: "user",
+            content: [
+              ...imageBlocks(input.pages),
+              ...imageBlocks(input.photos),
+              { type: "text", text: draftUserText(input) },
+            ],
+          },
+        ],
+      });
+      if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") {
+        this.log.warn(`qoralama hukmi yo'q: ${res.stop_reason}`);
         return null;
       }
       return res.parsed_output;

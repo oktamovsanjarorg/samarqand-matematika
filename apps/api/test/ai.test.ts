@@ -1,8 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
-import type { SolutionVerdict } from "@samarqand/shared";
+import type { DraftVerdict, SolutionVerdict } from "@samarqand/shared";
 import { describe, expect, it } from "vitest";
 import { createAiProvider } from "../src/ai/ai.module";
 import { DisabledAiProvider, type SolutionCheckInput } from "../src/ai/ai-provider";
+import { DRAFT_SYSTEM, draftUserText } from "../src/ai/draft-prompt";
 import { CLAUDE_MODEL, ClaudeProvider } from "../src/ai/claude.provider";
 import { SOLUTION_SYSTEM, solutionUserText } from "../src/ai/solution-prompt";
 import { loadEnv } from "../src/config/env";
@@ -129,5 +130,30 @@ describe("AI provayderi (ADR-0004)", () => {
       await refused.tutor({ mode: "FREE", context: "", history: [{ role: "user", text: "?" }], photos: [] }),
     ).toBeNull();
     expect(await new DisabledAiProvider().tutor()).toBeNull();
+  });
+
+  it("T-404 qoralama: sahifalar va qoralama rasmlari oldin, bitta so'rovda hamma savol; rad etilsa null", async () => {
+    const draft: DraftVerdict = {
+      summary: "Yechim bor",
+      questions: [{ q: 1, verdict: "METHOD_OK", answerFollows: true, mistake: "", note: "Yoʻl toʻgʻri" }],
+    };
+    const png = { type: "image/png" as const, data: Buffer.from([137, 80, 78, 71]) };
+    const dInput = {
+      questions: [{ q: 1, text: null, correctAnswer: "A", studentAnswer: "a" }],
+      pages: [png],
+      photos: [png, png],
+    };
+    const { client, sent } = stubClient("end_turn", JSON.stringify(draft));
+    expect(await new ClaudeProvider(client).checkDraft(dInput)).toEqual(draft);
+    const req = sent[0] as {
+      output_config: { effort: string };
+      messages: { content: { type: string }[] }[];
+    };
+    expect(req.output_config.effort).toBe("high");
+    expect(req.messages[0]?.content.map((c) => c.type)).toEqual(["image", "image", "image", "text"]);
+    expect(draftUserText(dInput)).toContain("1-savol");
+    expect(DRAFT_SYSTEM).toContain("NO_WORK");
+    expect(await new ClaudeProvider(stubClient("refusal").client).checkDraft(dInput)).toBeNull();
+    expect(await new DisabledAiProvider().checkDraft()).toBeNull();
   });
 });

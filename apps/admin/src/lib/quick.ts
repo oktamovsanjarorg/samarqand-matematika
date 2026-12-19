@@ -25,6 +25,7 @@ export function emptyDraft(): QuickDraft {
     durationMin: null,
     showResult: "NOW",
     showAnswers: "AFTER_CLOSE",
+    draftRequired: false,
   };
 }
 
@@ -39,6 +40,7 @@ export function draftOf(t: AdminQuickTestDetail): QuickDraft {
     durationMin: t.durationMin,
     showResult: t.showResult,
     showAnswers: t.showAnswers,
+    draftRequired: t.draftRequired,
   };
 }
 

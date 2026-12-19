@@ -9,6 +9,7 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { MediaStore } from "../storage/media-store";
 import { QuickAudience } from "./quick-audience";
+import { QuickDraftService } from "./quick-draft.service";
 import { QuickRegrade } from "./quick-regrade";
 import { asAnswers, asBank, asSections, deadlineOf, iso, windowOf } from "./quick-views";
 
@@ -23,6 +24,7 @@ export class QuickService {
     private readonly media: MediaStore,
     private readonly audience: QuickAudience,
     private readonly regrade: QuickRegrade,
+    private readonly drafts: QuickDraftService,
   ) {}
 
   async list(userId: string, role: RoleName): Promise<StudentQuickRow[]> {
@@ -66,7 +68,7 @@ export class QuickService {
     return t;
   }
 
-  private view(t: QuickTest, a: QuickAttempt): QuickAttemptView {
+  private async view(t: QuickTest, a: QuickAttempt): Promise<QuickAttemptView> {
     return {
       id: a.id,
       testId: t.id,
@@ -80,6 +82,8 @@ export class QuickService {
       deadlineAt: iso(a.deadlineAt),
       serverNow: new Date().toISOString(),
       submitted: !!a.submittedAt,
+      draftPhotos: await this.drafts.ids(a.id),
+      draftRequired: t.draftRequired,
     };
   }
 
@@ -159,10 +163,18 @@ export class QuickService {
   async submit(userId: string, attemptId: string): Promise<{ id: string }> {
     const a = await this.own(userId, attemptId);
     if (!a.submittedAt && !(await this.closeIfExpired(a))) {
+      await this.assertDraft(a);
       // Zaxira soniyalarida topshirilgani "muddatdan keyin" bo'lib yozilmaydi
       await this.finish(a.id, new Date(Math.min(Date.now(), a.deadlineAt?.getTime() ?? Infinity)));
     }
     return { id: a.id };
+  }
+
+  /** Qoralama majburiy bo'lsa, kamida bitta rasm kerak (vaqt tugagan bo'lsa to'sqinlik qilinmaydi) */
+  private async assertDraft(a: QuickAttempt & { test: QuickTest }): Promise<void> {
+    if (!a.test.draftRequired || (a.deadlineAt && Date.now() >= a.deadlineAt.getTime())) return;
+    if ((await this.drafts.ids(a.id)).length === 0)
+      throw new ConflictException("Qoralamangiz rasmini yuklang: bu testda majburiy");
   }
 
   async page(userId: string, role: RoleName, id: string, n: number) {

@@ -31,6 +31,11 @@ export class DeepSeekProvider implements AiProvider {
     return Promise.resolve(null);
   }
 
+  /** Qoralama rasmlari ham vision talab qiladi: hukm yo'q, ustoz o'zi ko'radi */
+  checkDraft(): Promise<null> {
+    return Promise.resolve(null);
+  }
+
   async tutor(input: TutorInput): Promise<string | null> {
     const system = [tutorSystem(input.mode), `Kontekst:\n${input.context}`].join("\n\n");
     const last = input.history.length - 1;

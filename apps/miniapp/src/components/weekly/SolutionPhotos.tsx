@@ -4,8 +4,19 @@ import { useState } from "react";
 import { usePhotoUrl, type Photos } from "../../lib/photos";
 import { ImageViewer } from "../ImageViewer";
 
-export function PhotoThumb({ id, n, onRemove }: { id: string; n: number; onRemove?: () => void }) {
-  const url = usePhotoUrl(id);
+export function PhotoThumb({
+  id,
+  n,
+  onRemove,
+  path,
+}: {
+  id: string;
+  n: number;
+  onRemove?: () => void;
+  /** Rasm yo'li (standart: haftalik test yechimi) */
+  path?: string;
+}) {
+  const url = usePhotoUrl(id, path);
   const [open, setOpen] = useState(false);
   return (
     <div
