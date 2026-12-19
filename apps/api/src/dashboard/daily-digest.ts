@@ -1,5 +1,4 @@
 import { Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
-import { Prisma } from "@samarqand/db";
 import { Ticker } from "../common/ticker";
 import { tashkentDayStart } from "../common/time";
 import { ENV, type Env } from "../config/env";
@@ -54,12 +53,11 @@ export class DailyDigest implements OnModuleInit, OnModuleDestroy {
 
   private async claim(day: string): Promise<boolean> {
     const key = `digest:${day}`;
-    try {
-      await this.prisma.appSetting.create({ data: { key, value: true } });
-    } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return false;
-      throw e;
-    }
+    const { count } = await this.prisma.appSetting.createMany({
+      data: [{ key, value: true }],
+      skipDuplicates: true,
+    });
+    if (count === 0) return false;
     await this.prisma.appSetting.deleteMany({ where: { key: { startsWith: "digest:", lt: key } } });
     return true;
   }
