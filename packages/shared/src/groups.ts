@@ -51,6 +51,12 @@ export interface GroupStudent {
   id: string;
   name: string;
   phone: string | null;
+  /** Botga kirgan (Telegram ulangan) */
+  linked: boolean;
+  /** Ulangan (tasdiqlangan) ota-onalar soni */
+  parents: number;
+  /** Tasdiq kutayotgan ota-ona so'rovlari */
+  parentsPending: number;
 }
 
 export interface AdminGroupDetail extends AdminGroupRow {
