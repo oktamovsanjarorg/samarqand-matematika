@@ -12,6 +12,7 @@ import {
   Res,
 } from "@nestjs/common";
 import {
+  billingOptionsInput,
   cardInput,
   cashPaymentBody,
   paidUntilBody,
@@ -201,7 +202,14 @@ export class AdminBillingController {
   @Get("billing-card")
   @Roles("TEACHER")
   async card() {
-    return { card: await this.plans.card() };
+    const [card, options] = await Promise.all([this.plans.card(), this.plans.options()]);
+    return { card, options };
+  }
+
+  @Put("billing-options")
+  @Roles("TEACHER")
+  saveOptions(@CurrentUser() u: JwtUser, @Body() body: unknown) {
+    return this.plans.saveOptions(u.sub, parseBody(billingOptionsInput, body));
   }
 
   @Put("billing-card")

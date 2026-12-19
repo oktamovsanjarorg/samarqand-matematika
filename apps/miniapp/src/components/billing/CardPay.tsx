@@ -22,6 +22,12 @@ export function CardPay({ v, base, later }: Props) {
         <Note>Chekingiz tekshirilmoqda. Tasdiqlansa, bot orqali xabar keladi.</Note>
       </Block>
     );
+  if (!v.online)
+    return (
+      <Block testId="online-off">
+        <Note>Onlayn toʻlov hozir oʻchiq. Toʻlovni ustozga naqd bering.</Note>
+      </Block>
+    );
   const card = !!v.card && v.plans.length > 0;
   if (!card && !later) return null;
   const Arrow = open ? ChevronDown : ChevronRight;

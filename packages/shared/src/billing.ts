@@ -24,6 +24,14 @@ export const cardInput = z.object({
 });
 export type BillingCard = z.infer<typeof cardInput>;
 
+/** Onlayn (karta + chek) to'lov sozlamasi: o'chiq bo'lsa faqat naqd. Standart: yoqiq */
+export const billingOptionsInput = z.object({
+  online: z.boolean(),
+  note: z.string().trim().max(300, "Izoh 300 belgidan oshmasin"),
+});
+export type BillingOptions = z.infer<typeof billingOptionsInput>;
+export const DEFAULT_BILLING_OPTIONS: BillingOptions = { online: true, note: "" };
+
 export const payerNote = z.string().trim().max(300).optional();
 export const rejectPaymentBody = z.object({ reason: z.string().trim().min(3, "Sababni yozing").max(300) });
 
@@ -75,6 +83,10 @@ export interface MyPayment {
 export interface BillingView {
   plans: PlanView[];
   card: BillingCard | null;
+  /** Onlayn to'lov yoqiqmi; o'chiq bo'lsa card=null */
+  online: boolean;
+  /** Ustozning izohi (karta ostida) */
+  cardNote: string | null;
   subscription: { endsAt: string } | null;
   payments: MyPayment[];
 }

@@ -1,5 +1,11 @@
 import { createHash } from "node:crypto";
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ForbiddenException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { formatSum, type BillingView, type MyPayment } from "@samarqand/shared";
 import { paymentSubmittedNote } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
@@ -58,9 +64,10 @@ export class PaymentsService {
   ) {}
 
   async view(userId: string): Promise<BillingView> {
-    const [plans, card, sub, payments] = await Promise.all([
+    const [plans, card, options, sub, payments] = await Promise.all([
       this.plans.active(),
       this.plans.card(),
+      this.plans.options(),
       this.prisma.subscription.findFirst({
         where: { userId, endsAt: { gt: new Date() } },
         orderBy: { endsAt: "desc" },
@@ -74,13 +81,17 @@ export class PaymentsService {
     ]);
     return {
       plans,
-      card,
+      card: options.online ? card : null,
+      online: options.online,
+      cardNote: options.online && options.note ? options.note : null,
       subscription: sub ? { endsAt: sub.endsAt.toISOString() } : null,
       payments: payments.map(toMyPayment),
     };
   }
 
   async submit(userId: string, { planId, note, body, by }: SubmitInput): Promise<MyPayment> {
+    if (!(await this.plans.options()).online)
+      throw new ForbiddenException("Onlayn toʻlov oʻchirilgan. Toʻlovni ustozga naqd bering");
     if (!Buffer.isBuffer(body) || body.length === 0) throw new BadRequestException("Chek rasmini yuboring");
     const image = sniffImage(body);
     if (!image) throw new BadRequestException("Faqat rasm (JPG, PNG, WEBP) qabul qilinadi");
