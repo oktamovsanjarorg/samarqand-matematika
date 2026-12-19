@@ -6,7 +6,7 @@ const SECTIONS = STAFF_PERMISSIONS.filter((p) => p !== "CASH");
 
 function Check(p: { checked: boolean; onChange: (on: boolean) => void; title: string; hint: string }) {
   return (
-    <label className="tap flex min-h-11 cursor-pointer items-start gap-3 rounded-lg p-2">
+    <label className="tap flex min-h-row cursor-pointer items-start gap-3 px-4 py-2.5">
       <input
         type="checkbox"
         checked={p.checked}
@@ -14,8 +14,8 @@ function Check(p: { checked: boolean; onChange: (on: boolean) => void; title: st
         className="mt-0.5 h-5 w-5 shrink-0 accent-brand"
       />
       <span className="min-w-0">
-        <span className="block text-sm font-semibold">{p.title}</span>
-        <span className="block text-xs text-hint">{p.hint}</span>
+        <span className="block font-[550] leading-snug">{p.title}</span>
+        <span className="block text-sub text-hint">{p.hint}</span>
       </span>
     </label>
   );
@@ -38,12 +38,12 @@ function PaymentsCheck({
         {...STAFF_PERMISSION_LABELS.PAYMENTS}
       />
       {s.on && (
-        <div className="ml-8">
+        <div className="ml-9 border-l border-line">
           <Check
             checked={s.hidden}
             onChange={(hidden) => onChange(setPayments(value, true, hidden))}
             title="Toʻlov statistikasini yashirish"
-            hint="Faqat naqd toʻlov qabul qiladi: tushum, cheklar, qarzdorlar va toʻlov tarixi koʻrinmaydi"
+            hint="Faqat naqd qabul qiladi: tushum, cheklar va qarzdorlar koʻrinmaydi"
           />
         </div>
       )}
@@ -51,7 +51,7 @@ function PaymentsCheck({
   );
 }
 
-/** Yordamchi bo'limlarini belgilash (T-199): har biri nomi va qisqa izohi bilan */
+/** Yordamchi bo'limlarini belgilash (T-199): qator-qator, har biri nomi va qisqa izohi bilan */
 export function PermissionPicker({
   value,
   onChange,
@@ -62,9 +62,9 @@ export function PermissionPicker({
   label?: string;
 }) {
   return (
-    <fieldset className="space-y-1" data-testid="permission-picker">
-      <legend className="text-sm font-semibold">{label}</legend>
-      <div className="grid gap-1 sm:grid-cols-2">
+    <fieldset data-testid="permission-picker">
+      <legend className="sr-only">{label}</legend>
+      <div className="flex flex-col divide-y divide-line">
         {SECTIONS.map((p) =>
           p === "PAYMENTS" ? (
             <PaymentsCheck key={p} value={value} onChange={onChange} />
@@ -79,7 +79,9 @@ export function PermissionPicker({
         )}
       </div>
       {value.length === 0 && (
-        <p className="text-xs text-hint">Hech biri belgilanmasa, faqat bosh sahifa va statistika ochiladi.</p>
+        <p className="px-4 py-2.5 text-sub text-hint">
+          Hech biri belgilanmasa, faqat bosh sahifa va statistika ochiladi.
+        </p>
       )}
     </fieldset>
   );

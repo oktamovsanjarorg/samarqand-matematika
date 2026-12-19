@@ -120,9 +120,9 @@ test("t1218: toʻlov statistikasi yashirin yordamchi naqd qabul qiladi, summalar
   await loginAdmin(page, request, "settings?bolim=yordamchi");
   const staffRow = page.getByTestId("staff").filter({ hasText: c.helperName });
   await expect(staffRow.getByTestId("staff-permissions")).toHaveText("Guruhlar, Naqd toʻlov qabul qilish");
-  await staffRow.getByRole("button", { name: `${c.helperName}: huquqlar` }).click();
-  await expect(staffRow.getByRole("checkbox", { name: /^Toʻlov statistikasini yashirish/ })).toBeChecked();
-  await staffRow.scrollIntoViewIfNeeded();
+  await staffRow.getByRole("link").click();
+  await page.getByRole("tab", { name: "Ruxsatlar" }).click();
+  await expect(page.getByRole("checkbox", { name: /^Toʻlov statistikasini yashirish/ })).toBeChecked();
   await page.screenshot({ path: "e2e/.results/admin-cash-only-settings.png", fullPage: true });
   await request.delete(`${API}/admin/staff/${c.helperId}`, { headers: c.admin });
 });

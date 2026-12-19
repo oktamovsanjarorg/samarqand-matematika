@@ -5,13 +5,14 @@ import {
   type StaffRow,
 } from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, UserPlus } from "lucide-react";
+import { ChevronRight, Search, UserPlus } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { api } from "../../lib/api";
+import { Avatar, Block, Tag } from "@samarqand/ui";
+import { Link } from "react-router-dom";
 import { Button, SkeletonList } from "../ui";
-import { PermissionPicker } from "./PermissionPicker";
+import { PermissionPicker, permissionSummary } from "./PermissionPicker";
 import { StaffInviteCard } from "./StaffInviteCard";
-import { StaffMember } from "./StaffMember";
 
 const studentName = (s: AdminStudentRow) => s.fullName ?? s.telegramName;
 
@@ -61,7 +62,29 @@ function AddAssistant({ onAdd, busy }: { onAdd: (id: string) => void; busy: bool
   );
 }
 
-/** Yordamchilar (T-086): bo'limlari ustoz belgilaganicha (T-199); tarif, karta va xodimlar faqat ustozda */
+function StaffRowLink({ r }: { r: StaffRow }) {
+  const teacher = r.role === "TEACHER";
+  return (
+    <li
+      data-testid="staff"
+      className="relative first:before:hidden before:absolute before:left-[66px] before:right-0 before:top-0 before:h-px before:bg-line before:content-['']"
+    >
+      <Link to={`/settings/staff/${r.id}`} className="tap flex min-h-row items-center gap-3 py-2.5 pl-4 pr-3">
+        <Avatar id={r.id} name={r.name} />
+        <span className="min-w-0 flex-1">
+          <span className="block font-[550] leading-snug">{r.name}</span>
+          <span className="block truncate text-sub text-hint" data-testid="staff-permissions">
+            {teacher ? "Hamma boʻlimlar" : permissionSummary(r.permissions)}
+          </span>
+        </span>
+        {teacher && <Tag tone="ok">Ustoz</Tag>}
+        <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-hint" />
+      </Link>
+    </li>
+  );
+}
+
+/** Yordamchilar (T-086): ro'yxat, har biri o'z kartasiga olib boradi; yangisini qo'shish shu yerda */
 export function StaffSection() {
   const qc = useQueryClient();
   const staff = useQuery({ queryKey: ["staff"], queryFn: () => api.get<StaffRow[]>("/admin/staff") });
@@ -74,35 +97,41 @@ export function StaffSection() {
   };
   // T-199: yangi yordamchining huquqlari (havola va qidiruv uchun bitta tanlov), boshida hammasi
   const [perms, setPerms] = useState<StaffPermission[]>([...STAFF_PERMISSIONS]);
+  const [adding, setAdding] = useState(false);
   const add = useMutation({
     mutationFn: (userId: string) => api.post("/admin/staff", { userId, permissions: perms }),
     ...opts,
   });
-  const remove = useMutation({ mutationFn: (id: string) => api.del(`/admin/staff/${id}`), ...opts });
-  const error = add.error ?? remove.error;
   return (
-    <section className="space-y-3 bg-section px-4 py-3.5 md:rounded-block">
-      <div>
-        <p className="text-sm text-hint">
-          Har bir yordamchiga qaysi boʻlimlar ochiqligini belgilang. Tariflar, karta, tushum, jurnal, eʼlon va
-          yordamchilar faqat ustozda. Yordamchi admin panelga botdagi /admin orqali kiradi.
-        </p>
-      </div>
-      {staff.isPending && <SkeletonList rows={2} />}
-      <ul className="space-y-2">
-        {staff.data?.map((r) => (
-          <StaffMember key={r.id} r={r} onRemove={() => remove.mutate(r.id)} busy={remove.isPending} />
-        ))}
-      </ul>
-      <div className="space-y-3 rounded-xl bg-hint/5 p-3" data-testid="staff-new">
-        <p className="font-semibold">Yangi yordamchi qoʻshish</p>
-        <PermissionPicker value={perms} onChange={setPerms} label="1. Qaysi boʻlimlar ochiq boʻladi" />
-        <p className="text-sm font-semibold">2. Havola yuboring yoki botdagi odamni tanlang</p>
-        <StaffInviteCard permissions={perms} />
-        <p className="text-sm text-hint">Yoki botdan foydalanayotgan odamni qidiring:</p>
-        <AddAssistant onAdd={(id) => add.mutate(id)} busy={add.isPending} />
-      </div>
-      {error && <p className="text-sm text-danger">{error.message}</p>}
-    </section>
+    <>
+      <Block flush>
+        {staff.isPending && <SkeletonList rows={2} />}
+        <ul aria-label="Xodimlar">
+          {staff.data?.map((r) => (
+            <StaffRowLink key={r.id} r={r} />
+          ))}
+        </ul>
+      </Block>
+      {!adding ? (
+        <div className="px-4 md:px-0">
+          <Button onClick={() => setAdding(true)}>
+            <UserPlus size={18} /> Yordamchi qoʻshish
+          </Button>
+        </div>
+      ) : (
+        <>
+          <Block title="Qaysi boʻlimlar ochiq boʻladi" flush testId="staff-new">
+            <PermissionPicker value={perms} onChange={setPerms} label="Qaysi boʻlimlar ochiq boʻladi" />
+          </Block>
+          <Block title="Havola yuboring yoki botdagi odamni tanlang">
+            <div className="space-y-3">
+              <StaffInviteCard permissions={perms} />
+              <AddAssistant onAdd={(id) => add.mutate(id)} busy={add.isPending} />
+            </div>
+          </Block>
+        </>
+      )}
+      {add.error && <p className="px-4 text-sm text-danger md:px-0">{add.error.message}</p>}
+    </>
   );
 }

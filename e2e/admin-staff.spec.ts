@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { acceptStaffInvite, adminLinkFor, adminShell, createStudent, loginAdmin } from "./api";
 import { newTgId } from "./telegram";
 
@@ -8,6 +8,15 @@ const letters = (n: number) =>
     .split("")
     .map((d) => "abcdefghij"[Number(d)])
     .join("");
+
+/** Yordamchi kartasini ochib, "Ruxsatlar" bo'limidan olib tashlaydi */
+async function removeFromCard(page: Page, row: Locator, name: string) {
+  await row.getByRole("link").click();
+  await page.getByRole("tab", { name: "Ruxsatlar" }).click();
+  await page.getByRole("button", { name: `${name}: yordamchilikdan olish` }).click();
+  await page.getByRole("button", { name: "Olib tashlansinmi?" }).click();
+  await expect(page.getByTestId("staff").filter({ hasText: name })).toHaveCount(0);
+}
 
 test("T-086, BR-A05: ustoz o'quvchini qidirib yordamchi qiladi va qaytarib oladi", async ({
   page,
@@ -19,6 +28,7 @@ test("T-086, BR-A05: ustoz o'quvchini qidirib yordamchi qiladi va qaytarib oladi
 
   const staff = page.getByTestId("staff");
   await expect(staff.filter({ hasText: "Ustoz" }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Yordamchi qoʻshish" }).click();
   await page.getByLabel("Yordamchi qidirish").fill(name);
   await page
     .getByTestId("staff-candidate")
@@ -26,14 +36,12 @@ test("T-086, BR-A05: ustoz o'quvchini qidirib yordamchi qiladi va qaytarib oladi
     .getByRole("button", { name: "Yordamchi qilish" })
     .click();
   const row = staff.filter({ hasText: name });
-  await expect(row).toContainText("oxirgi kirish");
+  await expect(row).toBeVisible();
   await expect(page.getByLabel("Yordamchi qidirish")).toHaveValue("");
   await row.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "e2e/.results/admin-staff.png", fullPage: true });
 
-  await row.getByRole("button", { name: `${name}: yordamchilikdan olish` }).click();
-  await row.getByRole("button", { name: "Olib tashlansinmi?" }).click();
-  await expect(row).toHaveCount(0);
+  await removeFromCard(page, row, name);
 });
 
 test("T-155: ustoz havola yaratadi, botga hech kirmagan odam uni ochib yordamchi boʻladi", async ({
@@ -50,6 +58,7 @@ test("T-155: ustoz havola yaratadi, botga hech kirmagan odam uni ochib yordamchi
       json: { ...body, link: `https://t.me/samarqand_e2e_bot?start=s_${body.code}` },
     });
   });
+  await page.getByRole("button", { name: "Yordamchi qoʻshish" }).click();
   const card = page.getByTestId("staff-invite");
   await card.getByRole("button", { name: "Havola yaratish" }).click();
   const shown = card.getByTestId("staff-invite-link");
@@ -65,10 +74,8 @@ test("T-155: ustoz havola yaratadi, botga hech kirmagan odam uni ochib yordamchi
   expect(res).toEqual({ status: "ok" });
   await page.reload();
   const row = page.getByTestId("staff").filter({ hasText: name });
-  await expect(row).toContainText("oxirgi kirish");
-  await row.getByRole("button", { name: `${name}: yordamchilikdan olish` }).click();
-  await row.getByRole("button", { name: "Olib tashlansinmi?" }).click();
-  await expect(row).toHaveCount(0);
+  await expect(row).toBeVisible();
+  await removeFromCard(page, row, name);
 });
 
 test("T-199: ustoz huquqlarni tanlab yordamchi qiladi; yordamchi menyusida faqat shu boʻlimlar", async ({
@@ -81,6 +88,7 @@ test("T-199: ustoz huquqlarni tanlab yordamchi qiladi; yordamchi menyusida faqat
   await loginAdmin(page, request, "settings?bolim=yordamchi");
 
   // Boshida hammasi belgilangan: faqat "To'lov cheklari" qoladi
+  await page.getByRole("button", { name: "Yordamchi qoʻshish" }).click();
   const box = page.getByTestId("staff-new");
   for (const title of ["Kontent", "Testlar", "Oʻquvchilar", "Guruhlar", "AI suhbatlar"])
     await box.getByRole("checkbox", { name: new RegExp(`^${title}`) }).uncheck();
@@ -95,11 +103,14 @@ test("T-199: ustoz huquqlarni tanlab yordamchi qiladi; yordamchi menyusida faqat
   await expect(row.getByTestId("staff-permissions")).toHaveText("Toʻlov cheklari");
 
   // Keyin o'zgartirish: o'quvchilar bo'limi ham beriladi
-  await row.getByRole("button", { name: `${name}: huquqlar` }).click();
-  await row.getByRole("checkbox", { name: /^Oʻquvchilar/ }).check();
-  await row.scrollIntoViewIfNeeded();
+  await row.getByRole("link").click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await page.screenshot({ path: "e2e/.results/admin-staff-card.png", fullPage: true });
+  await page.getByRole("tab", { name: "Ruxsatlar" }).click();
+  await page.getByRole("checkbox", { name: /^Oʻquvchilar/ }).check();
   await page.screenshot({ path: "e2e/.results/admin-staff-permissions.png", fullPage: true });
-  await row.getByRole("button", { name: "Saqlash" }).click();
+  await page.getByRole("button", { name: "Saqlash" }).click();
+  await page.getByRole("link", { name: /Yordamchilar/ }).click();
   await expect(row.getByTestId("staff-permissions")).toHaveText("Oʻquvchilar, Toʻlov cheklari");
 
   // Yordamchi o'z panelida faqat ruxsat berilgan bo'limlarni ko'radi
@@ -122,7 +133,5 @@ test("T-199: ustoz huquqlarni tanlab yordamchi qiladi; yordamchi menyusida faqat
   );
   await helper.close();
 
-  await row.getByRole("button", { name: `${name}: yordamchilikdan olish` }).click();
-  await row.getByRole("button", { name: "Olib tashlansinmi?" }).click();
-  await expect(row).toHaveCount(0);
+  await removeFromCard(page, row, name);
 });

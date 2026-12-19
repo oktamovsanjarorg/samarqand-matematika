@@ -10,6 +10,7 @@ import { StaffMenuService } from "./staff-menu.service";
 const SELECT = {
   id: true,
   username: true,
+  phone: true,
   role: true,
   lastSeenAt: true,
   permissions: true,
@@ -40,6 +41,7 @@ export class StaffService {
       id: u.id,
       name: personName(u),
       username: u.username,
+      phone: u.phone,
       role: u.role === "TEACHER" ? "TEACHER" : "ASSISTANT",
       lastSeenAt: u.lastSeenAt?.toISOString() ?? null,
       permissions: effectivePermissions(u.role, u.permissions),
