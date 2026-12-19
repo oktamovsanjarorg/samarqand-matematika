@@ -16,7 +16,7 @@ test("T-247, BR-S07: band raqam: egasini guruhga qo'shish yoki raqamni ota-onani
   await apiPost(request, "/admin/groups", admin, { name: group });
   // Botdan o'zi kirgan, hali qabul qilinmagan o'quvchi
   const owner = `Botdan Keldi${stamp}`;
-  await createStudent(request, { fullName: owner, phone: `998${phone}` });
+  await createStudent(request, { groupless: true, fullName: owner, phone: `998${phone}` });
 
   await loginAdmin(page, request, "students");
   await page.getByRole("button", { name: "Oʻquvchi qoʻshish" }).click();

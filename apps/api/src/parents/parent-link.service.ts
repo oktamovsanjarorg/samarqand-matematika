@@ -15,6 +15,7 @@ import {
   parentRequestNote,
   parentRequestToStudent,
 } from "../notify/messages";
+import { isMember } from "../access/access-rules";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import type { ParentViewer } from "./approved-child";
@@ -46,7 +47,11 @@ export class ParentLinkService {
       where: { userId: user.id },
       update: {},
       create: { userId: user.id },
+      select: { id: true, acceptedAt: true, group: { select: { isActive: true } } },
     });
+    // t1218: ota-ona havolasi faqat guruhdagi o'quvchiga: guruhsiz hisob ustozga ota-ona so'rovlarini yog'dirmasin
+    if (!isMember({ accepted: !!profile.acceptedAt, groupActive: !!profile.group?.isActive }))
+      return { code: null };
     return { code: await this.invite.ensureCode(profile.id) };
   }
 

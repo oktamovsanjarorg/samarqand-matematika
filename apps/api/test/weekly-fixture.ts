@@ -62,8 +62,9 @@ export async function weeklyFixture() {
     return res.json().id as string;
   }
 
-  async function student(free = true) {
-    const s = await loginAs(app);
+  /** free: FREE kirish rejimi; groupless: qabul qilinmagan, guruhsiz yangi hisob (t1218: standart a'zo o'quvchi) */
+  async function student(free = true, groupless = false) {
+    const s = await loginAs(app, { groupless });
     tgIds.push(s.telegramId);
     const u = await prisma.user.findUniqueOrThrow({
       where: { telegramId: s.telegramId },

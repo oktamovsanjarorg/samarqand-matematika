@@ -67,6 +67,12 @@ async function acceptStaffInvite(ctx: CommandContext<Context>, code: string) {
   }
 }
 
+/** T-298: bazaga yozamiz: ustoz "Yangi" va "Hammasi"da ko'radi. Xato bo'lsa ham salom yuboriladi */
+async function markSeen(ctx: CommandContext<Context>) {
+  if (!ctx.from || ctx.chat.type !== "private") return null;
+  return api.userSeen(profileOf(ctx.from)).catch((e: unknown) => logError("start yozuvi", e));
+}
+
 bot.command("start", async (ctx) => {
   const staffCode = /^s_([A-Za-z0-9_-]{22})$/.exec(ctx.match)?.[1];
   if (staffCode) return acceptStaffInvite(ctx, staffCode);
@@ -74,15 +80,12 @@ bot.command("start", async (ctx) => {
   const code = /^p_([0-9A-Fa-f]{8})$/.exec(ctx.match)?.[1];
   // T-231: avval "...ning ota-onasimisiz?", "Ha" bosilsa raqam so'raladi
   if (code && ctx.chat.type === "private") return askParent(ctx, code.toUpperCase());
-  // T-298: bazaga yozamiz: ustoz "Yangi" va "Hammasi"da ko'radi. Xato bo'lsa ham salom yuboriladi
-  const seen =
-    ctx.from && ctx.chat.type === "private"
-      ? await api.userSeen(profileOf(ctx.from)).catch((e: unknown) => logError("start yozuvi", e))
-      : null;
+  const seen = await markSeen(ctx);
   const { text, keyboard } = startMessage({
     firstName: ctx.from?.first_name ?? "",
     miniappUrl: env.MINIAPP_URL,
     panelUrl: seen?.panelUrl ?? null,
+    member: seen?.member,
   });
   await ctx.reply(text, { parse_mode: "HTML", reply_markup: keyboard });
 });

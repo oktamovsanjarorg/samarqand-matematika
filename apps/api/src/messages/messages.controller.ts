@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from "@nestjs/common";
 import { botMessageBody, messageInput, THREAD_FILTERS, type ThreadFilter } from "@samarqand/shared";
-import { CurrentUser, JwtUser, Perm, Public, Roles } from "../auth/decorators";
+import { CurrentUser, JwtUser, OpenToGroupless, Perm, Public, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { InternalGuard } from "../staff/internal.guard";
 import { AdminMessagesService } from "./admin-messages.service";
@@ -12,12 +12,14 @@ export class MessagesController {
   constructor(private readonly messages: MessagesService) {}
 
   @Roles("STUDENT", "PARENT")
+  @OpenToGroupless()
   @Get("me/messages")
   mine(@CurrentUser() u: JwtUser) {
     return this.messages.mine(u.sub);
   }
 
   @Roles("STUDENT", "PARENT")
+  @OpenToGroupless()
   @Post("me/messages")
   @HttpCode(200)
   send(@CurrentUser() u: JwtUser, @Body() body: unknown) {

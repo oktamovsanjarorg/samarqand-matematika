@@ -57,6 +57,8 @@ export interface MyProfile {
   match: PhoneMatch | null;
   /** BR-A04 qadamlari: Asosiy ekranda nima yetishmayotgani ko'rsatiladi */
   access: { full: boolean; accepted: boolean; parentApproved: boolean; paid: boolean; mode: StudentAccess };
+  /** t1218: o'quvchi = ustoz qabul qilgan + faol guruhda. Aks holda ilova faqat "guruhga qo'shilmagansiz" ekranini ko'rsatadi */
+  member: boolean;
   /** R-02: o'quvchiga ko'rinadigan nashr qilingan test yoki dars bormi ("Mashq" tabi); boshqa rollarda false */
   hasPractice: boolean;
 }

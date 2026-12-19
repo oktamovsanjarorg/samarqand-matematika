@@ -21,7 +21,7 @@ async function view(headers: Record<string, string>, body: object) {
   return res.json() as AuthResponse;
 }
 async function assistant(permissions: ("STUDENTS" | "TESTS")[]) {
-  const a = await f.student(false);
+  const a = await f.student(false, true);
   await f.prisma.user.update({ where: { id: a.id }, data: { role: "ASSISTANT", permissions } });
   return a;
 }
@@ -119,7 +119,7 @@ describe("BR-A07, T-351: xodim ilovani boshqa rol ko'rinishida ochadi", () => {
     const h = bearer(await view(f.teacher, { view: "PARENT" }));
     const id = await profileId(s.id);
     expect((await find(h, name)).json() as ViewStudent[]).toEqual([
-      { id: s.id, studentId: id, name: `${name} Aliyev`, group: null },
+      { id: s.id, studentId: id, name: `${name} Aliyev`, group: "E2E a'zolik guruhi" },
     ]);
     expect((await find(h, "a")).json()).toEqual([]);
     expect((await find({}, name)).statusCode).toBe(401);

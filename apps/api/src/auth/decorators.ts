@@ -35,6 +35,14 @@ export const Roles = (...roles: RoleName[]) => SetMetadata(ROLES_KEY, roles);
 export const PERMS_KEY = "staffPermissions";
 export const Perm = (...perms: StaffPermission[]) => SetMetadata(PERMS_KEY, perms);
 
+/**
+ * t1218: o'quvchi roli uchun standart QAT'IY: qabul qilinmagan yoki faol guruhsiz o'quvchi har endpoint'dan 403 (NOT_MEMBER)
+ * oladi. Faqat shu belgi qo'yilgan endpoint'lar ochiq (ro'yxatdan o'tish, profil, ustozga yozish). Yangi endpoint
+ * yopiq bo'lib tug'iladi: ochish ongli qaror bo'lishi kerak.
+ */
+export const GROUPLESS_KEY = "openToGroupless";
+export const OpenToGroupless = () => SetMetadata(GROUPLESS_KEY, true);
+
 export const CurrentUser = createParamDecorator(
   (_: unknown, ctx: ExecutionContext): JwtUser => ctx.switchToHttp().getRequest().user,
 );

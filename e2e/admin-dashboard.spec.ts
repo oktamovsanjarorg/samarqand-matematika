@@ -8,7 +8,7 @@ test("T-061, T-105, R-06: Bugun sahifasida kutayotgan ishlar, bosilsa bo'limga o
   request,
 }) => {
   // Yangi (qabul qilinmagan) o'quvchi: "N ta yangi o'quvchi" qatori chiqadi
-  await createStudent(request, { fullName: "Yangi Kelgan" });
+  await createStudent(request, { groupless: true, fullName: "Yangi Kelgan" });
   await loginAdmin(page, request);
   await expect(page.getByRole("heading", { name: "Bugun", exact: true })).toBeVisible();
   const card = page.getByTestId("todo").filter({ hasText: /\d+ ta yangi oʻquvchi/ });
@@ -78,6 +78,10 @@ test("T-063, BR-R02: bosh sahifada e'tibor kerak o'quvchi sababi bilan", async (
     await prisma.$disconnect();
   }
   await loginAdmin(page, request);
+  // Boshqa testlar o'quvchilari ham ro'yxatda bo'lishi mumkin: ro'yxat qisqa bo'lsa to'liq ochiladi
+  const more = page.getByTestId("attention").getByRole("button", { name: /^Hammasi \d+$/ });
+  await expect(page.getByTestId("attention")).toBeVisible();
+  if (await more.isVisible()) await more.click();
   const row = page.getByTestId("attention-row").filter({ hasText: "Uzoq Yoqolgan" });
   await expect(row).toContainText("9 kundan beri ilovaga kirmagan");
   await expect(row.getByRole("link", { name: "+998901112281" })).toBeVisible();

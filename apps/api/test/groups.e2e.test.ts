@@ -88,7 +88,7 @@ describe("offline guruhlar (T-054)", () => {
 
   it("T-244, BR-G01: qabul qilinmagan o'quvchi guruhga qo'shilganda qabul qilinadi; bloklangan va nofaol guruh 400", async () => {
     const g = await create("Qabul guruhi");
-    const [fresh, old, blocked] = [await f.student(), await f.student(), await f.student()];
+    const [fresh, old, blocked] = [await f.student(true, true), await f.student(), await f.student()];
     await f.prisma.studentProfile.update({ where: { userId: old.id }, data: { acceptedAt: new Date() } });
     const res = await f.call("POST", `/admin/groups/${g}/students`, f.teacher, {
       userIds: [fresh.id, old.id],

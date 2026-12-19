@@ -15,12 +15,16 @@ afterAll(async () => {
 const day = (ago: number) => new Date(new Date(Date.now() - ago * 24 * 3600_000).toISOString().slice(0, 10));
 
 describe("o'quvchi profili: guruh, ota-ona, davomat (T-065)", () => {
-  it("bo'sh profil: guruh yo'q, ota-ona yo'q, davomat bo'sh", async () => {
+  it("t1218: guruhsiz o'quvchi profilni ko'rmaydi (403 NOT_MEMBER); guruhdagining davomati bo'sh", async () => {
+    const lone = await f.student(true, true);
+    const closed = await f.call("GET", "/me/school", lone.headers);
+    expect(closed.statusCode).toBe(403);
+    expect(closed.json()).toMatchObject({ code: "NOT_MEMBER" });
     const s = await f.student();
     const res = await f.call("GET", "/me/school", s.headers);
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({
-      group: null,
+    expect(res.json()).toMatchObject({
+      group: { name: "E2E a'zolik guruhi" },
       parents: { approved: 0, pending: 0 },
       attendance: [],
       nextLesson: null,

@@ -17,6 +17,7 @@ import { trashRecord } from "../trash/trash-people";
 import { demoteOrphanParent } from "../parents/parent-role";
 import { studentSnapshot } from "../trash/trash-student";
 import { isStudent, STUDENT_WHERE } from "../common/student-where";
+import { MEMBER_PROFILE } from "../access/access-rules";
 
 const SELECT = {
   id: true,
@@ -78,7 +79,7 @@ export function filterWhere(filter: StudentFilter, now = new Date()): Prisma.Use
   if (filter === "expiring") {
     const until = new Date(now.getTime() + EXPIRING_DAYS * 86_400_000);
     return {
-      student: { acceptedAt: { not: null }, accessMode: "AUTO" },
+      student: { ...MEMBER_PROFILE, accessMode: "AUTO" },
       subscriptions: { some: { endsAt: { gt: now, lte: until } }, none: { endsAt: { gt: until } } },
     };
   }
@@ -87,7 +88,7 @@ export function filterWhere(filter: StudentFilter, now = new Date()): Prisma.Use
     return { student: { acceptedAt: { not: null } }, subscriptions: { some: { endsAt: { gt: now } } } };
   if (filter === "unpaid")
     return {
-      student: { acceptedAt: { not: null }, accessMode: "AUTO" },
+      student: { ...MEMBER_PROFILE, accessMode: "AUTO" },
       subscriptions: { none: { endsAt: { gt: new Date() } } },
     };
   return {};

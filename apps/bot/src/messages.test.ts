@@ -40,3 +40,13 @@ describe("parentConfirmMessage (T-231)", () => {
     expect(data).toEqual(["pp:AB12CD34", "pn"]);
   });
 });
+
+describe("t1218 (BR-S13): guruhsiz foydalanuvchiga /start", () => {
+  it("'guruhga qo'shilmagansiz, ustoz tasdiqlashini kuting' matni; a'zoga eski matn", () => {
+    const lone = startMessage({ firstName: "U", miniappUrl: "https://x.uz", member: false });
+    expect(lone.text).toContain("Siz hali guruhga qoʻshilmagansiz");
+    expect(lone.text).not.toContain("AI yordamchi");
+    const member = startMessage({ firstName: "U", miniappUrl: "https://x.uz", member: true });
+    expect(member.text).toContain("AI yordamchi");
+  });
+});

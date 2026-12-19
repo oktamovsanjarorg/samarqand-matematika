@@ -162,7 +162,10 @@ test("BR-A04, T-088: to'liq kirishsiz o'quvchiga mavzu testi yopiq, qolgan qadam
   request,
 }) => {
   const { title } = await seedTopic(request);
-  const s = await createStudent(request, { fullName: "Yopiq Oquvchi", phone: "998901112204" });
+  const s = await createStudent(request, {
+    fullName: "Yopiq Oquvchi",
+    phone: "998901112204",
+  });
   await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, "/lessons");
   await page
     .getByTestId("course")
@@ -173,7 +176,7 @@ test("BR-A04, T-088: to'liq kirishsiz o'quvchiga mavzu testi yopiq, qolgan qadam
   // T-088: aynan qaysi qadam qolgani va to'lovga yo'l
   const steps = page.getByTestId("access");
   await expect(steps.getByText("Ustoz qabul qildi")).toBeVisible();
-  await expect(steps.getByLabel("Kutilmoqda")).toHaveCount(3);
+  await expect(steps.getByLabel("Kutilmoqda")).toHaveCount(2);
   await expect(steps.getByRole("link", { name: /Oylik toʻlov/ })).toBeVisible();
   await page.screenshot({ path: "e2e/.results/miniapp-locked.png", fullPage: true });
 });

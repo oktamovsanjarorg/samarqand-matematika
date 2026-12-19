@@ -1,5 +1,7 @@
 import { ForbiddenException, HttpException, HttpStatus, Injectable } from "@nestjs/common";
 import {
+  GROUPLESS_MESSAGES_PER_DAY,
+  GROUPLESS_NOTIFY_HOURS,
   MESSAGE_MAX,
   MESSAGES_PER_HOUR,
   STAFF_ROLES,
@@ -7,6 +9,7 @@ import {
   type MessageView,
 } from "@samarqand/shared";
 import type { TelegramProfile } from "@samarqand/shared/server";
+import { isMember } from "../access/access-rules";
 import type { JwtUser } from "../auth/decorators";
 import { newMessageNote } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
@@ -52,7 +55,9 @@ export class MessagesService {
     if (u.view) throw new ForbiddenException("Koʻrish rejimida xabar yuborilmaydi");
     if (!(await this.receive(u.sub, text, now)))
       throw new HttpException(
-        `Bir soatda ${MESSAGES_PER_HOUR} tagacha xabar yozish mumkin. Birozdan keyin yozing.`,
+        u.role === "STUDENT" && !(await this.isMemberStudent(u.sub))
+          ? `Sutkada ${GROUPLESS_MESSAGES_PER_DAY} tagacha xabar yozish mumkin. Ustoz javob berguncha kuting.`
+          : `Bir soatda ${MESSAGES_PER_HOUR} tagacha xabar yozish mumkin. Birozdan keyin yozing.`,
         HttpStatus.TOO_MANY_REQUESTS,
       );
     return this.mine(u.sub);
@@ -68,15 +73,31 @@ export class MessagesService {
     return (await this.receive(u.id, text, new Date())) ? "sent" : "limit";
   }
 
-  /** false: soatlik chegara (BR-X02) */
+  /** t1218: guruhga qabul qilinmagan o'quvchi (ota-onada profil yo'q: u o'quvchi emas, lekin cheklanmaydi) */
+  private async isMemberStudent(userId: string): Promise<boolean> {
+    const p = await this.prisma.studentProfile.findUnique({
+      where: { userId },
+      select: { acceptedAt: true, group: { select: { isActive: true } } },
+    });
+    if (!p) return true;
+    return isMember({ accepted: !!p.acceptedAt, groupActive: !!p.group?.isActive });
+  }
+
+  /**
+   * false: chegara oshdi. A'zo o'quvchi va ota-ona: soatiga MESSAGES_PER_HOUR (BR-X02). Guruhsiz o'quvchi (t1218):
+   * sutkada GROUPLESS_MESSAGES_PER_DAY, ustozga bot xabari esa GROUPLESS_NOTIFY_HOURS da bir marta: halaqit bermaslik uchun
+   */
   private async receive(userId: string, text: string, now: Date): Promise<boolean> {
+    const groupless = !(await this.isMemberStudent(userId));
+    const window = groupless ? 24 * HOUR : HOUR;
     const recent = await this.prisma.directMessage.findMany({
-      where: { userId, direction: "IN", createdAt: { gt: new Date(now.getTime() - HOUR) } },
+      where: { userId, direction: "IN", createdAt: { gt: new Date(now.getTime() - window) } },
       select: { createdAt: true, handledAt: true },
     });
-    if (recent.length >= MESSAGES_PER_HOUR) return false;
+    if (recent.length >= (groupless ? GROUPLESS_MESSAGES_PER_DAY : MESSAGES_PER_HOUR)) return false;
     await this.prisma.directMessage.create({ data: { userId, direction: "IN", text, createdAt: now } });
-    const told = recent.some((m) => !m.handledAt && now.getTime() - m.createdAt.getTime() < QUIET_MS);
+    const quiet = groupless ? GROUPLESS_NOTIFY_HOURS * HOUR : QUIET_MS;
+    const told = recent.some((m) => !m.handledAt && now.getTime() - m.createdAt.getTime() < quiet);
     if (!told) await this.tellStaff(userId, text);
     return true;
   }

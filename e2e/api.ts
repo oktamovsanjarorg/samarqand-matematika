@@ -1,7 +1,8 @@
+import { PrismaClient } from "@samarqand/db";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { internalKey, signInitData } from "@samarqand/shared/server";
 import { E2E_OWNER } from "../playwright.config";
-import { newTgId } from "./telegram";
+import { E2E_PREFIX, newTgId } from "./telegram";
 
 const API = "http://127.0.0.1:4300/api";
 const token = () => process.env.BOT_TOKEN ?? "";
@@ -70,10 +71,37 @@ export async function apiPost<T>(
   return (await res.json()) as T;
 }
 
-/** Ilovani ochgan o'quvchi (API orqali): ism va telefon ixtiyoriy */
+/**
+ * t1218: ustoz qabul qilib faol guruhga qo'shgan o'quvchi (a'zo): hamma o'quvchi endpoint'lari ochiq.
+ * Guruh nomi E2E_PREFIX bilan: teardown o'chiradi
+ */
+export async function joinGroup(tg: number, groupName = `${E2E_PREFIX}aʼzolik guruhi`) {
+  const prisma = new PrismaClient();
+  try {
+    const group =
+      (await prisma.group.findFirst({ where: { name: groupName, isActive: true } })) ??
+      (await prisma.group.create({ data: { name: groupName } }));
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { telegramId: BigInt(tg) },
+      select: { id: true },
+    });
+    await prisma.studentProfile.upsert({
+      where: { userId: user.id },
+      update: { acceptedAt: new Date(), groupId: group.id },
+      create: { userId: user.id, acceptedAt: new Date(), groupId: group.id },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+/**
+ * Ilovani ochgan o'quvchi (API orqali): ism va telefon ixtiyoriy. Standart a'zo (qabul qilingan, guruhda);
+ * groupless: true: yangi, qabul qilinmagan hisob (t1218: unga faqat "guruhga qo'shilmagansiz" ekrani ochiladi)
+ */
 export async function createStudent(
   request: APIRequestContext,
-  opts: { fullName?: string; phone?: string } = {},
+  opts: { fullName?: string; phone?: string; groupless?: boolean } = {},
 ) {
   const tg = newTgId();
   const user = JSON.stringify({ id: tg, first_name: "Oquvchi" });
@@ -84,6 +112,7 @@ export async function createStudent(
   const headers = { authorization: `Bearer ${auth.token}` };
   if (opts.fullName) await request.post(`${API}/me/name`, { headers, data: { fullName: opts.fullName } });
   if (opts.phone) await sharePhone(request, tg, opts.phone);
+  if (!opts.groupless) await joinGroup(tg);
   return { tg, headers };
 }
 

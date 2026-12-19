@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isFullAccess, type AccessFacts } from "../src/access/access-rules";
+import { isFullAccess, isMember, type AccessFacts } from "../src/access/access-rules";
 
 const all: AccessFacts = { mode: "AUTO", accepted: true, approvedParents: 1, paid: true };
 
@@ -15,5 +15,13 @@ describe("isFullAccess", () => {
   it("BR-S03: FREE shartlarsiz ochiq, CLOSED shartlar bajarilsa ham yopiq", () => {
     expect(isFullAccess({ mode: "FREE", accepted: false, approvedParents: 0, paid: false })).toBe(true);
     expect(isFullAccess({ ...all, mode: "CLOSED" })).toBe(false);
+  });
+});
+
+describe("isMember (BR-S13)", () => {
+  it("faqat qabul qilingan + faol guruhda", () => {
+    expect(isMember({ accepted: true, groupActive: true })).toBe(true);
+    expect(isMember({ accepted: true, groupActive: false })).toBe(false);
+    expect(isMember({ accepted: false, groupActive: true })).toBe(false);
   });
 });

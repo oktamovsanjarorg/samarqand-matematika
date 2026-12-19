@@ -22,12 +22,12 @@ const rowsOf = (query: string) => get<AdminStudentRow[]>(`/admin/students?${quer
 describe("BR-S12: oʻquvchi soni faqat haqiqiy oʻquvchilar", () => {
   it("BR-S12, BR-S13: begona, ota-ona va guruhsiz qabul qilingan sanalmaydi; faol guruhdagi sanaladi", async () => {
     const before = await counts();
-    const guest = await f.student(false);
-    const parent = await f.student(false);
+    const guest = await f.student(false, true);
+    const parent = await f.student(false, true);
     await f.prisma.user.update({ where: { id: parent.id }, data: { role: "PARENT" } });
     expect(await counts()).toEqual(before);
 
-    const pupil = await f.student(false);
+    const pupil = await f.student(false, true);
     await f.prisma.studentProfile.upsert({
       where: { userId: pupil.id },
       update: { acceptedAt: new Date() },
@@ -58,7 +58,7 @@ describe("BR-S12: oʻquvchi soni faqat haqiqiy oʻquvchilar", () => {
     groupId = group.id;
     const ids: string[] = [];
     for (let i = 0; i < 2; i += 1) {
-      const s = await f.student(false);
+      const s = await f.student(false, true);
       await f.prisma.studentProfile.upsert({
         where: { userId: s.id },
         update: { groupId, acceptedAt: new Date() },

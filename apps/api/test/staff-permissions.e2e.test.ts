@@ -27,7 +27,7 @@ const status = async (url: string, headers: Record<string, string>) =>
 
 /** Ustoz o'quvchini shu huquqlar bilan yordamchi qiladi */
 async function assistant(permissions?: string[]) {
-  const s = await f.student(false);
+  const s = await f.student(false, true);
   const res = await f.call("POST", "/admin/staff", f.teacher, { userId: s.id, permissions });
   expect(res.statusCode).toBe(200);
   return s;
@@ -35,7 +35,7 @@ async function assistant(permissions?: string[]) {
 
 /** Ism va telefonni to'ldirgan yangi o'quvchi: xodimlarga "Yangi o'quvchi" xabari ketadi */
 async function newcomer() {
-  const s = await f.student(false);
+  const s = await f.student(false, true);
   const tg = Number(s.telegramId);
   await f.call("POST", "/me/name", s.headers, { fullName: "Huquq Sinovchi" });
   await f.app.inject({

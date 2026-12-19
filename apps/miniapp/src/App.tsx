@@ -23,6 +23,7 @@ const BillingPage = lazy(() => import("./pages/BillingPage").then((m) => ({ defa
 const LessonPage = lazy(() => import("./pages/LessonPage").then((m) => ({ default: m.LessonPage })));
 const PracticePage = lazy(() => import("./pages/PracticePage").then((m) => ({ default: m.PracticePage })));
 const TopicTestPage = lazy(() => import("./pages/TopicTestPage").then((m) => ({ default: m.TopicTestPage })));
+const NotMemberPage = lazy(() => import("./pages/NotMemberPage").then((m) => ({ default: m.NotMemberPage })));
 const MessagesPage = lazy(() => import("./pages/MessagesPage").then((m) => ({ default: m.MessagesPage })));
 const MistakesPage = lazy(() => import("./pages/MistakesPage").then((m) => ({ default: m.MistakesPage })));
 const ProfilePage = lazy(() => import("./pages/ProfilePage").then((m) => ({ default: m.ProfilePage })));
@@ -146,6 +147,14 @@ function TelegramApp() {
     return (
       <Suspense fallback={<Splash />}>
         <OnboardingPage profile={profile.data} />
+      </Suspense>
+    );
+
+  // t1218: guruhsiz o'quvchi uchun yagona ekran (server qolganini yopgan: NOT_MEMBER)
+  if (!profile.data.member)
+    return (
+      <Suspense fallback={<Splash />}>
+        <NotMemberPage />
       </Suspense>
     );
 

@@ -64,6 +64,7 @@ test("T-224, BR-S11: o'quvchi raqami ro'yxatda: 'men shu o'quvchiman' desa ism s
   expect(await violations(page, "onboarding-match")).toEqual([]);
   await page.screenshot({ path: "e2e/.results/miniapp-phone-match-self.png" });
   await me.click();
-  await expect(page.getByRole("navigation")).toBeVisible({ timeout: 10_000 });
+  // t1218 (BR-S13): ro'yxatdagi yozuv guruhsiz: onboarding tugadi, keyingi ekran "guruhga qo'shilmagansiz"
+  await expect(page.getByTestId("not-member")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByPlaceholder("Masalan: Aziz Karimov")).toHaveCount(0);
 });

@@ -85,6 +85,8 @@ export const ERROR_CODES = {
   NO_PERMISSION: "NO_PERMISSION",
   /** T-388: o'quvchi shu testda boshqa qatorga biriktirilgan (almashtirish taklif qilinadi) */
   RESULT_TAKEN: "RESULT_TAKEN",
+  /** t1218: o'quvchi emas (tasdiqlanmagan yoki faol guruhda emas): faqat ro'yxatdan o'tish va ustozga yozish ochiq */
+  NOT_MEMBER: "NOT_MEMBER",
 } as const;
 
 /** Admin panel: bot yuborgan bir martalik havoladagi token */

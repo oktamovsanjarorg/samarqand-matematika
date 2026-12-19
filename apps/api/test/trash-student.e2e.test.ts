@@ -43,7 +43,7 @@ async function richStudent(tag: string) {
   expect(
     (await f.call("POST", `/admin/students/${s.id}/cash-payments`, f.teacher, { planId })).statusCode,
   ).toBe(201);
-  const parent = await f.student(false);
+  const parent = await f.student(false, true);
   await f.prisma.user.update({ where: { id: parent.id }, data: { role: "PARENT" } });
   const profile = await f.prisma.studentProfile.findUniqueOrThrow({ where: { userId: s.id } });
   await f.prisma.parentLink.create({
@@ -115,7 +115,7 @@ describe("o'quvchi axlat qutisida (T-262, BR-S08)", () => {
     const s = await f.student();
     await f.call("DELETE", `/admin/students/${s.id}`, f.teacher);
     const item = await trashItem(s.id);
-    const helper = await f.student(false);
+    const helper = await f.student(false, true);
     await f.prisma.user.update({ where: { id: helper.id }, data: FULL_ASSISTANT });
     const seen = (await f.call("GET", "/admin/trash", helper.headers)).json() as TrashRow[];
     expect(seen.some((r) => r.id === item.id)).toBe(false);

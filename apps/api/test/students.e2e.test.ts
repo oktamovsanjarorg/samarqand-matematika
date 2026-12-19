@@ -18,7 +18,7 @@ const call = (method: Method, url: string, headers: Record<string, string>, payl
 const KEY = { "x-internal-key": internalKey(BOT_TOKEN) };
 
 async function newStudent() {
-  const s = await loginAs(app);
+  const s = await loginAs(app, { groupless: true });
   tgIds.push(s.telegramId);
   const me = (await call("GET", "/me", s.headers)).json() as { id: string };
   return { ...s, id: me.id, tg: Number(s.telegramId) };
@@ -31,7 +31,7 @@ const sharePhone = (tg: number, userId: number, phone = "998 90 123 45 67") =>
 
 beforeAll(async () => {
   app = await createApp();
-  const t = await loginAs(app, { owner: true });
+  const t = await loginAs(app, { groupless: true, owner: true });
   teacher = t.headers;
   tgIds.push(t.telegramId);
 });
@@ -59,7 +59,8 @@ describe("Onboarding", () => {
       match: null,
       needsOnboarding: true,
       access: { full: false, accepted: false, parentApproved: false, paid: false, mode: "AUTO" },
-      hasPractice: expect.any(Boolean),
+      member: false,
+      hasPractice: false,
     });
   });
 
@@ -129,8 +130,12 @@ describe("Admin: o'quvchilar", () => {
       await newStudent(),
       await newStudent(),
     ];
+    // t1218: qarzdor ro'yxati faqat faol guruhdagilar; guruhsiz qabul qilingan ("fresh" kabi) to'lov qilmaydi
+    const group = await prisma.group.create({ data: { name: `T110 ${Date.now()}` } });
     for (const s of [noSub, free, paid, expired])
-      await call("POST", `/admin/students/${s.id}/accept`, teacher);
+      await call("POST", `/admin/students/${s.id}/accept`, teacher, { groupId: group.id });
+    const lone = await newStudent();
+    await call("POST", `/admin/students/${lone.id}/accept`, teacher);
     await call("PATCH", `/admin/students/${free.id}`, teacher, { accessMode: "FREE" });
     const plan = await prisma.plan.create({
       data: { name: `T110 ${Date.now()}`, priceUzs: 1, durationDays: 30 },
@@ -146,14 +151,16 @@ describe("Admin: o'quvchilar", () => {
 
     const ids = async (filter: string) =>
       ((await call("GET", `/admin/students?filter=${filter}`, teacher)).json() as AdminStudentRow[]).filter(
-        (r) => [noSub, free, paid, expired, fresh].some((s) => s.id === r.id),
+        (r) => [noSub, free, paid, expired, fresh, lone].some((s) => s.id === r.id),
       );
     expect((await ids("unpaid")).map((r) => r.id).sort()).toEqual([noSub.id, expired.id].sort());
     const all = await ids("all");
     expect(all.find((r) => r.id === paid.id)?.paidUntil).not.toBeNull();
     expect(all.find((r) => r.id === expired.id)?.paidUntil).toBeNull();
     // Noma'lum filtr "hammasi" deb olinadi
-    expect((await ids("nimadir")).length).toBe(5);
+    expect((await ids("nimadir")).length).toBe(6);
+    await prisma.studentProfile.updateMany({ where: { groupId: group.id }, data: { groupId: null } });
+    await prisma.group.delete({ where: { id: group.id } });
   });
 
   it("T-127: tugayotganlar — 7 kun ichida tugaydi, uzaytirilmagan, AUTO; bosh sahifada soni", async () => {
@@ -163,8 +170,9 @@ describe("Admin: o'quvchilar", () => {
       await newStudent(),
       await newStudent(),
     ];
+    const group = await prisma.group.create({ data: { name: `T127 ${Date.now()}` } });
     for (const s of [soon, renewed, later, free])
-      await call("POST", `/admin/students/${s.id}/accept`, teacher);
+      await call("POST", `/admin/students/${s.id}/accept`, teacher, { groupId: group.id });
     await call("PATCH", `/admin/students/${free.id}`, teacher, { accessMode: "FREE" });
     const count = async () =>
       ((await call("GET", "/admin/dashboard", teacher)).json() as { stats: { expiringSoon: number } }).stats
@@ -189,12 +197,15 @@ describe("Admin: o'quvchilar", () => {
     ).map((r) => r.id);
     expect(ids).toContain(soon.id);
     for (const s of [renewed, later, free]) expect(ids).not.toContain(s.id);
-    // Bosh sahifadagi son To'lovlar ro'yxati kabi faqat guruhdagilar: guruhsiz "soon" sanalmaydi
-    expect(await count()).toBe(before);
-    const group = await prisma.group.create({ data: { name: `T127 ${Date.now()}` } });
-    await prisma.studentProfile.update({ where: { userId: soon.id }, data: { groupId: group.id } });
+    // Bosh sahifadagi son ham, ro'yxat ham faqat guruhdagilar: guruhsiz "soon" sanalmaydi
     expect(await count()).toBe(before + 1);
     await prisma.studentProfile.update({ where: { userId: soon.id }, data: { groupId: null } });
+    expect(await count()).toBe(before);
+    const none = (
+      (await call("GET", "/admin/students?filter=expiring", teacher)).json() as AdminStudentRow[]
+    ).map((r) => r.id);
+    expect(none).not.toContain(soon.id);
+    await prisma.studentProfile.updateMany({ where: { groupId: group.id }, data: { groupId: null } });
     await prisma.group.delete({ where: { id: group.id } });
   });
 
@@ -234,7 +245,13 @@ describe("Kirish rejimi", () => {
     ).json();
     const open = async () => (await call("GET", `/lessons/${l.id}`, s.headers)).statusCode;
 
+    // t1218: qabul qilingan, lekin guruhsiz o'quvchi bepul rejimda ham yopiq (NOT_MEMBER)
     await call("POST", `/admin/students/${s.id}/accept`, teacher);
+    await call("PATCH", `/admin/students/${s.id}`, teacher, { accessMode: "FREE" });
+    expect(await open()).toBe(403);
+    await call("PATCH", `/admin/students/${s.id}`, teacher, { accessMode: "AUTO" });
+    const group = await prisma.group.create({ data: { name: `Kirish ${Date.now()}` } });
+    await prisma.studentProfile.updateMany({ where: { userId: s.id }, data: { groupId: group.id } });
     expect(await open()).toBe(403);
     await call("PATCH", `/admin/students/${s.id}`, teacher, { accessMode: "FREE" });
     expect(await open()).toBe(200);
@@ -248,6 +265,8 @@ describe("Kirish rejimi", () => {
     await call("PATCH", `/admin/students/${s.id}`, teacher, { accessMode: "CLOSED" });
     expect(await open()).toBe(403);
     expect((await call("PATCH", `/admin/students/${s.id}`, teacher, {})).statusCode).toBe(400);
+    await prisma.studentProfile.updateMany({ where: { groupId: group.id }, data: { groupId: null } });
+    await prisma.group.delete({ where: { id: group.id } });
   });
 });
 

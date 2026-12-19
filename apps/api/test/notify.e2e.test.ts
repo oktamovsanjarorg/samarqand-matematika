@@ -19,15 +19,15 @@ const phone = (tg: number, number = "998901112233") =>
     contact: { phone_number: number, user_id: tg },
   });
 
-async function student() {
-  const s = await loginAs(app);
+async function student(groupless = false) {
+  const s = await loginAs(app, { groupless });
   tgIds.push(s.telegramId);
   return { ...s, tg: Number(s.telegramId) };
 }
 
 beforeAll(async () => {
   app = await createApp();
-  teacher = await loginAs(app, { owner: true });
+  teacher = await loginAs(app, { groupless: true, owner: true });
   tgIds.push(teacher.telegramId);
 });
 
@@ -41,7 +41,7 @@ afterAll(async () => {
 
 describe("Yangi o'quvchi xabari", () => {
   it("BR-S04: ism va telefon bo'lgach ustozga bir marta xabar", async () => {
-    const s = await student();
+    const s = await student(true);
     const before = to(teacher.telegramId).length;
     await post("/me/name", s.headers, { fullName: "Anvar Toshev" });
     expect(to(teacher.telegramId).length).toBe(before);
