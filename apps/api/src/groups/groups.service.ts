@@ -97,7 +97,8 @@ export class GroupsService {
           select: {
             userId: true,
             fullName: true,
-            user: { select: { firstName: true, lastName: true, phone: true } },
+            user: { select: { firstName: true, lastName: true, phone: true, telegramId: true } },
+            parents: { where: { status: { not: "REJECTED" } }, select: { status: true } },
           },
         },
       },
@@ -108,6 +109,9 @@ export class GroupsService {
         id: s.userId,
         name: s.fullName ?? ([s.user.firstName, s.user.lastName].filter(Boolean).join(" ") || "Oʻquvchi"),
         phone: s.user.phone,
+        linked: s.user.telegramId !== null,
+        parents: s.parents.filter((p) => p.status === "APPROVED").length,
+        parentsPending: s.parents.filter((p) => p.status === "PENDING").length,
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
     return { ...toRow(g, await this.markedToday(id)), students };

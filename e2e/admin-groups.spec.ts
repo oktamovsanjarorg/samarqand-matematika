@@ -1,8 +1,26 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { adminHeaders, adminNav, apiPost, createStudent, loginAdmin } from "./api";
 import { E2E_PREFIX } from "./telegram";
 
 const API = "http://127.0.0.1:4300/api";
+
+/** t1219: ism ostida holat belgilari (botda, ota-ona) va «ota-onasi ulanmagan» filtri */
+async function checkMemberTags(page: Page) {
+  const members = page.getByTestId("members");
+  const tags = members.getByTestId("member-tags").first();
+  await expect(tags.locator("[data-mark=bot]")).toBeVisible();
+  await expect(tags.locator("[data-mark=parent]")).toHaveText("ota-ona ulanmagan");
+  const filter = members.getByTestId("filter-no-parent");
+  await expect(filter).toContainText("(2)");
+  await filter.click();
+  await expect(members).toContainText("Guruhli Oquvchi");
+  await filter.click();
+  for (const w of [390, 1440]) {
+    await page.setViewportSize({ width: w, height: 900 });
+    await expect(members.locator("li").first()).toBeVisible();
+    await page.screenshot({ path: `e2e/.results/admin-group-members-${w}.png` });
+  }
+}
 
 test("T-054, T-269, R-07: ustoz guruh tuzadi, o'quvchini qidirib qo'shadi va chiqaradi", async ({
   page,
@@ -10,6 +28,7 @@ test("T-054, T-269, R-07: ustoz guruh tuzadi, o'quvchini qidirib qo'shadi va chi
 }) => {
   const name = `${E2E_PREFIX}Guruh ${Date.now()}`;
   await createStudent(request, { groupless: true, fullName: "Guruhli Oquvchi", phone: "998901112261" });
+  await createStudent(request, { groupless: true, fullName: "Ikkinchi Talaba", phone: "998901112262" });
   await loginAdmin(page, request, "groups");
   // R-07: "+" pastdan oyna ochadi; jadval kunlarni bosib tanlashdan yasaladi
   await page.getByRole("button", { name: "Yangi guruh" }).click();
@@ -43,7 +62,17 @@ test("T-054, T-269, R-07: ustoz guruh tuzadi, o'quvchini qidirib qo'shadi va chi
   await expect(members).toContainText("Oʻquvchilar (1)");
   await expect(members).toContainText("Guruhli Oquvchi");
   await expect(page.getByText("Topilganlar shu guruhda")).toBeVisible();
+  await page.getByLabel("Oʻquvchini qidirish").fill("Ikkinchi Talaba");
+  await page
+    .getByTestId("candidate")
+    .filter({ hasText: "Ikkinchi Talaba" })
+    .first()
+    .getByRole("button", { name: "Qoʻshish" })
+    .click();
+  await expect(members).toContainText("Oʻquvchilar (2)");
   await page.screenshot({ path: "e2e/.results/admin-group.png", fullPage: true });
+
+  await checkMemberTags(page);
 
   await adminNav(page, "Bot foydalanuvchilar");
   await page.getByPlaceholder("Ism, username yoki telefon").fill("Guruhli");
@@ -55,6 +84,7 @@ test("T-054, T-269, R-07: ustoz guruh tuzadi, o'quvchini qidirib qo'shadi va chi
   await row.click();
   await page.getByRole("tab", { name: "Oʻquvchilar" }).click();
   await page.getByLabel("Guruhli Oquvchini guruhdan chiqarish").click();
+  await page.getByLabel("Ikkinchi Talabani guruhdan chiqarish").click();
   await expect(members).toContainText("Oʻquvchilar (0)");
 });
 
