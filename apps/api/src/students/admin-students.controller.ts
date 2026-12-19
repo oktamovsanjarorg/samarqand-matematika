@@ -29,7 +29,7 @@ import {
 import { CurrentUser, JwtUser, Perm, Roles } from "../auth/decorators";
 import { parseBody } from "../common/zod";
 import { MyOfflineService } from "../offline/my-offline.service";
-import { AdminStudentsService } from "./admin-students.service";
+import { AdminStudentsService, parseGroups } from "./admin-students.service";
 import { ManualStudentsService } from "./manual-students.service";
 import { StudentCardService } from "./student-card.service";
 import { StudentMergeService } from "./student-merge.service";
@@ -64,9 +64,14 @@ export class AdminStudentsController {
   /** Qidiruv guruhga qo'shish va offline natijani biriktirishda ham kerak (T-198) */
   @Perm("STUDENTS", "GROUPS")
   @Get()
-  list(@Query("filter") filter?: string, @Query("q") q?: string, @Query("group") group?: string) {
+  list(
+    @Query("filter") filter?: string,
+    @Query("q") q?: string,
+    @Query("group") group?: string,
+    @Query("groupIds") groupIds?: string,
+  ) {
     const f = STUDENT_FILTERS.includes(filter as StudentFilter) ? (filter as StudentFilter) : "all";
-    return this.students.list(f, q?.slice(0, 100), group?.slice(0, 40));
+    return this.students.list(f, q?.slice(0, 100), parseGroups([group, groupIds].filter(Boolean).join(",")));
   }
 
   /** O'quvchi kartasi (T-068). t1218: to'lov statistikasi yashirin yordamchiga to'lov tarixisiz */

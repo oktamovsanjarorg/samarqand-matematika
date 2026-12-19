@@ -21,6 +21,7 @@ export interface ScheduleBody {
   text: string;
   audience: string;
   groupId: string | null;
+  groupIds: string[];
   appButton: boolean;
   photo: string | null;
 }

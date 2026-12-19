@@ -1,5 +1,5 @@
 import type { AdminStudentRow } from "@samarqand/shared";
-import { EmptyState, ErrorState, IconButton, Segment } from "@samarqand/ui";
+import { EmptyState, ErrorState, IconButton, joinList, parseList, Segment } from "@samarqand/ui";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { SlidersHorizontal, UserPlus, X } from "lucide-react";
 import { useDeferredValue, useState } from "react";
@@ -29,12 +29,11 @@ const EMPTY: Record<ListFilter, string> = {
   unpaid: "Hamma toʻlagan",
 };
 
-/** Guruh tanlovi: "Hamma guruh" va faol guruhlar (T-297: ko'p bosilgani oldinda). Guruhsiz guruh emas (BR-S13) */
+/** Guruh tanlovi: faol guruhlar (T-297: ko'p bosilgani oldinda); "Hamma guruh" chipni MultiChips qo'shadi. Guruhsiz guruh emas (BR-S13) */
 function useGroupOptions() {
   const groups = useGroups();
   const [usage] = useState(readGroupUsage);
   const options = [
-    { value: "", label: "Hamma guruh" },
     ...byUsage(activeGroups(groups.data), usage).map((g) => ({
       value: g.id,
       label: g.name,
@@ -146,31 +145,32 @@ function useListParams() {
     setFilter: (f: ListFilter) => set("filter", f === "all" ? "" : f),
     who: parseWho(params.get("who")),
     setWho: (w: Who) => set("who", w === "all" ? "" : w),
-    group: params.get("group") ?? "",
-    setGroup: (g: string) => set("group", g),
+    // t1218: bir nechta guruh, ?group=a,b
+    group: parseList(params.get("group")),
+    setGroup: (g: string[]) => set("group", joinList(g)),
     closeAdd: () => set("add", ""),
   };
 }
 
-function useStudents(filter: ListFilter, query: string, group: string) {
+function useStudents(filter: ListFilter, query: string, group: string[]) {
   return useQuery({
     queryKey: ["students", filter, query, group],
     queryFn: () =>
       api.get<AdminStudentRow[]>(
-        `/admin/students?filter=${filter}&q=${encodeURIComponent(query)}&group=${encodeURIComponent(group)}`,
+        `/admin/students?filter=${filter}&q=${encodeURIComponent(query)}&group=${encodeURIComponent(joinList(group))}`,
       ),
   });
 }
 
 function appliedOf(url: ReturnType<typeof useListParams>, groups: { value: string; label: string }[]) {
-  const group =
-    url.group &&
-    (url.group === UNGROUPED ? UNGROUPED_LABEL : groups.find((o) => o.value === url.group)?.label);
   return [
     ...(url.filter === "all"
       ? []
       : [{ label: FILTER_LABELS[url.filter], clear: () => url.setFilter("all") }]),
-    ...(group ? [{ label: group, clear: () => url.setGroup("") }] : []),
+    ...url.group.map((id) => ({
+      label: id === UNGROUPED ? UNGROUPED_LABEL : (groups.find((o) => o.value === id)?.label ?? id),
+      clear: () => url.setGroup(url.group.filter((x) => x !== id)),
+    })),
   ];
 }
 
@@ -207,7 +207,7 @@ function Students() {
           url.closeAdd();
         }}
         groups={groups}
-        defaultGroup={url.group === UNGROUPED ? "" : url.group}
+        defaultGroup={url.group.length === 1 && url.group[0] !== UNGROUPED ? (url.group[0] ?? "") : ""}
       />
       <FilterSheet
         open={filtering}
@@ -216,9 +216,10 @@ function Students() {
         onFilter={url.setFilter}
         groups={options}
         group={url.group}
-        onGroup={(id) => {
-          if (id && id !== UNGROUPED) bumpGroupUsage(id);
-          url.setGroup(id);
+        onGroup={(ids) => {
+          const added = ids.find((id) => !url.group.includes(id));
+          if (added && added !== UNGROUPED) bumpGroupUsage(added);
+          url.setGroup(ids);
         }}
         sort={sort}
         onExport={exportRows}
@@ -229,13 +230,13 @@ function Students() {
       {list.data && <WhoSwitch rows={list.data} who={url.who} onChange={url.setWho} />}
       <Applied items={applied} />
       <Inbox />
-      <Ungrouped hidden={url.group !== ""} to={`?group=${UNGROUPED}`} />
+      <Ungrouped hidden={url.group.length > 0} to={`?group=${UNGROUPED}`} />
       <StudentList
         list={list}
         rows={rows}
         filter={url.filter}
         who={url.who}
-        showGroup={url.group === "" || url.group === UNGROUPED}
+        showGroup={url.group.length !== 1 || url.group[0] === UNGROUPED}
         searching={query !== ""}
       />
     </Bleed>

@@ -1,5 +1,5 @@
 import type { AdminStudentRow, StudentFilter } from "@samarqand/shared";
-import { Button, Chips, Sheet } from "@samarqand/ui";
+import { Button, Chips, MultiChips, Sheet } from "@samarqand/ui";
 import type { ExportFormat } from "../../lib/download";
 import type { SortState } from "../../lib/sort";
 import { ExportButton } from "../ExportButton";
@@ -35,8 +35,9 @@ export function FilterSheet(p: {
   filter: ListFilter;
   onFilter: (f: ListFilter) => void;
   groups: GroupOption[];
-  group: string;
-  onGroup: (id: string) => void;
+  /** Tanlangan guruhlar (bo'sh = hammasi) */
+  group: string[];
+  onGroup: (ids: string[]) => void;
   sort: SortState<AdminStudentRow>;
   onExport?: (f: ExportFormat) => void;
 }) {
@@ -60,7 +61,14 @@ export function FilterSheet(p: {
         <Chips inBlock label="Toʻlov holati" options={filters} value={p.filter} onChange={p.onFilter} />
       </Part>
       <Part title="Guruhi">
-        <Chips inBlock label="Guruhlar" options={p.groups} value={p.group} onChange={p.onGroup} />
+        <MultiChips
+          inBlock
+          label="Guruhlar"
+          allLabel="Hamma guruh"
+          options={p.groups}
+          value={p.group}
+          onChange={p.onGroup}
+        />
       </Part>
       <Part title="Tartibi">
         <SortMenu sort={p.sort} />

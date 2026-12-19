@@ -7,12 +7,17 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from "@nestjs/common";
-import { SCHEDULE_MAX_DAYS, type BroadcastSchedule, type ScheduledBroadcastRow } from "@samarqand/shared";
+import {
+  SCHEDULE_MAX_DAYS,
+  targetGroups,
+  type BroadcastSchedule,
+  type ScheduledBroadcastRow,
+} from "@samarqand/shared";
 import { AuditService } from "../audit/audit.service";
 import { Ticker } from "../common/ticker";
 import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
-import { asAudience } from "./broadcast-history.service";
+import { asAudience, groupLabel, rowGroups } from "./broadcast-history.service";
 import { BroadcastPhotos } from "./broadcast-photos.service";
 import { BroadcastService } from "./broadcast.service";
 
@@ -48,14 +53,19 @@ export class BroadcastScheduleService implements OnModuleInit, OnModuleDestroy {
     if (sendAt.getTime() <= now.getTime()) throw new BadRequestException("Vaqt oʻtib ketgan");
     if (sendAt.getTime() > now.getTime() + SCHEDULE_MAX_DAYS * DAY)
       throw new BadRequestException(`Koʻpi bilan ${SCHEDULE_MAX_DAYS} kun keyinga rejalashtiriladi`);
-    if (input.groupId && !(await this.prisma.group.count({ where: { id: input.groupId } })))
+    const groupIds = targetGroups(input);
+    if (
+      groupIds.length &&
+      (await this.prisma.group.count({ where: { id: { in: groupIds } } })) < groupIds.length
+    )
       throw new NotFoundException("Guruh topilmadi");
     if (input.photo) await this.photos.read(input.photo);
     const row = await this.prisma.broadcastPlan.create({
       data: {
         text: input.text,
         audience: input.audience,
-        groupId: input.groupId,
+        groupId: groupIds[0] ?? null,
+        groupIds,
         appButton: input.appButton ?? true,
         photo: input.photo ?? null,
         sendAt,
@@ -74,7 +84,7 @@ export class BroadcastScheduleService implements OnModuleInit, OnModuleDestroy {
 
   async list(): Promise<ScheduledBroadcastRow[]> {
     const rows = await this.prisma.broadcastPlan.findMany({ orderBy: { sendAt: "asc" } });
-    const ids = [...new Set(rows.flatMap((r) => (r.groupId ? [r.groupId] : [])))];
+    const ids = [...new Set(rows.flatMap(rowGroups))];
     const groups = await this.prisma.group.findMany({
       where: { id: { in: ids } },
       select: { id: true, name: true },
@@ -84,7 +94,7 @@ export class BroadcastScheduleService implements OnModuleInit, OnModuleDestroy {
       id: r.id,
       text: r.text,
       audience: asAudience(r.audience),
-      groupName: r.groupId ? (name.get(r.groupId) ?? "oʻchirilgan guruh") : null,
+      groupName: groupLabel(rowGroups(r), name),
       appButton: r.appButton,
       photo: r.photo,
       sendAt: r.sendAt.toISOString(),
@@ -108,6 +118,7 @@ export class BroadcastScheduleService implements OnModuleInit, OnModuleDestroy {
         text: d.text,
         audience: asAudience(d.audience),
         groupId: d.groupId,
+        groupIds: rowGroups(d),
         dryRun: false,
         appButton: d.appButton,
         photo: d.photo,

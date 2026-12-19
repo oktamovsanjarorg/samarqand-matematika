@@ -1,6 +1,20 @@
 import { renderToStaticMarkup as html } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Avatar, avatarTone, BottomNav, Button, Chips, ErrorState, Field, initials, Row, Tag } from "./index";
+import {
+  Avatar,
+  avatarTone,
+  BottomNav,
+  Button,
+  Chips,
+  ErrorState,
+  Field,
+  initials,
+  MultiChips,
+  parseList,
+  Row,
+  Tag,
+  toggleIn,
+} from "./index";
 
 describe("packages/ui", () => {
   it("Button: standart type=button, asosiy rang, wide", () => {
@@ -27,6 +41,32 @@ describe("packages/ui", () => {
     const out = html(<Chips label="Filtr" options={[...opts]} value="absent" onChange={() => undefined} />);
     expect(out.match(/aria-pressed="true"/g)).toHaveLength(1);
     expect(out).toMatch(/Kelmagan<span[^>]*>3</);
+  });
+
+  it("MultiChips: bo'sh tanlov = 'Hamma' yoqilgan; tanlanganlar va soni ko'rinadi", () => {
+    const options = [
+      { value: "a", label: "Atom", count: 19 },
+      { value: "b", label: "Delta", count: 27 },
+    ];
+    const none = html(
+      <MultiChips label="G" allLabel="Hamma guruh" options={options} value={[]} onChange={() => undefined} />,
+    );
+    expect(none.match(/aria-pressed="true"/g)).toHaveLength(1);
+    expect(none).not.toContain("Tanlangan");
+    const two = html(
+      <MultiChips
+        label="G"
+        allLabel="Hamma guruh"
+        options={options}
+        value={["a", "b"]}
+        onChange={() => undefined}
+      />,
+    );
+    expect(two.match(/aria-pressed="true"/g)).toHaveLength(2);
+    expect(two).toContain("Tanlangan: 2 ta");
+    expect(toggleIn(["a"], "b")).toEqual(["a", "b"]);
+    expect(toggleIn(["a", "b"], "a")).toEqual(["b"]);
+    expect(parseList("a,b,,a")).toEqual(["a", "b"]);
   });
 
   it("BottomNav: faol tab aria-current=page va qizil son", () => {

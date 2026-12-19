@@ -36,7 +36,14 @@ const target = z.object({
   audience: z.enum(BROADCAST_AUDIENCES),
   /** Faqat shu guruh o'quvchilari (va ularning ota-onalari); bo'lmasa hammasi */
   groupId: z.string().min(1).max(40).nullable(),
+  /** Bir nechta guruh (t1218). Bo'sh yoki yo'q: `groupId` ishlaydi (eski kliyentlar) */
+  groupIds: z.array(z.string().min(1).max(40)).max(100).optional(),
 });
+/** Tanlangan guruhlar: `groupIds`, bo'lmasa eski `groupId`; bo'sh = hamma guruh */
+export function targetGroups(t: { groupId: string | null; groupIds?: string[] | undefined }): string[] {
+  if (t.groupIds?.length) return [...new Set(t.groupIds)];
+  return t.groupId ? [t.groupId] : [];
+}
 /** Bot xabari Telegram chegarasidan oshmasin: aks holda hech kimga yetmaydi */
 const fits = (v: { text: string; photo?: string | null }, ctx: z.RefinementCtx) => {
   if (v.photo && v.text.length > BROADCAST_PHOTO_MAX)

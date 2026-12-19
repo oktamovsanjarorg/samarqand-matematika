@@ -1,5 +1,5 @@
 import type { OfflineRankingRow } from "@samarqand/shared";
-import { Block, Chips, EmptyState, ErrorState } from "@samarqand/ui";
+import { Block, Chips, EmptyState, ErrorState, MultiChips } from "@samarqand/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../lib/api";
@@ -16,7 +16,6 @@ const PERIODS = [
   { value: "365", label: "1 yil" },
   { value: "0", label: "Hammasi" },
 ];
-const ALL = "";
 
 function Line({ r, i }: { r: OfflineRankingRow; i: number }) {
   return (
@@ -37,13 +36,14 @@ function Line({ r, i }: { r: OfflineRankingRow; i: number }) {
 }
 
 /** Guruh chiplari: reytingdagi guruhlardan (bitta bo'lsa ko'rinmaydi) */
-function GroupChips(p: { rows: OfflineRankingRow[]; value: string; onChange: (v: string) => void }) {
+function GroupChips(p: { rows: OfflineRankingRow[]; value: string[]; onChange: (v: string[]) => void }) {
   const names = [...new Set(p.rows.flatMap((r) => (r.groupName ? [r.groupName] : [])))].sort();
   if (names.length < 2) return null;
   return (
-    <Chips
+    <MultiChips
       label="Guruh"
-      options={[{ value: ALL, label: "Hamma guruh" }, ...names.map((n) => ({ value: n, label: n }))]}
+      allLabel="Hamma guruh"
+      options={names.map((n) => ({ value: n, label: n }))}
       value={p.value}
       onChange={p.onChange}
     />
@@ -56,12 +56,14 @@ function GroupChips(p: { rows: OfflineRankingRow[]; value: string; onChange: (v:
  */
 export function OfflineRanking() {
   const [days, setDays] = useState("90");
-  const [group, setGroup] = useState(ALL);
+  const [group, setGroup] = useState<string[]>([]);
   const q = useQuery({
     queryKey: ["offline", "ranking", days],
     queryFn: () => api.get<OfflineRankingRow[]>(`/admin/offline-tests/ranking?days=${days}`),
   });
-  const rows = (q.data ?? []).filter((r) => group === ALL || r.groupName === group);
+  const rows = (q.data ?? []).filter(
+    (r) => !group.length || (r.groupName !== null && group.includes(r.groupName)),
+  );
   const period = PERIODS.find((p) => p.value === days)?.label ?? "";
   return (
     <>

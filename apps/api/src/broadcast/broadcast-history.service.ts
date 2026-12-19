@@ -15,6 +15,16 @@ import { PrismaService } from "../prisma/prisma.service";
 const HISTORY = 20;
 export const asAudience = (a: string): BroadcastAudience => BROADCAST_AUDIENCES.find((x) => x === a) ?? "all";
 
+/** Yozuvdagi guruhlar: yangi `groupIds`, eski yozuvda faqat `groupId` */
+export const rowGroups = (r: { groupId: string | null; groupIds: string[] }): string[] =>
+  r.groupIds.length ? r.groupIds : r.groupId ? [r.groupId] : [];
+
+/** "Atom, Delta"; guruh yo'q = null (hamma guruh) */
+export function groupLabel(ids: string[], name: Map<string, string>): string | null {
+  if (!ids.length) return null;
+  return ids.map((id) => name.get(id) ?? "oʻchirilgan guruh").join(", ");
+}
+
 /** Yuborilgan e'lonlar (T-117, T-362): tarix, kimga yetgani va qaytarib olish */
 @Injectable()
 export class BroadcastHistoryService {
@@ -32,7 +42,7 @@ export class BroadcastHistoryService {
       take: HISTORY,
       include: { _count: { select: { deliveries: { where: { messageId: { not: null } } } } } },
     });
-    const ids = [...new Set(rows.flatMap((r) => (r.groupId ? [r.groupId] : [])))];
+    const ids = [...new Set(rows.flatMap(rowGroups))];
     const groups = await this.prisma.group.findMany({
       where: { id: { in: ids } },
       select: { id: true, name: true },
@@ -42,7 +52,7 @@ export class BroadcastHistoryService {
       id: r.id,
       at: r.createdAt.toISOString(),
       audience: asAudience(r.audience),
-      groupName: r.groupId ? (name.get(r.groupId) ?? "oʻchirilgan guruh") : null,
+      groupName: groupLabel(rowGroups(r), name),
       recipients: r.recipients,
       sent: r.sent,
       text: r.text,
