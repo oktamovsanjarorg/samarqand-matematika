@@ -34,11 +34,21 @@ test("t1218: guruh toʻlov turi tanlanadi; kalendar oyda muddat shu sanaga tusha
   await block.getByRole("button", { name: "Saqlash" }).click();
   await expect(block.getByRole("button", { name: "Saqlandi" })).toBeVisible();
 
+  // Naqd oynasi yoziladigan sanani koʻrsatadi (BR-B13)
+  const card = `http://127.0.0.1:5191/admin/students/${idOf(names[0] ?? "")}?tab=billing`;
+  await page.goto(card);
+  await page.getByRole("button", { name: "Toʻlov kiritish" }).click();
+  const form = page.getByRole("dialog", { name: "Naqd toʻlov" });
+  await form.getByRole("button", { name: `${E2E_PREFIX}Tur ${s} · 30 kun` }).click();
+  await expect(form.getByTestId("cash-extends-to")).toContainText(/Obuna 10\.\d{2}\.\d{4} gacha/);
+  await expect(form.getByLabel("Olingan summa, soʻm")).toHaveValue(/^\d{4,6}$/);
+  await page.screenshot({ path: "e2e/.results/admin-cash-calendar.png", fullPage: true });
+
   // Kalendar guruhda naqd toʻlov: muddat 10-sanaga tushadi, kartada sana tahriri yoʻq
   const cash = (id: string) =>
     request.post(`${API}/admin/students/${id}/cash-payments`, { headers: admin, data: { planId: plan.id } });
   expect((await cash(idOf(names[0] ?? ""))).ok()).toBe(true);
-  await page.goto(`http://127.0.0.1:5191/admin/students/${idOf(names[0] ?? "")}?tab=billing`);
+  await page.goto(card);
   await expect(page.getByTestId("billing-summary")).toContainText(/^Toʻlangan10\.\d{2}\.\d{4} gacha/);
   await expect(page.getByRole("button", { name: "Toʻlangan sanani oʻzgartirish" })).toHaveCount(0);
   await page.screenshot({ path: "e2e/.results/admin-student-calendar.png", fullPage: true });

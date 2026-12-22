@@ -93,11 +93,7 @@ function Card({ c }: { c: AdminStudentCard }) {
       />
       <Body c={c} tab={tab} open={open} onPay={() => setPaying(true)} />
       <CashSheet
-        student={
-          paying
-            ? { id: s.id, name, groupName: s.groupName, paidUntil: c.paidUntil, price: c.priceUzs }
-            : null
-        }
+        student={paying ? { id: s.id, name, groupName: s.groupName, paidUntil: c.paidUntil } : null}
         onClose={() => setPaying(false)}
       />
     </BackFrom>

@@ -23,19 +23,59 @@ const local = (d: Date) => {
 /** Tarif kunidan oylar soni (30 kun = 1 oy), kamida 1 */
 const monthsOf = (durationDays: number) => Math.max(1, Math.round(durationDays / 30));
 
+/** Berilgan vaqtdan keyingi birinchi N-sana (Toshkent, 00:00) */
+function nextBillingDay(after: Date, day: number): { y: number; m: number; at: Date } {
+  const { y, m } = local(after);
+  const at = dayStart(y, m, day);
+  return at > after ? { y, m, at } : { y, m: m + 1, at: dayStart(y, m + 1, day) };
+}
+
 /**
- * Kalendar oy: faol obuna bo'lsa uning oyiga `months` qo'shib, shu oyning N-sanasi; bo'lmasa hozirdan keyingi
- * birinchi N-sana (joriy davrni yopadi). Masalan N=10: 15-dekabrda to'lasa 10-yanvargacha, 5-dekabrda 10-dekabrgacha.
+ * Kalendar oy: to'langan muddatdan (bo'lmasa hozirdan) keyingi birinchi N-sana. Muddat N-sanada tugagan bo'lsa bu
+ * to'liq oy, boshqa kunda tugagan bo'lsa qolgan kunlar (narxi ham shunga qarab, `periodShare`).
  */
 function calendarEnd(now: Date, activeEnd: Date | null, day: number, months: number): Date {
-  if (activeEnd && activeEnd > now) {
-    const { y, m } = local(activeEnd);
-    const end = dayStart(y, m + months, day);
-    return end > activeEnd ? end : dayStart(y, m + months + 1, day);
-  }
-  const { y, m } = local(now);
-  const first = dayStart(y, m, day);
-  return dayStart(y, m + (first > now ? 0 : 1) + months - 1, day);
+  const { y, m } = nextBillingDay(activeEnd && activeEnd > now ? activeEnd : now, day);
+  return dayStart(y, m + months - 1, day);
+}
+
+/** Toshkent bo'yicha kun tartib raqami: ayirmasi kalendar kunlar soni */
+const dayNo = (d: Date) => Math.floor((d.getTime() + TASHKENT_OFFSET) / 86_400_000);
+
+/** Bitta to'lov davrining qancha qismi to'lanadi */
+export interface PeriodShare {
+  /** To'lanadigan kunlar */
+  days: number;
+  /** N-sanadan N-sanagacha to'liq davr kunlari */
+  cycleDays: number;
+}
+
+/**
+ * Kalendar oyda to'liq bo'lmagan davr (BR-B13): oldingi muddat tugaganidan, birinchi marta to'layotgan bo'lsa guruhga
+ * qo'shilganidan N-sanagacha. To'liq davr yoki boshqa to'lov turi: null.
+ */
+export function periodShare(
+  rule: BillingRule,
+  now: Date,
+  lastEnd: Date | null,
+  joinedAt: Date | null,
+): PeriodShare | null {
+  if (rule.mode !== "CALENDAR" || !rule.billingDay) return null;
+  const { y, m, at } = nextBillingDay(lastEnd && lastEnd > now ? lastEnd : now, rule.billingDay);
+  const cycleStart = dayStart(y, m - 1, rule.billingDay);
+  const from = lastEnd ?? joinedAt;
+  if (!from || from <= cycleStart) return null;
+  const days = dayNo(at) - dayNo(from);
+  const cycleDays = dayNo(at) - dayNo(cycleStart);
+  return days < cycleDays ? { days, cycleDays } : null;
+}
+
+/** Tarif summasi to'liq bo'lmagan birinchi davr bilan, ming so'mgacha yaxlitlanadi */
+export function shareAmount(fullUzs: number, share: PeriodShare | null, durationDays: number): number {
+  if (!share) return fullUzs;
+  const months = monthsOf(durationDays);
+  const part = (share.days / share.cycleDays + months - 1) / months;
+  return Math.max(1000, Math.round((fullUzs * part) / 1000) * 1000);
 }
 
 /**

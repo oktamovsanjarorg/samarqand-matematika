@@ -16,7 +16,9 @@ import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { extendSubscription, uzDay as day } from "./subscription-extend";
 import { MY_PAYMENT_SELECT, toMyPayment } from "./payments.service";
-import { nextPeriod, revokeShiftMs } from "./period";
+import { periodFor } from "./billing-period";
+import { QUOTE_SELECT, ruleOf } from "./payment-quote";
+import { revokeShiftMs } from "./period";
 import { receiptDuplicates } from "./receipt-duplicates";
 import { MediaStore } from "../storage/media-store";
 
@@ -30,7 +32,7 @@ const SELECT = {
       lastName: true,
       username: true,
       phone: true,
-      student: { select: { fullName: true } },
+      student: { select: { fullName: true, group: QUOTE_SELECT.group } },
       subscriptions: { orderBy: { endsAt: "desc" }, take: 1, select: { endsAt: true } },
     },
   },
@@ -60,7 +62,7 @@ function toAdmin(p: Row, duplicateOf: AdminPayment["duplicateOf"] = null): Admin
     // T-128: tasdiqlashdagi bilan bir xil hisob (BR-B03)
     extendsTo:
       p.status === "PENDING"
-        ? nextPeriod(new Date(), end ?? null, p.plan.durationDays).endsAt.toISOString()
+        ? periodFor(ruleOf(u.student), new Date(), end ?? null, p.plan.durationDays).endsAt.toISOString()
         : null,
     submittedBy: nameOf(p.submittedBy),
     recordedBy: p.method === "CASH" ? nameOf(p.reviewedBy) : null,
