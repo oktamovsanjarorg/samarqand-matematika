@@ -1,8 +1,9 @@
 import type { AdminStudentCard, AdminStudentRow } from "@samarqand/shared";
 import { Block, List, Row, Sheet } from "@samarqand/ui";
-import { Ban, Pencil, Trash2, UsersRound } from "lucide-react";
+import { Archive, Ban, Pencil, Trash2, UsersRound } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { loadSession } from "../../lib/session";
+import { ArchiveSheet } from "../students/ArchiveSheet";
 import { BlockControl } from "../students/BlockControl";
 import { DeleteStudent } from "../students/DeleteStudent";
 import { GroupSelect } from "../students/GroupSelect";
@@ -32,6 +33,24 @@ const PANELS: Record<Panel, { title: string; body: (s: AdminStudentRow) => React
   remove: { title: "Oʻchirish", body: (s) => <DeleteStudent s={s} /> },
 };
 
+/** T-406 (BR-S14): qabul qilingan va hali arxivda bo'lmagan o'quvchida */
+function ArchiveRow({ s }: { s: AdminStudentRow }) {
+  const [asking, setAsking] = useState(false);
+  if (!s.acceptedAt || s.archived) return null;
+  const target = { id: s.id, name: s.fullName ?? s.telegramName, came30: s.attendance30.present };
+  return (
+    <>
+      <Row
+        title="Arxivlash"
+        sub="Oʻqishni tugatgan yoki kelmay qoʻygan boʻlsa"
+        icon={<Archive size={20} />}
+        onClick={() => setAsking(true)}
+      />
+      <ArchiveSheet students={asking ? [target] : []} onClose={() => setAsking(false)} />
+    </>
+  );
+}
+
 /** Sozlash (T-299, R-08 panel-08): har amal alohida oynada; o'chirish faqat ustozga (BR-S08) */
 export function StudentSettings({ c }: { c: AdminStudentCard }) {
   const s = c.student;
@@ -60,6 +79,7 @@ export function StudentSettings({ c }: { c: AdminStudentCard }) {
           icon={<Ban size={20} />}
           onClick={() => setOpen("block")}
         />
+        {teacher && <ArchiveRow s={s} />}
         {teacher && (
           <Row
             title={<span className="text-danger">Oʻquvchini oʻchirish</span>}

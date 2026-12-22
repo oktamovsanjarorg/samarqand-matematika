@@ -13,6 +13,7 @@ const ok = {
   parentPhones: ["+998901112233"],
   parentsPending: 0,
   notedParentPhones: [],
+  archived: null,
 };
 const mark = (p: Partial<Parameters<typeof studentMark>[0]>) => studentMark({ ...ok, ...p }, NOW)?.text;
 
@@ -44,5 +45,12 @@ describe("studentMark (R-08)", () => {
     expect(mark({ discount: { pct: 20, uzs: null } })).toBe("−20%");
     expect(mark({ discount: { pct: null, uzs: 50_000 } })).toBe("−50 000 soʻm");
     expect(mark({ paidUntil: null, discount: { pct: 20, uzs: null } })).toBe("toʻlov qilinmagan");
+  });
+
+  it("BR-S14: arxivda qarz kunlari arxivlangan kuni to'xtaydi, qarzsizda «arxivda»", () => {
+    const archived = { at: "2026-12-12T10:00:00Z", reason: "LEFT" as const, groupName: null };
+    expect(mark({ archived, paidUntil: null, expiredAt: "2026-12-02T09:00:00Z" })).toBe("10 kun qarzdor");
+    expect(mark({ archived, paidUntil: null })).toBe("arxivda");
+    expect(mark({ archived })).toBe("arxivda");
   });
 });

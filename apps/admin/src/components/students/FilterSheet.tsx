@@ -11,6 +11,7 @@ export const FILTER_LABELS: Record<ListFilter, string> = {
   all: "Hammasi",
   paid: "Toʻlagan",
   unpaid: "Toʻlamagan",
+  archived: "Arxiv",
 };
 
 export interface GroupOption {
@@ -57,7 +58,7 @@ export function FilterSheet(p: {
         </Button>
       }
     >
-      <Part title="Toʻlov">
+      <Part title="Holati">
         <Chips inBlock label="Toʻlov holati" options={filters} value={p.filter} onChange={p.onFilter} />
       </Part>
       <Part title="Guruhi">

@@ -1,5 +1,6 @@
 import type { AttendanceStatus, HomeworkStatus } from "./groups";
 import { z } from "zod";
+import type { StudentArchive } from "./archive";
 import type { PhoneMatch } from "./phone-match";
 import { telegramProfileSchema } from "./telegram-profile";
 import type { StudentDiscount } from "./discount";
@@ -100,6 +101,8 @@ export interface AdminStudentRow {
   parentsPending: number;
   /** Oxirgi 30 kun davomati: keldi (kechikkan ham), kelmadi, jami belgi */
   attendance30: { present: number; absent: number; total: number };
+  /** T-406 (BR-S14): arxivda bo'lsa qachon, nega va qaysi guruhdan */
+  archived: StudentArchive | null;
 }
 
 /** Qabul qilish: guruhga qo'shib yoki guruhsiz (T-185) */

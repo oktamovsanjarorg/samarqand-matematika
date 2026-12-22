@@ -62,6 +62,7 @@ export * from "./dismiss";
 export * from "./messages";
 export * from "./message-days";
 export * from "./debtors";
+export * from "./archive";
 export * from "./broadcast-text";
 export * from "./image-dom";
 export * from "./splash-dom";

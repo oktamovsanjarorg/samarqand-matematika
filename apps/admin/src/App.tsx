@@ -24,6 +24,9 @@ const ReviewQueuePage = lazy(() =>
 );
 const ParentsPage = lazy(() => import("./pages/ParentsPage").then((m) => ({ default: m.ParentsPage })));
 const PaymentsPage = lazy(() => loadPayments().then((m) => ({ default: m.PaymentsPage })));
+const DebtReviewPage = lazy(() =>
+  import("./pages/DebtReviewPage").then((m) => ({ default: m.DebtReviewPage })),
+);
 const MessagesPage = lazy(() => import("./pages/MessagesPage").then((m) => ({ default: m.MessagesPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 const BroadcastPage = lazy(() => import("./pages/BroadcastPage").then((m) => ({ default: m.BroadcastPage })));
@@ -162,6 +165,7 @@ export function App() {
               {studentRoutes}
               <Route path="parents" element={<ParentsPage />} />
               <Route path="payments" element={<PaymentsPage />} />
+              <Route path="payments/review" element={<DebtReviewPage />} />
               {/* T-359: bitta marshrut: suhbat almashganda ro'yxat qayta ochilmaydi */}
               <Route path="messages/:userId?" element={<MessagesPage />} />
               <Route path="settings" element={<SettingsPage />} />

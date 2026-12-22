@@ -7,7 +7,7 @@ import {
 } from "@samarqand/shared";
 import { Avatar, Button, Chips, Field, Sheet } from "@samarqand/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Phone } from "lucide-react";
+import { Archive, Phone } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { api } from "../../lib/api";
 import { shortDate } from "../../lib/debt";
@@ -111,9 +111,12 @@ function FollowUpForm({ s, onDone }: { s: PaymentStudentRow; onDone: () => void 
 export function DebtorSheet({
   student,
   onClose,
+  onArchive,
 }: {
   student: PaymentStudentRow | null;
   onClose: () => void;
+  /** T-406: faqat ustozda */
+  onArchive?: () => void;
 }) {
   if (!student) return null;
   return (
@@ -136,6 +139,11 @@ export function DebtorSheet({
         </ul>
       )}
       <FollowUpForm s={student} onDone={onClose} />
+      {onArchive && (
+        <Button variant="secondary" wide icon={<Archive size={18} />} onClick={onArchive}>
+          Endi oʻqimaydi: arxivlash
+        </Button>
+      )}
     </Sheet>
   );
 }

@@ -16,6 +16,7 @@ function paymentTag(c: AdminStudentCard) {
     return <Tag tone="ok">{`${formatDate(c.paidUntil).slice(0, 10)} gacha, ${off}`}</Tag>;
   if (c.paidUntil) return <Tag tone="ok">{`${formatDate(c.paidUntil).slice(0, 10)} gacha`}</Tag>;
   const mark = studentMark({ ...c.student, linked: true, acceptedAt: c.student.acceptedAt ?? "" });
+  if (c.student.archived && !c.student.expiredAt) return <Tag>toʻlov yoʻq</Tag>;
   return <Tag tone="bad">{c.student.expiredAt && mark ? mark.text : "toʻlov qilinmagan"}</Tag>;
 }
 

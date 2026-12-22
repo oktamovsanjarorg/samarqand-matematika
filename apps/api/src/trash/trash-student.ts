@@ -91,7 +91,7 @@ async function restoreUser(tx: Tx, d: StudentTrash): Promise<void> {
   if (!student) return;
   const { parents, ...profile } = student;
   const [groups, users] = await Promise.all([
-    alive(tx, "group", [profile.groupId]),
+    alive(tx, "group", [profile.groupId, profile.archivedGroupId]),
     alive(tx, "user", [profile.acceptedById, ...parents.flatMap((p) => [p.parentId, p.reviewedById])]),
   ]);
   const codeTaken = profile.parentCode
@@ -102,6 +102,7 @@ async function restoreUser(tx: Tx, d: StudentTrash): Promise<void> {
       ...profile,
       groupId: keep(groups, profile.groupId),
       groupJoinedAt: keep(groups, profile.groupId) ? profile.groupJoinedAt : null,
+      archivedGroupId: keep(groups, profile.archivedGroupId),
       acceptedById: keep(users, profile.acceptedById),
       parentCode: codeTaken ? null : profile.parentCode,
     },

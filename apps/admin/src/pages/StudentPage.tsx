@@ -6,6 +6,7 @@ import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { BackFrom, BackLink } from "../components/BackNav";
 import { CashSheet } from "../components/billing/CashSheet";
 import { ExportButton } from "../components/ExportButton";
+import { ArchivedNote } from "../components/student/ArchivedNote";
 import { StudentHead } from "../components/student/Head";
 import { StudentOverview } from "../components/student/Overview";
 import { StudentParents, StudentView } from "../components/student/Parents";
@@ -83,6 +84,7 @@ function Card({ c }: { c: AdminStudentCard }) {
   return (
     <BackFrom label={name}>
       <StudentHead s={s} onPay={() => setPaying(true)} />
+      <ArchivedNote s={s} />
       <StudentView studentId={s.id} />
       <Segment
         label="Oʻquvchi boʻlimlari"

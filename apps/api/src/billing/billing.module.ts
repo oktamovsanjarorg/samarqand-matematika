@@ -4,6 +4,8 @@ import { AdminPaymentsService } from "./admin-payments.service";
 import { BillingController } from "./billing.controller";
 import { CashPaymentsService } from "./cash-payments.service";
 import { StudentPricingService } from "./student-pricing.service";
+import { DebtReviewController } from "./debt-review.controller";
+import { DebtReviewService } from "./debt-review.service";
 import { DebtorsService } from "./debtors.service";
 import { ForecastService } from "./forecast.service";
 import { IncomeService } from "./income.service";
@@ -17,7 +19,7 @@ import { SubscriptionReminders } from "./subscription-reminders";
 
 @Module({
   imports: [MediaModule],
-  controllers: [BillingController, ParentBillingController, AdminBillingController],
+  controllers: [BillingController, ParentBillingController, DebtReviewController, AdminBillingController],
   providers: [
     PlansService,
     PaymentsService,
@@ -28,6 +30,7 @@ import { SubscriptionReminders } from "./subscription-reminders";
     IncomeService,
     ForecastService,
     DebtorsService,
+    DebtReviewService,
     PaymentStudentsService,
     SubscriptionReminders,
   ],

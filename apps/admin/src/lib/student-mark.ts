@@ -28,6 +28,7 @@ type Fields = Pick<
   | "parentPhones"
   | "parentsPending"
   | "notedParentPhones"
+  | "archived"
 >;
 
 const owes = (s: Fields) => s.accessMode === "AUTO" && !s.paidUntil;
@@ -57,13 +58,21 @@ function discounted(s: Fields): StudentMark | null {
   return text ? { tone: "neutral", text } : null;
 }
 
+/** T-406 (BR-S14): qarz arxivlangan kuni to'xtaydi, lekin yashirilmaydi */
+function archivedMark(s: Fields, at: string): StudentMark {
+  if (owes(s) && s.expiredAt)
+    return { tone: "bad", text: `${overdueDays(s.expiredAt, Date.parse(at))} kun qarzdor` };
+  return { tone: "neutral", text: "arxivda" };
+}
+
 /**
- * R-08 (panel-07): ro'yxatda faqat muammo belgilanadi, bitta eng muhimi. Tartib: bloklangan, kirish yopiq,
+ * R-08 (panel-07): ro'yxatda faqat muammo belgilanadi, bitta eng muhimi. Tartib: bloklangan, arxivda, kirish yopiq,
  * ochiq qarz, botga kirmagan, to'lov, tugayotgan obuna, ota-ona. Muammo bo'lmasa "bepul" (T-298), chegirma
  * (T-398, "−20%") yoki hech narsa
  */
 export function studentMark(s: Fields, now = Date.now()): StudentMark | null {
   if (s.blocked) return { tone: "bad", text: "bloklangan" };
+  if (s.archived) return archivedMark(s, s.archived.at);
   if (!s.acceptedAt) return { tone: "warn", text: "qabul qilinmagan" };
   if (s.accessMode === "CLOSED") return { tone: "bad", text: "kirish yopiq" };
   return (

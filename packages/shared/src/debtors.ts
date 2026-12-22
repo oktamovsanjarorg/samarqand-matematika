@@ -1,13 +1,14 @@
 import { z } from "zod";
 
 /** Qarzdor bilan ishlash (T-361, BR-B10): xodim nima qilgani va qachon to'lashga va'da berilgani */
-export const FOLLOW_UP_KINDS = ["CALL", "PROMISE", "REASON", "REMIND"] as const;
+export const FOLLOW_UP_KINDS = ["CALL", "PROMISE", "REASON", "REMIND", "STUDYING"] as const;
 export type FollowUpKind = (typeof FOLLOW_UP_KINDS)[number];
 export const FOLLOW_UP_LABELS: Record<FollowUpKind, string> = {
   CALL: "Qoʻngʻiroq qilindi",
   PROMISE: "Vaʼda berdi",
   REASON: "Sababi",
   REMIND: "Botdan eslatildi",
+  STUDYING: "Hali oʻqiyapti",
 };
 export const FOLLOW_UP_NOTE_MAX = 300;
 /** Bir o'quvchiga eslatma shundan tez takrorlanmaydi */

@@ -77,6 +77,7 @@
 | FR-B08 | To'lovlar sahifasi: statistika, o'quvchilar obuna holati bilan, qidiruv, filtr va to'lov kiritish                     | BR-B05, BR-B09 | T-220, T-222        | ✅    |
 | FR-B09 | Qarzdorlar bilan ishlash: qo'ng'iroq, va'da kuni va sabab, muddati o'tgan va'da belgisi, guruh bo'yicha bot eslatmasi | BR-B10         | T-361               | ✅    |
 | FR-B10 | Kutilayotgan tushum: to'lamaganlar va obunasi shu oy tugaydiganlar hisobga olingan oy yakuni                          | BR-B11         | T-364               | ✅    |
+| FR-B11 | Uzoq qarzdorlarni koʻrib chiqish: arxivlash (tiklanadi) yoki «hali oʻqiyapti»                                         | BR-B14, BR-S14 | T-406               | ✅    |
 | FR-B02 | Click va Payme orqali to'lov                                                                                          |                |                     | ⬜    |
 
 ## Ustoz uchun (FR-U)

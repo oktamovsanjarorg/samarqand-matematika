@@ -59,7 +59,12 @@ export class ParentWeekReport implements OnModuleInit, OnModuleDestroy {
 
   private links() {
     return this.prisma.parentLink.findMany({
-      where: { status: "APPROVED", parent: { isBlocked: false, telegramId: { not: null } } },
+      // T-406: arxivdagi o'quvchining ota-onasiga hisobot bormaydi
+      where: {
+        status: "APPROVED",
+        student: { archivedAt: null },
+        parent: { isBlocked: false, telegramId: { not: null } },
+      },
       select: {
         id: true,
         parentId: true,

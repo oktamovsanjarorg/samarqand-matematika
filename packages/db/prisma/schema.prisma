@@ -271,6 +271,13 @@ enum StudentAccess {
   CLOSED
 }
 
+/// Nega arxivga o'tkazilgani (T-406, BR-S14)
+enum ArchiveReason {
+  FINISHED
+  LEFT
+  OTHER
+}
+
 /// O'quvchi profili (T-020). User.firstName Telegram'dan har kirishda yangilanadi, haqiqiy ism shu yerda
 model StudentProfile {
   id              String        @id @default(cuid())
@@ -303,6 +310,14 @@ model StudentProfile {
   /// T-398: shaxsiy chegirma guruh oylik narxidan: foiz (1..99) yoki summa (so'm). Ikkalasidan biri yoki hech biri
   discountPct     Int?
   discountUzs     Int?
+  /// T-406 (BR-S14): arxivda. Arxiv alohida holat emas: o'quvchi guruhdan chiqadi (groupId null, BR-S13), bu maydonlar
+  /// sababi va qayerga qaytishini saqlaydi. Guruhga qo'shilsa baza trigger'i (student_group_joined) o'zi tozalaydi
+  archivedAt      DateTime?     @db.Timestamptz
+  archiveReason   ArchiveReason?
+  archivedGroupId String?
+  archivedGroup   Group?        @relation("ArchivedFrom", fields: [archivedGroupId], references: [id], onDelete: SetNull)
+  /// Arxivdan oldingi groupJoinedAt: tez qaytarilsa davomat va hisob avvalgidek qoladi
+  archivedJoinedAt DateTime?    @db.Timestamptz
   createdAt       DateTime      @default(now()) @db.Timestamptz
   updatedAt       DateTime      @updatedAt @db.Timestamptz
 
@@ -699,6 +714,7 @@ model Group {
   isActive     Boolean          @default(true)
   createdAt    DateTime         @default(now()) @db.Timestamptz
   students     StudentProfile[]
+  archived     StudentProfile[] @relation("ArchivedFrom")
   attendance   Attendance[]
   offlineTests OfflineTest[]
 }
@@ -973,6 +989,8 @@ enum FollowUpKind {
   PROMISE
   REASON
   REMIND
+  /// T-406: uzoq qarzdor ko'rib chiqildi, hali o'qiyapti
+  STUDYING
 }
 
 /// Qarzdor bilan ishlash (T-361, BR-B10): qo'ng'iroq, va'da, sabab, botdan eslatma

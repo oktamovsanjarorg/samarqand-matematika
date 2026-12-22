@@ -27,6 +27,7 @@ const EMPTY: Record<ListFilter, string> = {
   all: "Hech kim topilmadi",
   paid: "Hozir obunasi faol oʻquvchi yoʻq",
   unpaid: "Hamma toʻlagan",
+  archived: "Arxivda hech kim yoʻq",
 };
 
 /** Guruh tanlovi: faol guruhlar (T-297: ko'p bosilgani oldinda); "Hamma guruh" chipni MultiChips qo'shadi. Guruhsiz guruh emas (BR-S13) */
@@ -79,7 +80,11 @@ function StudentList(p: {
     return (
       <EmptyState
         title={EMPTY[p.filter]}
-        hint="Oʻquvchilar botdan ilovani ochganda shu yerda paydo boʻladi"
+        hint={
+          p.filter === "archived"
+            ? "Oʻqishni tugatgan yoki ketgan oʻquvchini kartasidan arxivlaysiz"
+            : "Oʻquvchilar botdan ilovani ochganda shu yerda paydo boʻladi"
+        }
       />
     );
   if (!p.rows.length)
@@ -137,7 +142,7 @@ function useListParams() {
   const asked = params.get("filter");
   const set = (key: string, value: string) =>
     setParams((prev) => withParam(prev, key, value), { replace: true });
-  const filter: ListFilter = asked === "unpaid" || asked === "paid" ? asked : "all";
+  const filter = asked && asked in FILTER_LABELS ? (asked as ListFilter) : "all";
   return {
     params,
     asked,
@@ -230,7 +235,7 @@ function Students() {
       {list.data && <WhoSwitch rows={list.data} who={url.who} onChange={url.setWho} />}
       <Applied items={applied} />
       <Inbox />
-      <Ungrouped hidden={url.group.length > 0} to={`?group=${UNGROUPED}`} />
+      <Ungrouped hidden={url.group.length > 0 || url.filter === "archived"} to={`?group=${UNGROUPED}`} />
       <StudentList
         list={list}
         rows={rows}

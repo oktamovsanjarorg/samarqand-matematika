@@ -8,6 +8,8 @@ import { PendingStudentsService } from "./pending-students.service";
 import { StudentPhonesService } from "./student-phones.service";
 import { PhoneMatchService } from "./phone-match.service";
 import { ProfileService } from "./profile.service";
+import { StudentArchiveController } from "./student-archive.controller";
+import { StudentArchiveService } from "./student-archive.service";
 import { StudentCardService } from "./student-card.service";
 import { StudentMergeService } from "./student-merge.service";
 import { StudentPickService } from "./student-pick.service";
@@ -17,7 +19,7 @@ import { MyOfflineService } from "../offline/my-offline.service";
 import { StatsService } from "../topic-tests/stats.service";
 
 @Module({
-  controllers: [ProfileController, AdminStudentsController],
+  controllers: [ProfileController, StudentArchiveController, AdminStudentsController],
   providers: [
     ProfileService,
     AdminStudentsService,
@@ -29,6 +31,7 @@ import { StatsService } from "../topic-tests/stats.service";
     PendingStudentsService,
     PhoneMatchService,
     StudentPhonesService,
+    StudentArchiveService,
     // Holatsiz, faqat Prisma/Access'ga bog'liq: kartada qayta ishlatiladi
     AttentionService,
     StudentInsightsService,
