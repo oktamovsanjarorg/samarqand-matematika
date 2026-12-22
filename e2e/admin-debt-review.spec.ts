@@ -99,6 +99,10 @@ test("T-406, BR-B14: uzoq qarzdorlar ko'rib chiqiladi: «Hali o'qiyapti», birga
   await page.getByRole("button", { name: "Arxivlash", exact: true }).click();
   await sheet.getByRole("button", { name: "Oʻqishni tugatgan" }).click();
   await expect(sheet.getByTestId("archive-ask")).toContainText("2 oʻquvchi guruhidan chiqadi");
+  // Tanlangan sabab rangi almashib bo'lsin: axe oraliq rangni o'lchamasin
+  await sheet.evaluate((el) =>
+    Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => null))),
+  );
   expect(await violations(page, "/payments/review")).toEqual([]);
   await page.screenshot({ path: "e2e/.results/admin-debt-review-sheet.png" });
   await sheet.getByRole("button", { name: "2 oʻquvchini arxivlash" }).click();
