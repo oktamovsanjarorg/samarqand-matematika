@@ -102,6 +102,14 @@ export class AdminBillingController {
     return this.cash.record(u.sub, id, parseBody(cashPaymentBody, body));
   }
 
+  /** Naqd oynasidagi summa va muddat (BR-B13): to'lov yozilganda ham shu hisob */
+  @Get("students/:id/cash-quote")
+  @Roles("TEACHER", "ASSISTANT")
+  @Perm("PAYMENTS", "CASH")
+  cashQuote(@Param("id") id: string, @Query("planId") planId = "") {
+    return this.cash.quote(id, planId);
+  }
+
   /** T-398 (BR-B12): bepul yoki chegirma; narx kabi faqat ustoz (BR-B05) */
   @Put("students/:id/pricing")
   @HttpCode(204)

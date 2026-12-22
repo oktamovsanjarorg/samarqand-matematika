@@ -99,6 +99,30 @@ describe("Obuna tugashi eslatmasi (T-090, T-230)", () => {
     expect(f.messagesTo(paid.telegramId)).toEqual([]);
   });
 
+  it("BR-B13: kalendar oyli guruhda eslatma qolgan kunlar narxini va sanani aytadi; oddiy guruhda oylik narx", async () => {
+    // 10-yanvar 13:00 (Toshkent) da tugaydi, guruh 28-sanagacha: 18 kun
+    const endsAt = new Date("2027-01-10T08:00:00Z");
+    const texts: string[] = [];
+    for (const g of [{ billingMode: "CALENDAR", billingDay: 28 }, { billingMode: "ROLLING" }] as const) {
+      const s = await f.pupil();
+      const { groupId } = await f.prisma.studentProfile.findUniqueOrThrow({ where: { userId: s.id } });
+      const group = await f.prisma.group.create({
+        data: { name: `Kun ${Date.now()}`, priceUzs: 500_000, ...g },
+      });
+      await f.prisma.studentProfile.update({ where: { userId: s.id }, data: { groupId: group.id } });
+      const x = await sub(s.id, 0);
+      await f.prisma.subscription.update({ where: { id: x.id }, data: { endsAt } });
+      await tick(new Date(endsAt.getTime() - 2 * DAY));
+      texts.push(...f.messagesTo(s.telegramId));
+      await f.prisma.studentProfile.update({ where: { userId: s.id }, data: { groupId } });
+      await f.prisma.group.delete({ where: { id: group.id } });
+    }
+    expect(texts).toEqual([
+      expect.stringMatching(/Keyingi toʻlov \(28-yanvargacha\): 290\s000 soʻm$/),
+      expect.stringMatching(/Keyingi oy: 500\s000 soʻm$/),
+    ]);
+  });
+
   it("BR-B06: uzaytirilgan obuna, tekshirilayotgan chek va FREE rejimda eslatma yo'q", async () => {
     const renewed = await f.pupil();
     await sub(renewed.id, 2 * DAY);

@@ -1,4 +1,4 @@
-import type { AdminGroupDetail, AdminStudentCard } from "@samarqand/shared";
+import type { AdminGroupDetail, AdminStudentCard, BillingView, CashQuote } from "@samarqand/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FULL_ASSISTANT } from "./helpers";
 import { weeklyFixture } from "./weekly-fixture";
@@ -204,5 +204,49 @@ describe("to'langan sanani tahrirlash (t1218)", () => {
     expect((await edit(s.id, body, s.headers)).statusCode).toBe(403);
     expect((await edit(s.id, body, {})).statusCode).toBe(401);
     expect(await f.prisma.auditLog.count({ where: { action: "student.paidUntil", entityId: s.id } })).toBe(0);
+  });
+});
+
+describe("naqd oynasidagi hisob (BR-B13)", () => {
+  const quote = (id: string, h: Record<string, string> = f.teacher, plan = planId) =>
+    f.call("GET", `/admin/students/${id}/cash-quote?planId=${plan}`, h);
+
+  it("CALENDAR: ko'rsatilgan sana yozilgan sana bilan bir xil; qisman davr narxi ilovada ham; keyingisi to'liq", async () => {
+    const { g, s } = await setup();
+    await pay(s.id);
+    await billing(g.id, { mode: "CALENDAR", billingDay: 28, termEndsAt: null });
+    // Obuna 28-sanadan 10 kun oldin tugaydi
+    const end = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 18, 7));
+    await f.prisma.subscription.updateMany({ where: { userId: s.id }, data: { endsAt: end } });
+    const q = (await quote(s.id)).json<CashQuote>();
+    expect(q).toMatchObject({ mode: "CALENDAR", partialDays: 10, fullUzs: 200_000 });
+    expect(q.amountUzs).toBeLessThan(75_000);
+    const view = (await f.call("GET", "/billing", s.headers)).json<BillingView>();
+    expect(view.plans.find((p) => p.id === planId)?.priceUzs).toBe(q.amountUzs);
+    await pay(s.id);
+    expect((await card(s.id)).paidUntil).toBe(q.endsAt);
+    expect((await quote(s.id)).json<CashQuote>()).toMatchObject({ partialDays: null, amountUzs: 200_000 });
+  });
+
+  it("ROLLING: guruh narxi, +30 kun; yo'q o'quvchi yoki tarif 404", async () => {
+    const { g, s } = await setup();
+    await f.prisma.group.update({ where: { id: g.id }, data: { priceUzs: 150_000 } });
+    const q = (await quote(s.id)).json<CashQuote>();
+    expect(q).toMatchObject({ mode: "ROLLING", amountUzs: 150_000, partialDays: null });
+    expect(Math.round((new Date(q.endsAt).getTime() - Date.now()) / 86_400_000)).toBe(30);
+    expect((await quote("yoq")).statusCode).toBe(404);
+    expect((await quote(s.id, f.teacher, "yoq")).statusCode).toBe(404);
+  });
+
+  it("ruxsat yo'q: to'lov huquqisiz yordamchi, o'quvchi 403, kirmagan odam 401", async () => {
+    const { s } = await setup();
+    const helper = await f.student(false);
+    await f.prisma.user.update({
+      where: { id: helper.id },
+      data: { role: "ASSISTANT", permissions: ["STUDENTS"] },
+    });
+    expect((await quote(s.id, helper.headers)).statusCode).toBe(403);
+    expect((await quote(s.id, s.headers)).statusCode).toBe(403);
+    expect((await quote(s.id, {})).statusCode).toBe(401);
   });
 });

@@ -1,5 +1,6 @@
 import type { Prisma } from "@samarqand/db";
-import { periodFor, ROLLING_RULE } from "./billing-period";
+import { periodFor } from "./billing-period";
+import { quoteContext, ruleOf } from "./payment-quote";
 
 const DATE = new Intl.DateTimeFormat("en-GB", {
   day: "2-digit",
@@ -20,18 +21,8 @@ export async function extendSubscription(
   p: { userId: string; planId: string; paymentId: string; durationDays: number },
 ): Promise<Date> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`subscription:${p.userId}`}))`;
-  const last = await tx.subscription.findFirst({
-    where: { userId: p.userId },
-    orderBy: { endsAt: "desc" },
-    select: { endsAt: true },
-  });
-  const profile = await tx.studentProfile.findUnique({
-    where: { userId: p.userId },
-    select: { group: { select: { billingMode: true, billingDay: true, termEndsAt: true } } },
-  });
-  const g = profile?.group;
-  const rule = g ? { mode: g.billingMode, billingDay: g.billingDay, termEndsAt: g.termEndsAt } : ROLLING_RULE;
-  const period = periodFor(rule, new Date(), last?.endsAt ?? null, p.durationDays);
+  const { profile, lastEnd } = await quoteContext(tx, p.userId);
+  const period = periodFor(ruleOf(profile), new Date(), lastEnd, p.durationDays);
   await tx.subscription.create({
     data: { userId: p.userId, planId: p.planId, paymentId: p.paymentId, ...period },
   });

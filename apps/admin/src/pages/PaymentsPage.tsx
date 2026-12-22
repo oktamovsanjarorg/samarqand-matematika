@@ -132,7 +132,7 @@ export function PaymentsPage() {
           setCash(s);
         }}
       />
-      <CashSheet student={cash && { ...cash, price: cash.priceUzs }} onClose={() => setCash(null)} />
+      <CashSheet student={cash} onClose={() => setCash(null)} />
     </BackFrom>
   );
 }

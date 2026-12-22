@@ -10,6 +10,7 @@ import { formatSum, type BillingView, type MyPayment } from "@samarqand/shared";
 import { paymentSubmittedNote } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { quoteContext, quoteOf } from "./payment-quote";
 import { PlansService } from "./plans.service";
 import { MediaStore, sniffImage } from "../storage/media-store";
 
@@ -53,6 +54,13 @@ export interface SubmitInput {
   by?: string;
 }
 
+type Context = Awaited<ReturnType<typeof quoteContext>>;
+/** Kalendar oyli guruhda to'liq bo'lmagan davr narxi (BR-B13); qolganda tarif narxi */
+function priceNow(ctx: Context, plan: { priceUzs: number; durationDays: number }): number {
+  const q = quoteOf({ ...ctx, plan, now: new Date() });
+  return q.partialDays === null ? plan.priceUzs : q.amountUzs;
+}
+
 /** O'quvchi: tariflar, karta, obuna holati, chek yuborish (BR-B01, BR-B02) */
 @Injectable()
 export class PaymentsService {
@@ -64,7 +72,7 @@ export class PaymentsService {
   ) {}
 
   async view(userId: string): Promise<BillingView> {
-    const [plans, card, options, sub, payments] = await Promise.all([
+    const [plans, card, options, sub, payments, ctx] = await Promise.all([
       this.plans.active(),
       this.plans.card(),
       this.plans.options(),
@@ -78,9 +86,10 @@ export class PaymentsService {
         take: 10,
         select: MY_PAYMENT_SELECT,
       }),
+      quoteContext(this.prisma, userId),
     ]);
     return {
-      plans,
+      plans: plans.map((p) => ({ ...p, priceUzs: priceNow(ctx, p) })),
       card: options.online ? card : null,
       online: options.online,
       cardNote: options.online && options.note ? options.note : null,
@@ -107,7 +116,7 @@ export class PaymentsService {
         data: {
           userId,
           planId,
-          amountUzs: plan.priceUzs,
+          amountUzs: priceNow(await quoteContext(tx, userId), plan),
           payerNote: note || null,
           submittedById: by ?? null,
           receiptHash: createHash("sha256").update(body).digest("hex"),

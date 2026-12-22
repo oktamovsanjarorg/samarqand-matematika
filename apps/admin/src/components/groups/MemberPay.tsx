@@ -45,10 +45,7 @@ export function MemberPay(p: { id: string; name: string; row?: Omit<GroupPaidRow
       >
         <Banknote size={16} /> Naqd
       </button>
-      <CashSheet
-        student={open ? { id, name, paidUntil, price: row.priceUzs } : null}
-        onClose={() => setOpen(false)}
-      />
+      <CashSheet student={open ? { id, name, paidUntil } : null} onClose={() => setOpen(false)} />
     </>
   );
 }

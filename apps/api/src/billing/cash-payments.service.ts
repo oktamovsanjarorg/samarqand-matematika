@@ -1,11 +1,18 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { formatSum, type CashPaymentInput, type GroupPaidRow, type MyPayment } from "@samarqand/shared";
+import {
+  formatSum,
+  type CashPaymentInput,
+  type CashQuote,
+  type GroupPaidRow,
+  type MyPayment,
+} from "@samarqand/shared";
 import { AuditService } from "../audit/audit.service";
 import { personName, PERSON_SELECT } from "../common/person";
 import { cashPaymentParentText, cashPaymentText } from "../notify/messages";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { MY_PAYMENT_SELECT, toMyPayment } from "./payments.service";
+import { quoteContext, quoteOf } from "./payment-quote";
 import { monthlyPrice, PRICE_SELECT } from "./student-price";
 import { extendSubscription, uzDay } from "./subscription-extend";
 
@@ -63,6 +70,19 @@ export class CashPaymentsService {
     });
     await this.tell(userId, formatSum(amountUzs), uzDay(endsAt));
     return toMyPayment(payment);
+  }
+
+  /** Naqd oynasi uchun: hozir to'lasa qancha va qachongacha (BR-B13) */
+  async quote(userId: string, planId: string): Promise<CashQuote> {
+    const [student, plan, ctx] = await Promise.all([
+      this.prisma.user.count({ where: { id: userId, role: "STUDENT" } }),
+      this.prisma.plan.findUnique({ where: { id: planId }, select: { priceUzs: true, durationDays: true } }),
+      quoteContext(this.prisma, userId),
+    ]);
+    if (!student) throw new NotFoundException("Oʻquvchi topilmadi");
+    if (!plan) throw new NotFoundException("Tarif topilmadi");
+    const q = quoteOf({ ...ctx, plan, now: new Date() });
+    return { ...q, endsAt: q.endsAt.toISOString() };
   }
 
   /** Guruh a'zolarining obunasi qachongacha (T-216): kim to'lamagani bir qarashda ko'rinadi */

@@ -1,5 +1,6 @@
 import type { FollowUpView } from "./debtors";
 import type { StudentDiscount } from "./discount";
+import type { GroupBillingMode } from "./group-billing";
 import { z } from "zod";
 import type { PaymentMethod, PaymentStatus } from "./billing-consts";
 
@@ -42,6 +43,17 @@ export const cashPaymentBody = z.object({
   note: z.string().trim().max(300).optional(),
 });
 export type CashPaymentInput = z.infer<typeof cashPaymentBody>;
+
+/** Naqd oynasi: hozir to'lasa qancha va qachongacha (BR-B13) */
+export interface CashQuote {
+  mode: GroupBillingMode;
+  endsAt: string;
+  amountUzs: number;
+  /** To'liq davr narxi */
+  fullUzs: number;
+  /** Kalendar oyda to'liq bo'lmagan davr kunlari; to'liq davr: null */
+  partialDays: number | null;
+}
 
 /** Guruh a'zosining obunasi (T-216): naqdni guruh sahifasidan belgilash uchun, faqat PAYMENTS huquqiga */
 export interface GroupPaidRow {

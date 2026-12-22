@@ -7,8 +7,6 @@ export interface CashTarget {
   name: string;
   groupName?: string | null;
   paidUntil: string | null;
-  /** T-291: guruh narxi */
-  price?: number | null;
 }
 
 /** R-08 (panel-10): naqd to'lov pastdan oynada: summa va muddat tayyor, tugmada aniq summa */
@@ -27,7 +25,7 @@ export function CashSheet({ student, onClose }: { student: CashTarget | null; on
           {sub.length > 0 && <p className="text-sub text-hint">{sub.join(". ")}</p>}
         </div>
       </div>
-      <CashPaymentForm studentId={student.id} paidUntil={student.paidUntil} price={student.price} />
+      <CashPaymentForm studentId={student.id} paidUntil={student.paidUntil} />
     </Sheet>
   );
 }

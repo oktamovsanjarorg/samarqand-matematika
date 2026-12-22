@@ -14,7 +14,8 @@ import {
 import { dayMonth, daysUntil } from "../notify/when";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { monthlyPrice, PRICE_SELECT } from "./student-price";
+import { QUOTE_SELECT, quoteOf, type QuoteProfile } from "./payment-quote";
+import { monthlyPrice } from "./student-price";
 import { ACTIVE_STUDENT } from "../common/active-student";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -23,7 +24,19 @@ export const RENEW_REMINDER_DAYS = 3;
 /** Tugaganidan necha kun keyin, hali to'lanmagan bo'lsa, yana eslatiladi (T-230) */
 export const OVERDUE_REMINDER_DAYS = 3;
 
-type Due = { id: string; userId: string; endsAt: Date; price: number | null };
+type Due = { id: string; userId: string; endsAt: Date; next: NextPayment | null };
+
+/** Keyingi to'lov: narx va (kalendar oyda to'liq bo'lmasa) qaysi kungacha (BR-B13) */
+interface NextPayment {
+  uzs: number;
+  partUntil: Date | null;
+}
+function nextPayment(profile: QuoteProfile | null, lastEnd: Date): NextPayment | null {
+  const priceUzs = monthlyPrice(profile);
+  if (priceUzs === null) return null;
+  const q = quoteOf({ profile, lastEnd, plan: { priceUzs, durationDays: 30 }, now: lastEnd });
+  return { uzs: q.amountUzs, partUntil: q.partialDays === null ? null : q.endsAt };
+}
 
 interface Stage {
   stage: 1 | 2 | 3;
@@ -38,7 +51,8 @@ const at = (now: Date, days: number) => new Date(now.getTime() + days * DAY);
 const ending = (s: Due, now: Date) => ({
   days: daysUntil(s.endsAt, now),
   until: dayMonth(s.endsAt),
-  price: s.price === null ? null : formatSum(s.price),
+  price: s.next && formatSum(s.next.uzs),
+  partUntil: s.next?.partUntil ? dayMonth(s.next.partUntil) : null,
 });
 
 /**
@@ -116,7 +130,7 @@ export class SubscriptionReminders implements OnModuleInit, OnModuleDestroy {
         id: true,
         userId: true,
         endsAt: true,
-        user: { select: { student: { select: PRICE_SELECT } } },
+        user: { select: { student: { select: QUOTE_SELECT } } },
       },
     });
     if (!rows.length) return [];
@@ -128,7 +142,7 @@ export class SubscriptionReminders implements OnModuleInit, OnModuleDestroy {
     const last = new Map(latest.map((l) => [l.userId, l._max.endsAt?.getTime() ?? 0]));
     return rows
       .filter((r) => r.endsAt.getTime() >= (last.get(r.userId) ?? 0))
-      .map(({ user, ...r }) => ({ ...r, price: monthlyPrice(user.student) }));
+      .map(({ user, ...r }) => ({ ...r, next: nextPayment(user.student, r.endsAt) }));
   }
 
   private howToPay(path: string) {
