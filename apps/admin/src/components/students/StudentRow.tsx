@@ -2,6 +2,7 @@ import type { AdminStudentRow } from "@samarqand/shared";
 import { Avatar, Tag } from "@samarqand/ui";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { archiveText } from "../../lib/archive";
 import { studentMark } from "../../lib/student-mark";
 import { StudentLink } from "../BackNav";
 
@@ -38,7 +39,7 @@ function ParentRow({ s }: { s: AdminStudentRow }) {
 /** Kichik ikkinchi qator: guruh; qidirilganda telefon va username ham (nega topilgani ko'rinsin) */
 const subOf = (s: AdminStudentRow, showGroup: boolean, searching: boolean) =>
   [
-    showGroup && (s.groupName ?? "guruhsiz"),
+    s.archived ? archiveText(s.archived) : showGroup && (s.groupName ?? "guruhsiz"),
     (searching || !showGroup) && (s.phone ?? "telefon yoʻq"),
     searching && s.username && `@${s.username}`,
   ]

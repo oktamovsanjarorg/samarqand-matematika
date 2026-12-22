@@ -2,6 +2,8 @@
 export interface NoticeMessage {
   text: string;
   tone: "success" | "danger";
+  /** T-406: xabardagi tugma ("Qaytarish"); bosilsa xabar yopiladi */
+  action?: { label: string; run: () => void };
 }
 
 type Listener = (n: NoticeMessage) => void;

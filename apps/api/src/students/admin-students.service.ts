@@ -18,6 +18,7 @@ import { demoteOrphanParent } from "../parents/parent-role";
 import { studentSnapshot } from "../trash/trash-student";
 import { isStudent, STUDENT_WHERE } from "../common/student-where";
 import { MEMBER_PROFILE } from "../access/access-rules";
+import { archiveOf, hideArchived } from "./archive-view";
 
 const SELECT = {
   id: true,
@@ -47,6 +48,9 @@ const SELECT = {
       groupId: true,
       parentPhones: true,
       group: { select: { name: true } },
+      archivedAt: true,
+      archiveReason: true,
+      archivedGroup: { select: { name: true } },
       parents: {
         where: { status: { not: "REJECTED" } },
         orderBy: { createdAt: "asc" },
@@ -91,6 +95,7 @@ export function filterWhere(filter: StudentFilter, now = new Date()): Prisma.Use
       student: { ...MEMBER_PROFILE, accessMode: "AUTO" },
       subscriptions: { none: { endsAt: { gt: new Date() } } },
     };
+  if (filter === "archived") return { student: { archivedAt: { not: null } } };
   return {};
 }
 
@@ -115,6 +120,7 @@ const extras = (u: Row, att: Attendance30) => ({
   blockedReason: u.blockedReason,
   parentsPending: parentsBy(u, "PENDING").length,
   attendance30: att,
+  archived: archiveOf(u.student),
 });
 
 const toRow = (u: Row, att = NO_ATTENDANCE): AdminStudentRow => ({
@@ -180,7 +186,12 @@ export function groupWhere(groups: string[]): Prisma.UserWhereInput {
   if (ids.length < groups.length)
     or.push(
       { student: null },
-      { student: { is: { OR: [{ groupId: null }, { group: { is: { isActive: false } } }] } } },
+      // T-406: arxivdagi hal qilingan, navbatda turmaydi
+      {
+        student: {
+          is: { archivedAt: null, OR: [{ groupId: null }, { group: { is: { isActive: false } } }] },
+        },
+      },
     );
   return { OR: or };
 }
@@ -204,7 +215,7 @@ export class AdminStudentsService {
     if (filter === "new") who = { role: "STUDENT" };
     if (everyone) who = { role: { in: ["STUDENT", "PARENT"] } };
     const where: Prisma.UserWhereInput = {
-      AND: [who, filterWhere(filter), groupWhere(groups), searchWhere(q)],
+      AND: [who, filterWhere(filter), groupWhere(groups), searchWhere(q), hideArchived(filter, q)],
     };
     const rows = await this.prisma.user.findMany({
       where,

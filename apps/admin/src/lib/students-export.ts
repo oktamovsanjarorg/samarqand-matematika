@@ -8,6 +8,7 @@ const FILE: Record<ExportFilter, string> = {
   paid: "Toʻlagan oʻquvchilar",
   unpaid: "Toʻlamagan oʻquvchilar",
   all: "Oʻquvchilar",
+  archived: "Arxivdagi oʻquvchilar",
 };
 
 /** O'quvchilar ro'yxati Excel'ga (T-078): ekrandagi filtr va qidiruv bo'yicha */

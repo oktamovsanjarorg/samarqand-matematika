@@ -10,6 +10,7 @@ import { useDeferredValue, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { BackFrom } from "../components/BackNav";
 import { CashSheet } from "../components/billing/CashSheet";
+import { LongDebtors } from "../components/billing/LongDebtors";
 import { IncomeCard } from "../components/billing/IncomeCard";
 import { PaymentPicker } from "../components/billing/PaymentPicker";
 import { PaymentsHero } from "../components/billing/PaymentsHero";
@@ -85,6 +86,7 @@ function Content({ view, query }: { view: ReturnType<typeof useView>; query: str
           Tugayotganlar <X size={14} aria-hidden="true" />
         </button>
       )}
+      {view.filter === "unpaid" && view.tab === "unpaid" && <LongDebtors />}
       {view.tab === "receipts" ? <ReceiptQueue /> : <PaymentStudents filter={view.filter} query="" />}
     </>
   );

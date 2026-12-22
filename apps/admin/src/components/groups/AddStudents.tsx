@@ -2,12 +2,14 @@ import type { AdminStudentRow } from "@samarqand/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../lib/api";
+import { archiveText } from "../../lib/archive";
 import { Button } from "../ui";
 
 /** Nomzod holati (T-244): qo'shiladigan amal shu bo'yicha */
 function hint(s: AdminStudentRow): string {
   if (s.blocked) return "Bloklangan: guruhga qoʻshib boʻlmaydi";
   if (!s.acceptedAt) return "Yangi: qoʻshilganda qabul qilinadi";
+  if (s.archived) return `${archiveText(s.archived)}. Qoʻshilsa arxivdan chiqadi`;
   if (s.groupName) return `Hozir: ${s.groupName}`;
   return s.phone ?? "Guruhsiz";
 }

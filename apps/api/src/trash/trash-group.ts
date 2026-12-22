@@ -37,7 +37,7 @@ export async function restoreGroup(tx: Tx, data: GroupTrash): Promise<void> {
   const groupId = data.group.id as string;
   await tx.group.create({ data: data.group });
   const free = await tx.studentProfile.findMany({
-    where: { id: { in: data.members.map((m) => m.id) }, groupId: null },
+    where: { id: { in: data.members.map((m) => m.id) }, groupId: null, archivedAt: null },
     select: { id: true },
   });
   const back = new Set(free.map((p) => p.id));

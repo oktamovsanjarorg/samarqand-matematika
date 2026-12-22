@@ -2,6 +2,7 @@ import type { AdminStudentRow } from "@samarqand/shared";
 import { cx, Tag } from "@samarqand/ui";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { archiveText } from "../../lib/archive";
 import { formatDate } from "../../lib/labels";
 import { studentMark } from "../../lib/student-mark";
 import { StudentLink } from "../BackNav";
@@ -32,8 +33,10 @@ function Name({ s }: { s: AdminStudentRow }) {
   );
 }
 
-const groupText = (s: AdminStudentRow) =>
-  s.role === "PARENT" ? `Farzandi: ${s.children.join(", ") || "ulanmagan"}` : (s.groupName ?? "guruhsiz");
+const groupText = (s: AdminStudentRow) => {
+  if (s.role === "PARENT") return `Farzandi: ${s.children.join(", ") || "ulanmagan"}`;
+  return s.archived ? archiveText(s.archived) : (s.groupName ?? "guruhsiz");
+};
 
 function Row(p: { s: AdminStudentRow; active: boolean; onSelect: () => void }) {
   const { s } = p;

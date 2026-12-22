@@ -3,7 +3,9 @@ import { Block, MultiChips } from "@samarqand/ui";
 import { useState } from "react";
 import { useSort } from "../../lib/sort";
 import { PAY_STUDENT_SORTS } from "../../lib/sorts";
+import { loadSession } from "../../lib/session";
 import { SortMenu } from "../SortMenu";
+import { ArchiveSheet } from "../students/ArchiveSheet";
 import { CashSheet } from "./CashSheet";
 import { DebtorSheet } from "./DebtorSheet";
 import { PayRow } from "./PayRow";
@@ -38,6 +40,9 @@ export function PayList(props: { rows: PaymentStudentRow[]; debt: boolean; hidde
   const [group, setGroup] = useState<string[]>([]);
   const [cash, setCash] = useState<string | null>(null);
   const [follow, setFollow] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState<PaymentStudentRow | null>(null);
+  const teacher = loadSession()?.user.role === "TEACHER";
+  const followed = rows.find((s) => s.id === follow) ?? null;
   // To'laganlarda "eng eski qarz" ma'nosiz: ular ism bo'yicha
   const sort = useSort(
     debt ? "payment-students" : "payment-paid",
@@ -67,7 +72,19 @@ export function PayList(props: { rows: PaymentStudentRow[]; debt: boolean; hidde
       </Block>
       {debt && <RemindDebtors rows={shown} />}
       <CashSheet student={target ?? null} onClose={() => setCash(null)} />
-      <DebtorSheet student={rows.find((s) => s.id === follow) ?? null} onClose={() => setFollow(null)} />
+      <DebtorSheet
+        student={followed}
+        onClose={() => setFollow(null)}
+        {...(teacher
+          ? {
+              onArchive: () => {
+                setLeaving(followed);
+                setFollow(null);
+              },
+            }
+          : {})}
+      />
+      <ArchiveSheet students={leaving ? [leaving] : []} onClose={() => setLeaving(null)} />
     </>
   );
 }

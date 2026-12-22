@@ -26,6 +26,7 @@ function Flags({ s }: { s: Student }) {
       ) : (
         <Tag>yangi</Tag>
       )}
+      {s.archived && <Tag>arxivda</Tag>}
       {s.blocked && <Tag tone="bad">bloklangan</Tag>}
       {s.accessMode === "FREE" && <Tag tone="ok">bepul</Tag>}
       {s.accessMode !== "FREE" && s.discount && <Tag>{`chegirma ${discountText(s.discount)}`}</Tag>}
