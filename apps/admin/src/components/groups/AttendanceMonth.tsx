@@ -1,7 +1,7 @@
 import { ATTENDANCE_STATUSES, type AttendanceMonth, type AttendanceStatus } from "@samarqand/shared";
-import { AttendanceChipsLegend, cx } from "@samarqand/ui";
+import { AttendanceChipsLegend, cx, useCopy } from "@samarqand/ui";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronLeft, ChevronRight, Copy } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Copy, X } from "lucide-react";
 import { useCallback, useState } from "react";
 import { api } from "../../lib/api";
 import { shiftMonth } from "../../lib/day-label";
@@ -50,21 +50,24 @@ export function parentText(r: Row, dates: string[], month: string): string {
 }
 
 function CopyButton({ name, text }: { name: string; text: string }) {
-  const [done, setDone] = useState(false);
+  const { state, copy } = useCopy();
+  const Icon = { idle: Copy, ok: Check, fail: X }[state];
   return (
     <button
       type="button"
       aria-label={`Nusxalash: ${name}`}
       title="Ota-onaga yuborish uchun sanali matnni nusxalash"
-      onClick={() => {
-        void navigator.clipboard?.writeText(text).then(() => {
-          setDone(true);
-          setTimeout(() => setDone(false), 1500);
-        });
-      }}
-      className="tap grid h-9 w-9 place-items-center rounded-ctl text-brand"
+      onClick={() => copy(text)}
+      className={cx(
+        "tap grid h-9 w-9 place-items-center rounded-ctl",
+        state === "fail" ? "text-danger" : "text-brand",
+      )}
     >
-      {done ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+      <Icon size={16} aria-hidden="true" />
+      <span className="sr-only" aria-live="polite">
+        {state === "ok" && "Nusxalandi"}
+        {state === "fail" && "Nusxalanmadi"}
+      </span>
     </button>
   );
 }
