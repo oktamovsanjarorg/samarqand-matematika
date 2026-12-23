@@ -1,5 +1,5 @@
 import { MAX_PARENTS, type MySchool } from "@samarqand/shared";
-import { Block, Button, List, Row, Sheet } from "@samarqand/ui";
+import { Block, Button, List, Row, Sheet, useCopy } from "@samarqand/ui";
 import { ChevronRight, Copy, HeartHandshake, Send, UserPlus } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useBackHandler } from "../../hooks/useBackButton";
@@ -19,14 +19,19 @@ function status(p: MySchool["parents"]) {
   return { title: "Ota-onam ulanmagan", sub: "Ulansa, davomat va natijangizni koʻrib turadi" };
 }
 
+const COPY_LABEL = {
+  idle: "Havolani nusxalash",
+  ok: "Nusxalandi",
+  fail: "Nusxalanmadi, Telegramʼda yuboring",
+};
+
 /** Havolani yuborish yoki nusxalash; bot nomi aniqlanmasa /ota yo'li */
 function InviteActions() {
   const invite = useParentInvite();
-  const [copied, setCopied] = useState(false);
+  const { state, copy } = useCopy();
   const url = invite.data?.url;
   if (invite.data && !url) return <p>Botga /ota yuboring va kelgan havolani ota-onangizga joʻnating.</p>;
   if (invite.isError) return <p className="text-danger">{invite.error.message}</p>;
-  const copy = () => void navigator.clipboard?.writeText(url ?? "").then(() => setCopied(true));
   return (
     <div className="flex flex-col gap-2.5">
       <Button
@@ -36,8 +41,13 @@ function InviteActions() {
       >
         Telegramʼda yuborish
       </Button>
-      <Button variant="secondary" disabled={!url} icon={<Copy size={18} aria-hidden />} onClick={copy}>
-        {copied ? "Nusxalandi" : "Havolani nusxalash"}
+      <Button
+        variant="secondary"
+        disabled={!url}
+        icon={<Copy size={18} aria-hidden />}
+        onClick={() => copy(url ?? "")}
+      >
+        {COPY_LABEL[state]}
       </Button>
     </div>
   );

@@ -1,16 +1,11 @@
+import { useCopy } from "@samarqand/ui";
 import { Check, Copy, Send } from "lucide-react";
-import { useState } from "react";
 import { Button } from "./ui";
 
 /** Havola, "Nusxa olish" va "Telegramʼda ulashish" (T-143, T-155) */
 export function ShareLink({ link, text, testId }: { link: string; text: string; testId: string }) {
-  const [copied, setCopied] = useState(false);
-  const copy = () => {
-    void navigator.clipboard?.writeText(link).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  };
+  const { state, copy } = useCopy();
+  const copied = state === "ok";
   const share = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`;
   return (
     <>
@@ -18,7 +13,7 @@ export function ShareLink({ link, text, testId }: { link: string; text: string; 
         {link}
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" onClick={copy}>
+        <Button variant="secondary" onClick={() => copy(link)}>
           {copied ? <Check size={16} /> : <Copy size={16} />}
           {copied ? "Nusxa olindi" : "Nusxa olish"}
         </Button>
@@ -32,8 +27,9 @@ export function ShareLink({ link, text, testId }: { link: string; text: string; 
           Telegramʼda ulashish
         </a>
       </div>
-      <p className="sr-only" aria-live="polite">
-        {copied ? "Havola nusxalandi" : ""}
+      <p className={state === "fail" ? "text-sm text-danger" : "sr-only"} aria-live="polite">
+        {copied && "Havola nusxalandi"}
+        {state === "fail" && "Nusxalanmadi. Yuqoridagi havolani belgilab, oʻzingiz nusxalang."}
       </p>
     </>
   );

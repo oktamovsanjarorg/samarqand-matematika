@@ -1,4 +1,5 @@
 import type { AdminOfflineTestDetail } from "@samarqand/shared";
+import { useCopy } from "@samarqand/ui";
 import { Copy, Image as ImageIcon } from "lucide-react";
 import { useState } from "react";
 import { downloadPng } from "../../lib/canvas";
@@ -14,7 +15,7 @@ const TOP_LABEL: Record<Top, string> = { 10: "Top 10", 20: "Top 20", 0: "Hammasi
 export function ShareImages({ t }: { t: AdminOfflineTestDetail }) {
   const [top, setTop] = useState<Top>(10);
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const { state, copy } = useCopy();
   const [error, setError] = useState<string | null>(null);
   if (!t.rows.length) return null;
   const image = async () => {
@@ -27,11 +28,6 @@ export function ShareImages({ t }: { t: AdminOfflineTestDetail }) {
     } finally {
       setBusy(false);
     }
-  };
-  const copy = async () => {
-    await navigator.clipboard.writeText(postText(t, top)).catch(() => setError("Nusxalab boʻlmadi"));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
   };
   return (
     <div className="space-y-3" data-testid="offline-share">
@@ -59,11 +55,14 @@ export function ShareImages({ t }: { t: AdminOfflineTestDetail }) {
         <Button onClick={() => void image()} busy={busy}>
           <ImageIcon size={16} /> Rasmni yuklab olish
         </Button>
-        <Button variant="secondary" onClick={() => void copy()}>
-          <Copy size={16} /> {copied ? "Nusxalandi" : "Matnni nusxalash"}
+        <Button variant="secondary" onClick={() => copy(postText(t, top))}>
+          <Copy size={16} /> {state === "ok" ? "Nusxalandi" : "Matnni nusxalash"}
         </Button>
       </div>
       {error && <p className="text-sm text-danger">{error}</p>}
+      {state === "fail" && (
+        <p className="text-sm text-danger">Nusxalanmadi. Matnni belgilab, oʻzingiz nusxalang.</p>
+      )}
     </div>
   );
 }
