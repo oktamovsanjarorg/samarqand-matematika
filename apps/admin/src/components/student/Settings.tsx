@@ -63,7 +63,7 @@ export function StudentSettings({ c }: { c: AdminStudentCard }) {
         {teacher && (
           <Row
             title={<span className="text-danger">Oʻquvchini oʻchirish</span>}
-            sub="30 kun ichida tiklash mumkin"
+            sub="Istalgan payt tiklash mumkin"
             icon={<Trash2 size={20} />}
             onClick={() => setOpen("remove")}
           />

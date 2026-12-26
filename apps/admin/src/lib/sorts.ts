@@ -26,7 +26,6 @@ export const PAY_STUDENT_SORTS: SortOption<PaymentStudentRow>[] = [
 
 export const TRASH_SORTS: SortOption<TrashRow>[] = [
   { id: "deleted", label: "Oʻchirilgan sana", value: (r) => time(r.deletedAt), dir: "desc" },
-  { id: "expires", label: "Tez oʻchib ketadiganlar", value: (r) => time(r.expiresAt), dir: "asc" },
   { id: "title", label: "Nomi", value: (r) => r.title, dir: "asc" },
   { id: "entity", label: "Turi", value: (r) => r.entity, dir: "asc" },
 ];

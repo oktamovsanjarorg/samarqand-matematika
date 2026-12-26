@@ -114,7 +114,7 @@ describe("axlat qutisi: offline test va ota-ona (T-260)", () => {
     expect(res.json().message).toContain("qayta soʻrov yuborgan");
   });
 
-  it("ruxsat yo'q: yordamchi faqat o'z bo'limi yozuvini ko'radi va tiklaydi; butunlay o'chirish faqat ustozda", async () => {
+  it("ruxsat yo'q: yordamchi faqat o'z bo'limi yozuvini ko'radi va tiklaydi", async () => {
     const tag = unique();
     const t = await offlineTest(tag, `Yo'q ${tag}`);
     await f.call("DELETE", `/admin/offline-tests/${t.id}`, f.teacher);
@@ -132,30 +132,5 @@ describe("axlat qutisi: offline test va ota-ona (T-260)", () => {
 
     const groups = await assistant(["GROUPS"]);
     expect((await trash(groups.headers)).some((r) => r.id === row.id)).toBe(true);
-    expect((await f.call("DELETE", `/admin/trash/${row.id}`, groups.headers)).statusCode).toBe(403);
-    expect((await f.call("DELETE", `/admin/trash/${row.id}`, f.teacher)).statusCode).toBe(204);
-    expect(await f.prisma.trashItem.count({ where: { id: row.id } })).toBe(0);
-    const purge = await f.prisma.auditLog.findFirst({ where: { action: "trash.purge", entityId: t.id } });
-    expect(purge?.data).toEqual({ title: `Axlat testi ${tag} (2026-12-01)` });
-  });
-
-  it("BR-C06: 30 kun o'tib o'chganlar jurnalga trash.expire bo'lib yoziladi", async () => {
-    const title = `Eski test ${unique()}`;
-    await f.prisma.trashItem.create({
-      data: {
-        entity: "OfflineTest",
-        entityId: "eski",
-        title,
-        data: {},
-        deletedAt: new Date(Date.now() - 31 * 86_400_000),
-      },
-    });
-    await trash();
-    const log = await f.prisma.auditLog.findFirst({
-      where: { action: "trash.expire" },
-      orderBy: { createdAt: "desc" },
-    });
-    expect(JSON.stringify(log?.data)).toContain(title);
-    await f.prisma.auditLog.deleteMany({ where: { action: "trash.expire", actorId: null } });
   });
 });

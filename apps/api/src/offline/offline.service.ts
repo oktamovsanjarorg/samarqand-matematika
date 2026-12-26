@@ -241,7 +241,7 @@ export class OfflineService {
     return findOffline(this.prisma, q);
   }
 
-  /** T-260: natijalari bilan axlat qutisiga tushadi, 30 kun ichida tiklanadi (BR-C06) */
+  /** T-260: natijalari bilan axlat qutisiga tushadi, istalgan payt tiklanadi (BR-C06) */
   async remove(actorId: string, id: string) {
     await this.prisma.$transaction(async (tx) => {
       const test = await tx.offlineTest.findUnique({ where: { id }, include: { results: true } });

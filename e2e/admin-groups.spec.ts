@@ -159,7 +159,7 @@ test("T-188, T-261: ustoz guruhni oqibatlarini o'qib o'chiradi va axlat qutisida
   await page.getByRole("button", { name: "Guruhni oʻchirish" }).click();
   const confirm = page.getByTestId("delete-group");
   await expect(confirm).toContainText("1 ta oʻquvchi guruhsiz qoladi");
-  await expect(confirm).toContainText("30 kun axlat qutisida turadi");
+  await expect(confirm).toContainText("axlat qutisida turadi, istalgan payt tiklash mumkin");
   await page.screenshot({ path: "e2e/.results/admin-group-delete.png", fullPage: true });
   await confirm.getByRole("button", { name: "Ha, oʻchirish" }).click();
   await expect(page).toHaveURL(/\/admin\/groups$/);

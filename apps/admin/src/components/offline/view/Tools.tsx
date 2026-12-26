@@ -96,8 +96,8 @@ export function Tools({ t }: { t: AdminOfflineTestDetail }) {
             final={false}
             warning={
               <>
-                «{t.title}» natijalari bilan axlat qutisiga tushadi: oʻquvchi va ota-ona uni koʻrmaydi. 30 kun
-                ichida «Axlat qutisi»dan tiklash mumkin.
+                «{t.title}» natijalari bilan axlat qutisiga tushadi: oʻquvchi va ota-ona uni koʻrmaydi.
+                Istalgan payt «Axlat qutisi»dan tiklash mumkin.
               </>
             }
             onDone={async () => {

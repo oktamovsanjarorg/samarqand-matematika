@@ -240,7 +240,7 @@ export class GroupsService {
 
   /**
    * Guruhni o'chirish (T-188, T-261): o'quvchilar guruhsiz qoladi, offline testlar guruh nomisiz
-   * saqlanadi. Guruh a'zolari va davomati bilan axlat qutisiga tushadi, 30 kun ichida tiklanadi (BR-C06).
+   * saqlanadi. Guruh a'zolari va davomati bilan axlat qutisiga tushadi, istalgan payt tiklanadi (BR-C06).
    */
   async destroy(actorId: string, id: string) {
     const snap = await this.prisma.$transaction(async (tx) => {

@@ -1,4 +1,4 @@
-import { matchesSearch, TRASH_DAYS, TRASH_LABELS, type TrashRow } from "@samarqand/shared";
+import { matchesSearch, TRASH_LABELS, type TrashRow } from "@samarqand/shared";
 import { Chips } from "@samarqand/ui";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -11,12 +11,10 @@ import {
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
-import { ConfirmDelete } from "../components/ConfirmDelete";
 import { MathText } from "../components/MathText";
 import { Bleed, PageHead } from "../components/today/LinkRow";
 import { EmptyState, ErrorState, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
-import { loadSession } from "../lib/session";
 import { TREE_KEY } from "../lib/content";
 import { SearchBox } from "../components/SearchBox";
 import { ListBar } from "../components/SortMenu";
@@ -25,11 +23,6 @@ import { TRASH_SORTS } from "../lib/sorts";
 import { formatDate } from "../lib/labels";
 
 const KEY = ["trash"];
-const DAY = 86_400_000;
-
-function daysLeft(expiresAt: string) {
-  return Math.max(0, Math.ceil((new Date(expiresAt).getTime() - Date.now()) / DAY));
-}
 
 /** Tiklangan yozuv ko'rinadigan ro'yxatlar yangilanadi (T-260: offline test va ota-ona ham) */
 const AFTER = [
@@ -75,9 +68,7 @@ function Row({ r }: { r: TrashRow }) {
           ) : (
             <p className="font-[550] leading-snug">{r.title}</p>
           )}
-          <p className="text-sub text-hint">
-            {TRASH_LABELS[r.entity]}, yana {daysLeft(r.expiresAt)} kun
-          </p>
+          <p className="text-sub text-hint">{TRASH_LABELS[r.entity]}</p>
           {r.place && <p className="text-cap text-hint">{r.place}</p>}
           <p className="text-cap text-hint">
             {r.deletedBy ?? "Nomaʼlum"} · {formatDate(r.deletedAt)}
@@ -92,15 +83,6 @@ function Row({ r }: { r: TrashRow }) {
           Tiklash
         </button>
       </div>
-      {loadSession()?.user.role === "TEACHER" && (
-        <ConfirmDelete
-          label="Butunlay oʻchirish"
-          testId="trash-purge"
-          path={`/admin/trash/${r.id}`}
-          warning={<>«{r.title}» axlat qutisidan ham oʻchadi.</>}
-          onDone={refresh}
-        />
-      )}
       {restore.error && (
         <p className="text-sm text-danger" role="alert">
           {restore.error.message}
@@ -136,7 +118,7 @@ export function TrashPage() {
     .filter((r) => matchesSearch([r.title, r.place, TRASH_LABELS[r.entity]], q));
   return (
     <Bleed className="lg:max-w-2xl">
-      <PageHead title="Axlat qutisi" sub={`${TRASH_DAYS} kundan keyin butunlay oʻchadi`} />
+      <PageHead title="Axlat qutisi" />
       {list.isPending && <SkeletonList rows={3} />}
       {list.isError && <ErrorState message={list.error.message} onRetry={() => list.refetch()} />}
       {list.data?.length === 0 && (

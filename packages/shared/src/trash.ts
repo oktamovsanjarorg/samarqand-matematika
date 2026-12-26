@@ -1,8 +1,5 @@
 import type { StaffPermission } from "./staff";
 
-/** Axlat qutisi (T-099, T-260, FR-U05): o'chirilgan yozuv shuncha kun tiklanadi */
-export const TRASH_DAYS = 30;
-
 export const TRASH_ENTITIES = [
   "Course",
   "Topic",
@@ -52,6 +49,4 @@ export interface TrashRow {
   place: string | null;
   deletedAt: string;
   deletedBy: string | null;
-  /** Shu vaqtdan keyin butunlay o'chadi */
-  expiresAt: string;
 }
