@@ -32,6 +32,7 @@ import { ShareCardController } from "./share/share-card.controller";
 import { HealthController } from "./health/health.controller";
 import { PrismaModule } from "./prisma/prisma.module";
 import { StaffModule } from "./staff/staff.module";
+import { TransferModule } from "./transfer/transfer.module";
 import { TrashModule } from "./trash/trash.module";
 import { UsersModule } from "./users/users.module";
 
@@ -80,6 +81,7 @@ export class AppModule {
         ParentsModule,
         MessagesModule,
         NotifyModule,
+        TransferModule,
       ],
       controllers: [HealthController, ClientErrorsController, ShareCardController, SendFileController],
     };
