@@ -27,7 +27,7 @@ const SECTIONS = {
   yordamchi: { title: "Yordamchilar", Icon: Shield, Body: StaffSection },
   oylik: { title: "Shogirdlar oyligi", Icon: Banknote, Body: SalariesSection },
   imtihon: { title: "Imtihon shabloni", Icon: GraduationCap, Body: ExamTemplatesSection },
-  ustoz: { title: "Ustoz platformasi uchun fayl", Icon: FileDown, Body: TransferSection },
+  malumot: { title: "Maʼlumotlarni yuklab olish", Icon: FileDown, Body: TransferSection },
 } as const;
 
 type Key = keyof typeof SECTIONS;
@@ -64,7 +64,7 @@ function useSummaries(): Record<Key, string | undefined> {
     yordamchi: staff.data && staffText(staff.data),
     oylik: salaries.data && `Shu oy chiqarildi: ${formatSum(salaries.data.paidUzs)} soʻm`,
     imtihon: exams.data && examText(exams.data),
-    ustoz: "Oʻquvchi, davomat, toʻlov bitta faylda",
+    malumot: "Oʻquvchi, davomat, toʻlov bitta faylda",
   };
 }
 

@@ -77,7 +77,7 @@ describe("T-408 Ustoz platformasi uchun fayl (BR-E01)", () => {
   it("BR-E01: hamma yozuv Ustoz kutgan shaklda, sir va yozishmalarsiz", async () => {
     const { s, p, groupId, payId } = await filled();
     const { name, file } = await download();
-    expect(name).toMatch(/^ustoz-platforma-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(name).toMatch(/^malumotlar-\d{4}-\d{2}-\d{2}\.json$/);
     expect(file.format).toBe(TRANSFER_FORMAT);
     expect(transferFile.strict().parse(file)).toEqual(file);
     expect(file.groups.find((g) => g.id === groupId)).toMatchObject({ isActive: true, priceUzs: null });

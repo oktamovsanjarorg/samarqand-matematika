@@ -16,7 +16,7 @@ const LABELS: [keyof TransferCounts, string][] = [
   ["results", "Test natijalari"],
 ];
 
-/** T-408 (BR-E01): hamma ma'lumot bitta faylda; ustoz uni yangi Ustoz botiga yuboradi. Faqat ustozda */
+/** T-408 (BR-E01): hamma ma'lumot bitta faylda. Faqat ustozda. Matnda fayl qayerga borishi aytilmaydi (Sanjar, 2026-12-26) */
 export function TransferSection() {
   const qc = useQueryClient();
   const counts = useQuery({ queryKey: KEY, queryFn: () => api.get<TransferCounts>("/admin/transfer") });
@@ -31,10 +31,7 @@ export function TransferSection() {
     <>
       <Block>
         <div className="space-y-3">
-          <p>
-            Guruhlar, oʻquvchilar va ularning yozuvlari bitta faylda. Faylni yangi Ustoz botiga yuboring. Bu
-            ilovada hech narsa oʻzgarmaydi.
-          </p>
+          <p>Hamma maʼlumotingiz bitta faylda. Ilovada hech narsa oʻzgarmaydi.</p>
           <Button onClick={() => load.mutate()} busy={load.isPending} className="w-full">
             {!load.isPending && <Download size={18} aria-hidden="true" />}
             Yuklab olish
@@ -59,10 +56,7 @@ export function TransferSection() {
         </Block>
       )}
       <div className="px-4 md:px-0">
-        <Note>
-          Arxiv guruhlar va guruhdan chiqqan oʻquvchilar ham kiradi. Faylda ism va telefon raqamlari bor: uni
-          faqat Ustoz botiga yuboring. Parollar va yozishmalar faylga kirmaydi.
-        </Note>
+        <Note>Faylda ism va telefon raqamlari bor, begonaga bermang. Parol va yozishmalar kirmaydi.</Note>
       </div>
     </>
   );

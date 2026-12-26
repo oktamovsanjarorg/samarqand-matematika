@@ -29,7 +29,7 @@ export class TransferService {
     const counts = transferCounts(file);
     // Avval jurnal: yozuvsiz fayl berilmaydi
     await this.audit.log({ actorId, action: "transfer.download", entity: "Transfer", data: { ...counts } });
-    return { name: `ustoz-platforma-${tashkentDay(file.exportedAt)}.json`, counts, file };
+    return { name: `malumotlar-${tashkentDay(file.exportedAt)}.json`, counts, file };
   }
 
   /** Baza darajasida ham faqat o'qish; 10 soniyadan oshsa to'xtaydi, ilova ishiga xalaqit bermaydi */
@@ -43,6 +43,6 @@ export class TransferService {
     if (parsed.success) return parsed.data;
     // Logga qiymat emas, faqat joyi yoziladi: faylda ism va raqamlar bor
     const at = parsed.error.issues.slice(0, 5).map((i) => `${i.path.join(".")} (${i.code})`);
-    throw new Error(`Ustoz platformasi fayli shaklga mos emas: ${at.join(", ")}`);
+    throw new Error(`Maʼlumotlar fayli shaklga mos emas: ${at.join(", ")}`);
   }
 }
