@@ -118,7 +118,7 @@ test.describe("Admin: o'quvchini o'chirish", () => {
     await sheet.getByRole("button", { name: "Oʻquvchini oʻchirish" }).click();
     const confirm = page.getByTestId("delete-student");
     await expect(confirm).toContainText(`«${name}» test natijalari`);
-    await expect(confirm).toContainText("30 kun ichida tiklash mumkin");
+    await expect(confirm).toContainText("istalgan payt tiklash mumkin");
     await expect(confirm).not.toContainText("qaytarib boʻlmaydi");
     await page.screenshot({ path: "e2e/.results/admin-student-delete.png", fullPage: true });
     await confirm.getByRole("button", { name: "Bekor qilish" }).click();

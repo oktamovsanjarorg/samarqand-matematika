@@ -76,7 +76,7 @@ export class AdminParentsService {
     });
     if (!link) throw new NotFoundException("Ulanish topilmadi");
     if (link.status !== "APPROVED") throw new ConflictException("Faqat tasdiqlangan ota-ona ajratiladi");
-    // T-260: axlat qutisiga tushadi, 30 kun ichida tiklanadi
+    // T-260: axlat qutisiga tushadi, istalgan payt tiklanadi
     const { parent, student, ...row } = link;
     const title = `${personName(parent)} → ${personName(student.user)}`;
     await this.prisma.$transaction(async (tx) => {

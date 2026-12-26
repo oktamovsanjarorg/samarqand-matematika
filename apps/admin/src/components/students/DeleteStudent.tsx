@@ -1,4 +1,4 @@
-import { TRASH_DAYS, type AdminStudentRow } from "@samarqand/shared";
+import type { AdminStudentRow } from "@samarqand/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { ConfirmDelete } from "../ConfirmDelete";
@@ -16,8 +16,8 @@ export function DeleteStudent({ s }: { s: AdminStudentRow }) {
       warning={
         <>
           «{s.fullName ?? s.telegramName}» test natijalari, toʻlovlari, davomati va ota-ona ulanishlari bilan
-          axlat qutisiga tushadi: {TRASH_DAYS} kun ichida tiklash mumkin, keyin butunlay oʻchadi. Faqat
-          ilovaga kirishini yopish kerak boʻlsa, bloklang.
+          axlat qutisiga tushadi: istalgan payt tiklash mumkin. Faqat ilovaga kirishini yopish kerak boʻlsa,
+          bloklang.
         </>
       }
       onDone={async () => {

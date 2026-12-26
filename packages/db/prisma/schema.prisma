@@ -116,7 +116,7 @@ model AuditLog {
   @@index([createdAt])
 }
 
-/// Axlat qutisi (T-099, FR-U05): o'chirilgan kontent qatorining to'liq nusxasi. TRASH_DAYS kun saqlanadi, keyin o'chadi
+/// Axlat qutisi (T-099, FR-U05): o'chirilgan kontent qatorining to'liq nusxasi. muddatsiz saqlanadi (T-411)
 model TrashItem {
   id          String   @id @default(cuid())
   /// Course | Topic | Lesson | Question

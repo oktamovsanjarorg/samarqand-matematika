@@ -1,7 +1,6 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@samarqand/db";
 import {
-  TRASH_DAYS,
   TRASH_ENTITIES,
   TRASH_LABELS,
   TRASH_PERMS,
@@ -18,8 +17,6 @@ import { restoreGroup, type GroupTrash } from "./trash-group";
 import { restoreStudent, type StudentTrash } from "./trash-student";
 import { restoreOfflineTest, restoreParentLink, trashRecord, type OfflineTrash } from "./trash-people";
 
-const DAY = 86_400_000;
-const LIST_LIMIT = 200;
 const str = (v: unknown) => (typeof v === "string" ? v : null);
 
 /** O'chirilayotgan qator: kurs, mavzu, dars yoki savol */
@@ -40,8 +37,8 @@ const visible = (v: TrashViewer): TrashEntity[] =>
   );
 
 /**
- * Axlat qutisi (T-099, T-260, FR-U05, BR-C06). O'chirishda qatorning to'liq nusxasi yoziladi, TRASH_DAYS kun
- * ichida tiklanadi. Kontentdan faqat bo'sh yoki ishlatilmagan qator o'chiriladi (BR-C03, BR-P05), shuning uchun
+ * Axlat qutisi (T-099, T-260, FR-U05, BR-C06). O'chirishda qatorning to'liq nusxasi yoziladi va muddatsiz
+ * turadi: istalgan payt tiklanadi, butunlay o'chirish yo'q (T-411). Kontentdan faqat bo'sh yoki ishlatilmagan qator o'chiriladi (BR-C03, BR-P05), shuning uchun
  * bitta qatorni tiklash yetarli; offline test natijalari bilan, ota-ona ulanishi bitta qator bo'lib tushadi.
  */
 @Injectable()
@@ -63,26 +60,10 @@ export class TrashService {
     });
   }
 
-  /** 30 kundan eskilari butunlay o'chadi, izi jurnalda qoladi (T-260) */
-  private async expire(now: Date) {
-    const where = { deletedAt: { lt: new Date(now.getTime() - TRASH_DAYS * DAY) } };
-    const old = await this.prisma.trashItem.findMany({ where, select: { entity: true, title: true } });
-    if (!old.length) return;
-    await this.prisma.trashItem.deleteMany({ where });
-    await this.audit.log({
-      actorId: null,
-      action: "trash.expire",
-      entity: "TrashItem",
-      data: { count: old.length, items: old.slice(0, 50) },
-    });
-  }
-
-  async list(now: Date, viewer: TrashViewer): Promise<TrashRow[]> {
-    await this.expire(now);
+  async list(viewer: TrashViewer): Promise<TrashRow[]> {
     const rows = await this.prisma.trashItem.findMany({
       where: { entity: { in: visible(viewer) } },
       orderBy: { deletedAt: "desc" },
-      take: LIST_LIMIT,
       select: {
         id: true,
         entity: true,
@@ -100,7 +81,6 @@ export class TrashService {
       place: r.parentId ? (places.get(r.parentId) ?? null) : null,
       deletedAt: r.deletedAt.toISOString(),
       deletedBy: r.deletedBy ? personName(r.deletedBy) : null,
-      expiresAt: new Date(r.deletedAt.getTime() + TRASH_DAYS * DAY).toISOString(),
     }));
   }
 
@@ -137,19 +117,6 @@ export class TrashService {
     }
     await this.audit.log({ actorId, action: "trash.restore", entity, entityId: item.entityId });
     return { entity, entityId: item.entityId };
-  }
-
-  /** Muddatidan oldin butunlay o'chirish (T-260, faqat ustoz): izi jurnalda nomi bilan qoladi */
-  async purge(actorId: string, viewer: TrashViewer, id: string): Promise<void> {
-    const item = await this.item(id, viewer);
-    await this.prisma.trashItem.delete({ where: { id } });
-    await this.audit.log({
-      actorId,
-      action: "trash.purge",
-      entity: item.entity,
-      entityId: item.entityId,
-      data: { title: item.title },
-    });
   }
 
   /** Ota yozuv joyida bo'lishi kerak: aks holda avval otani tiklash so'raladi */

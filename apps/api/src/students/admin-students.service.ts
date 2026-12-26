@@ -304,7 +304,7 @@ export class AdminStudentsService {
   /**
    * O'quvchini o'chirish (BR-S08, faqat ustoz): begona, qo'lda kiritilgan yoki qabul qilingan.
    * T-262: urinishlar, to'lovlar, obuna, davomat va ota-ona ulanishlari bilan birga axlat qutisiga tushadi,
-   * TRASH_DAYS kun ichida tiklanadi; offline natija shu vaqtda ismsiz turadi.
+   * istalgan payt tiklanadi; offline natija shu vaqtda ismsiz turadi.
    */
   async remove(actorId: string, id: string) {
     await this.mustStudent(id);

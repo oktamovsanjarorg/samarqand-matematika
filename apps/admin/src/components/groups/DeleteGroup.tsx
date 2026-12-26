@@ -17,7 +17,7 @@ export function DeleteGroup({ g }: { g: AdminGroupDetail }) {
         <>
           «{g.name}» oʻchiriladi.{" "}
           {g.students.length > 0 && `${g.students.length} ta oʻquvchi guruhsiz qoladi. `}
-          Guruh oʻquvchilari va davomati bilan 30 kun axlat qutisida turadi, shu muddatda tiklash mumkin.
+          Guruh oʻquvchilari va davomati bilan axlat qutisida turadi, istalgan payt tiklash mumkin.
         </>
       }
       onDone={async () => {

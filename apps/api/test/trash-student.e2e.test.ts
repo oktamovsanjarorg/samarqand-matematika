@@ -63,7 +63,7 @@ const counts = (userId: string) =>
   ]);
 
 describe("o'quvchi axlat qutisida (T-262, BR-S08)", () => {
-  it("o'chirilgan o'quvchi 30 kun axlat qutisida; tiklansa guruh, davomat, urinish, to'lov va ota-ona qaytadi", async () => {
+  it("o'chirilgan o'quvchi axlat qutisida; tiklansa guruh, davomat, urinish, to'lov va ota-ona qaytadi", async () => {
     const { s, groupId, parentId } = await richStudent(String(Date.now()));
     const parentRole = async () =>
       (await f.prisma.user.findUniqueOrThrow({ where: { id: parentId }, select: { role: true } })).role;
@@ -75,6 +75,11 @@ describe("o'quvchi axlat qutisida (T-262, BR-S08)", () => {
     // T-372: yagona farzandi o'chdi: bo'sh ota-ona kabineti qolmaydi; tiklansa ota-onalik ham qaytadi
     expect(await parentRole()).toBe("STUDENT");
     const item = await trashItem(s.id);
+    // T-411: muddat yo'q: bir yildan keyin ham tiklanadi
+    await f.prisma.trashItem.update({
+      where: { id: item.id },
+      data: { deletedAt: new Date(Date.now() - 365 * 86_400_000) },
+    });
     const list = (await f.call("GET", "/admin/trash", f.teacher)).json() as TrashRow[];
     expect(list.find((r) => r.id === item.id)).toMatchObject({ entity: "Student" });
     expect(item.title).toMatch(/^Oʻchgan /);

@@ -46,9 +46,6 @@ describe("axlat qutisi (T-099, FR-U05)", () => {
       entity: "Question",
       place: `Axlat kursi ${stamp} · Axlat mavzusi ${stamp}`,
     });
-    expect(new Date(qRow?.expiresAt ?? 0).getTime() - new Date(qRow?.deletedAt ?? 0).getTime()).toBe(
-      30 * 86_400_000,
-    );
     expect(await del(`/admin/lessons/${l.id}`)).toBe(204);
     expect(await del(`/admin/topics/${t.id}`)).toBe(204);
     expect(await del(`/admin/courses/${c.id}`)).toBe(204);
@@ -82,18 +79,32 @@ describe("axlat qutisi (T-099, FR-U05)", () => {
     );
   });
 
-  it("BR-C06: 30 kundan eski yozuv ro'yxat ochilganda butunlay o'chadi", async () => {
-    const old = await f.prisma.trashItem.create({
-      data: {
-        entity: "Course",
-        entityId: "eski",
-        title: "Eski kurs",
-        data: {},
-        deletedAt: new Date(Date.now() - 31 * 86_400_000),
-      },
+  it("BR-C06: 31 kun turgan yozuv ham o'chmaydi va tiklanadi", async () => {
+    const stamp = Date.now();
+    const title = `Eski kurs ${stamp}`;
+    const c = await post<{ id: string }>("/admin/courses", { title });
+    courseIds.push(c.id);
+    expect(await del(`/admin/courses/${c.id}`)).toBe(204);
+    const item = await f.prisma.trashItem.findFirstOrThrow({ where: { entityId: c.id } });
+    await f.prisma.trashItem.update({
+      where: { id: item.id },
+      data: { deletedAt: new Date(Date.now() - 31 * 86_400_000) },
     });
-    await trash();
-    expect(await f.prisma.trashItem.count({ where: { id: old.id } })).toBe(0);
+
+    expect((await trash()).some((r) => r.id === item.id)).toBe(true);
+    expect(await f.prisma.trashItem.count({ where: { id: item.id } })).toBe(1);
+    expect((await restore(item.id)).statusCode).toBe(200);
+    expect(await f.prisma.course.count({ where: { id: c.id, title } })).toBe(1);
+  });
+
+  it("BR-C06: butunlay o'chirish yo'li yopiq, ustozda ham yozuv qoladi", async () => {
+    const c = await post<{ id: string }>("/admin/courses", { title: `Qoladigan kurs ${Date.now()}` });
+    courseIds.push(c.id);
+    expect(await del(`/admin/courses/${c.id}`)).toBe(204);
+    const item = await f.prisma.trashItem.findFirstOrThrow({ where: { entityId: c.id } });
+    expect(await del(`/admin/trash/${item.id}`)).toBe(404);
+    expect(await f.prisma.trashItem.count({ where: { id: item.id } })).toBe(1);
+    expect((await restore(item.id)).statusCode).toBe(200);
   });
 
   it("ruxsat yo'q: o'quvchi 403, tokensiz 401", async () => {
