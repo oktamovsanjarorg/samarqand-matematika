@@ -20,6 +20,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { asAudience, groupLabel, rowGroups } from "./broadcast-history.service";
 import { BroadcastPhotos } from "./broadcast-photos.service";
 import { BroadcastService } from "./broadcast.service";
+import { trashRecord } from "../trash/trash-people";
 
 const DAY = 86_400_000;
 
@@ -102,8 +103,15 @@ export class BroadcastScheduleService implements OnModuleInit, OnModuleDestroy {
   }
 
   async cancel(actorId: string, id: string): Promise<void> {
-    const { count } = await this.prisma.broadcastPlan.deleteMany({ where: { id } });
-    if (!count) throw new NotFoundException("Eʼlon topilmadi yoki yuborilgan");
+    const gone = () => new NotFoundException("Eʼlon topilmadi yoki yuborilgan");
+    await this.prisma.$transaction(async (tx) => {
+      const plan = await tx.broadcastPlan.findUnique({ where: { id } });
+      if (!plan) throw gone();
+      const data = { plan };
+      await trashRecord(tx, { actorId, entity: "BroadcastPlan", entityId: id, title: plan.text, data });
+      const { count } = await tx.broadcastPlan.deleteMany({ where: { id } });
+      if (!count) throw gone();
+    });
     await this.audit.log({ actorId, action: "broadcast.cancel", entity: "BroadcastPlan", entityId: id });
   }
 

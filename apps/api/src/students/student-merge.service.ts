@@ -126,7 +126,8 @@ export class StudentMergeService {
         select: { student: { select: MANUAL_PROFILE } },
       });
       if (!manual?.student) return null;
-      await mergeManualInto(tx, manualId, student.id, manual.student);
+      const ids = { actorId, fromUser: manualId, toUser: student.id };
+      await mergeManualInto(tx, ids, manual.student);
       await tx.studentProfile.update({ where: { userId: student.id }, data: { claimedManualId: null } });
       return manual.student;
     });

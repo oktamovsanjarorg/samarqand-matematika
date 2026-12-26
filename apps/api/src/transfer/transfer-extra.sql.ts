@@ -7,7 +7,12 @@ const SUBSCRIPTIONS = Prisma.sql`
     null::timestamptz as "deletedAt" from "Subscription" b left join "Plan" p on p.id = b."planId"
   union all
   select x->>'id', b.id, x->>'paymentId', p.name, (x->>'startsAt')::timestamptz, (x->>'endsAt')::timestamptz, b.at
-  from ${trashed("subscriptions", "x")} left join "Plan" p on p.id = x->>'planId'`;
+  from ${trashed("subscriptions", "x")} left join "Plan" p on p.id = x->>'planId'
+  union all
+  select x->>'id', x->>'userId', x->>'paymentId', p.name, (x->>'startsAt')::timestamptz, (x->>'endsAt')::timestamptz,
+    t."deletedAt"
+  from "TrashItem" t cross join lateral (select t.data->'subscription' as x) c
+    left join "Plan" p on p.id = c.x->>'planId' where t.entity = 'Subscription'`;
 
 const FOLLOW_UPS = Prisma.sql`
   select f.id, f."userId" as "studentId", f.kind::text, f.note, f."promisedAt", ${NAME("a", "s")} as author,

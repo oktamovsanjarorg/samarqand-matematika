@@ -14,7 +14,7 @@ test.describe("Admin: test va mockni o'chirish", () => {
     await loginAdmin(page, request, `weekly/${w.id}`);
     await page.getByRole("button", { name: "Testni oʻchirish" }).click();
     const confirm = page.getByTestId("delete-test");
-    await expect(confirm).toContainText("Buni qaytarib boʻlmaydi");
+    await expect(confirm).toContainText("axlat qutisiga tushadi");
     await page.screenshot({ path: "e2e/.results/admin-weekly-delete.png", fullPage: true });
     await confirm.getByRole("button", { name: "Ha, oʻchirish" }).click();
     await expect(page).toHaveURL(/\/tests$/);

@@ -3,6 +3,7 @@ import { Prisma } from "@samarqand/db";
 import type { TrashEntity } from "@samarqand/shared";
 import { restoreParentRole } from "../parents/parent-role";
 import type { PrismaService } from "../prisma/prisma.service";
+import { needFirst } from "./trash-guard";
 
 type Tx = Prisma.TransactionClient;
 type Row = Record<string, unknown>;
@@ -35,6 +36,8 @@ export function trashRecord(
 export interface OfflineTrash {
   test: Row;
   results: Row[];
+  /** T-283 "kelmadi" xabarlari; T-412 dan oldingi nusxalarda yo'q */
+  absences?: Row[];
 }
 
 /** Bog'langan yozuv o'chgan bo'lsa (guruh, o'quvchi, xodim) bog'lanish uziladi, natijaning o'zi qoladi */
@@ -47,6 +50,12 @@ async function existing(tx: Tx, model: "group" | "user", ids: unknown[]): Promis
 }
 
 export async function restoreOfflineTest(tx: Tx, data: OfflineTrash): Promise<void> {
+  const absences = (data.absences ?? []) as unknown as Prisma.OfflineAbsenceCreateManyInput[];
+  await needFirst(tx, [
+    data.test.groupId as string | null,
+    ...data.results.map((r) => r.userId as string | null),
+    ...absences.map((a) => a.userId),
+  ]);
   const groups = await existing(tx, "group", [data.test.groupId]);
   const users = await existing(tx, "user", [data.test.createdById, ...data.results.map((r) => r.userId)]);
   const keep = (set: Set<string>, v: unknown) => (typeof v === "string" && set.has(v) ? v : null);
@@ -56,6 +65,12 @@ export async function restoreOfflineTest(tx: Tx, data: OfflineTrash): Promise<vo
   });
   const results = data.results as unknown as Prisma.OfflineResultCreateManyInput[];
   await tx.offlineResult.createMany({ data: results.map((r) => ({ ...r, userId: keep(users, r.userId) })) });
+  const there = await existing(
+    tx,
+    "user",
+    absences.map((a) => a.userId),
+  );
+  await tx.offlineAbsence.createMany({ data: absences.filter((a) => there.has(a.userId)) });
 }
 
 /**

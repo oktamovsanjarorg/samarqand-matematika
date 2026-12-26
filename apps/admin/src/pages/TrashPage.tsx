@@ -4,11 +4,16 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BookOpen,
+  CalendarCheck,
+  ClipboardList,
   FileSpreadsheet,
   FileText,
   HelpCircle,
+  Image as ImageIcon,
+  Megaphone,
   UserRound,
   UsersRound,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { MathText } from "../components/MathText";
@@ -34,6 +39,16 @@ const AFTER = [
   ["students"],
   ["student"],
   ["groups"],
+  ["quick-tests"],
+  ["quick"],
+  ["weekly"],
+  ["mocks"],
+  ["attendance"],
+  ["attendance-month"],
+  ["payments"],
+  ["salaries"],
+  ["broadcast-scheduled"],
+  ["dashboard"],
 ];
 
 const ICONS: Record<TrashRow["entity"], LucideIcon> = {
@@ -45,6 +60,17 @@ const ICONS: Record<TrashRow["entity"], LucideIcon> = {
   Topic: BookOpen,
   Lesson: BookOpen,
   Question: HelpCircle,
+  QuickTest: ClipboardList,
+  QuickPage: ImageIcon,
+  WeeklyTest: ClipboardList,
+  MockTest: ClipboardList,
+  SolutionPhoto: ImageIcon,
+  DraftPhoto: ImageIcon,
+  Attendance: CalendarCheck,
+  Payment: Wallet,
+  Subscription: Wallet,
+  Salary: Wallet,
+  BroadcastPlan: Megaphone,
 };
 
 function Row({ r }: { r: TrashRow }) {
@@ -103,7 +129,7 @@ function EntityFilter(p: { rows: TrashRow[]; value: string; onChange: (v: string
   return <Chips label="Turi" options={options} value={p.value} onChange={p.onChange} />;
 }
 
-/** Axlat qutisi (T-099, T-260, FR-U05): o'chirilgan kontent, offline test va ota-ona ulanishini tiklash */
+/** Axlat qutisi (T-099, T-260, FR-U05): o'chirilgan hamma yozuvni tiklash (T-412) */
 export function TrashPage() {
   const list = useQuery({ queryKey: KEY, queryFn: () => api.get<TrashRow[]>("/admin/trash") });
   const [q, setQ] = useState("");
@@ -143,8 +169,8 @@ export function TrashPage() {
         </ul>
       )}
       <p className="px-4 text-sub text-hint md:px-0">
-        Oʻquvchi natijalari, toʻlovlari, davomati va ota-onalari bilan tiklanadi. Guruh oʻquvchilari va
-        davomati bilan tiklanadi; shu orada boshqa guruhga oʻtgan oʻquvchi oʻsha yerda qoladi.
+        Oʻquvchi va testlar natijalari bilan tiklanadi. Guruh oʻquvchilari va davomati bilan tiklanadi; shu
+        orada boshqa guruhga oʻtgan oʻquvchi oʻsha yerda qoladi.
       </p>
     </Bleed>
   );

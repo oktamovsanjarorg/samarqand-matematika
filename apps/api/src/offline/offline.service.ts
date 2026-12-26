@@ -244,11 +244,14 @@ export class OfflineService {
   /** T-260: natijalari bilan axlat qutisiga tushadi, istalgan payt tiklanadi (BR-C06) */
   async remove(actorId: string, id: string) {
     await this.prisma.$transaction(async (tx) => {
-      const test = await tx.offlineTest.findUnique({ where: { id }, include: { results: true } });
+      const test = await tx.offlineTest.findUnique({
+        where: { id },
+        include: { results: true, absences: true },
+      });
       if (!test) throw new NotFoundException("Test topilmadi");
-      const { results, ...row } = test;
+      const { results, absences, ...row } = test;
       const title = `${row.title} (${row.date.toISOString().slice(0, 10)})`;
-      const data = { test: row, results };
+      const data = { test: row, results, absences };
       await trashRecord(tx, {
         actorId,
         entity: "OfflineTest",

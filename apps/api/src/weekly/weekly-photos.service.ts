@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 import { MediaStore, sniffImage } from "../storage/media-store";
 import { PrismaService } from "../prisma/prisma.service";
 import { WeeklyService } from "./weekly.service";
+import { trashRecord } from "../trash/trash-people";
+import { PERSON_SELECT, personName } from "../common/person";
 
 /** Yechim rasmlari (BR-W04): faqat oyna ochiq va test topshirilmagan paytda qo'shiladi/o'chiriladi */
 @Injectable()
@@ -41,10 +43,28 @@ export class WeeklyPhotosService {
 
   async remove(userId: string, attemptId: string, photoId: string): Promise<void> {
     await this.weekly.ownOpen(userId, attemptId);
-    const p = await this.prisma.solutionPhoto.findFirst({ where: { id: photoId, attemptId } });
-    if (!p) throw new NotFoundException("Rasm topilmadi");
-    await this.prisma.solutionPhoto.delete({ where: { id: p.id } });
-    await this.media.remove(p.path);
+    const row = await this.prisma.solutionPhoto.findFirst({
+      where: { id: photoId, attemptId },
+      include: {
+        answer: {
+          select: {
+            attempt: {
+              select: { weeklyTestId: true, weeklyTest: true, user: { select: PERSON_SELECT } },
+            },
+          },
+        },
+      },
+    });
+    if (!row) throw new NotFoundException("Rasm topilmadi");
+    const { answer, ...photo } = row;
+    const { user, weeklyTest, weeklyTestId: testId } = answer.attempt;
+    const title = `${personName(user)} · ${weeklyTest.title}`;
+    const data = { userId, testId, photo };
+    // T-412: rasm axlat qutisiga, fayli diskda qoladi
+    await this.prisma.$transaction([
+      trashRecord(this.prisma, { actorId: userId, entity: "SolutionPhoto", entityId: photo.id, title, data }),
+      this.prisma.solutionPhoto.delete({ where: { id: photo.id } }),
+    ]);
   }
 
   /** O'quvchi o'z rasmini istalgan payt ko'radi (natijada ham) */

@@ -1,8 +1,9 @@
 import { ConflictException } from "@nestjs/common";
 import { Prisma } from "@samarqand/db";
 import { restoreParentRole } from "../parents/parent-role";
+import { alive, json, keep, needFirst, type Tx } from "./trash-guard";
+import { QUICK_ATTEMPT, restoreQuickAttempts } from "./trash-tests";
 
-type Tx = Prisma.TransactionClient;
 type Ids = Set<string>;
 
 /** O'quvchi bilan birga o'chadigan hamma narsa (T-262): o'chirishdan oldin nusxasi olinadi */
@@ -12,20 +13,28 @@ const INCLUDE = {
   payments: true,
   subscriptions: true,
   weeklyAttempts: { include: { answers: { include: { photos: true, aiReview: true } } } },
-  quickAttempts: true,
+  quickAttempts: { include: QUICK_ATTEMPT },
+  salaries: true,
+  broadcastsGot: true,
+  children: true,
   TutorChat: { include: { messages: true, photos: true } },
   mockAttempts: { include: { answers: true } },
   attendance: true,
   offlineAbsences: true,
-  offlineResults: { select: { id: true } },
+  offlineResults: { select: { id: true, offlineTestId: true } },
   messages: true,
   followUps: true,
 } satisfies Prisma.UserInclude;
 
 type Full = Prisma.UserGetPayload<{ include: typeof INCLUDE }>;
+type Extra = "salaries" | "children" | "broadcastsGot";
 /** JSON ga yoziladigan ko'rinish: telegramId (BigInt) satr bo'lib saqlanadi */
-export type StudentTrash = Omit<Full, "telegramId" | "messages" | "followUps" | "quickAttempts"> & {
+export type StudentTrash = Omit<Full, "telegramId" | "messages" | "followUps" | "quickAttempts" | Extra> & {
   telegramId: string | null;
+  /** T-412 dan oldin o'chirilganlarda yo'q; chatId (BigInt) satr */
+  salaries?: Full["salaries"];
+  children?: Full["children"];
+  broadcastsGot?: (Omit<Full["broadcastsGot"][number], "chatId"> & { chatId: string | null })[];
   /** T-358 dan oldin o'chirilganlarda yo'q */
   messages?: Full["messages"];
   /** T-361 dan oldin o'chirilganlarda yo'q */
@@ -36,34 +45,10 @@ export type StudentTrash = Omit<Full, "telegramId" | "messages" | "followUps" | 
 
 export async function studentSnapshot(tx: Tx, id: string): Promise<StudentTrash | null> {
   const u = await tx.user.findUnique({ where: { id }, include: INCLUDE });
-  return u ? { ...u, telegramId: u.telegramId?.toString() ?? null } : null;
+  if (!u) return null;
+  const broadcastsGot = u.broadcastsGot.map((b) => ({ ...b, chatId: b.chatId?.toString() ?? null }));
+  return { ...u, telegramId: u.telegramId?.toString() ?? null, broadcastsGot };
 }
-
-type Model =
-  "user" | "group" | "topic" | "question" | "plan" | "weeklyTest" | "mockTest" | "offlineTest" | "quickTest";
-
-/** Shu orada o'chib ketmagan yozuvlar (tiklashda bog'lanish tekshiriladi) */
-async function alive(tx: Tx, model: Model, list: (string | null | undefined)[]): Promise<Ids> {
-  const ids = [...new Set(list.filter((x): x is string => !!x))];
-  if (!ids.length) return new Set();
-  const q = { where: { id: { in: ids } }, select: { id: true } };
-  const find: Record<Model, () => Promise<{ id: string }[]>> = {
-    user: () => tx.user.findMany(q),
-    group: () => tx.group.findMany(q),
-    topic: () => tx.topic.findMany(q),
-    question: () => tx.question.findMany(q),
-    plan: () => tx.plan.findMany(q),
-    weeklyTest: () => tx.weeklyTest.findMany(q),
-    mockTest: () => tx.mockTest.findMany(q),
-    offlineTest: () => tx.offlineTest.findMany(q),
-    quickTest: () => tx.quickTest.findMany(q),
-  };
-  return new Set((await find[model]()).map((r) => r.id));
-}
-
-const keep = (set: Ids, v: string | null | undefined) => (v && set.has(v) ? v : null);
-/** Json ustunidagi null DbNull bilan yoziladi */
-const json = (v: unknown) => (v === null || v === undefined ? Prisma.DbNull : (v as Prisma.InputJsonValue));
 
 async function restoreUser(tx: Tx, d: StudentTrash): Promise<void> {
   const taken = d.telegramId ? await tx.user.count({ where: { telegramId: BigInt(d.telegramId) } }) : 0;
@@ -239,21 +224,33 @@ async function restoreRest(tx: Tx, d: StudentTrash, questions: Ids): Promise<voi
   });
 }
 
-async function restoreQuick(tx: Tx, d: StudentTrash): Promise<void> {
-  const rows = d.quickAttempts ?? [];
-  const tests = await alive(
-    tx,
-    "quickTest",
-    rows.map((a) => a.testId),
-  );
-  await tx.quickAttempt.createMany({
-    data: rows
-      .filter((a) => tests.has(a.testId))
-      .map((a) => ({
-        ...a,
-        answers: a.answers as Prisma.InputJsonValue,
-        states: a.states as Prisma.InputJsonValue,
-      })),
+/** Xodim bo'lgan davridagi ish haqi, o'zining ota-onalik ulanishlari va unga borgan e'lonlar (T-412) */
+async function restoreExtras(tx: Tx, d: StudentTrash): Promise<void> {
+  const salaries = d.salaries ?? [];
+  const links = d.children ?? [];
+  const got = d.broadcastsGot ?? [];
+  const [users, profiles, sent] = await Promise.all([
+    alive(tx, "user", [...salaries.map((x) => x.paidById), ...links.map((x) => x.reviewedById)]),
+    tx.studentProfile.findMany({ where: { id: { in: links.map((x) => x.studentId) } } }),
+    tx.broadcast.findMany({ where: { id: { in: got.map((x) => x.broadcastId) } }, select: { id: true } }),
+  ]);
+  await tx.staffSalary.createMany({
+    data: salaries.map((x) => ({ ...x, paidById: keep(users, x.paidById) })),
+    skipDuplicates: true,
+  });
+  const there = new Set(profiles.map((p) => p.id));
+  await tx.parentLink.createMany({
+    data: links
+      .filter((x) => there.has(x.studentId))
+      .map((x) => ({ ...x, reviewedById: keep(users, x.reviewedById) })),
+    skipDuplicates: true,
+  });
+  const broadcasts = new Set(sent.map((b) => b.id));
+  await tx.broadcastDelivery.createMany({
+    data: got
+      .filter((x) => broadcasts.has(x.broadcastId))
+      .map((x) => ({ ...x, chatId: x.chatId ? BigInt(x.chatId) : null })),
+    skipDuplicates: true,
   });
 }
 
@@ -270,22 +267,45 @@ async function restoreMessages(tx: Tx, d: StudentTrash): Promise<void> {
   });
 }
 
+/** O'quvchi yozuvlari bog'langan narsalar: axlat qutisida bo'lsa avval ular tiklanadi (T-412) */
+const needs = (d: StudentTrash, questions: string[]) => [
+  d.student?.groupId,
+  ...questions,
+  ...d.topicAttempts.map((a) => a.topicId),
+  ...d.weeklyAttempts.map((a) => a.weeklyTestId),
+  ...d.mockAttempts.map((a) => a.mockTestId),
+  ...(d.quickAttempts ?? []).map((a) => a.testId),
+  ...d.attendance.map((a) => a.groupId),
+  ...d.offlineAbsences.map((a) => a.offlineTestId),
+  ...d.offlineResults.map((r) => r.offlineTestId),
+];
+
 /**
  * O'quvchini tiklash (T-262). Shu orada o'chib ketgan narsaga (guruh, test, savol, tarif, xodim) bog'langan
  * yozuv tiklanmaydi yoki bog'lanishi uziladi; o'quvchi botga qayta kirgan bo'lsa 409.
  */
 export async function restoreStudent(tx: Tx, d: StudentTrash): Promise<void> {
-  await restoreUser(tx, d);
-  await restorePayments(tx, d);
-  const questions = await alive(tx, "question", [
+  const asked = [
     ...d.topicAttempts.flatMap((a) => a.answers.map((x) => x.questionId)),
     ...d.mockAttempts.flatMap((a) => a.answers.map((x) => x.questionId)),
     ...d.weeklyAttempts.flatMap((a) => a.answers.map((x) => x.questionId)),
-    ...d.TutorChat.map((c) => c.questionId),
-  ]);
+  ];
+  await needFirst(tx, needs(d, asked));
+  await restoreUser(tx, d);
+  await restorePayments(tx, d);
+  const questions = await alive(tx, "question", [...asked, ...d.TutorChat.map((c) => c.questionId)]);
   await restoreAttempts(tx, d, questions);
   await restoreWeekly(tx, d, questions);
   await restoreRest(tx, d, questions);
   await restoreMessages(tx, d);
-  await restoreQuick(tx, d);
+  const tests = await alive(
+    tx,
+    "quickTest",
+    (d.quickAttempts ?? []).map((a) => a.testId),
+  );
+  await restoreQuickAttempts(
+    tx,
+    (d.quickAttempts ?? []).filter((a) => tests.has(a.testId)),
+  );
+  await restoreExtras(tx, d);
 }

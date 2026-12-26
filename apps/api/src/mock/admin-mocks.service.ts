@@ -13,6 +13,8 @@ import { AuditService } from "../audit/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { toTemplate } from "./exam-templates.service";
 import { RANKED } from "../common/ranked";
+import { trashRecord } from "../trash/trash-people";
+import { mockSnapshot } from "../trash/trash-tests";
 
 const ROW_SELECT = {
   id: true,
@@ -147,8 +149,13 @@ export class AdminMocksService {
   async remove(actorId: string, id: string) {
     if (await this.prisma.mockAttempt.count({ where: { mockTestId: id } }))
       throw new ConflictException("Mockni ishlaganlar bor: oʻchirib boʻlmaydi, nashrdan oling");
-    const { count } = await this.prisma.mockTest.deleteMany({ where: { id } });
-    if (!count) throw new NotFoundException("Mock topilmadi");
+    await this.prisma.$transaction(async (tx) => {
+      const data = await mockSnapshot(tx, id);
+      if (!data) throw new NotFoundException("Mock topilmadi");
+      const { title } = data.test;
+      await trashRecord(tx, { actorId, entity: "MockTest", entityId: id, title, data });
+      await tx.mockTest.delete({ where: { id } });
+    });
     await this.audit.log({ actorId, action: "mock.delete", entity: "MockTest", entityId: id });
   }
 

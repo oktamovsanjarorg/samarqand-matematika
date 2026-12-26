@@ -13,15 +13,14 @@ import {
 import { AuditService } from "../audit/audit.service";
 import { PERSON_SELECT, personName } from "../common/person";
 import { PrismaService } from "../prisma/prisma.service";
-import { restoreGroup, type GroupTrash } from "./trash-group";
-import { restoreStudent, type StudentTrash } from "./trash-student";
-import { restoreOfflineTest, restoreParentLink, trashRecord, type OfflineTrash } from "./trash-people";
+import { isContent, RESTORERS, type ContentEntity } from "./trash-restorers";
+import { trashRecord } from "./trash-people";
+import type { Tx } from "./trash-guard";
 
 const str = (v: unknown) => (typeof v === "string" ? v : null);
 
 /** O'chirilayotgan qator: kurs, mavzu, dars yoki savol */
 export type ContentRow = { id: string } & Record<string, unknown>;
-type ContentEntity = "Course" | "Topic" | "Lesson" | "Question";
 
 /** Kim ko'ryapti: rol va huquqlar (ustozda hammasi) */
 export interface TrashViewer {
@@ -37,9 +36,9 @@ const visible = (v: TrashViewer): TrashEntity[] =>
   );
 
 /**
- * Axlat qutisi (T-099, T-260, FR-U05, BR-C06). O'chirishda qatorning to'liq nusxasi yoziladi va muddatsiz
- * turadi: istalgan payt tiklanadi, butunlay o'chirish yo'q (T-411). Kontentdan faqat bo'sh yoki ishlatilmagan qator o'chiriladi (BR-C03, BR-P05), shuning uchun
- * bitta qatorni tiklash yetarli; offline test natijalari bilan, ota-ona ulanishi bitta qator bo'lib tushadi.
+ * Axlat qutisi (T-099, T-260, FR-U05, BR-C06). O'chirishda to'liq nusxa yoziladi va muddatsiz
+ * turadi: istalgan payt tiklanadi, butunlay o'chirish yo'q (T-411, T-412). Kontentdan faqat bo'sh yoki
+ * ishlatilmagan qator o'chiriladi (BR-C03, BR-P05); qolganlari bog'liq qatorlari bilan tushadi.
  */
 @Injectable()
 export class TrashService {
@@ -86,37 +85,47 @@ export class TrashService {
 
   private async item(id: string, viewer: TrashViewer) {
     const item = await this.prisma.trashItem.findUnique({ where: { id } });
-    if (!item) throw new NotFoundException("Axlat qutisida topilmadi");
+    if (!item || item.entity.startsWith("Restored:")) throw new NotFoundException("Axlat qutisida topilmadi");
     const entity = item.entity as TrashEntity;
     if (!visible(viewer).includes(entity)) throw new ForbiddenException("Bu yozuvni tiklash huquqi yoʻq");
     return { ...item, entity };
   }
 
+  /**
+   * T-412: tiklangan nusxa ham o'chirilmaydi, ro'yxatdan yashiriladi ("Restored:..."): biror qator
+   * tiklanmay qolsa ham ma'lumot arxivda turadi. Ikki marta bosilsa ikkinchisi 409.
+   */
   async restore(actorId: string, viewer: TrashViewer, id: string) {
     const item = await this.item(id, viewer);
     const { entity } = item;
-    if (entity === "OfflineTest" || entity === "ParentLink" || entity === "Group" || entity === "Student") {
-      await this.prisma.$transaction(async (tx) => {
-        const data = item.data as unknown;
-        if (entity === "OfflineTest") await restoreOfflineTest(tx, data as OfflineTrash);
-        else if (entity === "Group") await restoreGroup(tx, data as GroupTrash);
-        else if (entity === "Student") await restoreStudent(tx, data as StudentTrash);
-        else await restoreParentLink(tx, data as Prisma.JsonObject);
-        await tx.trashItem.delete({ where: { id } });
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.trashItem.updateMany({
+        where: { id, entity },
+        data: { entity: `Restored:${entity}` },
       });
-    } else {
-      await this.mustParent(entity, item.parentId);
-      const data = {
-        ...(item.data as Prisma.JsonObject),
-        order: await this.nextOrder(entity, item.parentId),
-      };
-      await this.prisma.$transaction([
-        this.create(entity, data),
-        this.prisma.trashItem.delete({ where: { id } }),
-      ]);
-    }
+      if (!count) throw new ConflictException("Bu yozuv allaqachon tiklangan");
+      if (isContent(entity)) await this.restoreContent(tx, { ...item, entity });
+      else await RESTORERS[entity](tx, item.data as never);
+    });
     await this.audit.log({ actorId, action: "trash.restore", entity, entityId: item.entityId });
     return { entity, entityId: item.entityId };
+  }
+
+  private async restoreContent(
+    tx: Tx,
+    item: { entity: ContentEntity; parentId: string | null; data: Prisma.JsonValue },
+  ) {
+    const { entity, parentId } = item;
+    await this.mustParent(entity, parentId);
+    const { tutorChatIds, ...row } = item.data as Prisma.JsonObject;
+    const data = { ...row, order: await this.nextOrder(entity, parentId) };
+    const created = await this.create(tx, entity, data);
+    // T-412: savol o'chganda uzilgan AI suhbatlari qayta bog'lanadi
+    if (Array.isArray(tutorChatIds))
+      await tx.tutorChat.updateMany({
+        where: { id: { in: tutorChatIds as string[] }, questionId: null },
+        data: { questionId: created.id },
+      });
   }
 
   /** Ota yozuv joyida bo'lishi kerak: aks holda avval otani tiklash so'raladi */
@@ -127,7 +136,7 @@ export class TrashService {
       entity === "Topic" ? await this.prisma.course.count(where) : await this.prisma.topic.count(where);
     if (exists) return;
     const parent = await this.prisma.trashItem.findFirst({
-      where: { entityId: parentId },
+      where: { entityId: parentId, entity: { in: [...TRASH_ENTITIES] } },
       select: { entity: true, title: true },
     });
     throw new ConflictException(
@@ -146,16 +155,14 @@ export class TrashService {
     return this.prisma.question.count({ where: { topicId: p } });
   }
 
-  private create(entity: ContentEntity, data: Prisma.JsonObject) {
+  private create(tx: Tx, entity: ContentEntity, data: Prisma.JsonObject): Promise<{ id: string }> {
     const d = data as unknown;
-    if (entity === "Course")
-      return this.prisma.course.create({ data: d as Prisma.CourseUncheckedCreateInput });
-    if (entity === "Topic") return this.prisma.topic.create({ data: d as Prisma.TopicUncheckedCreateInput });
-    if (entity === "Lesson")
-      return this.prisma.lesson.create({ data: d as Prisma.LessonUncheckedCreateInput });
+    if (entity === "Course") return tx.course.create({ data: d as Prisma.CourseUncheckedCreateInput });
+    if (entity === "Topic") return tx.topic.create({ data: d as Prisma.TopicUncheckedCreateInput });
+    if (entity === "Lesson") return tx.lesson.create({ data: d as Prisma.LessonUncheckedCreateInput });
     // Yozma savolda javob yo'q (null): Json ustuniga null DbNull bilan yoziladi
     const q = d as Prisma.QuestionUncheckedCreateInput;
-    return this.prisma.question.create({ data: { ...q, answer: q.answer ?? Prisma.DbNull } });
+    return tx.question.create({ data: { ...q, answer: q.answer ?? Prisma.DbNull } });
   }
 
   /** Ota id → "Kurs", "Kurs · Mavzu" yoki guruh nomi (offline test) */

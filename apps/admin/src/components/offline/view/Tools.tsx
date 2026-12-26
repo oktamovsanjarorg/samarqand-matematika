@@ -93,7 +93,6 @@ export function Tools({ t }: { t: AdminOfflineTestDetail }) {
             label="Testni oʻchirish"
             testId="delete-offline"
             path={`/admin/offline-tests/${t.id}`}
-            final={false}
             warning={
               <>
                 «{t.title}» natijalari bilan axlat qutisiga tushadi: oʻquvchi va ota-ona uni koʻrmaydi.

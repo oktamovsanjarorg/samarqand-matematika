@@ -10,6 +10,8 @@ import { randomUUID } from "node:crypto";
 import { AuditService } from "../audit/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { MediaStore, sniffImage } from "../storage/media-store";
+import { trashRecord } from "../trash/trash-people";
+import { PERSON_SELECT, personName } from "../common/person";
 
 /**
  * Qoralama (chernovik) rasmlari (T-404). O'quvchi testni ishlash davomida yuklaydi, topshirgach o'zgarmaydi.
@@ -65,10 +67,21 @@ export class QuickDraftService {
 
   async remove(userId: string, attemptId: string, photoId: string): Promise<void> {
     await this.ownOpen(userId, attemptId);
-    const p = await this.prisma.quickDraftPhoto.findFirst({ where: { id: photoId, attemptId } });
-    if (!p) throw new NotFoundException("Rasm topilmadi");
-    await this.prisma.quickDraftPhoto.delete({ where: { id: p.id } });
-    await this.media.remove(p.path);
+    const row = await this.prisma.quickDraftPhoto.findFirst({
+      where: { id: photoId, attemptId },
+      include: {
+        attempt: { select: { testId: true, test: true, user: { select: PERSON_SELECT } } },
+      },
+    });
+    if (!row) throw new NotFoundException("Rasm topilmadi");
+    const { attempt, ...photo } = row;
+    const title = `${personName(attempt.user)} · ${attempt.test.title}`;
+    const data = { userId, testId: attempt.testId, photo };
+    // T-412: rasm axlat qutisiga, fayli diskda qoladi
+    await this.prisma.$transaction([
+      trashRecord(this.prisma, { actorId: userId, entity: "DraftPhoto", entityId: photo.id, title, data }),
+      this.prisma.quickDraftPhoto.delete({ where: { id: photo.id } }),
+    ]);
   }
 
   /** O'quvchi o'zi, ota-onasi (tasdiqlangan) yoki xodim */

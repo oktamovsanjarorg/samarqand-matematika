@@ -58,7 +58,11 @@ const PAYMENTS = Prisma.sql`
     nullif(concat_ws('; ', p->>'payerNote', p->>'reviewNote'), ''), (p->>'createdAt')::timestamptz,
     (s.x->>'startsAt')::timestamptz, (s.x->>'endsAt')::timestamptz, b.at
   from ${trashed("payments", "p")} left join lateral (
-    select x from jsonb_array_elements(b.d->'subscriptions') x where x->>'paymentId' = p->>'id' limit 1) s on true`;
+    select x from jsonb_array_elements(b.d->'subscriptions') x where x->>'paymentId' = p->>'id' limit 1) s on true
+  union all
+  select p->>'id', p->>'userId', (p->>'amountUzs')::int, p->>'method', p->>'status', p->>'payerNote',
+    (p->>'createdAt')::timestamptz, null, null, t."deletedAt"
+  from "TrashItem" t cross join lateral (select t.data->'payment' as p) c where t.entity = 'Payment'`;
 
 const ATTENDANCE = Prisma.sql`
   select a."userId" as "studentId", a."groupId", a.date, a.status::text, a.homework::text, a.note,
@@ -72,6 +76,9 @@ const ATTENDANCE = Prisma.sql`
     union all
     select a, t."deletedAt" from "TrashItem" t cross join lateral jsonb_array_elements(t.data->'attendance') a
       where t.entity = 'Group'
+    union all
+    select a, t."deletedAt" from "TrashItem" t cross join lateral jsonb_array_elements(t.data->'rows') a
+      where t.entity = 'Attendance'
   ) x left join "User" m on m.id = a->>'markedById' left join "StudentProfile" ms on ms."userId" = m.id`;
 
 /** O'quvchi o'chganda natija egasiz qoladi: egasi axlat qutisidagi nusxadan topiladi */

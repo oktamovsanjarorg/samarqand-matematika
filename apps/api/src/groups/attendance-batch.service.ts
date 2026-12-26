@@ -5,6 +5,8 @@ import { AuditService } from "../audit/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { dayOf, loadSheet } from "./attendance-sheet";
 import { AttendanceService, markData, today } from "./attendance.service";
+import { trashRecord } from "../trash/trash-people";
+import { attendanceTrash } from "./attendance-trash";
 
 type Change = AttendanceBatchBody["changes"][number];
 
@@ -60,11 +62,13 @@ export class AttendanceBatchService {
     const rows = removed.length
       ? await this.prisma.attendance.findMany({
           where: { groupId, date: dayOf(date), userId: { in: removed } },
-          select: { id: true, userId: true, notifiedStatus: true },
         })
       : [];
     if (rows.length)
-      ops.push(this.prisma.attendance.deleteMany({ where: { id: { in: rows.map((r) => r.id) } } }));
+      ops.push(
+        trashRecord(this.prisma, await attendanceTrash(this.prisma, actorId, rows)),
+        this.prisma.attendance.deleteMany({ where: { id: { in: rows.map((r) => r.id) } } }),
+      );
     const cancels = rows.filter((r) => r.notifiedStatus).map((r) => ({ date, userId: r.userId }));
     return { ops, cancels };
   }

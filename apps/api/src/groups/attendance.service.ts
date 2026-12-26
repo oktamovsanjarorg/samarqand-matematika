@@ -27,6 +27,8 @@ import {
 import { NotifyService } from "../notify/notify.service";
 import { attendanceParentCard } from "../notify/parent-cards";
 import { PrismaService } from "../prisma/prisma.service";
+import { trashRecord } from "../trash/trash-people";
+import { attendanceTrash } from "./attendance-trash";
 
 const human = (date: string) => date.split("-").reverse().join(".");
 /** Toshkent bo'yicha bugungi sana "YYYY-MM-DD" */
@@ -146,12 +148,17 @@ export class AttendanceService implements BeforeApplicationShutdown {
     const { userId, date } = mark;
     const row = await this.prisma.attendance.findFirst({
       where: { groupId, userId, date: dayOf(date) },
-      select: { id: true, notifiedStatus: true, updatedAt: true, group: { select: { name: true } } },
+      include: { group: { select: { name: true } } },
     });
     if (!row) throw new NotFoundException("Belgi topilmadi");
     // T-253: varaq ochilgandan keyin boshqa xodim shu belgini o'zgartirgan
     if (mark.since && row.updatedAt.toISOString() !== mark.since) throw changedElsewhere();
-    await this.prisma.attendance.delete({ where: { id: row.id } });
+    const { group: _g, ...removed } = row;
+    const record = await attendanceTrash(this.prisma, actorId, [removed]);
+    await this.prisma.$transaction([
+      trashRecord(this.prisma, record),
+      this.prisma.attendance.delete({ where: { id: row.id } }),
+    ]);
     await this.audit.log({
       actorId,
       action: "attendance.unmark",
