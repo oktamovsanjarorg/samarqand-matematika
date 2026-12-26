@@ -8,6 +8,7 @@ import {
 } from "@samarqand/shared";
 import { AuditService } from "../audit/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { mergeDeleted } from "./transfer-merge";
 import { TRANSFER_SQL } from "./transfer.sql";
 
 const tashkentDay = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Asia/Tashkent" });
@@ -40,7 +41,7 @@ export class TransferService {
       this.prisma.$queryRaw<{ file: unknown }[]>(TRANSFER_SQL),
     ]);
     const parsed = transferFile.safeParse(rows[0]?.file);
-    if (parsed.success) return parsed.data;
+    if (parsed.success) return mergeDeleted(parsed.data);
     // Logga qiymat emas, faqat joyi yoziladi: faylda ism va raqamlar bor
     const at = parsed.error.issues.slice(0, 5).map((i) => `${i.path.join(".")} (${i.code})`);
     throw new Error(`Maʼlumotlar fayli shaklga mos emas: ${at.join(", ")}`);

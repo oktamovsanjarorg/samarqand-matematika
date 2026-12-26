@@ -1,110 +1,54 @@
 import { z } from "zod";
+import * as part from "./transfer-parts";
 
 /**
  * T-408 (BR-E01): ustozning hamma ma'lumoti. API shuni beradi, panel undan Excel yasaydi (admin: lib/transfer-book.ts).
- * Excel'ni Ustoz platformasi ham o'qiydi, shuning uchun maydon yoki ustun o'zgarsa versiya ham ikki tomonda birga
- * o'zgaradi. skd/1 (JSON) dan farqi: Excel va guruhdan chiqqan o'quvchining oxirgi guruhi. Sxemada yo'q maydon tushmaydi.
+ * Excel'ni Ustoz platformasi ham o'qiydi, shuning uchun bor ustun o'zgarsa versiya ham ikki tomonda birga o'zgaradi;
+ * yangi varaq yoki ustun qo'shilsa (T-410) versiya qoladi. Bo'limlar shakli: transfer-parts.ts.
  */
 export const TRANSFER_FORMAT = "skd/2";
 
-const Id = z.string().min(1).max(64);
-const At = z.iso.datetime({ offset: true });
-const Sum = z.number().int().min(0).max(100_000_000);
-const TelegramId = z
-  .string()
-  .regex(/^\d{1,18}$/)
-  .nullable();
-/** Telegram profilidagi ism va raqam: o'quvchida ham, ota-onada ham bir xil */
-const person = {
-  telegramId: TelegramId,
-  firstName: z.string(),
-  lastName: z.string().nullable(),
-  username: z.string().nullable(),
-  phone: z.string().nullable(),
-};
-
-const group = z.object({
-  id: Id,
-  name: z.string().trim().min(1).max(200),
-  schedule: z.string().nullable(),
-  priceUzs: Sum.nullable(),
-  isActive: z.boolean(),
-  createdAt: At,
-});
-
-const student = z.object({
-  /** User.id */
-  id: Id,
-  ...person,
-  isBlocked: z.boolean(),
-  fullName: z.string().nullable(),
-  accepted: z.boolean(),
-  access: z.enum(["AUTO", "FREE", "CLOSED"]),
-  groupId: Id.nullable(),
-  /** Guruhdan chiqqan bo'lsa oxirgi guruhi (o'chirilgan bo'lishi ham mumkin); saqlanmagan bo'lsa null */
-  lastGroup: z.object({ id: Id, name: z.string().trim().min(1).max(200) }).nullable(),
-  joinedAt: At.nullable(),
-  discountPct: z.number().int().min(0).max(100).nullable(),
-  discountUzs: Sum.nullable(),
-  createdAt: At,
-});
-
-/** Tasdiqlangan ulanish: `id` ota-onaning User.id si, ikki farzandi bo'lsa ikki qator */
-const parent = z.object({ id: Id, studentId: Id, ...person });
-
-/** Faqat tasdiqlangan to'lov; startsAt..endsAt u ochgan davr */
-const payment = z.object({
-  id: Id,
-  studentId: Id,
-  amount: Sum.min(1),
-  method: z.enum(["CASH", "CARD"]),
-  paidAt: At,
-  startsAt: At.nullable(),
-  endsAt: At.nullable(),
-});
-
-const attendance = z.object({
-  studentId: Id,
-  groupId: Id,
-  date: z.iso.date(),
-  status: z.enum(["PRESENT", "LATE", "ABSENT"]),
-  homework: z.enum(["DONE", "PARTIAL", "NOT_DONE"]).nullable(),
-  note: z.string().nullable(),
-});
-
-const result = z.object({
-  id: Id,
-  studentId: Id,
-  title: z.string(),
-  date: z.iso.date(),
-  correct: z.number().int().min(0),
-  questions: z.number().int().min(1),
-});
-
 export const transferFile = z.object({
   format: z.literal(TRANSFER_FORMAT),
-  exportedAt: At,
+  exportedAt: part.At,
   /** Guruhda narx yozilmagan bo'lsa: faol tarif narxi */
-  planPriceUzs: Sum.nullable(),
-  groups: z.array(group),
-  students: z.array(student),
-  parents: z.array(parent),
-  payments: z.array(payment),
-  attendance: z.array(attendance),
-  results: z.array(result),
+  planPriceUzs: part.Sum.nullable(),
+  groups: z.array(part.group),
+  students: z.array(part.student),
+  parents: z.array(part.parent),
+  others: z.array(part.other),
+  payments: z.array(part.payment),
+  subscriptions: z.array(part.subscription),
+  followUps: z.array(part.followUp),
+  attendance: z.array(part.attendance),
+  results: z.array(part.result),
+  attempts: z.array(part.attempt),
+  messages: z.array(part.message),
+  broadcasts: z.array(part.broadcast),
+  deliveries: z.array(part.delivery),
+  aiMessages: z.array(part.aiMessage),
+  lessons: z.array(part.lesson),
+  plans: z.array(part.plan),
+  salaries: z.array(part.salary),
 });
 export type TransferFile = z.infer<typeof transferFile>;
+/** Fayldagi bitta qator: TransferRow<"students"> */
+export type TransferRow<
+  K extends { [P in keyof TransferFile]: TransferFile[P] extends unknown[] ? P : never }[keyof TransferFile],
+> = TransferFile[K][number];
 
-export type TransferStudent = TransferFile["students"][number];
-
-/** STUDYING: faol guruhda; ARCHIVED: guruhi arxivda; LEFT: guruhdan chiqqan; NONE: hech qachon o'qimagan yoki begona */
-export type TransferStatus = "STUDYING" | "ARCHIVED" | "LEFT" | "NONE";
+/**
+ * STUDYING: faol guruhda; ARCHIVED: guruhi arxivda; LEFT: guruhdan chiqqan; DELETED: o'chirilgan (axlat qutisida);
+ * NONE: hech qachon o'qimagan yoki begona
+ */
+export type TransferStatus = "STUDYING" | "ARCHIVED" | "LEFT" | "DELETED" | "NONE";
 
 /** Har o'quvchining holati: guruhsiz odam faqat o'qigani izi bo'lsa (oldingi guruh, to'lov, davomat, natija) tugatgan */
 export function transferStatuses(f: TransferFile): Map<string, TransferStatus> {
   const active = new Set(f.groups.filter((g) => g.isActive).map((g) => g.id));
   const traced = new Set([...f.payments, ...f.attendance, ...f.results].map((x) => x.studentId));
-  const of = (s: TransferStudent): TransferStatus => {
+  const of = (s: TransferRow<"students">): TransferStatus => {
+    if (s.deletedAt) return "DELETED";
     if (!s.accepted) return "NONE";
     if (s.groupId) return active.has(s.groupId) ? "STUDYING" : "ARCHIVED";
     return s.lastGroup || traced.has(s.id) ? "LEFT" : "NONE";
@@ -115,14 +59,22 @@ export function transferStatuses(f: TransferFile): Map<string, TransferStatus> {
 export interface TransferCounts {
   groups: number;
   archivedGroups: number;
-  /** O'qiyotgan va tugatganlar; qabul qilinmagan begona va hech qachon o'qimaganlar sanalmaydi */
+  deletedGroups: number;
+  /** O'qiyotgan, tugatgan va o'chirilganlar; qabul qilinmagan va hech qachon o'qimaganlar «Qoʻshimcha» varag'ida */
   students: number;
   /** Shundan tugatganlar: guruhdan chiqqan yoki guruhi arxivda */
   finished: number;
+  deletedStudents: number;
   parents: number;
   attendance: number;
   payments: number;
+  /** Shundan hisobga kirmaydigani: tasdiqlanmagan yoki o'chirilgan */
+  voidPayments: number;
   results: number;
+  messages: number;
+  aiMessages: number;
+  broadcasts: number;
+  subscriptions: number;
 }
 
 /** `POST admin/transfer`: fayl nomi (kengaytmasiz), ichidagi sonlar va ma'lumot */
@@ -135,16 +87,22 @@ export interface TransferDownload {
 /** Sahifadagi sonlar Excel varaqlaridagi qatorlarga teng */
 export function transferCounts(f: TransferFile): TransferCounts {
   const statuses = [...transferStatuses(f).values()];
-  const studying = statuses.filter((s) => s === "STUDYING").length;
-  const students = statuses.filter((s) => s !== "NONE").length;
+  const count = (...of: TransferStatus[]) => statuses.filter((s) => of.includes(s)).length;
   return {
     groups: f.groups.length,
-    archivedGroups: f.groups.filter((g) => !g.isActive).length,
-    students,
-    finished: students - studying,
+    archivedGroups: f.groups.filter((g) => !g.isActive && !g.deletedAt).length,
+    deletedGroups: f.groups.filter((g) => g.deletedAt).length,
+    students: count("STUDYING", "ARCHIVED", "LEFT", "DELETED"),
+    finished: count("ARCHIVED", "LEFT"),
+    deletedStudents: count("DELETED"),
     parents: new Set(f.parents.map((p) => p.id)).size,
     attendance: f.attendance.length,
     payments: f.payments.length,
+    voidPayments: f.payments.filter((p) => p.deletedAt || p.status !== "APPROVED").length,
     results: f.results.length,
+    messages: f.messages.length,
+    aiMessages: f.aiMessages.length,
+    broadcasts: f.broadcasts.length,
+    subscriptions: f.subscriptions.length,
   };
 }

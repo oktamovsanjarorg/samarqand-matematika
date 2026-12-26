@@ -1,8 +1,11 @@
 import { strToU8, zipSync } from "fflate";
 import { CT, DOC, NS, PKG, REL_NS, escape, letters, type XlsxCell } from "./xlsx";
 
-/** T-408: bir nechta varaqli Excel. date: "2026-12-26" (Excel'da haqiqiy sana, kk.oo.yyyy), percent: 0..1 */
-export type BookKind = "text" | "int" | "date" | "percent";
+/**
+ * T-408: bir nechta varaqli Excel. date: "2026-12-26" (Excel'da haqiqiy sana, kk.oo.yyyy), percent: 0..1,
+ * long: uzun matn (xabar, konspekt), keng ustunda qatorlarga bo'linadi
+ */
+export type BookKind = "text" | "int" | "decimal" | "date" | "percent" | "long";
 export interface BookColumn {
   title: string;
   kind?: BookKind;
@@ -18,30 +21,53 @@ export interface BookSheet {
 
 const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 /** cellXfs tartibi: 0 oddiy, 1 sarlavha, keyin har tur uchun bittadan */
-const STYLE: Record<BookKind, number> = { text: 2, int: 3, date: 4, percent: 5 };
-const xf = (numFmt: number, font = 0, fillId = 0) =>
-  `<xf numFmtId="${numFmt}" fontId="${font}" fillId="${fillId}" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/>`;
-const STYLES = `${XML}<styleSheet ${NS}><numFmts count="1"><numFmt numFmtId="164" formatCode="dd\\.mm\\.yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF143F63"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE3ECF4"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6">${xf(0)}${xf(49, 1, 2)}${xf(49)}${xf(3)}${xf(164)}${xf(9)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+const STYLE: Record<BookKind, number> = { text: 2, int: 3, date: 4, percent: 5, decimal: 6, long: 7 };
+const xf = (numFmt: number, font = 0, fillId = 0, wrap = "") =>
+  `<xf numFmtId="${numFmt}" fontId="${font}" fillId="${fillId}" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="top"${wrap}/></xf>`;
+const STYLES = `${XML}<styleSheet ${NS}><numFmts count="2"><numFmt numFmtId="164" formatCode="dd\\.mm\\.yyyy"/><numFmt numFmtId="165" formatCode="0.0#"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF143F63"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE3ECF4"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8">${xf(0)}${xf(49, 1, 2)}${xf(49)}${xf(3)}${xf(164)}${xf(9)}${xf(165)}${xf(49, 0, 0, ' wrapText="1"')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 
 const DAY = 86_400_000;
 /** Excel sanasi: 1899-12-30 dan beri kunlar */
 export const dateSerial = (day: string) => Date.parse(`${day}T00:00:00Z`) / DAY + 25_569;
 
+/** Excel katagiga ko'pi bilan shuncha belgi sig'adi: uzunrog'i kesiladi va oxirida aytiladi */
+export const CELL_MAX = 32_767;
+const CUT = " … [matn uzun, davomi kesildi]";
+export const fit = (v: string) =>
+  v.length <= CELL_MAX ? v : v.slice(0, CELL_MAX - CUT.length).replace(/[\uD800-\uDBFF]$/, "") + CUT;
+
 const textCell = (v: string, ref: string, style: number) =>
-  `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${escape(v)}</t></is></c>`;
+  `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${escape(fit(v))}</t></is></c>`;
 
 function cell(v: XlsxCell | undefined, ref: string, kind: BookKind): string {
   if (v === null || v === undefined || v === "") return "";
   const value = kind === "date" ? dateSerial(String(v)) : v;
-  if (typeof value === "string") return textCell(value, ref, STYLE.text);
-  return `<c r="${ref}" s="${STYLE[kind === "text" ? "int" : kind]}"><v>${value}</v></c>`;
+  const text = kind === "text" || kind === "long";
+  if (typeof value === "string") return textCell(value, ref, text ? STYLE[kind] : STYLE.text);
+  return `<c r="${ref}" s="${STYLE[text ? "int" : kind]}"><v>${value}</v></c>`;
 }
 
 /** Ustun eni eng uzun qiymatga mos, filtr tugmasi sarlavhani yopmasin */
 function widthOf(c: BookColumn, x: number, rows: XlsxCell[][]): number {
   if (c.kind === "date") return Math.max(13, c.title.length + 5);
+  if (c.kind === "long") return LONG_WIDTH;
   const longest = rows.reduce((n, r) => Math.max(n, String(r[x] ?? "").length), 0);
   return Math.min(50, Math.max(c.title.length + 5, longest + 3));
+}
+
+const LONG_WIDTH = 80;
+/** Kengligi 80 ustunga oddiy matndan o'rtacha shuncha belgi sig'adi */
+const LONG_CHARS = 88;
+const LINE = 15;
+/** Uzun matnli qator balandligi: ayrim dasturlar (telefonda ham) uni o'zi hisoblamaydi. Excel chegarasi 409 */
+function heightOf(columns: BookColumn[], row: XlsxCell[]): string {
+  const lines = columns.map((c, x) => {
+    if (c.kind !== "long") return 1;
+    const text = String(row[x] ?? "").slice(0, 10_000);
+    return text.split("\n").reduce((n, part) => n + Math.max(1, Math.ceil(part.length / LONG_CHARS)), 0);
+  });
+  const most = Math.max(1, ...lines);
+  return most > 1 ? ` ht="${Math.min(409, most * LINE)}" customHeight="1"` : "";
 }
 
 /** Jadval to'liq oralig'i: filtr uchun */
@@ -64,7 +90,7 @@ function sheetXml(sheet: BookSheet, first: boolean): string {
   const body = rows
     .map((r, y) => {
       const cells = columns.map((c, x) => cell(r[x], `${letters(x)}${y + 2}`, c.kind ?? "text")).join("");
-      return `<row r="${y + 2}">${cells}</row>`;
+      return `<row r="${y + 2}"${heightOf(columns, r)}>${cells}</row>`;
     })
     .join("");
   const pane = '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>';
