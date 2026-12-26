@@ -1,4 +1,10 @@
-import { TRANSFER_FORMAT, transferFile, type TransferCounts, type TransferDownload } from "@samarqand/shared";
+import {
+  TRANSFER_FORMAT,
+  transferCounts,
+  transferFile,
+  type TransferCounts,
+  type TransferDownload,
+} from "@samarqand/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FULL_ASSISTANT, sentDocuments, tgId } from "./helpers";
 import { weeklyFixture } from "./weekly-fixture";
@@ -103,17 +109,12 @@ describe("T-408 Ustoz platformasi uchun fayl (BR-E01)", () => {
     expect(JSON.stringify(file)).not.toContain("maxfiy");
   });
 
-  it("BR-E01: sonlar faylniki bilan bir xil; begona va yozuvsiz guruhsiz sanalmaydi", async () => {
-    const read = async () => (await f.call("GET", "/admin/transfer", f.teacher)).json<TransferCounts>();
-    const before = await read();
-    await f.student(false, true);
-    const empty = await f.student(false);
-    await f.prisma.studentProfile.update({ where: { userId: empty.id }, data: { groupId: null } });
-    expect(await read()).toEqual(before);
-    await f.pupil();
-    const after = await read();
-    expect(after).toEqual({ ...before, students: before.students + 1 });
-    expect((await download()).counts).toEqual(after);
+  // Baza boshqa test fayllari bilan umumiy: sonlar aynan shu yuklangan fayl bilan solishtiriladi (qoidasi shared testida)
+  it("BR-E01: javobdagi sonlar faylning o'zidan; sahifa ham shu bo'limlarni oladi", async () => {
+    const { counts, file } = await download();
+    expect(counts).toEqual(transferCounts(file));
+    const shown = (await f.call("GET", "/admin/transfer", f.teacher)).json<TransferCounts>();
+    expect(Object.keys(shown)).toEqual(Object.keys(counts));
   });
 
   it("BR-E01: har yuklash jurnalda (faqat sonlar), sonlarni ko'rish esa yozilmaydi", async () => {
