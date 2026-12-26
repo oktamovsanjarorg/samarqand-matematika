@@ -6,7 +6,7 @@ import {
   type TransferDownload,
 } from "@samarqand/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { FULL_ASSISTANT, sentDocuments, tgId } from "./helpers";
+import { FULL_ASSISTANT } from "./helpers";
 import { weeklyFixture } from "./weekly-fixture";
 
 let f: Awaited<ReturnType<typeof weeklyFixture>>;
@@ -67,7 +67,7 @@ async function filled() {
   return { s, p, groupId, payId: ok.id };
 }
 
-describe("T-408 Ustoz platformasi uchun fayl (BR-E01)", () => {
+describe("T-408, T-409 maʼlumotlar fayli (BR-E01)", () => {
   it("BR-E01: faqat ustozda: to'liq huquqli yordamchi, o'quvchi, ota-ona 403, tokensiz 401", async () => {
     const s = await f.student(false);
     for (const method of ["GET", "POST"] as const) {
@@ -80,16 +80,16 @@ describe("T-408 Ustoz platformasi uchun fayl (BR-E01)", () => {
     expect(await f.prisma.auditLog.count({ where: { actorId: s.id, action: "transfer.download" } })).toBe(0);
   });
 
-  it("BR-E01: hamma yozuv Ustoz kutgan shaklda, sir va yozishmalarsiz", async () => {
+  it("BR-E01: hamma yozuv kelishilgan shaklda, sir va yozishmalarsiz", async () => {
     const { s, p, groupId, payId } = await filled();
     const { name, file } = await download();
-    expect(name).toMatch(/^malumotlar-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(name).toMatch(/^malumotlar-\d{4}-\d{2}-\d{2}$/);
     expect(file.format).toBe(TRANSFER_FORMAT);
     expect(transferFile.strict().parse(file)).toEqual(file);
     expect(file.groups.find((g) => g.id === groupId)).toMatchObject({ isActive: true, priceUzs: null });
     expect(file.students.find((x) => x.id === s.id)).toMatchObject({
       ...{ telegramId: String(s.telegramId), fullName: "Koʻchirish Sinovi", accepted: true },
-      ...{ access: "AUTO", groupId, discountPct: 10, discountUzs: null, isBlocked: false },
+      ...{ access: "AUTO", groupId, lastGroup: null, discountPct: 10, discountUzs: null, isBlocked: false },
     });
     expect(file.parents.filter((x) => x.studentId === s.id)).toEqual([
       expect.objectContaining({ id: p.id, telegramId: String(p.telegramId), phone: "+998900000001" }),
@@ -128,17 +128,40 @@ describe("T-408 Ustoz platformasi uchun fayl (BR-E01)", () => {
     expect(rows[0]).toMatchObject({ entity: "Transfer", data: counts });
   });
 
-  it("fayl ustozning o'z chatiga boradi, boshqa JSON qabul qilinmaydi", async () => {
+  it("BR-E01: guruhdan chiqqan oʻquvchining oxirgi guruhi davomatdan, jurnaldan, oʻchirilgani nomi bilan", async () => {
+    const [byMarks, byLog, unknown] = [await f.pupil(), await f.pupil(), await f.pupil()];
+    const profile = { where: { userId: byMarks.id }, include: { group: true } };
+    const { group } = await f.prisma.studentProfile.findUniqueOrThrow(profile);
+    if (!group) throw new Error("guruh yoʻq");
+    await f.prisma.attendance.create({
+      data: { userId: byMarks.id, groupId: group.id, date: DAY, status: "PRESENT" },
+    });
+    const gone = `ochirilgan-${byLog.id}`;
+    const log = { entity: "Group", entityId: gone };
+    await f.prisma.auditLog.createMany({
+      data: [
+        { ...log, action: "group.add", data: { userIds: [byLog.id] } },
+        { ...log, action: "group.delete", data: { name: "Yozgi guruh" } },
+      ],
+    });
+    const ids = [byMarks.id, byLog.id, unknown.id];
+    await f.prisma.studentProfile.updateMany({ where: { userId: { in: ids } }, data: { groupId: null } });
+    const { file } = await download();
+    expect(ids.map((id) => file.students.find((x) => x.id === id)?.lastGroup)).toEqual([
+      { id: group.id, name: group.name },
+      { id: gone, name: "Yozgi guruh" },
+      null,
+    ]);
+    await f.prisma.auditLog.deleteMany({ where: { entityId: gone } });
+  });
+
+  it("JSON fayl chatga yuborilmaydi: ustoz faqat Excel oladi", async () => {
     const { name, file } = await download();
-    const send = (body: string) =>
-      f.app.inject({
-        method: "POST",
-        url: `/api/admin/me/file?name=${name}`,
-        headers: { ...f.teacher, "content-type": "application/octet-stream" },
-        payload: Buffer.from(body),
-      });
-    expect((await send(JSON.stringify(file))).statusCode).toBe(204);
-    expect(sentDocuments.at(-1)).toMatchObject({ chatId: f.teacherTg, name });
-    expect((await send(JSON.stringify({ id: tgId() }))).statusCode).toBe(400);
+    const res = await f.app.inject({
+      ...{ method: "POST", url: `/api/admin/me/file?name=${name}.json` },
+      headers: { ...f.teacher, "content-type": "application/octet-stream" },
+      payload: Buffer.from(JSON.stringify(file)),
+    });
+    expect(res.statusCode).toBe(400);
   });
 });

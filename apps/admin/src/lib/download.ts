@@ -1,11 +1,10 @@
 import type { CsvCell } from "@samarqand/shared";
 import { saveAndSend } from "./send-file";
+import { XLSX_MIME } from "./xlsx-mime";
 
 /** Toshkent vaqti, Excel tushunadigan ko'rinishda: 2026-11-21 20:13 */
 export const csvTime = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("sv-SE", { timeZone: "Asia/Tashkent" }).slice(0, 16) : null;
-
-const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 /** Fayl nomi: test nomidan, xavfli belgilarsiz */
 export const safeName = (title: string) => title.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "natijalar";

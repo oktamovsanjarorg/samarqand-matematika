@@ -1,21 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { transferCounts, transferFile, type TransferFile } from "./transfer";
+import {
+  TRANSFER_FORMAT,
+  transferCounts,
+  transferFile,
+  transferStatuses,
+  type TransferFile,
+} from "./transfer";
 
 const at = "2026-12-01T10:00:00+05:00";
 const person = { telegramId: null, firstName: "A", lastName: null, username: null, phone: null };
 const student = (id: string, x: Partial<TransferFile["students"][number]> = {}) => ({
   ...{ id, ...person, isBlocked: false, fullName: null, accepted: true, access: "AUTO" as const },
-  ...{ groupId: null, joinedAt: null, discountPct: null, discountUzs: null, createdAt: at },
+  ...{ groupId: null, lastGroup: null, joinedAt: null, discountPct: null, discountUzs: null, createdAt: at },
   ...x,
+});
+const group = (id: string, isActive: boolean) => ({
+  ...{ id, name: id, schedule: null, priceUzs: null, isActive, createdAt: at },
 });
 const pay = (id: string, studentId: string) => ({
   ...{ id, studentId, amount: 1000, method: "CASH" as const, paidAt: at, startsAt: null, endsAt: null },
 });
 const file: TransferFile = {
-  ...{ format: "skd/1", exportedAt: at, planPriceUzs: null },
-  groups: [{ id: "g", name: "G", schedule: null, priceUzs: null, isActive: false, createdAt: at }],
+  ...{ format: TRANSFER_FORMAT, exportedAt: at, planPriceUzs: null },
+  groups: [group("g", true), group("eski", false)],
   students: [
     student("guruhda", { groupId: "g" }),
+    student("arxivda", { groupId: "eski" }),
+    student("chiqqan", { lastGroup: { id: "ochirilgan", name: "Oʻchirilgan guruh" } }),
     student("tolagan"),
     student("yozuvsiz"),
     student("begona", { accepted: false, groupId: "g" }),
@@ -32,15 +43,23 @@ const file: TransferFile = {
 };
 
 describe("T-408 maʼlumotlar fayli (BR-E01)", () => {
-  it("BR-E01: begona va yozuvsiz guruhsiz sanalmaydi, ikki farzandli ota-ona bitta", () => {
+  it("BR-E01: arxiv guruhdagi va guruhdan chiqqan oʻquvchi tugatgan, begona va oʻqimagan esa yoʻq", () => {
+    expect(Object.fromEntries(transferStatuses(file))).toEqual({
+      ...{ guruhda: "STUDYING", arxivda: "ARCHIVED", chiqqan: "LEFT", tolagan: "LEFT" },
+      ...{ yozuvsiz: "NONE", begona: "NONE" },
+    });
+  });
+
+  it("BR-E01: sonlar Excel qatorlariga teng, ikki farzandli ota-ona bitta", () => {
     expect(transferCounts(file)).toEqual({
-      ...{ groups: 1, students: 2, parents: 1, attendance: 1, payments: 1, results: 0 },
+      ...{ groups: 2, archivedGroups: 1, students: 4, finished: 3 },
+      ...{ parents: 1, attendance: 1, payments: 2, results: 1 },
     });
   });
 
   it("BR-E01: sxemada yo'q maydon tushib qoladi, boshqa versiya rad etiladi", () => {
     const extra = { ...file, students: [{ ...student("x"), parentCode: "maxfiy" }], tokens: ["maxfiy"] };
     expect(JSON.stringify(transferFile.parse(extra))).not.toContain("maxfiy");
-    expect(transferFile.safeParse({ ...file, format: "skd/2" }).success).toBe(false);
+    expect(transferFile.safeParse({ ...file, format: "skd/1" }).success).toBe(false);
   });
 });

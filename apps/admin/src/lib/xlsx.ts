@@ -100,10 +100,10 @@ export function readXlsx(data: Uint8Array): XlsxCell[][] {
 const xmlSafe = (s: string) =>
   [...s].filter((ch) => ch.charCodeAt(0) >= 32 || ch === "\t" || ch === "\n" || ch === "\r").join("");
 
-const escape = (s: string) =>
+export const escape = (s: string) =>
   xmlSafe(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const letters = (i: number): string =>
+export const letters = (i: number): string =>
   (i < 26 ? "" : letters(Math.floor(i / 26) - 1)) + String.fromCharCode(65 + (i % 26));
 
 /**
@@ -127,11 +127,11 @@ export interface XlsxReport {
   intro: string[];
 }
 
-const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
-const REL_NS = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
-const PKG = "http://schemas.openxmlformats.org/package/2006/relationships";
-const DOC = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-const CT = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+export const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+export const REL_NS = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+export const PKG = "http://schemas.openxmlformats.org/package/2006/relationships";
+export const DOC = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+export const CT = "application/vnd.openxmlformats-officedocument.spreadsheetml";
 
 function cellXml(v: XlsxCell, ref: string, style: number): string {
   if (v === null || v === "") return style >= 3 ? `<c r="${ref}" s="${style}"/>` : "";
