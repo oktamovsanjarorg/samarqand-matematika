@@ -8,7 +8,7 @@ export const AUDIT_SECTIONS = {
     label: "Testlar",
     entities: ["WeeklyTest", "WeeklyAttempt", "MockTest", "ExamTemplate", "OfflineTest"],
   },
-  people: { label: "Odamlar", entities: ["User", "Group", "ParentLink", "Broadcast"] },
+  people: { label: "Odamlar", entities: ["User", "Group", "ParentLink", "Broadcast", "Transfer"] },
   billing: { label: "Toʻlovlar", entities: ["Payment", "Plan", "AppSetting"] },
 } as const;
 export type AuditSection = keyof typeof AUDIT_SECTIONS;
@@ -89,6 +89,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "offline.delete": "Offline testni oʻchirdi",
   "offline.publish": "Offline test natijasini eʼlon qildi",
   "offline.sections": "Offline test fan boʻlimlarini oʻzgartirdi",
+  "transfer.download": "Maʼlumotlarni yuklab oldi",
   "offline.notify": "Offline natija xabarini yubordi",
 };
 

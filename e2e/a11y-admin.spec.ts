@@ -26,6 +26,7 @@ const PAGES = [
   "settings?bolim=karta",
   "settings?bolim=yordamchi",
   "settings?bolim=imtihon",
+  "settings?bolim=malumot",
   "audit",
   "trash",
 ];

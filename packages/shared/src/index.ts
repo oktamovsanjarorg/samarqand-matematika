@@ -66,3 +66,4 @@ export * from "./broadcast-text";
 export * from "./image-dom";
 export * from "./splash-dom";
 export * from "./salary";
+export * from "./transfer";

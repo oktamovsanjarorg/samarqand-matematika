@@ -7,7 +7,7 @@ import {
 } from "@samarqand/shared";
 import { Block, List } from "@samarqand/ui";
 import { useQuery } from "@tanstack/react-query";
-import { Banknote, CreditCard, GraduationCap, Shield, Tag } from "lucide-react";
+import { Banknote, CreditCard, FileDown, GraduationCap, Shield, Tag } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { BackLink } from "../components/BackNav";
 import { InviteCard } from "../components/dashboard/InviteCard";
@@ -16,6 +16,7 @@ import { ExamTemplatesSection } from "../components/settings/ExamTemplatesSectio
 import { PlansSection } from "../components/settings/PlansSection";
 import { SalariesSection, useSalaries } from "../components/settings/SalariesSection";
 import { StaffSection } from "../components/settings/StaffSection";
+import { TransferSection } from "../components/settings/TransferSection";
 import { Bleed, LinkRow, PageHead } from "../components/today/LinkRow";
 import { api } from "../lib/api";
 import { tashkentToday } from "../lib/groups";
@@ -26,6 +27,7 @@ const SECTIONS = {
   yordamchi: { title: "Yordamchilar", Icon: Shield, Body: StaffSection },
   oylik: { title: "Shogirdlar oyligi", Icon: Banknote, Body: SalariesSection },
   imtihon: { title: "Imtihon shabloni", Icon: GraduationCap, Body: ExamTemplatesSection },
+  malumot: { title: "Maʼlumotlarni yuklab olish", Icon: FileDown, Body: TransferSection },
 } as const;
 
 type Key = keyof typeof SECTIONS;
@@ -62,6 +64,7 @@ function useSummaries(): Record<Key, string | undefined> {
     yordamchi: staff.data && staffText(staff.data),
     oylik: salaries.data && `Shu oy chiqarildi: ${formatSum(salaries.data.paidUzs)} soʻm`,
     imtihon: exams.data && examText(exams.data),
+    malumot: "Oʻquvchi, davomat, toʻlov bitta faylda",
   };
 }
 

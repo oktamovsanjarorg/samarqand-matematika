@@ -90,6 +90,7 @@
 | FR-U05 | Axlat qutisi: o'chirilgan kurs, mavzu, dars, savol, offline test, ota-ona ulanishi va guruhni 30 kun ichida qaytarish                         | BR-C06      | T-099, T-260, T-261        | ✅    |
 | FR-U06 | O'quvchilar ro'yxatida "To'lamagan" filtri, tugayotganlar ro'yxati (To'lovlar sahifasida), obuna muddati va ota-ona telefoni (Excel'da ham)   | BR-A04      | T-110, T-123, T-127        | ✅    |
 | FR-U07 | Ustoz bilan yozishma: o'quvchi va ota-ona yozadi, xodim panelda javob beradi, javob botda va ilovada; kutayotgan suhbatlar soni bosh sahifada | BR-X01..X03 | T-358..T-360               | ✅    |
+| FR-U08 | Ustoz oʻz maʼlumotini Ustoz platformasi qabul qiladigan bitta faylda yuklab oladi                                                             | BR-E01      | T-408                      | ✅    |
 
 ## Nofunksional (NFR)
 
