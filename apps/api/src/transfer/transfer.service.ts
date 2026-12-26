@@ -12,7 +12,7 @@ import { TRANSFER_SQL } from "./transfer.sql";
 
 const tashkentDay = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Asia/Tashkent" });
 
-/** T-408 (BR-E01): Ustoz platformasi uchun bitta fayl. Bazadan faqat o'qiydi, serverda saqlanmaydi */
+/** T-408 (BR-E01): hamma ma'lumot bitta faylda (Excel'ni panel yasaydi). Bazadan faqat o'qiydi, serverda saqlanmaydi */
 @Injectable()
 export class TransferService {
   constructor(
@@ -29,7 +29,7 @@ export class TransferService {
     const counts = transferCounts(file);
     // Avval jurnal: yozuvsiz fayl berilmaydi
     await this.audit.log({ actorId, action: "transfer.download", entity: "Transfer", data: { ...counts } });
-    return { name: `malumotlar-${tashkentDay(file.exportedAt)}.json`, counts, file };
+    return { name: `malumotlar-${tashkentDay(file.exportedAt)}`, counts, file };
   }
 
   /** Baza darajasida ham faqat o'qish; 10 soniyadan oshsa to'xtaydi, ilova ishiga xalaqit bermaydi */

@@ -1,9 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
-import { transferFile } from "@samarqand/shared";
 import { createStudent, loginAdmin } from "./api";
 
-test("T-408: ustoz Sozlamalarda maʼlumotlarini yuklab oladi, fayl botga ham ketadi (BR-E01)", async ({
+test("T-409: ustoz Sozlamalarda maʼlumotlarini bitta Excel qilib oladi, fayl botga ham ketadi (BR-E01)", async ({
   page,
   request,
 }) => {
@@ -21,10 +20,12 @@ test("T-408: ustoz Sozlamalarda maʼlumotlarini yuklab oladi, fayl botga ham ket
     page.waitForRequest((r) => r.url().includes("/api/admin/me/file?name=") && r.method() === "POST"),
     page.getByRole("button", { name: "Yuklab olish" }).click(),
   ]);
-  expect(dl.suggestedFilename()).toMatch(/^malumotlar-\d{4}-\d{2}-\d{2}\.json$/);
+  expect(dl.suggestedFilename()).toMatch(/^malumotlar-\d{4}-\d{2}-\d{2}\.xlsx$/);
   expect(decodeURIComponent(new URL(sent.url()).searchParams.get("name") ?? "")).toBe(dl.suggestedFilename());
-  const file = transferFile.parse(JSON.parse(await readFile(await dl.path(), "utf8")));
-  expect(file.students.some((s) => s.fullName === "Koʻchirish Sinovi")).toBe(true);
+  // Varaqlar mazmuni transfer-book.test.ts da; bu yerda haqiqiy brauzer yasagan fayl butunligi
+  const book = await readFile(await dl.path());
+  expect(book.subarray(0, 2).toString()).toBe("PK");
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) expect(book.includes(`xl/worksheets/sheet${n}.xml`)).toBe(true);
   // e2e'da bot o'chiq: fayl server tekshiruvidan o'tgan, faqat yuborilmagan
   await expect(page.getByTestId("notice")).toContainText("Bot faylni yubora olmadi");
 });

@@ -4,28 +4,39 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { api } from "../../lib/api";
 import { saveAndSend } from "../../lib/send-file";
+import { XLSX_MIME } from "../../lib/xlsx-mime";
 import { Button, ErrorState, SkeletonList } from "../ui";
 
 const KEY = ["transfer"];
-const LABELS: [keyof TransferCounts, string][] = [
-  ["groups", "Guruhlar"],
-  ["students", "Oʻquvchilar"],
+/** Ustoz fayldan tugatganlarni ham qidiradi: ular alohida aytiladi */
+const LABELS: [keyof TransferCounts, string, ((c: TransferCounts) => string | false)?][] = [
+  ["groups", "Guruhlar", (c) => c.archivedGroups > 0 && `shundan arxivda ${formatSum(c.archivedGroups)}`],
+  ["students", "Oʻquvchilar", (c) => c.finished > 0 && `shundan tugatgan ${formatSum(c.finished)}`],
   ["parents", "Ota-onalar"],
   ["attendance", "Davomat belgilari"],
   ["payments", "Toʻlovlar"],
   ["results", "Test natijalari"],
 ];
 
+/** Excel yozuvchi kod faqat tugma bosilganda yuklanadi */
+async function downloadBook(): Promise<TransferCounts> {
+  const [{ name, counts, file }, { writeBook }, { transferSheets }] = await Promise.all([
+    api.post<TransferDownload>("/admin/transfer"),
+    import("../../lib/xlsx-book"),
+    import("../../lib/transfer-book"),
+  ]);
+  const data = writeBook(transferSheets(file));
+  saveAndSend(new Blob([data as BlobPart], { type: XLSX_MIME }), `${name}.xlsx`);
+  return counts;
+}
+
 /** T-408 (BR-E01): hamma ma'lumot bitta faylda. Faqat ustozda. Matnda fayl qayerga borishi aytilmaydi (Sanjar, 2026-12-26) */
 export function TransferSection() {
   const qc = useQueryClient();
   const counts = useQuery({ queryKey: KEY, queryFn: () => api.get<TransferCounts>("/admin/transfer") });
   const load = useMutation({
-    mutationFn: () => api.post<TransferDownload>("/admin/transfer"),
-    onSuccess: (d) => {
-      qc.setQueryData(KEY, d.counts);
-      saveAndSend(new Blob([JSON.stringify(d.file)], { type: "application/json" }), d.name);
-    },
+    mutationFn: downloadBook,
+    onSuccess: (c) => qc.setQueryData(KEY, c),
   });
   return (
     <>
@@ -49,8 +60,8 @@ export function TransferSection() {
       {counts.data && (
         <Block title="Faylga kiradi" flush testId="transfer-counts">
           <List label="Faylga kiradi">
-            {LABELS.map(([key, label]) => (
-              <Row key={key} title={label} value={formatSum(counts.data[key])} />
+            {LABELS.map(([key, label, sub]) => (
+              <Row key={key} title={label} sub={sub?.(counts.data)} value={formatSum(counts.data[key])} />
             ))}
           </List>
         </Block>
