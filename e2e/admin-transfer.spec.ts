@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { createStudent, loginAdmin } from "./api";
 
-test("T-409: ustoz Sozlamalarda maʼlumotlarini bitta Excel qilib oladi, fayl botga ham ketadi (BR-E01)", async ({
+test("T-409, T-410: ustoz Sozlamalarda maʼlumotlarini bitta Excel qilib oladi, fayl botga ham ketadi (BR-E01)", async ({
   page,
   request,
 }) => {
@@ -13,6 +13,8 @@ test("T-409: ustoz Sozlamalarda maʼlumotlarini bitta Excel qilib oladi, fayl bo
   await expect(box.getByRole("listitem").filter({ hasText: "Oʻquvchilar" })).toContainText(/[1-9]/);
   // Fayl qayerga borishi ustozga aytilmaydi (BR-E01)
   await expect(page.locator("body")).not.toContainText(/ustoz (platforma|bot)/i);
+  await expect(box.getByRole("listitem").filter({ hasText: "Yozishmalar" })).toBeVisible();
+  await expect(page.getByText("Parol va kirish kodlari kirmaydi")).toBeVisible();
   await page.screenshot({ path: "e2e/.results/admin-transfer.png", fullPage: true });
 
   const [dl, sent] = await Promise.all([
@@ -25,7 +27,8 @@ test("T-409: ustoz Sozlamalarda maʼlumotlarini bitta Excel qilib oladi, fayl bo
   // Varaqlar mazmuni transfer-book.test.ts da; bu yerda haqiqiy brauzer yasagan fayl butunligi
   const book = await readFile(await dl.path());
   expect(book.subarray(0, 2).toString()).toBe("PK");
-  for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) expect(book.includes(`xl/worksheets/sheet${n}.xml`)).toBe(true);
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9])
+    expect(book.includes(`xl/worksheets/sheet${n}.xml`)).toBe(true);
   // e2e'da bot o'chiq: fayl server tekshiruvidan o'tgan, faqat yuborilmagan
   await expect(page.getByTestId("notice")).toContainText("Bot faylni yubora olmadi");
 });

@@ -8,14 +8,28 @@ import { XLSX_MIME } from "../../lib/xlsx-mime";
 import { Button, ErrorState, SkeletonList } from "../ui";
 
 const KEY = ["transfer"];
-/** Ustoz fayldan tugatganlarni ham qidiradi: ular alohida aytiladi */
+const part = (word: string, n: number) => (n > 0 ? [`${word} ${formatSum(n)}`] : []);
+const among = (...parts: string[][]) => (parts.flat().length ? `shundan ${parts.flat().join(", ")}` : false);
+/** Ustoz fayldan tugatgan va o'chirilganlarni ham qidiradi: ular alohida aytiladi */
 const LABELS: [keyof TransferCounts, string, ((c: TransferCounts) => string | false)?][] = [
-  ["groups", "Guruhlar", (c) => c.archivedGroups > 0 && `shundan arxivda ${formatSum(c.archivedGroups)}`],
-  ["students", "Oʻquvchilar", (c) => c.finished > 0 && `shundan tugatgan ${formatSum(c.finished)}`],
+  [
+    "groups",
+    "Guruhlar",
+    (c) => among(part("arxivda", c.archivedGroups), part("oʻchirilgan", c.deletedGroups)),
+  ],
+  [
+    "students",
+    "Oʻquvchilar",
+    (c) => among(part("tugatgan", c.finished), part("oʻchirilgan", c.deletedStudents)),
+  ],
   ["parents", "Ota-onalar"],
   ["attendance", "Davomat belgilari"],
-  ["payments", "Toʻlovlar"],
+  ["payments", "Toʻlovlar", (c) => among(part("rad etilgan yoki oʻchirilgan", c.voidPayments))],
   ["results", "Test natijalari"],
+  ["messages", "Yozishmalar"],
+  ["aiMessages", "AI suhbat xabarlari"],
+  ["broadcasts", "Eʼlonlar"],
+  ["subscriptions", "Obunalar"],
 ];
 
 /** Excel yozuvchi kod faqat tugma bosilganda yuklanadi */
@@ -67,7 +81,10 @@ export function TransferSection() {
         </Block>
       )}
       <div className="px-4 md:px-0">
-        <Note>Faylda ism va telefon raqamlari bor, begonaga bermang. Parol va yozishmalar kirmaydi.</Note>
+        <Note>
+          Faylda ism, telefon raqamlari va yozishmalar bor, begonaga bermang. Parol va kirish kodlari
+          kirmaydi.
+        </Note>
       </div>
     </>
   );

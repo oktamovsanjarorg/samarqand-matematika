@@ -46,15 +46,18 @@ async function filled() {
   await f.prisma.parentLink.create({ data: { ...link, status: "APPROVED" } });
   const pay = { userId: s.id, planId, amountUzs: 450_000, method: "CASH" as const };
   const ok = await f.prisma.payment.create({
-    data: { ...pay, status: "APPROVED", payerNote: "maxfiy-izoh", receiptPath: "maxfiy-chek.jpg" },
+    data: { ...pay, status: "APPROVED", payerNote: "Dadasi berdi", receiptPath: "maxfiy-chek.jpg" },
   });
-  await f.prisma.payment.create({ data: { ...pay, status: "REJECTED" } });
+  await f.prisma.payment.create({ data: { ...pay, status: "REJECTED", reviewNote: "Chek boshqa" } });
   const span = { startsAt: DAY, endsAt: new Date("2027-01-07T00:00:00Z") };
   await f.prisma.subscription.create({ data: { userId: s.id, planId, paymentId: ok.id, ...span } });
   await f.prisma.attendance.create({
     data: { userId: s.id, groupId, date: DAY, status: "LATE", homework: "PARTIAL", note: "Daftari yoʻq" },
   });
-  await f.prisma.directMessage.create({ data: { userId: s.id, text: "maxfiy-xabar", direction: "IN" } });
+  const text = "Rahmat! t.me/bot?start=p_maxfiy-kod va https://x.uz/kirish?token=maxfiy.";
+  await f.prisma.directMessage.create({ data: { userId: s.id, text, direction: "IN" } });
+  const messages = { create: { role: "USER" as const, text: "2x = 4?" } };
+  await f.prisma.tutorChat.create({ data: { userId: s.id, mode: "FREE", messages } });
   const row = { line: 1, name: "Q", answers: "cw", correct: 1, wrong: 1, blank: 0, percent: 50, score: 1 };
   const t = await f.prisma.offlineTest.create({
     data: {
@@ -80,7 +83,7 @@ describe("T-408, T-409 maʼlumotlar fayli (BR-E01)", () => {
     expect(await f.prisma.auditLog.count({ where: { actorId: s.id, action: "transfer.download" } })).toBe(0);
   });
 
-  it("BR-E01: hamma yozuv kelishilgan shaklda, sir va yozishmalarsiz", async () => {
+  it("BR-E01: hamma yozuv kelishilgan shaklda, kirish kodi va token matnda ham yo'q", async () => {
     const { s, p, groupId, payId } = await filled();
     const { name, file } = await download();
     expect(name).toMatch(/^malumotlar-\d{4}-\d{2}-\d{2}$/);
@@ -95,17 +98,27 @@ describe("T-408, T-409 maʼlumotlar fayli (BR-E01)", () => {
       expect.objectContaining({ id: p.id, telegramId: String(p.telegramId), phone: "+998900000001" }),
     ]);
     const pays = file.payments.filter((x) => x.studentId === s.id);
-    expect(pays).toEqual([expect.objectContaining({ id: payId, amount: 450_000, method: "CASH" })]);
-    expect(new Date(pays[0]?.startsAt ?? "")).toEqual(DAY);
+    const ok = pays.find((x) => x.id === payId);
+    expect(pays).toHaveLength(2);
+    expect(ok).toMatchObject({ amount: 450_000, method: "CASH", status: "APPROVED", note: "Dadasi berdi" });
+    expect(pays.find((x) => x !== ok)).toMatchObject({ status: "REJECTED", note: "Chek boshqa" });
+    expect(new Date(ok?.startsAt ?? "")).toEqual(DAY);
     expect(file.attendance.filter((x) => x.studentId === s.id)).toEqual([
       {
         ...{ studentId: s.id, groupId, date: "2026-12-07", status: "LATE" },
-        ...{ homework: "PARTIAL", note: "Daftari yoʻq" },
+        ...{ homework: "PARTIAL", note: "Daftari yoʻq", markedBy: null, deletedAt: null },
       },
     ]);
     expect(file.results.filter((x) => x.studentId === s.id)).toEqual([
       expect.objectContaining({ title: "Sinov 1", date: "2026-12-07", correct: 1, questions: 2 }),
     ]);
+    expect(file.messages.filter((x) => x.userId === s.id).map((x) => x.text)).toEqual([
+      "Rahmat! t.me/bot?start=*** va https://x.uz/kirish?token=***.",
+    ]);
+    expect(file.aiMessages.filter((x) => x.userId === s.id)).toMatchObject([
+      { role: "USER", text: "2x = 4?" },
+    ]);
+    expect(file.subscriptions.filter((x) => x.studentId === s.id)).toMatchObject([{ paymentId: payId }]);
     expect(JSON.stringify(file)).not.toContain("maxfiy");
   });
 

@@ -12,48 +12,69 @@ const person = { telegramId: null, firstName: "A", lastName: null, username: nul
 const student = (id: string, x: Partial<TransferFile["students"][number]> = {}) => ({
   ...{ id, ...person, isBlocked: false, fullName: null, accepted: true, access: "AUTO" as const },
   ...{ groupId: null, lastGroup: null, joinedAt: null, discountPct: null, discountUzs: null, createdAt: at },
+  ...{ blockedReason: null, parentPhones: [], lastSeenAt: null, deletedAt: null },
   ...x,
 });
 const group = (id: string, isActive: boolean) => ({
   ...{ id, name: id, schedule: null, priceUzs: null, isActive, createdAt: at },
+  ...{ billingMode: null, billingDay: null, termEndsAt: null, deletedAt: null },
 });
 const pay = (id: string, studentId: string) => ({
   ...{ id, studentId, amount: 1000, method: "CASH" as const, paidAt: at, startsAt: null, endsAt: null },
+  ...{ status: "APPROVED" as const, note: null, deletedAt: null },
 });
 const file: TransferFile = {
   ...{ format: TRANSFER_FORMAT, exportedAt: at, planPriceUzs: null },
-  groups: [group("g", true), group("eski", false)],
+  groups: [group("g", true), group("eski", false), { ...group("ochgan", false), deletedAt: at }],
   students: [
     student("guruhda", { groupId: "g" }),
     student("arxivda", { groupId: "eski" }),
     student("chiqqan", { lastGroup: { id: "ochirilgan", name: "Oʻchirilgan guruh" } }),
     student("tolagan"),
+    student("ochirilgan", { deletedAt: at, accepted: false }),
     student("yozuvsiz"),
     student("begona", { accepted: false, groupId: "g" }),
   ],
-  parents: ["guruhda", "tolagan", "begona"].map((studentId) => ({ id: "ota", studentId, ...person })),
-  payments: [pay("1", "tolagan"), pay("2", "begona")],
+  parents: ["guruhda", "tolagan", "begona"].map((studentId) => ({
+    ...{ id: "ota", studentId, ...person },
+    ...{ status: "APPROVED" as const, createdAt: at, deletedAt: null },
+  })),
+  payments: [
+    pay("1", "tolagan"),
+    pay("2", "begona"),
+    { ...pay("3", "ochirilgan"), deletedAt: at },
+    { ...pay("4", "tolagan"), status: "REJECTED" },
+  ],
   attendance: [
     {
       ...{ studentId: "guruhda", groupId: "g", date: "2026-12-07", status: "PRESENT" as const },
-      ...{ homework: null, note: null },
+      ...{ homework: null, note: null, markedBy: null, deletedAt: null },
     },
   ],
-  results: [{ id: "r", studentId: "begona", title: "T", date: "2026-12-07", correct: 1, questions: 2 }],
+  results: [
+    {
+      ...{ id: "r", testId: "t", studentId: "begona", name: "A", title: "T", date: "2026-12-07" },
+      ...{ published: true, correct: 1, wrong: 1, blank: 0, questions: 2, score: 1, grade: null },
+      ...{ answers: "cw", deletedAt: null },
+    },
+  ],
+  ...{ others: [], subscriptions: [], followUps: [], attempts: [], messages: [], broadcasts: [] },
+  ...{ deliveries: [], aiMessages: [], lessons: [], plans: [], salaries: [] },
 };
 
 describe("T-408 maʼlumotlar fayli (BR-E01)", () => {
   it("BR-E01: arxiv guruhdagi va guruhdan chiqqan oʻquvchi tugatgan, begona va oʻqimagan esa yoʻq", () => {
     expect(Object.fromEntries(transferStatuses(file))).toEqual({
       ...{ guruhda: "STUDYING", arxivda: "ARCHIVED", chiqqan: "LEFT", tolagan: "LEFT" },
-      ...{ yozuvsiz: "NONE", begona: "NONE" },
+      ...{ yozuvsiz: "NONE", begona: "NONE", ochirilgan: "DELETED" },
     });
   });
 
   it("BR-E01: sonlar Excel qatorlariga teng, ikki farzandli ota-ona bitta", () => {
     expect(transferCounts(file)).toEqual({
-      ...{ groups: 2, archivedGroups: 1, students: 4, finished: 3 },
-      ...{ parents: 1, attendance: 1, payments: 2, results: 1 },
+      ...{ groups: 3, archivedGroups: 1, deletedGroups: 1, students: 5, finished: 3, deletedStudents: 1 },
+      ...{ parents: 1, attendance: 1, payments: 4, voidPayments: 2, results: 1 },
+      ...{ messages: 0, aiMessages: 0, broadcasts: 0, subscriptions: 0 },
     });
   });
 
