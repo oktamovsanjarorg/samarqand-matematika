@@ -3,6 +3,7 @@ import type { SalaryMonth, SalaryPaid, SalaryPayInput, SalaryRow } from "@samarq
 import { AuditService } from "../audit/audit.service";
 import { personName, PERSON_SELECT } from "../common/person";
 import { PrismaService } from "../prisma/prisma.service";
+import { trashRecord } from "../trash/trash-people";
 
 const PAID_SELECT = { id: true, month: true, amountUzs: true, note: true, paidAt: true } as const;
 const toPaid = (p: { id: string; month: string; amountUzs: number; note: string | null; paidAt: Date }) =>
@@ -80,9 +81,18 @@ export class SalariesService {
 
   /** Xato chiqarilgan oylikni bekor qilish */
   async cancel(actorId: string, id: string): Promise<void> {
-    const p = await this.prisma.staffSalary.findUnique({ where: { id }, select: { month: true } });
-    if (!p) throw new NotFoundException("Oylik topilmadi");
-    await this.prisma.staffSalary.delete({ where: { id } });
+    const row = await this.prisma.staffSalary.findUnique({
+      where: { id },
+      include: { staff: { select: PERSON_SELECT } },
+    });
+    if (!row) throw new NotFoundException("Oylik topilmadi");
+    const { staff, ...p } = row;
+    const title = `${personName(staff)} · ${p.month}`;
+    const data = { salary: p };
+    await this.prisma.$transaction([
+      trashRecord(this.prisma, { actorId, entity: "Salary", entityId: id, title, data }),
+      this.prisma.staffSalary.delete({ where: { id } }),
+    ]);
     await this.audit.log({
       actorId,
       action: "salary.cancel",

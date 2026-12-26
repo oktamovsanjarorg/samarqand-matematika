@@ -144,8 +144,9 @@ export class AdminQuestionsService {
             ? "Savol haftalik yoki mock testda bor: avval testdan olib tashlang"
             : "Savol testlarda ishlatilgan: oʻchirish oʻrniga nashrdan oling",
       });
+    const chats = await this.prisma.tutorChat.findMany({ where: { questionId: id }, select: { id: true } });
     await this.prisma.$transaction([
-      this.trash.record(actorId, "Question", row),
+      this.trash.record(actorId, "Question", { ...row, tutorChatIds: chats.map((c) => c.id) }),
       this.prisma.question.delete({ where: { id } }),
     ]);
     await this.audit.log({ actorId, action: "question.delete", entity: "Question", entityId: id });

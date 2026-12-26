@@ -1,5 +1,7 @@
 import type { Prisma } from "@samarqand/db";
 import { revokeShiftMs } from "../billing/period";
+import { trashRecord } from "../trash/trash-people";
+import { studentSnapshot } from "../trash/trash-student";
 
 type Tx = Prisma.TransactionClient;
 type Profile = {
@@ -20,11 +22,30 @@ async function dropClashes(tx: Tx, ids: { fromUser: string; toUser: string; from
     where: { userId: toUser },
     select: { groupId: true, date: true },
   });
-  if (marks.length) await tx.attendance.deleteMany({ where: { userId: fromUser, OR: marks } });
+  const sameDay = { userId: fromUser, OR: marks };
+  const attendance = marks.length ? await tx.attendance.findMany({ where: sameDay }) : [];
+  if (marks.length) await tx.attendance.deleteMany({ where: sameDay });
   const parents = await tx.parentLink.findMany({ where: { studentId: to }, select: { parentId: true } });
-  await tx.parentLink.deleteMany({
-    where: { studentId: from, parentId: { in: parents.map((p) => p.parentId) } },
-  });
+  const twice = { studentId: from, parentId: { in: parents.map((p) => p.parentId) } };
+  const links = await tx.parentLink.findMany({ where: twice });
+  await tx.parentLink.deleteMany({ where: twice });
+  return { attendance, links };
+}
+
+type Dropped = Awaited<ReturnType<typeof dropClashes>>;
+
+/**
+ * T-412: birlashtirishda o'chadigan qo'lda yozuv (ko'chmay qolganlari bilan) axlat qutisiga "o'quvchi"
+ * bo'lib tushadi: tiklansa alohida yozuv qaytadi, ko'chgan ma'lumot birlashgan hisobda qoladi.
+ */
+async function archiveManual(tx: Tx, ids: { actorId: string; fromUser: string }, dropped: Dropped) {
+  const snap = await studentSnapshot(tx, ids.fromUser);
+  if (!snap?.student) return;
+  snap.attendance.push(...dropped.attendance);
+  snap.student.parents.push(...dropped.links);
+  const title = `${snap.student.fullName ?? snap.firstName} (birlashtirilgan)`;
+  const entry = { entity: "Student" as const, entityId: ids.fromUser, title, data: snap };
+  await trashRecord(tx, { actorId: ids.actorId, ...entry });
 }
 
 /**
@@ -67,13 +88,18 @@ async function stackSubscriptions(tx: Tx, fromUser: string, toUser: string) {
  * qo'lda kiritilgan yozuv o'chiriladi. Telegram'li hisob allaqachon qabul qilingan bo'lsa, uning
  * qabul va kirish rejimi saqlanadi.
  */
-export async function mergeManualInto(tx: Tx, fromUser: string, toUser: string, from: Profile) {
+export async function mergeManualInto(
+  tx: Tx,
+  ids: { actorId: string; fromUser: string; toUser: string },
+  from: Profile,
+) {
+  const { fromUser, toUser } = ids;
   const to = await tx.studentProfile.upsert({
     where: { userId: toUser },
     update: {},
     create: { userId: toUser },
   });
-  await dropClashes(tx, { fromUser, toUser, from: from.id, to: to.id });
+  const dropped = await dropClashes(tx, { fromUser, toUser, from: from.id, to: to.id });
   await stackSubscriptions(tx, fromUser, toUser);
   const move = { where: { userId: fromUser }, data: { userId: toUser } };
   await tx.attendance.updateMany(move);
@@ -102,5 +128,6 @@ export async function mergeManualInto(tx: Tx, fromUser: string, toUser: string, 
         : { acceptedAt: from.acceptedAt, acceptedById: from.acceptedById, accessMode: from.accessMode }),
     },
   });
+  await archiveManual(tx, ids, dropped);
   await tx.user.delete({ where: { id: fromUser } });
 }

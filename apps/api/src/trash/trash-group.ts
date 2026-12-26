@@ -1,11 +1,12 @@
 import type { Prisma } from "@samarqand/db";
 
-type Tx = Prisma.TransactionClient;
+import { needFirst, type Tx } from "./trash-guard";
 
 /** Guruh axlat qutisida (T-261): a'zolar, ularning qo'shilgan vaqti, davomat va offline testlar */
 export interface GroupTrash {
   group: Prisma.GroupUncheckedCreateInput;
-  members: { id: string; groupJoinedAt: string | null }[];
+  /** userId T-412 dan oldingi nusxalarda yo'q */
+  members: { id: string; userId?: string; groupJoinedAt: string | null }[];
   attendance: Prisma.AttendanceCreateManyInput[];
   offlineTestIds: string[];
 }
@@ -14,7 +15,7 @@ export async function groupSnapshot(tx: Tx, id: string): Promise<GroupTrash | nu
   const g = await tx.group.findUnique({
     where: { id },
     include: {
-      students: { select: { id: true, groupJoinedAt: true } },
+      students: { select: { id: true, userId: true, groupJoinedAt: true } },
       attendance: true,
       offlineTests: { select: { id: true } },
     },
@@ -23,7 +24,11 @@ export async function groupSnapshot(tx: Tx, id: string): Promise<GroupTrash | nu
   const { students, attendance, offlineTests, ...group } = g;
   return {
     group,
-    members: students.map((s) => ({ id: s.id, groupJoinedAt: s.groupJoinedAt?.toISOString() ?? null })),
+    members: students.map((s) => ({
+      id: s.id,
+      userId: s.userId,
+      groupJoinedAt: s.groupJoinedAt?.toISOString() ?? null,
+    })),
     attendance,
     offlineTestIds: offlineTests.map((t) => t.id),
   };
@@ -35,6 +40,11 @@ export async function groupSnapshot(tx: Tx, id: string): Promise<GroupTrash | nu
  */
 export async function restoreGroup(tx: Tx, data: GroupTrash): Promise<void> {
   const groupId = data.group.id as string;
+  await needFirst(tx, [
+    ...data.attendance.map((a) => a.userId),
+    ...data.members.map((m) => m.userId),
+    ...data.offlineTestIds,
+  ]);
   await tx.group.create({ data: data.group });
   const free = await tx.studentProfile.findMany({
     where: { id: { in: data.members.map((m) => m.id) }, groupId: null },

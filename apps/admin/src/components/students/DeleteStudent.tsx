@@ -12,7 +12,6 @@ export function DeleteStudent({ s }: { s: AdminStudentRow }) {
       label="Oʻquvchini oʻchirish"
       testId="delete-student"
       path={`/admin/students/${s.id}`}
-      final={false}
       warning={
         <>
           «{s.fullName ?? s.telegramName}» test natijalari, toʻlovlari, davomati va ota-ona ulanishlari bilan

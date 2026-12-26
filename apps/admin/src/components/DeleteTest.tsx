@@ -23,8 +23,8 @@ export function DeleteTest({ kind, t }: { kind: keyof typeof KINDS; t: { id: str
         path={`${k.api}/${t.id}`}
         warning={
           <>
-            «{t.title}» oʻchiriladi, savollar bankda qoladi. Uni ishlaganlar boʻlsa oʻchirilmaydi: nashrdan
-            oling.
+            «{t.title}» axlat qutisiga tushadi, savollar bankda qoladi. Uni ishlaganlar boʻlsa oʻchirilmaydi:
+            nashrdan oling.
           </>
         }
         onDone={async () => {

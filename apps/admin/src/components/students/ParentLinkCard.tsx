@@ -20,7 +20,6 @@ function Unlink({ link, onDone }: { link: AdminParentLink; onDone: () => Promise
       label="Ota-onani ajratish"
       testId="unlink-parent"
       path={`/admin/parent-links/${link.id}`}
-      final={false}
       confirmLabel="Ha, ajratish"
       warning={
         <>

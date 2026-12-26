@@ -12,7 +12,6 @@ export function DeleteGroup({ g }: { g: AdminGroupDetail }) {
       label="Guruhni oʻchirish"
       testId="delete-group"
       path={`/admin/groups/${g.id}`}
-      final={false}
       warning={
         <>
           «{g.name}» oʻchiriladi.{" "}

@@ -11,6 +11,8 @@ import { PrismaService } from "../prisma/prisma.service";
 import { personName, PERSON_SELECT } from "../common/person";
 import { scoreOf } from "./weekly-views";
 import { RANKED } from "../common/ranked";
+import { trashRecord } from "../trash/trash-people";
+import { weeklySnapshot } from "../trash/trash-tests";
 
 const ROW_SELECT = {
   id: true,
@@ -128,8 +130,13 @@ export class AdminWeeklyService {
   async remove(actorId: string, id: string) {
     if (await this.prisma.weeklyAttempt.count({ where: { weeklyTestId: id } }))
       throw new ConflictException("Testni ishlaganlar bor: oʻchirib boʻlmaydi, nashrdan oling");
-    const { count } = await this.prisma.weeklyTest.deleteMany({ where: { id } });
-    if (!count) throw new NotFoundException("Test topilmadi");
+    await this.prisma.$transaction(async (tx) => {
+      const data = await weeklySnapshot(tx, id);
+      if (!data) throw new NotFoundException("Test topilmadi");
+      const { title } = data.test;
+      await trashRecord(tx, { actorId, entity: "WeeklyTest", entityId: id, title, data });
+      await tx.weeklyTest.delete({ where: { id } });
+    });
     await this.audit.log({ actorId, action: "weekly.delete", entity: "WeeklyTest", entityId: id });
   }
 

@@ -98,8 +98,8 @@ export class AdminQuickController {
   }
 
   @Delete(":id/pages/:n")
-  removePage(@Param("id") id: string, @Param("n", ParseIntPipe) n: number) {
-    return this.quick.removePage(id, n);
+  removePage(@CurrentUser() u: JwtUser, @Param("id") id: string, @Param("n", ParseIntPipe) n: number) {
+    return this.quick.removePage(u.sub, id, n);
   }
 
   @Get(":id/pages/:n")

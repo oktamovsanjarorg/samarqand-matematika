@@ -14,6 +14,8 @@ import { MediaStore, sniffImage } from "../storage/media-store";
 import { QuickAudience } from "./quick-audience";
 import { QuickRegrade } from "./quick-regrade";
 import { asBank, asKey, asSections, iso, keyMissing, windowOf } from "./quick-views";
+import { trashRecord } from "../trash/trash-people";
+import { quickSnapshot } from "../trash/trash-tests";
 
 export const MAX_PAGES = 40;
 
@@ -200,8 +202,13 @@ export class AdminQuickService {
 
   async remove(actorId: string, id: string): Promise<void> {
     const t = await this.row(id);
-    await this.prisma.quickTest.delete({ where: { id } });
-    await Promise.all(t.pages.map((p) => this.media.remove(p)));
+    // T-412: natijalar, qoralamalar va AI tahlili bilan axlat qutisiga; rasm fayllari diskda qoladi
+    await this.prisma.$transaction(async (tx) => {
+      const data = await quickSnapshot(tx, id);
+      if (!data) throw new NotFoundException("Test topilmadi");
+      await trashRecord(tx, { actorId, entity: "QuickTest", entityId: id, title: t.title, data });
+      await tx.quickTest.delete({ where: { id } });
+    });
     await this.audit.log({
       actorId,
       action: "quick.delete",
@@ -222,13 +229,17 @@ export class AdminQuickService {
     return { pageCount: u.pages.length };
   }
 
-  async removePage(id: string, n: number): Promise<{ pageCount: number }> {
+  async removePage(actorId: string, id: string, n: number): Promise<{ pageCount: number }> {
     const t = await this.row(id);
     const path = t.pages[n - 1];
     if (!path) throw new NotFoundException("Sahifa topilmadi");
     const pages = t.pages.filter((_, i) => i !== n - 1);
-    await this.prisma.quickTest.update({ where: { id }, data: { pages } });
-    await this.media.remove(path);
+    const title = `${t.title} · ${n}-sahifa`;
+    const data = { testId: id, path, index: n - 1 };
+    await this.prisma.$transaction([
+      trashRecord(this.prisma, { actorId, entity: "QuickPage", entityId: `${id}:${path}`, title, data }),
+      this.prisma.quickTest.update({ where: { id }, data: { pages } }),
+    ]);
     return { pageCount: pages.length };
   }
 

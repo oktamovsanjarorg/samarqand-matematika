@@ -13,6 +13,8 @@ import { PrismaService } from "../prisma/prisma.service";
 import { quoteContext, quoteOf } from "./payment-quote";
 import { PlansService } from "./plans.service";
 import { MediaStore, sniffImage } from "../storage/media-store";
+import { trashRecord } from "../trash/trash-people";
+import { PERSON_SELECT, personName } from "../common/person";
 
 export const MY_PAYMENT_SELECT = {
   id: true,
@@ -155,13 +157,19 @@ export class PaymentsService {
 
   /** Noto'g'ri rasm yuborilgan bo'lsa, tekshirilguncha o'quvchi o'zi bekor qiladi; ota-ona faqat o'zinikini */
   async cancel(userId: string, id: string, by?: string): Promise<void> {
-    const p = await this.prisma.payment.findFirst({
-      where: { id, userId, ...(by ? { submittedById: by } : {}) },
-      select: { receiptPath: true },
+    // T-412: chek axlat qutisiga tushadi, rasmi diskda qoladi
+    await this.prisma.$transaction(async (tx) => {
+      const p = await tx.payment.findFirst({
+        where: { id, userId, ...(by ? { submittedById: by } : {}) },
+        include: { user: { select: PERSON_SELECT } },
+      });
+      if (!p) throw new NotFoundException("Toʻlov topilmadi");
+      const { user, ...payment } = p;
+      const title = `${personName(user)} · ${formatSum(payment.amountUzs)} soʻm`;
+      const actorId = by ?? userId;
+      await trashRecord(tx, { actorId, entity: "Payment", entityId: id, title, data: { payment } });
+      const { count } = await tx.payment.deleteMany({ where: { id, status: "PENDING" } });
+      if (!count) throw new ConflictException("Chek allaqachon tekshirilgan");
     });
-    if (!p) throw new NotFoundException("Toʻlov topilmadi");
-    const { count } = await this.prisma.payment.deleteMany({ where: { id, status: "PENDING" } });
-    if (!count) throw new ConflictException("Chek allaqachon tekshirilgan");
-    await this.receipts.remove(p.receiptPath);
   }
 }

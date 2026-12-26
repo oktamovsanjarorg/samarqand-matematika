@@ -106,7 +106,7 @@ function Danger({ t }: { t: AdminQuickTestDetail }) {
           path={`/admin/quick-tests/${t.id}`}
           warning={
             <>
-              «{t.title}» va uning {t.submitted} ta natijasi butunlay oʻchiriladi.
+              «{t.title}» {t.submitted} ta natijasi bilan axlat qutisiga tushadi, istalgan payt tiklanadi.
             </>
           }
           onDone={async () => {

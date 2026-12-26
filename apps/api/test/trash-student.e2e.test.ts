@@ -90,7 +90,10 @@ describe("o'quvchi axlat qutisida (T-262, BR-S08)", () => {
     expect(back.telegramId).toBe(s.telegramId);
     expect(back.student?.groupId).toBe(groupId);
     expect(await counts(s.id)).toEqual(before);
-    expect(await f.prisma.trashItem.count({ where: { id: item.id } })).toBe(0);
+    // T-412: nusxa o'chirilmaydi, ro'yxatdan yashiriladi
+    expect((await f.prisma.trashItem.findUniqueOrThrow({ where: { id: item.id } })).entity).toBe(
+      "Restored:Student",
+    );
   });
 
   it("T-262: shu orada guruh o'chgan bo'lsa o'quvchi guruhsiz qaytadi, davomati tiklanmaydi", async () => {
