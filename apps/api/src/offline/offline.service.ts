@@ -9,6 +9,7 @@ import {
   type OfflineFile,
   type OfflineImportInput,
   type OfflinePreview,
+  type OfflinePreviewInput,
   type OfflineScoring,
   type OfflineSection,
 } from "@samarqand/shared";
@@ -72,8 +73,9 @@ export class OfflineService {
     return { file, scaleMax, rasch, rows: matchRows(scored, await this.candidates(groupIds)) };
   }
 
-  async preview(csv: string, groupIds: string[], scoring: OfflineScoring): Promise<OfflinePreview> {
-    const { file, scaleMax, rasch, rows } = await this.graded(csv, groupIds, scoring);
+  async preview({ csv, groupIds, scoring, date }: OfflinePreviewInput): Promise<OfflinePreview> {
+    const formula = date ? offlineFormula(date) : undefined;
+    const { file, scaleMax, rasch, rows } = await this.graded(csv, groupIds, scoring, formula);
     return {
       format: file.format,
       exam: file.exam,
