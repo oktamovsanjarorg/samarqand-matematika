@@ -118,3 +118,32 @@ test("BR-QT02: telefon soati noto'g'ri bo'lsa ham vaqt serverdan olinadi, tugaga
   await page.clock.fastForward("21:00");
   await expect(page.getByTestId("quick-score")).toContainText("1/5");
 });
+
+test("BR-QT02, T-415: ustoz vaqtni uzaytirsa ilova ochiq turgan o'quvchida test o'zi topshirilib ketmaydi", async ({
+  page,
+  request,
+}) => {
+  const { admin, id } = await seedQuick(request);
+  const s = await createStudent(request, { fullName: "Uzaytirilgan Oquvchi", phone: "998901113310" });
+  await grantFree(request, admin, "Uzaytirilgan Oquvchi");
+  expect((await request.post(`${API}/admin/quick-tests/${id}/publish`, { headers: admin })).ok()).toBe(true);
+
+  await page.clock.install({ time: Date.now() });
+  await openAsTelegram(page, { id: s.tg, first_name: "Oquvchi" }, `/quick/${id}`);
+  await page.getByRole("button", { name: "Boshlash" }).click();
+  await page.getByRole("radio", { name: "1-savol: A" }).click();
+  await expect(page.getByTestId("save-state")).toHaveText("Saqlandi");
+
+  const t = await (await request.get(`${API}/admin/quick-tests/${id}`, { headers: admin })).json();
+  const { title, questionCount, sections, showAnswers } = t;
+  const data = { title, questionCount, sections, showAnswers, durationMin: 60 };
+  expect((await request.put(`${API}/admin/quick-tests/${id}`, { headers: admin, data })).ok()).toBe(true);
+
+  // Eski 20 daqiqa tugadi: ilova serverdagi yangi muddatni oladi, javob joyida
+  await page.clock.fastForward("21:00");
+  await expect(page.getByTestId("countdown")).toContainText(/Qolgan vaqt: (59|1:00):\d\d/);
+  await expect(page.getByRole("radio", { name: "1-savol: A" })).toBeChecked();
+  await page.getByRole("radio", { name: "2-savol: B" }).click();
+  await expect(page.getByTestId("save-state")).toHaveText("Saqlandi");
+  await page.screenshot({ path: "e2e/.results/miniapp-quick-extended.png" });
+});

@@ -11,10 +11,21 @@ import { MediaStore } from "../storage/media-store";
 import { QuickAudience } from "./quick-audience";
 import { QuickDraftService } from "./quick-draft.service";
 import { QuickRegrade } from "./quick-regrade";
-import { asAnswers, asBank, asSections, deadlineOf, iso, windowOf } from "./quick-views";
+import {
+  asAnswers,
+  asBank,
+  asKey,
+  asSections,
+  deadlineOf,
+  iso,
+  keyMissing,
+  resultOpen,
+  windowOf,
+} from "./quick-views";
 
 /** Muddat tugagach javob yozish uchun kichik zaxira (tarmoq kechikishi) */
 const GRACE_MS = 15_000;
+const NO_SCORE = { score: null, maxScore: null };
 
 /** O'quvchi tez testni topshiradi (T-338). Kalit kliyentga ketmaydi, vaqt server bo'yicha (BR-QT01, BR-QT02) */
 @Injectable()
@@ -38,6 +49,9 @@ export class QuickService {
     for (const t of tests) {
       if (!(await this.audience.canSee(userId, role, t.groupIds))) continue;
       const a = t.attempts[0];
+      // T-415 (BR-QT01): ustoz natijani yopgan yoki kalit hali chala bo'lsa ro'yxatda ham ball yo'q
+      const open = resultOpen(t, now) && !keyMissing(asKey(t.answerKey, t.questionCount));
+      const score = a && open ? { score: a.score, maxScore: a.maxScore } : NO_SCORE;
       out.push({
         id: t.id,
         title: t.title,
@@ -46,7 +60,7 @@ export class QuickService {
         window: windowOf(t, now),
         opensAt: iso(t.opensAt),
         closesAt: iso(t.closesAt),
-        attempt: a ? { id: a.id, submitted: !!a.submittedAt, score: a.score, maxScore: a.maxScore } : null,
+        attempt: a ? { id: a.id, submitted: !!a.submittedAt, ...score } : null,
       });
     }
     return out;
@@ -98,10 +112,16 @@ export class QuickService {
     const w = windowOf(t, now);
     if (w === "upcoming") throw new ConflictException("Test hali ochilmagan");
     if (w === "closed") throw new ConflictException("Test yopilgan");
-    const a = await this.prisma.quickAttempt.create({
-      data: { testId: id, userId, startedAt: now, deadlineAt: deadlineOf(now, t.durationMin, t.closesAt) },
-    });
-    return this.view(t, a);
+    // T-415: ikki marta bosilsa ikkinchisi ham shu urinishni oladi (xato emas)
+    const data = {
+      testId: id,
+      userId,
+      startedAt: now,
+      deadlineAt: deadlineOf(now, t.durationMin, t.closesAt),
+    };
+    await this.prisma.quickAttempt.createMany({ data: [data], skipDuplicates: true });
+    const where = { testId_userId: { testId: id, userId } };
+    return this.view(t, await this.prisma.quickAttempt.findUniqueOrThrow({ where }));
   }
 
   private async own(userId: string, attemptId: string) {

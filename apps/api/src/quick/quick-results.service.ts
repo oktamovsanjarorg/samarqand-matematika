@@ -13,7 +13,7 @@ import { RANKED } from "../common/ranked";
 import { PrismaService } from "../prisma/prisma.service";
 import { QuickDraftService } from "./quick-draft.service";
 import { gradeQuick } from "./quick-grade";
-import { asAnswers, asKey, asSections, windowOf } from "./quick-views";
+import { asAnswers, asKey, asSections, keyMissing, windowOf } from "./quick-views";
 
 /** Ism ro'yxatdagi to'liq ism bo'yicha (Telegram ismi emas), guruh bilan */
 const USER = {
@@ -21,6 +21,9 @@ const USER = {
   lastName: true,
   student: { select: { fullName: true, group: { select: { name: true } } } },
 } as const;
+
+/** T-415: nashrdan keyin savol qo'shilib, kaliti hali yozilmagan: ball hozircha noto'g'ri chiqardi */
+const FIXING = "Ustoz testni tuzatyapti, natija birozdan keyin chiqadi";
 
 /** Siyosat ruxsat beradimi; bermasa o'quvchiga tushuntirish */
 function allowed(p: QuickPolicy, closed: boolean, what: string): string | null {
@@ -57,9 +60,9 @@ export class QuickResultsService {
     if (!a.submittedAt) throw new ConflictException("Test hali topshirilmagan");
     const t = a.test;
     const closed = windowOf(t, new Date()) === "closed";
-    const resultHint = allowed(t.showResult, closed, "natijani");
-    const answersHint = allowed(t.showAnswers, closed, "javoblarni");
     const key = asKey(t.answerKey, t.questionCount);
+    const resultHint = allowed(t.showResult, closed, "natijani") ?? (keyMissing(key) ? FIXING : null);
+    const answersHint = allowed(t.showAnswers, closed, "javoblarni");
     const answers = asAnswers(a.answers);
     const grade = resultHint ? null : gradeQuick(asSections(t.sections), key, answers);
     return {
@@ -90,7 +93,8 @@ export class QuickResultsService {
       orderBy: [{ score: { sort: "desc", nulls: "last" } }, { submittedAt: "asc" }],
       include: { user: { select: USER } },
     });
-    let rank = 0;
+    // Teng ball — teng o'rin: o'quvchi ko'radigan o'rin bilan bir xil (T-415)
+    const scores = attempts.flatMap((a) => (a.submittedAt ? [a.score ?? 0] : []));
     const rows = attempts.map((a) => ({
       attemptId: a.id,
       userId: a.userId,
@@ -102,7 +106,7 @@ export class QuickResultsService {
       correct: a.correct,
       wrong: a.wrong,
       blank: a.blank,
-      rank: a.submittedAt ? ++rank : null,
+      rank: a.submittedAt ? scores.indexOf(a.score ?? 0) + 1 : null,
     }));
     const done = attempts.filter((a) => a.submittedAt && a.score !== null);
     const average = done.length
