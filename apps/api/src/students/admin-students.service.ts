@@ -58,7 +58,7 @@ const SELECT = {
   subscriptions: { orderBy: { endsAt: "desc" }, take: 1, select: { endsAt: true } },
 } as const;
 /** Sahifadagi "Oʻquvchilar/Ota-onalar" sonlari shu roʻyxatdan sanaladi: kesilsa sonlar yolgʻon chiqadi */
-const LIST_LIMIT = 2000;
+export const LIST_LIMIT = 2000;
 type Row = Prisma.UserGetPayload<{ select: typeof SELECT }>;
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);

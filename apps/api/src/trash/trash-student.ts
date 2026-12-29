@@ -66,6 +66,7 @@ async function restoreUser(tx: Tx, d: StudentTrash): Promise<void> {
       phone: d.phone,
       role: d.role,
       permissions: d.permissions,
+      salaryUzs: d.salaryUzs,
       isBlocked: d.isBlocked,
       blockedReason: d.blockedReason,
       lastSeenAt: d.lastSeenAt,
@@ -82,15 +83,21 @@ async function restoreUser(tx: Tx, d: StudentTrash): Promise<void> {
   const codeTaken = profile.parentCode
     ? await tx.studentProfile.count({ where: { parentCode: profile.parentCode } })
     : 0;
+  const groupId = keep(groups, profile.groupId);
   await tx.studentProfile.create({
     data: {
       ...profile,
-      groupId: keep(groups, profile.groupId),
-      groupJoinedAt: keep(groups, profile.groupId) ? profile.groupJoinedAt : null,
+      groupId,
       acceptedById: keep(users, profile.acceptedById),
       parentCode: codeTaken ? null : profile.parentCode,
     },
   });
+  // T-414 (BR-B13): yangi qatorda qo'shilgan kunni baza trigger'i "hozir" qiladi, asl kun alohida yoziladi
+  if (groupId)
+    await tx.studentProfile.update({
+      where: { id: profile.id },
+      data: { groupJoinedAt: profile.groupJoinedAt },
+    });
   const links = parents.filter((p) => users.has(p.parentId));
   await tx.parentLink.createMany({
     data: links.map((p) => ({ ...p, reviewedById: keep(users, p.reviewedById) })),
