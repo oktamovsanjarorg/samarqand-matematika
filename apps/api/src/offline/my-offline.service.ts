@@ -8,7 +8,7 @@ import {
 import type { Prisma } from "@samarqand/db";
 import type { JwtUser } from "../auth/decorators";
 import { PrismaService } from "../prisma/prisma.service";
-import { asRasch, asSections, day } from "./offline-views";
+import { asRasch, asSections, day, isProvisional } from "./offline-views";
 
 const RESULT = {
   id: true,
@@ -23,6 +23,8 @@ const RESULT = {
       date: true,
       questionCount: true,
       scaleMax: true,
+      scoring: true,
+      rasch: true,
     },
   },
 } as const;
@@ -39,6 +41,8 @@ type Rec = {
     date: Date;
     questionCount: number;
     scaleMax: number;
+    scoring: string;
+    rasch: Prisma.JsonValue;
   };
 };
 
@@ -73,6 +77,7 @@ export class MyOfflineService {
       grade: r.grade,
       place: above + 1,
       participants,
+      approx: isProvisional(t.scoring, t.rasch, t.questionCount),
     };
   }
 
@@ -117,7 +122,7 @@ export class MyOfflineService {
         wrong: true,
         blank: true,
         answers: true,
-        offlineTest: { select: { ...RESULT.offlineTest.select, sections: true, rasch: true } },
+        offlineTest: { select: { ...RESULT.offlineTest.select, sections: true } },
       },
     });
     if (!r) throw new NotFoundException("Natija topilmadi");

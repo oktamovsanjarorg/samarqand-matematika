@@ -1,7 +1,7 @@
 import {
-  abilityScore,
   calibrate,
   difficultyWeights,
+  milliyScore,
   RASCH_MIN_SAMPLE,
   type Response01,
 } from "@samarqand/math";
@@ -72,7 +72,7 @@ export function scoreOffline(
   const w = calibrated ? difficultyWeights(b) : b.map(() => 1);
   const rows = answers.map((a, i) => {
     const c = counts(a);
-    const score = abilityScore(matrix[i] ?? [], w, t.scaleMax);
+    const score = milliyScore(matrix[i] ?? [], w, t.scaleMax);
     return { ...c, percent: L ? r1((c.correct / L) * 100) : 0, score, grade: gradeOf(score, t.grades) };
   });
   const n = answers.length || 1;

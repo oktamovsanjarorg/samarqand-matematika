@@ -1,11 +1,17 @@
 import {
-  abilityScore,
   calibrate,
   difficultyWeights,
+  milliyScore,
   RASCH_MIN_SAMPLE,
   type Response01,
 } from "@samarqand/math";
-import { approxScaled, examMaxRaw, type ExamTemplateInput } from "@samarqand/shared";
+import {
+  approxScaled,
+  examMaxRaw,
+  examQuestionCount,
+  MILLIY_PRESET,
+  type ExamTemplateInput,
+} from "@samarqand/shared";
 
 export interface ScoredAttempt {
   id: string;
@@ -25,24 +31,39 @@ export interface MockScores {
 }
 
 /**
+ * Kalibrlanmagan (dastlabki) ball (BR-M05): Milliy sertifikat shkalasida hamma savol teng og'irlikda;
+ * boshqa shkalali shablonda xom ball ulushi × shkala.
+ */
+export function provisionalScaled(t: ExamTemplateInput, raw: number, correct: number): number {
+  if (t.scaleMax !== MILLIY_PRESET.scaleMax) return approxScaled(raw, examMaxRaw(t.sections), t.scaleMax);
+  const row = Array.from({ length: examQuestionCount(t.sections) }, (_, i): Response01 =>
+    i < correct ? 1 : 0,
+  );
+  return milliyScore(
+    row,
+    row.map(() => 1),
+    t.scaleMax,
+  );
+}
+
+/**
  * Yopilishdagi shkala balli (BR-M05): topshirganlar yetarli bo'lsa Rasch (savol qiyinligi og'irligi bilan
- * mutlaq ball), aks holda xom ball ulushi × shkala
+ * mutlaq ball, dastlabkisidan past bo'lmaydi), aks holda dastlabki ball
  */
 export function scoreMock(t: ExamTemplateInput, attempts: ScoredAttempt[]): MockScores {
   const sample = attempts.filter((a) => !a.staff);
   if (sample.length < RASCH_MIN_SAMPLE) {
-    const max = examMaxRaw(t.sections);
-    return {
-      raschN: null,
-      b: null,
-      scaled: new Map(attempts.map((a) => [a.id, approxScaled(a.raw, max, t.scaleMax)])),
-    };
+    const scaled = attempts.map((a) => {
+      const correct = a.row.filter((x) => x === 1).length;
+      return [a.id, provisionalScaled(t, a.raw, correct)] as const;
+    });
+    return { raschN: null, b: null, scaled: new Map(scaled) };
   }
   const b = calibrate(sample.map((a) => a.row));
   const w = difficultyWeights(b);
   return {
     raschN: sample.length,
     b,
-    scaled: new Map(attempts.map((a) => [a.id, abilityScore(a.row, w, t.scaleMax)])),
+    scaled: new Map(attempts.map((a) => [a.id, milliyScore(a.row, w, t.scaleMax)])),
   };
 }

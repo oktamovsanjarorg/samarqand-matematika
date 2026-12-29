@@ -8,6 +8,7 @@ import {
   offlineResultRetracted,
   offlineResultText,
 } from "../notify/messages";
+import { isProvisional } from "./offline-views";
 import { previousResult } from "./previous-result";
 import { NotifyService } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -86,6 +87,9 @@ export class OfflineRankingService {
         publishedAt: true,
         date: true,
         scaleMax: true,
+        scoring: true,
+        rasch: true,
+        questionCount: true,
         results: { select: { id: true, userId: true, score: true, grade: true, notifiedAt: true } },
       },
     });
@@ -104,6 +108,7 @@ export class OfflineRankingService {
         grade: r.grade,
         place: place(r.score),
         participants: t.results.length,
+        approx: isProvisional(t.scoring, t.rasch, t.questionCount),
       };
       const button = this.notify.appButton("Natijani ochish", `offline/${r.id}`);
       if (await this.notify.toUser(r.userId, offlineResultText(t.title, msg), button)) students++;

@@ -8,8 +8,8 @@ import { Badge } from "../ui";
 import { StudentLink } from "../BackNav";
 
 const METHOD = {
-  OPEN: { label: "Oyna ochiq: taxminiy", tone: "hint" },
-  APPROX: { label: "Taxminiy (topshirgan 30 dan kam)", tone: "hint" },
+  OPEN: { label: "Oyna ochiq: dastlabki", tone: "hint" },
+  APPROX: { label: "Dastlabki (topshirgan 30 dan kam)", tone: "hint" },
   RASCH: { label: "Rasch", tone: "success" },
 } as const;
 

@@ -44,7 +44,7 @@ export function mockParentCard(
     value: `${r.scaled}/${r.scaleMax}`,
     tone: toneOf(p),
     note:
-      [r.grade ? `daraja ${r.grade}` : null, r.approx ? "taxminiy" : null].filter(Boolean).join(" · ") ||
+      [r.grade ? `daraja ${r.grade}` : null, r.approx ? "dastlabki" : null].filter(Boolean).join(" · ") ||
       undefined,
     percent: p,
   };

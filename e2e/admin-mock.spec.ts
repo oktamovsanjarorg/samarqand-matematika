@@ -62,7 +62,7 @@ test("T-053b, T-076, T-112, T-113: ustoz mock natijalarini bo'limlar bo'yicha ko
   await loginAdmin(page, request, `mocks/${m.id}`);
   const results = page.getByTestId("mock-results");
   await expect(results).toContainText("Natijalar · topshirgan: 1");
-  await expect(results).toContainText("Oyna ochiq: taxminiy");
+  await expect(results).toContainText("Oyna ochiq: dastlabki");
   const row = results.getByTestId("mock-result-row").filter({ hasText: "Natija Mockchi" });
   await expect(row).toContainText("50/75");
   await expect(row).toContainText("C");
@@ -89,7 +89,7 @@ test("T-053b, T-076, T-112, T-113: ustoz mock natijalarini bo'limlar bo'yicha ko
   await expect(page.getByTestId("card-status")).toContainText("Ustoz bepul ochgan");
   await page.getByRole("tab", { name: "Natija" }).click();
   const mocks = page.getByTestId("card-mocks");
-  await expect(mocks.getByRole("listitem").first()).toContainText(`${m.body.title}50/75Ctaxminiy`);
+  await expect(mocks.getByRole("listitem").first()).toContainText(`${m.body.title}50/75Cdastlabki`);
   await mocks.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "e2e/.results/admin-card-mocks.png" });
 });

@@ -49,7 +49,7 @@ function Score({ t, prev }: { t: AdminOfflineTestDetail; prev?: Previous }) {
   const sub =
     t.scoring === "PLAIN"
       ? "Oddiy hisob: har toʻgʻri javob 1 ball"
-      : `Milliy sertifikat (Rasch), ${t.scaleMax} ballik shkala`;
+      : `Milliy sertifikat (Rasch), ${t.scaleMax} ballik shkala${t.rasch.calibrated ? "" : ", dastlabki ball"}`;
   return (
     <Hero
       testId="offline-tiles"

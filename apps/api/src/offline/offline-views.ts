@@ -154,3 +154,7 @@ export const asRasch = (v: unknown, questionCount: number): OfflineRasch =>
         n: 0,
         items: Array.from({ length: questionCount }, (_, i) => ({ q: i + 1, b: 0, w: 1, correctPct: 0 })),
       };
+
+/** BR-M05: Milliy sertifikat hisobi kalibrlanmagan (qatnashchi 30 dan kam) */
+export const isProvisional = (scoring: string, rasch: unknown, questionCount: number) =>
+  scoring !== "PLAIN" && !asRasch(rasch, questionCount).calibrated;

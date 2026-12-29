@@ -80,6 +80,7 @@ test("T-181, T-264, BR-G04: ustoz Q1..Qn jadvalini yuklaydi, tekshiradi, saqlayd
   await importPaper(page, request, t, csv);
   await expect(page.getByText("3/3 moslangan")).toBeVisible();
   await expect(page.getByTestId("offline-sections")).toContainText("Algebra");
+  await expect(page.getByTestId("offline-tiles")).toContainText("dastlabki ball");
   await page.screenshot({ path: "e2e/.results/admin-offline-overview.png", fullPage: true });
   await page.getByRole("tab", { name: "Oʻquvchilar" }).click();
   await expect(page.getByTestId("offline-row").first()).toContainText("100%");

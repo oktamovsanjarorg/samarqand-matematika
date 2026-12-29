@@ -40,6 +40,8 @@ test("T-181, T-184: o'quvchi offline natijasini ball, o'rin, fan bo'limlari va h
   await page.screenshot({ path: "e2e/.results/miniapp-offline.png", fullPage: true });
   await card.click();
   await expect(page.getByTestId("offline-summary")).toContainText("2 kishidan 2-oʻrin");
+  // BR-M05: 30 dan kam qatnashchi, ball "dastlabki"
+  await expect(page.getByTestId("offline-summary")).toContainText("dastlabki ball");
   const sections = page.getByTestId("offline-sections");
   await expect(sections).toContainText("Algebra");
   await expect(sections).toContainText("1/2");

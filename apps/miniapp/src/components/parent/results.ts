@@ -19,7 +19,7 @@ export function placeOf(r: ChildResultRow, s: ChildSummary) {
 /** Mock va qog'ozdagi testda daraja ham bor; qatnashchi kam mockda u taxminiy (BR-M05) */
 function gradeOf(r: ChildResultRow, s: ChildSummary) {
   const mock = s.mocks.find((m) => `mock-${m.id}` === r.key);
-  if (mock?.grade) return `${mock.grade} daraja${mock.approx ? " (taxminiy)" : ""}`;
+  if (mock?.grade) return `${mock.grade} daraja${mock.approx ? " (dastlabki)" : ""}`;
   const grade = s.offline.find((o) => `offline-${o.id}` === r.key)?.grade;
   return grade ? `${grade} daraja` : null;
 }

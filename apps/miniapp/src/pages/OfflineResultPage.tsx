@@ -33,6 +33,7 @@ function Score({ r }: { r: StudentOfflineDetail }) {
       <p className="text-sub">
         {num(r.percent)}%{r.grade ? ` · daraja ${r.grade}` : ""} · {r.correct} toʻgʻri · {r.wrong} xato ·{" "}
         {r.blank} boʻsh
+        {r.approx && " · dastlabki ball (ishtirokchilar kam)"}
       </p>
     </ScoreHero>
   );

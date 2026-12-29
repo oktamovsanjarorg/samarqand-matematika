@@ -39,9 +39,9 @@ test("BR-M05, BR-M06, T-114: o'quvchi mockni vaqt bilan yechadi, natija yopilgac
   expect(closed.ok()).toBe(true);
   await page.reload();
   const score = page.getByTestId("mock-score");
-  await expect(score).toContainText("25/75");
+  await expect(score).toContainText("50/75");
   await expect(score).toContainText("Daraja: C");
-  await expect(score).toContainText("Xom ball 1.5/4.5 · taxminiy baho");
+  await expect(score).toContainText("Xom ball 1.5/4.5 · dastlabki ball");
   await expect(page.getByTestId("mock-sections")).toContainText("Yopiq savollar1/11.5/1.5");
   await expect(page.getByTestId("mock-sections")).toContainText("Ochiq javob0/10/3");
   const items = page.getByTestId("result-item");
@@ -49,7 +49,7 @@ test("BR-M05, BR-M06, T-114: o'quvchi mockni vaqt bilan yechadi, natija yopilgac
   await expect(items.nth(1)).toContainText("Ochiq javob · 0 ball");
   await page.screenshot({ path: "e2e/.results/miniapp-mock-result.png", fullPage: true });
   await page.getByRole("link", { name: "Mocklar" }).click();
-  await expect(row).toContainText("Natija: 25 · C");
+  await expect(row).toContainText("Natija: 50 · C");
 
   // T-114: tasdiqlangan ota-ona kabinetida ham mock natijasi
   const parent = await requestParentLink(request, s.tg, "998935550311");
@@ -66,9 +66,9 @@ test("BR-M05, BR-M06, T-114: o'quvchi mockni vaqt bilan yechadi, natija yopilgac
   await page.getByTestId("child").getByRole("tab", { name: "Testlar" }).click();
   const mock = page.getByTestId("child").getByTestId("child-mock");
   await expect(mock).toContainText(m.body.title);
-  await expect(mock).toContainText("25/75");
+  await expect(mock).toContainText("50/75");
   await expect(mock).toContainText("C daraja");
-  await expect(mock).toContainText("taxminiy");
+  await expect(mock).toContainText("dastlabki");
   await mock.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "e2e/.results/miniapp-parent-mock.png" });
 });

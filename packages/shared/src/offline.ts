@@ -158,6 +158,8 @@ export interface StudentOfflineResult {
   grade: string | null;
   place: number;
   participants: number;
+  /** Milliy sertifikat hisobi, qatnashchi 30 dan kam: ball dastlabki (BR-M05) */
+  approx: boolean;
 }
 
 export interface StudentOfflineDetail extends StudentOfflineResult {

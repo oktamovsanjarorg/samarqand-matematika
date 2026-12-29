@@ -1,6 +1,6 @@
 import { RASCH_MIN_SAMPLE } from "@samarqand/math";
 import { describe, expect, it } from "vitest";
-import { scoreMock, type ScoredAttempt } from "../src/mock/mock-scoring";
+import { provisionalScaled, scoreMock, type ScoredAttempt } from "../src/mock/mock-scoring";
 
 const template = {
   name: "Sinov",
@@ -37,5 +37,28 @@ describe("Mock shkala balli va xodim sinovi (T-087)", () => {
     expect(withStaff.raschN).toBe(students.length);
     expect(withStaff.b).toEqual(alone.b);
     expect(withStaff.scaled.get("x4")).toBe(alone.scaled.get("s4"));
+  });
+});
+
+describe("Dastlabki ball (BR-M05)", () => {
+  const few = [attempt(4), attempt(2), attempt(0)];
+
+  it("BR-M05: 30 dan kam bo'lsa ball teng og'irlikli Rasch shkalasida, xom ulush emas", () => {
+    const s = scoreMock(template, few);
+    expect(s.scaled.get("s4")).toBe(provisionalScaled(template, 4, 4));
+    expect(s.scaled.get("s2")).toBe(50);
+  });
+
+  it("BR-M05: yakuniy ball dastlabkisidan past bo'lmaydi", () => {
+    const students = Array.from({ length: RASCH_MIN_SAMPLE + 5 }, (_, i) => attempt(i));
+    const s = scoreMock(template, students);
+    for (const a of students)
+      expect(s.scaled.get(a.id)).toBeGreaterThanOrEqual(provisionalScaled(template, a.raw, a.raw));
+  });
+
+  it("BR-M05: boshqa shkalali shablonda 30 dan kam bo'lsa avvalgidek xom ball ulushi", () => {
+    const s = scoreMock({ ...template, scaleMax: 100 }, few);
+    expect(s.scaled.get("s2")).toBe(50);
+    expect(s.scaled.get("s4")).toBe(100);
   });
 });
