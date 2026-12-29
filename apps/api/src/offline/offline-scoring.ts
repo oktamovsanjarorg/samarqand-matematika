@@ -2,10 +2,12 @@ import {
   abilityScore,
   calibrate,
   difficultyWeights,
+  milliyScore,
   RASCH_MIN_SAMPLE,
   type Response01,
 } from "@samarqand/math";
 import { gradeOf, type ExamGrade, type OfflineRasch, type OfflineScoring } from "@samarqand/shared";
+import { LEGACY_FORMULA, SCORING_FORMULA } from "../common/formula";
 
 export interface OfflineScore {
   correct: number;
@@ -52,8 +54,10 @@ export function scoreBy(
   scoring: OfflineScoring,
   answers: string[],
   t: { scaleMax: number; grades: ExamGrade[] },
+  formula = SCORING_FORMULA,
 ): { rasch: OfflineRasch; rows: OfflineScore[]; scaleMax: number } {
-  return scoring === "PLAIN" ? scorePlain(answers) : { ...scoreOffline(answers, t), scaleMax: t.scaleMax };
+  if (scoring === "PLAIN") return scorePlain(answers);
+  return { ...scoreOffline(answers, t, formula), scaleMax: t.scaleMax };
 }
 
 /**
@@ -64,7 +68,9 @@ export function scoreBy(
 export function scoreOffline(
   answers: string[],
   t: { scaleMax: number; grades: ExamGrade[] },
+  formula = SCORING_FORMULA,
 ): { rasch: OfflineRasch; rows: OfflineScore[] } {
+  const scoreRow = formula === LEGACY_FORMULA ? abilityScore : milliyScore;
   const L = answers[0]?.length ?? 0;
   const matrix = answers.map((a) => [...a].map((x) => (x === "c" ? 1 : 0)) as Response01[]);
   const calibrated = answers.length >= RASCH_MIN_SAMPLE;
@@ -72,7 +78,7 @@ export function scoreOffline(
   const w = calibrated ? difficultyWeights(b) : b.map(() => 1);
   const rows = answers.map((a, i) => {
     const c = counts(a);
-    const score = abilityScore(matrix[i] ?? [], w, t.scaleMax);
+    const score = scoreRow(matrix[i] ?? [], w, t.scaleMax);
     return { ...c, percent: L ? r1((c.correct / L) * 100) : 0, score, grade: gradeOf(score, t.grades) };
   });
   const n = answers.length || 1;

@@ -122,5 +122,15 @@ export function abilityScore(responses: Response01[], weights: number[], scaleMa
   const got = sum(responses.map((x, j) => x * (weights[j] ?? 1)));
   const p = (got + 0.5) / (total + 1);
   const t = Math.max(0, Math.min(BASE_SCALE, 50 + ABILITY_SLOPE * Math.log(p / (1 - p))));
-  return Math.round(((t * scaleMax) / BASE_SCALE) * 10) / 10;
+  return Math.round(t * (scaleMax / BASE_SCALE) * 10) / 10;
+}
+
+/**
+ * Test qismi bali (BR-M05): og'irlikli va teng og'irlikli balning kattasi. Kalibrlashdan keyin oson savollar
+ * yengillashadi, shuning uchun faqat og'irlikli hisobda ko'pchilik balini yo'qotardi. Qiyin savolni yechgan
+ * qo'shimcha oladi, hech kim teng og'irlikdagi (dastlabki) balidan past olmaydi. Ona tilidagi milliyTestT.
+ */
+export function milliyScore(responses: Response01[], weights: number[], scaleMax = BASE_SCALE): number {
+  const equal = responses.map(() => 1);
+  return Math.max(abilityScore(responses, weights, scaleMax), abilityScore(responses, equal, scaleMax));
 }

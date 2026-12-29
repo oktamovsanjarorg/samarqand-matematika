@@ -82,6 +82,7 @@ function Preview({ p, data }: { p: Paper; data: OfflinePreview }) {
         <Note>
           📝 Offline test <b>{p.head.title}</b> natijasi: {fmtScore(r.score)}/{data.scaleMax},{" "}
           {data.rows.length} kishidan {place}-oʻrin
+          {p.scoring === "RASCH" && !data.calibrated && ". Bu dastlabki natija."}
         </Note>
       )}
       <p className="mt-2 text-sub text-hint">

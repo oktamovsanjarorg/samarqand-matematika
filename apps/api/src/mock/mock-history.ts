@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@samarqand/db";
-import { approxScaled, examMaxRaw, gradeOf, type CardMockRow } from "@samarqand/shared";
+import { gradeOf, type CardMockRow } from "@samarqand/shared";
 import { snapshotOf } from "./admin-mocks.service";
+import { provisionalScaled } from "./mock-scoring";
 
 /**
  * O'quvchining yopilgan mock'lari (T-112): saqlangan shkala balli, bo'lmasa taxminiy (BR-M05).
@@ -18,12 +19,15 @@ export async function mockHistory(
     select: {
       raw: true,
       scaled: true,
-      mockTest: { select: { id: true, title: true, closesAt: true, template: true, raschN: true } },
+      _count: { select: { answers: { where: { result: "CORRECT" } } } },
+      mockTest: {
+        select: { id: true, title: true, closesAt: true, template: true, raschN: true, formula: true },
+      },
     },
   });
-  return rows.map(({ raw, scaled, mockTest: m }) => {
+  return rows.map(({ raw, scaled, _count, mockTest: m }) => {
     const t = snapshotOf(m.template);
-    const score = scaled ?? approxScaled(raw ?? 0, examMaxRaw(t.sections), t.scaleMax);
+    const score = scaled ?? provisionalScaled(t, raw ?? 0, _count.answers, m.formula);
     return {
       id: m.id,
       title: m.title,

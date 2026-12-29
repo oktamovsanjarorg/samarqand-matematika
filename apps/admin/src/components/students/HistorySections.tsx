@@ -66,7 +66,7 @@ export function MocksSection({ c }: { c: AdminStudentCard }) {
               {m.scaled}/{m.scaleMax}
             </span>
             {m.grade && <Badge tone="brand">{m.grade}</Badge>}
-            {m.approx && <span className="text-xs text-hint">taxminiy</span>}
+            {m.approx && <span className="text-xs text-hint">dastlabki</span>}
           </li>
         ))}
       </ul>

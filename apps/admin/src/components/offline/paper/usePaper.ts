@@ -88,7 +88,11 @@ export function usePaper() {
   const [text, setText] = useState("");
   const preview = useMutation({
     mutationFn: (v: { csv: string; scoring: OfflineScoring }) =>
-      api.post<OfflinePreview>("/admin/offline-tests/preview", { ...v, groupIds: head.groupIds }),
+      api.post<OfflinePreview>("/admin/offline-tests/preview", {
+        ...v,
+        groupIds: head.groupIds,
+        date: head.date,
+      }),
     onSuccess: (p) => {
       const suggested = p.savedSections ?? p.fileSections;
       setText((old) => old || sectionsToText(suggested));

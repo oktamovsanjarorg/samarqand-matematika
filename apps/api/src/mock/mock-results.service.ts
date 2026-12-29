@@ -1,8 +1,9 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { approxScaled, awaySignal, examMaxRaw, gradeOf, type AdminMockResults } from "@samarqand/shared";
+import { awaySignal, examMaxRaw, gradeOf, type AdminMockResults } from "@samarqand/shared";
 import { personName, PERSON_SELECT } from "../common/person";
 import { PrismaService } from "../prisma/prisma.service";
 import { snapshotOf } from "./admin-mocks.service";
+import { provisionalScaled } from "./mock-scoring";
 import { sectionResults } from "./mock-views";
 import { MocksService } from "./mocks.service";
 import { RANKED } from "../common/ranked";
@@ -23,6 +24,7 @@ export class MockResultsService {
         template: true,
         closedAt: true,
         raschN: true,
+        formula: true,
         attempts: {
           where: RANKED,
           select: {
@@ -43,7 +45,8 @@ export class MockResultsService {
     const maxRaw = examMaxRaw(t.sections);
     const rows = m.attempts.map((a) => {
       const done = a.submittedAt !== null;
-      const scaled = done ? (a.scaled ?? approxScaled(a.raw ?? 0, maxRaw, t.scaleMax)) : null;
+      const correct = a.answers.filter((x) => x.result === "CORRECT").length;
+      const scaled = done ? (a.scaled ?? provisionalScaled(t, a.raw ?? 0, correct, m.formula)) : null;
       return {
         userId: a.userId,
         name: personName(a.user),

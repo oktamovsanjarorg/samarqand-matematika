@@ -6,9 +6,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import {
-  approxScaled,
   ERROR_CODES,
-  examMaxRaw,
   examQuestionCount,
   gradeOf,
   responseSchemas,
@@ -23,6 +21,7 @@ import { checkAnswer } from "../questions/check";
 import { toDetail } from "../questions/codec";
 import { snapshotOf } from "./admin-mocks.service";
 import { MOCK_ATTEMPT_INCLUDE, mockView, rawOf, type MockAttemptRow } from "./mock-views";
+import { provisionalScaled } from "./mock-scoring";
 
 const MINUTE = 60_000;
 
@@ -46,7 +45,16 @@ export class MocksService {
         opensAt: true,
         closesAt: true,
         template: true,
-        attempts: { where: { userId }, select: { submittedAt: true, raw: true, scaled: true } },
+        formula: true,
+        attempts: {
+          where: { userId },
+          select: {
+            submittedAt: true,
+            raw: true,
+            scaled: true,
+            _count: { select: { answers: { where: { result: "CORRECT" } } } },
+          },
+        },
       },
     });
     return rows.map((m) => {
@@ -55,7 +63,9 @@ export class MocksService {
       const a = m.attempts[0];
       const scaled =
         status === "CLOSED"
-          ? (a?.scaled ?? approxScaled(a?.raw ?? 0, examMaxRaw(t.sections), t.scaleMax))
+          ? a?.submittedAt
+            ? (a.scaled ?? provisionalScaled(t, a.raw ?? 0, a._count.answers, m.formula))
+            : 0
           : null;
       return {
         id: m.id,

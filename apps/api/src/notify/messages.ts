@@ -215,7 +215,7 @@ export const mockParentReport = (
   title: string,
   r: { scaled: number; scaleMax: number; grade: string | null; approx: boolean },
 ) =>
-  `🎓 <b>${esc(child)}</b> sinov imtihonida (${esc(title)}) <b>${r.scaleMax} balldan ${r.scaled} ball</b> oldi${r.grade ? `, darajasi <b>${esc(r.grade)}</b>` : ""}.${r.approx ? " Bu taxminiy natija." : ""}`;
+  `🎓 <b>${esc(child)}</b> sinov imtihonida (${esc(title)}) <b>${r.scaleMax} balldan ${r.scaled} ball</b> oldi${r.grade ? `, darajasi <b>${esc(r.grade)}</b>` : ""}.${r.approx ? " Bu dastlabki natija." : ""}`;
 
 type OfflineMsg = {
   score: number;
@@ -223,6 +223,8 @@ type OfflineMsg = {
   grade: string | null;
   place: number;
   participants: number;
+  /** Rasch testda qatnashchi 30 dan kam (BR-M05) */
+  approx?: boolean;
 };
 const offlineLine = (r: OfflineMsg) =>
   `<b>${r.score}/${r.scaleMax}</b>${r.grade ? `, daraja <b>${esc(r.grade)}</b>` : ""} · oʻrin: ${r.place}/${r.participants}`;
@@ -264,7 +266,7 @@ export const offlineParentReport = (
   r: OfflineMsg,
   history: { date: Date; previous: PreviousResult | null },
 ) =>
-  `<b>${esc(title)}: ${r.score}/${r.scaleMax}</b>\n<b>${esc(child)}</b> ${r.participants} kishidan ${r.place}-oʻrinni oldi${r.grade ? `, daraja <b>${esc(r.grade)}</b>` : ""}.${previousLine(history.previous, history.date)}`;
+  `<b>${esc(title)}: ${r.score}/${r.scaleMax}</b>\n<b>${esc(child)}</b> ${r.participants} kishidan ${r.place}-oʻrinni oldi${r.grade ? `, daraja <b>${esc(r.grade)}</b>` : ""}.${r.approx ? " Bu dastlabki natija." : ""}${previousLine(history.previous, history.date)}`;
 
 /** Ustoz va yordamchiga: bugungi dars o'tdi, davomat olinmagan (T-270) */
 export const attendanceReminderNote = (

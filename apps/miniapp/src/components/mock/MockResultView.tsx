@@ -30,7 +30,7 @@ export function MockResultView({ r }: { r: MockResult }) {
         <p className="font-semibold">{r.grade ? `Daraja: ${r.grade}` : "Daraja yoʻq"}</p>
         <p className="text-sub">
           {r.submittedAt ? `Xom ball ${r.raw}/${r.maxRaw}` : "Mock ishlanmagan: 0 ball"}
-          {r.approx && " · taxminiy baho (ishtirokchilar kam)"}
+          {r.approx && " · dastlabki ball (ishtirokchilar kam)"}
         </p>
       </ScoreHero>
       <Answers cells={r.items.map((i) => itemCell(i))} />

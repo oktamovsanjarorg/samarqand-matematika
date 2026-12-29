@@ -28,16 +28,22 @@ const csv = z.string().min(1, "Fayl boʻsh").max(900_000, "Fayl juda katta");
 export const OFFLINE_SCORINGS = ["PLAIN", "RASCH"] as const;
 export type OfflineScoring = (typeof OFFLINE_SCORINGS)[number];
 
+const testDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Sana YYYY-MM-DD koʻrinishida");
+
 /** T-284: test bir nechta guruhga yozilishi mumkin; birinchisi asosiy */
 export const offlinePreviewInput = z.object({
   csv,
   groupIds: z.array(z.string().min(1).max(40)).max(20).default([]),
   scoring: z.enum(OFFLINE_SCORINGS).default("RASCH"),
+  /** Test sanasi: ball formulasi shunga qarab tanlanadi (BR-M05) */
+  date: testDate.optional(),
 });
+
+export type OfflinePreviewInput = z.infer<typeof offlinePreviewInput>;
 
 export const offlineImportInput = offlinePreviewInput.extend({
   title: z.string().trim().min(2, "Nom kamida 2 belgi").max(120),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Sana YYYY-MM-DD koʻrinishida"),
+  date: testDate,
   /** Fan bo'limlari; bo'sh bo'lsa skaner bo'limlari (savol turlari) olinadi */
   sections: offlineSections,
 });
@@ -158,6 +164,8 @@ export interface StudentOfflineResult {
   grade: string | null;
   place: number;
   participants: number;
+  /** Milliy sertifikat hisobi, qatnashchi 30 dan kam: ball dastlabki (BR-M05) */
+  approx: boolean;
 }
 
 export interface StudentOfflineDetail extends StudentOfflineResult {

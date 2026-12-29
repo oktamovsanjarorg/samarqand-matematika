@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { abilityScore, calibrate, difficultyWeights, estimateTheta, type Response01 } from "./rasch";
+import etalon from "./rasch.etalon.json";
+import {
+  milliyScore,
+  calibrate,
+  difficultyWeights,
+  estimateTheta,
+  type Response01,
+  RASCH_MIN_SAMPLE,
+} from "./rasch";
 
 /** Ma'lum qiyinlik va qobiliyatlardan simulyatsiya: model ularni qayta tiklay olishi kerak */
 function simulate(thetas: number[], bs: number[], seed = 7): Response01[][] {
@@ -54,7 +62,7 @@ describe("Rasch modeli (T-053)", () => {
   it("BR-M02: mutlaq ball guruhga bog'liq emas; teng savollarda C ≈ 43%, A+ ≈ 81%", () => {
     const w = new Array<number>(40).fill(1);
     const share = (k: number) =>
-      abilityScore(
+      milliyScore(
         Array.from({ length: 40 }, (_, j) => (j < k ? 1 : 0)),
         w,
       );
@@ -65,12 +73,24 @@ describe("Rasch modeli (T-053)", () => {
     expect(share(40)).toBe(75);
     expect(share(0)).toBe(0);
     // Boshqa shkala mutanosib
-    expect(abilityScore(new Array<Response01>(40).fill(1), w, 100)).toBe(100);
+    expect(milliyScore(new Array<Response01>(40).fill(1), w, 100)).toBe(100);
   });
 
   it("qiyin savolni yechgan teng to'g'ri sonda yuqori turadi", () => {
     const w = difficultyWeights([-2, -1, 0, 1, 2]);
     expect(w[4]).toBeGreaterThan(w[0] ?? 0);
-    expect(abilityScore([0, 0, 0, 1, 1], w)).toBeGreaterThan(abilityScore([1, 1, 0, 0, 0], w));
+    expect(milliyScore([0, 0, 0, 1, 1], w)).toBeGreaterThan(milliyScore([1, 1, 0, 0, 0], w));
+  });
+});
+
+/** Ona tili (sherzodabduxalimov) hisobidan to'qima namunalar: ball aynan mos kelishi shart */
+describe("BR-M05: etalon bilan bir xil ball", () => {
+  it.each(etalon)("$name", ({ calibrated, responses, b, ball }) => {
+    const m = responses.map((r) => [...r].map((x): Response01 => (x === "1" ? 1 : 0)));
+    expect(m.length >= RASCH_MIN_SAMPLE).toBe(calibrated);
+    const fit = calibrated ? calibrate(m) : b.map(() => 0);
+    fit.forEach((x, i) => expect(x).toBeCloseTo(b[i] ?? Number.NaN, 5));
+    const w = calibrated ? difficultyWeights(fit) : b.map(() => 1);
+    expect(m.map((row) => milliyScore(row, w))).toEqual(ball);
   });
 });

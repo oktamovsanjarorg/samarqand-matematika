@@ -9,11 +9,13 @@ import {
   type OfflineFile,
   type OfflineImportInput,
   type OfflinePreview,
+  type OfflinePreviewInput,
   type OfflineScoring,
   type OfflineSection,
 } from "@samarqand/shared";
 import { AuditService } from "../audit/audit.service";
 import { personName, PERSON_SELECT } from "../common/person";
+import { offlineFormula } from "../common/formula";
 import { PrismaService } from "../prisma/prisma.service";
 import { trashRecord } from "../trash/trash-people";
 import { findOffline } from "./offline-find";
@@ -56,12 +58,13 @@ export class OfflineService {
     }
   }
 
-  private async graded(csv: string, groupIds: string[], scoring: OfflineScoring) {
+  private async graded(csv: string, groupIds: string[], scoring: OfflineScoring, formula?: number) {
     const file = this.parse(csv);
     const { rasch, rows, scaleMax } = scoreBy(
       scoring,
       file.rows.map((r) => r.answers),
       await this.template.get(),
+      formula,
     );
     const scored = file.rows.flatMap((r, i) => {
       const sc = rows[i];
@@ -70,8 +73,9 @@ export class OfflineService {
     return { file, scaleMax, rasch, rows: matchRows(scored, await this.candidates(groupIds)) };
   }
 
-  async preview(csv: string, groupIds: string[], scoring: OfflineScoring): Promise<OfflinePreview> {
-    const { file, scaleMax, rasch, rows } = await this.graded(csv, groupIds, scoring);
+  async preview({ csv, groupIds, scoring, date }: OfflinePreviewInput): Promise<OfflinePreview> {
+    const formula = date ? offlineFormula(date) : undefined;
+    const { file, scaleMax, rasch, rows } = await this.graded(csv, groupIds, scoring, formula);
     return {
       format: file.format,
       exam: file.exam,
@@ -98,7 +102,8 @@ export class OfflineService {
     const groupIds = [...new Set(input.groupIds)];
     if ((await this.prisma.group.count({ where: { id: { in: groupIds } } })) !== groupIds.length)
       throw new NotFoundException("Guruh topilmadi");
-    const { file, scaleMax, rasch, rows } = await this.graded(input.csv, groupIds, input.scoring);
+    const formula = offlineFormula(input.date);
+    const { file, scaleMax, rasch, rows } = await this.graded(input.csv, groupIds, input.scoring, formula);
     const sections = this.checkSections(
       input.sections.length ? input.sections : file.sections,
       file.questionCount,
@@ -115,6 +120,7 @@ export class OfflineService {
         rasch: rasch as unknown as Prisma.InputJsonValue,
         scaleMax,
         scoring: input.scoring,
+        formula,
         createdById: actorId,
         results: {
           create: rows.map(({ match, ...r }) => ({ ...r, userId: match?.userId ?? null })),

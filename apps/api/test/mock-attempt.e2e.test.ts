@@ -89,7 +89,7 @@ describe("Mock urinishi (T-051b)", () => {
     expect(edit.statusCode).toBe(409);
   });
 
-  it("BR-M05: vaqt tugasa saqlangan javoblar bilan topshiriladi; natija yopilgach bo'limlar bo'yicha, taxminiy", async () => {
+  it("BR-M05: vaqt tugasa saqlangan javoblar bilan topshiriladi; natija yopilgach bo'limlar bo'yicha, dastlabki", async () => {
     const m = await mock(10 * MIN);
     const s = await f.student();
     const a = (await begin(s.headers, m.id)).json() as MockOpen;
@@ -112,7 +112,8 @@ describe("Mock urinishi (T-051b)", () => {
       status: "RESULT",
       raw: 1.5,
       maxRaw: 4.5,
-      scaled: 25,
+      // Teng og'irlikli shkala: 2 savoldan 1 tasi = 50 (xom ball ulushi emas)
+      scaled: 50,
       scaleMax: 75,
       grade: "C",
       approx: true,
@@ -128,7 +129,7 @@ describe("Mock urinishi (T-051b)", () => {
     const row = ((await f.call("GET", "/mocks", s.headers)).json() as StudentMockRow[]).find(
       (x) => x.id === m.id,
     );
-    expect(row?.my).toEqual({ started: true, submitted: true, scaled: 25, grade: "C" });
+    expect(row?.my).toEqual({ started: true, submitted: true, scaled: 50, grade: "C" });
   });
 
   it("kirishsiz o'quvchiga 403, ochilmagan mock 409, boshlamaganga yopilgach 0", async () => {
@@ -198,7 +199,7 @@ describe("Mock urinishi (T-051b)", () => {
     expect(sent).toEqual([expect.stringContaining("<b>50/75</b>, daraja <b>C</b>")]);
     expect(f.messagesTo(parent.telegramId).filter((t) => t.includes("Sinov mock"))).toEqual([
       expect.stringMatching(
-        /sinov imtihonida \(Sinov mock.*\) <b>75 balldan 50 ball<\/b> oldi, darajasi <b>C<\/b>\. Bu taxminiy natija\./,
+        /sinov imtihonida \(Sinov mock.*\) <b>75 balldan 50 ball<\/b> oldi, darajasi <b>C<\/b>\. Bu dastlabki natija\./,
       ),
     ]);
   });
@@ -238,28 +239,30 @@ describe("Mock urinishi (T-051b)", () => {
 });
 
 describe("O'quvchi kartasi va ota-ona kabinetida mock (T-112, T-114)", () => {
-  it("faqat oynasi yopilgan mock: shkala balli (Rasch bo'lmasa taxminiy), daraja; ochig'i ko'rinmaydi", async () => {
+  it("faqat oynasi yopilgan mock: shkala balli (kalibrlanmasa dastlabki), daraja; ochig'i ko'rinmaydi", async () => {
     const s = await f.student();
     const closed = await mock();
     const open = await mock();
-    await f.prisma.mockAttempt.createMany({
-      data: [closed.id, open.id].map((mockTestId) => ({
-        mockTestId,
-        userId: s.id,
-        deadline: new Date(),
-        submittedAt: new Date(),
-        raw: 1.5,
-      })),
-    });
+    for (const m of [closed, open])
+      await f.prisma.mockAttempt.create({
+        data: {
+          mockTestId: m.id,
+          userId: s.id,
+          deadline: new Date(),
+          submittedAt: new Date(),
+          raw: 1.5,
+          answers: { create: { questionId: m.single, section: 0, order: 0, result: "CORRECT" } },
+        },
+      });
     await f.prisma.mockTest.update({
       where: { id: closed.id },
       data: { opensAt: new Date(Date.now() - 2 * f.HOUR), closesAt: new Date(Date.now() - 1000) },
     });
 
     const card = (await f.call("GET", `/admin/students/${s.id}`, f.teacher)).json() as AdminStudentCard;
-    // 1.5 / 4.5 xom ball → 75 lik shkalada 25, daraja C (≥ 20)
+    // 2 savoldan 1 tasi to'g'ri → 75 lik shkalada 50, daraja C (≥ 20)
     const expected = [
-      expect.objectContaining({ id: closed.id, scaled: 25, scaleMax: 75, grade: "C", approx: true }),
+      expect.objectContaining({ id: closed.id, scaled: 50, scaleMax: 75, grade: "C", approx: true }),
     ];
     expect(card.mocks).toEqual(expected);
 

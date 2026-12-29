@@ -21,7 +21,7 @@ describe("ota-onaga xabarlar oddiy tilda", () => {
 
   it("mock va offline test", () => {
     expect(mockParentReport("Ali", "Dekabr", { scaled: 52, scaleMax: 75, grade: "B", approx: true })).toBe(
-      "🎓 <b>Ali</b> sinov imtihonida (Dekabr) <b>75 balldan 52 ball</b> oldi, darajasi <b>B</b>. Bu taxminiy natija.",
+      "🎓 <b>Ali</b> sinov imtihonida (Dekabr) <b>75 balldan 52 ball</b> oldi, darajasi <b>B</b>. Bu dastlabki natija.",
     );
     const offline = { score: 35, scaleMax: 55, grade: null, place: 4, participants: 52 };
     const date = new Date("2026-12-17T00:00:00Z");
