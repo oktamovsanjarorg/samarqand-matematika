@@ -219,6 +219,42 @@ describe("Admin agenti (T-156)", () => {
     expect(await advice()).toBeUndefined();
   });
 
+  it("BR-T05, T-416: tasdiqlangach AI mablag'i tugasa ham ustoz amal bajarilganini ko'radi, suhbat davom etadi", async () => {
+    const title = `Agent kursi ${Date.now()}`;
+    script(use("c1", "create_course", { title }));
+    const asked = (await chat("kurs och")).json<AgentReply>();
+    expect(asked.pending).not.toBeNull();
+
+    testAgent.fail = { status: 402 };
+    const res = await confirm(asked);
+    expect(res.statusCode).toBe(200);
+    const r = res.json<AgentReply>();
+    const made = await f.prisma.course.findMany({ where: { title } });
+    courseIds.push(...made.map((c) => c.id));
+    expect(made).toHaveLength(1);
+    expect(r.pending).toBeNull();
+    expect(r.items.at(-2)).toMatchObject({ kind: "action", ok: true });
+    expect(r.items.at(-1)).toMatchObject({ kind: "assistant" });
+    const text = JSON.stringify(r.items.at(-1));
+    expect(text).toContain("Amal bajarildi.");
+    expect(text).toContain("AI hisobida mablagʻ tugagan");
+
+    // AI tiklangach shu suhbat davom etadi
+    testAgent.fail = null;
+    script(say("Tayyor."));
+    expect((await chat("rahmat", r.transcript)).statusCode).toBe(200);
+  });
+
+  it("BR-T05, T-416: rad etilgan amal AI ishlamasa ham bajarilmadi deb ko'rinadi", async () => {
+    const title = `Rad kursi ${Date.now()}`;
+    script(use("c2", "create_course", { title }));
+    const asked = (await chat("kurs och")).json<AgentReply>();
+    testAgent.fail = { status: 500 };
+    const r = (await confirm(asked, false)).json<AgentReply>();
+    expect(await f.prisma.course.count({ where: { title } })).toBe(0);
+    expect(JSON.stringify(r.items.at(-1))).toContain("Bajarilmadi");
+  });
+
   it("T-164: davomat agent orqali: tasdiqda kelmaganlar ismi; tasdiqlangach bazaga yoziladi; statistika va maslahat o'qiladi", async () => {
     const g = (
       await f.call("POST", "/admin/groups", f.teacher, { name: `Agent guruhi ${Date.now()}` })

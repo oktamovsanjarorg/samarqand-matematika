@@ -1,6 +1,7 @@
 import type { TutorChatView } from "@samarqand/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { testAi } from "./helpers";
+import { AiHealth } from "../src/ai/ai-health";
 import { weeklyFixture } from "./weekly-fixture";
 
 let f: Awaited<ReturnType<typeof weeklyFixture>>;
@@ -90,6 +91,11 @@ describe("AI yordamchi (T-040)", () => {
     const free = (await start(s.headers, { mode: "FREE" })).json();
     testAi.reply = () => null;
     expect((await say(s.headers, free.id, "Salom")).json()).toMatchObject({ code: "AI_UNAVAILABLE" });
+    // T-416: mablag' tugagan bo'lsa "birozdan keyin" deyilmaydi, pul haqida ham aytilmaydi
+    f.app.get(AiHealth).fail(402);
+    const down = (await say(s.headers, free.id, "Salom")).json<{ message: string }>().message;
+    f.app.get(AiHealth).ok();
+    expect(down).toBe("Yordamchi vaqtincha ishlamayapti. Savolingizni ustozingizga yozing");
     expect((await f.call("GET", `/tutor/chats/${free.id}`, s.headers)).json().messages).toEqual([]);
     testAi.reply = () => "Ha";
     const chat = await f.prisma.tutorChat.findUniqueOrThrow({ where: { id: free.id } });

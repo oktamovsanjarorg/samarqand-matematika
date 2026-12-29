@@ -15,6 +15,7 @@ import {
   type TutorChatView,
   type TutorMessageInput,
 } from "@samarqand/shared";
+import { AiHealth, isAccountError } from "../ai/ai-health";
 import { AI_PROVIDER, type AiProvider, type SolutionPhotoInput, type TutorInput } from "../ai/ai-provider";
 import { photoInputs } from "../ai/photos";
 import { tashkentDayStart } from "../common/time";
@@ -40,6 +41,9 @@ const HISTORY = 20;
 /** Suhbatdagi rasm shuncha oxirgi xabar ichida bo'lsa, keyingi savolda ham modelga boradi (T-353) */
 const PHOTO_MEMORY = 6;
 const TITLE_MAX = 80;
+const BUSY = "Yordamchi hozir javob bera olmadi. Birozdan keyin urinib koʻring";
+/** T-416: hisob xatosida (mablag' tugagan) qayta urinish yordam bermaydi */
+const DOWN = "Yordamchi vaqtincha ishlamayapti. Savolingizni ustozingizga yozing";
 
 /**
  * AI yordamchi (PLAN §7, BR-T01–T04). Kontekst va rejim qoidasi serverda tuziladi;
@@ -54,6 +58,7 @@ export class TutorService {
     private readonly media: MediaStore,
     private readonly photos: TutorPhotosService,
     private readonly insights: StudentInsightsService,
+    private readonly health: AiHealth,
   ) {}
 
   async start(userId: string, input: StartTutorInput, now: Date): Promise<TutorChatView> {
@@ -113,14 +118,15 @@ export class TutorService {
     const photo = input.photoId ? await this.photos.pending(chatId, input.photoId) : null;
     const { request, hasPhoto } = await this.request(chat, text, photo?.input ?? null, now);
     const reply = await this.ai.tutor(request);
-    if (!reply)
-      throw new ServiceUnavailableException({
-        code: ERROR_CODES.AI_UNAVAILABLE,
-        message: "Yordamchi hozir javob bera olmadi. Birozdan keyin urinib koʻring",
-      });
+    if (!reply) throw this.unavailable();
     if (hasPhoto && reply.includes(OPEN_TEST_MARK)) throw blocked();
     await this.save(chatId, { text, reply, photoId: photo?.id ?? null }, now);
     return this.view(chat, now);
+  }
+
+  private unavailable() {
+    const message = isAccountError(this.health.get()?.status ?? 0) ? DOWN : BUSY;
+    return new ServiceUnavailableException({ code: ERROR_CODES.AI_UNAVAILABLE, message });
   }
 
   /** Modelga boradigan so'rov: rejim konteksti, tarix, yangi yoki shu suhbatda avval yuborilgan rasm */
