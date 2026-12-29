@@ -9,10 +9,11 @@ import {
 } from "./exam";
 
 describe("imtihon shabloni (BR-M01)", () => {
-  it("Milliy taklifi to'g'ri shablon: 45 savol, ~100 xom ball", () => {
+  it("Milliy taklifi to'g'ri shablon: a va b alohida, 55 savol", () => {
     expect(examTemplateInput.safeParse(MILLIY_PRESET).success).toBe(true);
-    expect(examQuestionCount(MILLIY_PRESET.sections)).toBe(45);
-    expect(examMaxRaw(MILLIY_PRESET.sections)).toBe(100.5);
+    expect(examQuestionCount(MILLIY_PRESET.sections)).toBe(55);
+    expect(MILLIY_PRESET.sections.map((s) => s.count)).toEqual([32, 3, 20]);
+    expect(examMaxRaw(MILLIY_PRESET.sections)).toBe(55);
   });
 
   it("darajalar kamayish tartibida va shkaladan oshmaydi", () => {

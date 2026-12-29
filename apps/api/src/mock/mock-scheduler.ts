@@ -15,6 +15,24 @@ import { MocksService } from "./mocks.service";
 const HOUR = 3_600_000;
 
 /** Mock yopilishi (T-053): vaqti o'tganlar topshiriladi, shkala balli qo'yiladi, o'quvchiga natija xabari */
+/** Yopilishda baholash uchun kerakli maydonlar */
+const SCORE_SELECT = {
+  title: true,
+  template: true,
+  formula: true,
+  questions: { orderBy: { order: "asc" }, select: { questionId: true } },
+  attempts: {
+    where: { submittedAt: { not: null } },
+    select: {
+      id: true,
+      userId: true,
+      raw: true,
+      user: { select: { role: true } },
+      answers: { select: { questionId: true, result: true } },
+    },
+  },
+} as const;
+
 /** Urinish → Rasch qatori (savollar tartibida, to'g'ri = 1); xodim sinovi belgilanadi (T-087) */
 function toScored(
   a: {
@@ -125,27 +143,14 @@ export class MockScheduler implements OnModuleInit, OnModuleDestroy {
   private async score(id: string) {
     const m = await this.prisma.mockTest.findUniqueOrThrow({
       where: { id },
-      select: {
-        title: true,
-        template: true,
-        questions: { orderBy: { order: "asc" }, select: { questionId: true } },
-        attempts: {
-          where: { submittedAt: { not: null } },
-          select: {
-            id: true,
-            userId: true,
-            raw: true,
-            user: { select: { role: true } },
-            answers: { select: { questionId: true, result: true } },
-          },
-        },
-      },
+      select: SCORE_SELECT,
     });
     const t = snapshotOf(m.template);
     const ids = m.questions.map((q) => q.questionId);
     const s = scoreMock(
       t,
       m.attempts.map((a) => toScored(a, ids)),
+      m.formula,
     );
     await this.prisma.$transaction([
       this.prisma.mockTest.update({ where: { id }, data: { raschN: s.raschN } }),

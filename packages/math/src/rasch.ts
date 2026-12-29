@@ -117,7 +117,7 @@ export function difficultyWeights(b: number[]): number[] {
 }
 
 /** Mutlaq T-ball: T = 50 + 14·logit((Σ javob·og'irlik + 0.5) / (Σ og'irlik + 1)), 0..75, shkalaga o'tkaziladi */
-function abilityScore(responses: Response01[], weights: number[], scaleMax: number): number {
+export function abilityScore(responses: Response01[], weights: number[], scaleMax = BASE_SCALE): number {
   const total = sum(weights);
   const got = sum(responses.map((x, j) => x * (weights[j] ?? 1)));
   const p = (got + 0.5) / (total + 1);

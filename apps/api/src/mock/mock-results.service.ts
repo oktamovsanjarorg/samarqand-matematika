@@ -24,6 +24,7 @@ export class MockResultsService {
         template: true,
         closedAt: true,
         raschN: true,
+        formula: true,
         attempts: {
           where: RANKED,
           select: {
@@ -45,7 +46,7 @@ export class MockResultsService {
     const rows = m.attempts.map((a) => {
       const done = a.submittedAt !== null;
       const correct = a.answers.filter((x) => x.result === "CORRECT").length;
-      const scaled = done ? (a.scaled ?? provisionalScaled(t, a.raw ?? 0, correct)) : null;
+      const scaled = done ? (a.scaled ?? provisionalScaled(t, a.raw ?? 0, correct, m.formula)) : null;
       return {
         userId: a.userId,
         name: personName(a.user),

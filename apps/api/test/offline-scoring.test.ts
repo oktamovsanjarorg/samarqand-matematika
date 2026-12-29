@@ -1,5 +1,6 @@
 import { MILLIY_PRESET } from "@samarqand/shared";
 import { describe, expect, it } from "vitest";
+import { offlineFormula } from "../src/common/formula";
 import { scoreOffline } from "../src/offline/offline-scoring";
 
 const T = { scaleMax: MILLIY_PRESET.scaleMax, grades: MILLIY_PRESET.grades };
@@ -30,5 +31,13 @@ describe("scoreOffline (T-180, BR-G04, BR-M05)", () => {
     const [easy, hard] = [rasch.items[0]!, rasch.items[1]!];
     expect(hard.b).toBeGreaterThan(easy.b);
     expect(hard.w).toBeGreaterThan(easy.w);
+  });
+
+  it("BR-M05: eski formulada (1) faqat og'irlikli ball; yangisi undan past emas", () => {
+    const answers = Array.from({ length: 40 }, (_, i) => `cc${i % 4 === 0 ? "c" : "w"}${i % 3 ? "w" : "c"}`);
+    const [old, next] = [scoreOffline(answers, T, 1), scoreOffline(answers, T, 2)];
+    expect(next.rows.every((r, i) => r.score >= old.rows[i]!.score)).toBe(true);
+    expect(next.rows.some((r, i) => r.score > old.rows[i]!.score)).toBe(true);
+    expect([offlineFormula("2026-12-06"), offlineFormula("2026-12-29")]).toEqual([1, 2]);
   });
 });

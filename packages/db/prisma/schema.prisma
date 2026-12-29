@@ -615,6 +615,8 @@ model MockTest {
   closedAt     DateTime?      @db.Timestamptz
   /// Rasch bilan baholangan bo'lsa topshirganlar soni; null = taxminiy (BR-M05)
   raschN       Int?
+  /// Ball formulasi versiyasi (BR-M05): yozuvdagi test qayta hisoblansa ham shu formulada qoladi
+  formula      Int            @default(1)
   /// O'quvchilarga "mock ochildi" xabari yuborilgan vaqt (T-080)
   announcedAt  DateTime?      @db.Timestamptz
   /// Topshirmaganlarga "yopilishiga 1 kun qoldi" eslatmasi yuborilgan vaqt (T-118)
@@ -762,6 +764,8 @@ model OfflineTest {
   scaleMax      Float
   /// T-310: tahlil turi, ustoz yuklashdan oldin tanlaydi: RASCH yoki PLAIN (har to'g'ri javob 1 ball)
   scoring       String           @default("RASCH")
+  /// Ball formulasi versiyasi (BR-M05): yozuvdagi test qayta hisoblansa ham shu formulada qoladi
+  formula       Int              @default(1)
   notifiedAt    DateTime?        @db.Timestamptz
   /// T-264: e'lon qilinmaguncha natija faqat xodimlarga ko'rinadi (BR-G04)
   publishedAt   DateTime?        @db.Timestamptz

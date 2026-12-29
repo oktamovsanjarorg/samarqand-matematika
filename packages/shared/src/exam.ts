@@ -63,18 +63,18 @@ export const gradeOf = (score: number, grades: ExamGrade[]) =>
   grades.find((g) => score >= g.min)?.label ?? null;
 
 /**
- * "Milliy sertifikat" taklifi: PLAN §5.2.1 dagi ikkilamchi ma'lumot (Q-09).
- * Rasmiy UzBMB spetsifikatsiyasi kelguncha ustoz o'zi tahrirlaydi.
+ * "Milliy sertifikat" taklifi: matematikaning rasmiy tuzilishi (32 bitta javob, 3 moslashtirish, 10 ochiq
+ * savol a va b bilan; 150 daqiqa). a va b alohida savol (Rasch katagi), moslashtirish bitta (BR-M03).
+ * Rasmiy tuzilishda savolning o'z bali yo'q, shuning uchun hammasi 1. Ustoz o'zi tahrirlaydi.
  */
 export const MILLIY_PRESET: ExamTemplateInput = {
   name: "Milliy sertifikat (matematika)",
   durationMin: 150,
   scaleMax: 75,
   sections: [
-    { title: "Yopiq, bitta javob (oson)", types: ["SINGLE"], count: 15, points: 1.3 },
-    { title: "Yopiq, bitta javob (oʻrta)", types: ["SINGLE"], count: 15, points: 2.2 },
-    { title: "Moslashtirish", types: ["MATCHING"], count: 5, points: 3.2 },
-    { title: "Ochiq javob", types: ["NUMERIC", "EXPRESSION"], count: 10, points: 3.2 },
+    { title: "Yopiq, bitta javob", types: ["SINGLE"], count: 32, points: 1 },
+    { title: "Moslashtirish", types: ["MATCHING"], count: 3, points: 1 },
+    { title: "Ochiq javob: a va b alohida", types: ["NUMERIC", "EXPRESSION"], count: 20, points: 1 },
   ],
   grades: [
     { label: "A+", min: 70 },

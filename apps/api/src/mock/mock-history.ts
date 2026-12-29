@@ -20,12 +20,14 @@ export async function mockHistory(
       raw: true,
       scaled: true,
       _count: { select: { answers: { where: { result: "CORRECT" } } } },
-      mockTest: { select: { id: true, title: true, closesAt: true, template: true, raschN: true } },
+      mockTest: {
+        select: { id: true, title: true, closesAt: true, template: true, raschN: true, formula: true },
+      },
     },
   });
   return rows.map(({ raw, scaled, _count, mockTest: m }) => {
     const t = snapshotOf(m.template);
-    const score = scaled ?? provisionalScaled(t, raw ?? 0, _count.answers);
+    const score = scaled ?? provisionalScaled(t, raw ?? 0, _count.answers, m.formula);
     return {
       id: m.id,
       title: m.title,

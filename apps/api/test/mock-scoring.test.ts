@@ -61,4 +61,9 @@ describe("Dastlabki ball (BR-M05)", () => {
     expect(s.scaled.get("s2")).toBe(50);
     expect(s.scaled.get("s4")).toBe(100);
   });
+
+  it("BR-M05: eski formuladagi mock qayta hisoblansa ham eskicha (xom ball ulushi)", () => {
+    expect(scoreMock(template, few, 1).scaled.get("s2")).toBe(37.5);
+    expect(scoreMock(template, few).scaled.get("s2")).toBe(50);
+  });
 });

@@ -13,7 +13,7 @@ import { snapshotOf } from "./admin-mocks.service";
 import { provisionalScaled } from "./mock-scoring";
 
 export const MOCK_ATTEMPT_INCLUDE = {
-  mockTest: { select: { title: true, closesAt: true, template: true, raschN: true } },
+  mockTest: { select: { title: true, closesAt: true, template: true, raschN: true, formula: true } },
   answers: { orderBy: { order: "asc" }, include: { question: true } },
 } as const;
 export type MockAttemptRow = Prisma.MockAttemptGetPayload<{ include: typeof MOCK_ATTEMPT_INCLUDE }>;
@@ -55,7 +55,7 @@ export function mockView(a: MockAttemptRow, now: Date): MockAttemptView {
     const maxRaw = examMaxRaw(t.sections);
     const correct = a.answers.filter((x) => x.result === "CORRECT").length;
     // Topshirmaganga ball hisoblanmaydi (teng og'irlikli shkala kam savolli testda 0 to'g'riga ham ball beradi)
-    const scaled = a.submittedAt ? (a.scaled ?? provisionalScaled(t, raw, correct)) : 0;
+    const scaled = a.submittedAt ? (a.scaled ?? provisionalScaled(t, raw, correct, a.mockTest.formula)) : 0;
     const graded = a.submittedAt ? a.answers : a.answers.map((x) => ({ ...x, result: "WRONG" as const }));
     const items = resultItems(graded).map((i, n) => {
       const section = a.answers[n]?.section ?? 0;

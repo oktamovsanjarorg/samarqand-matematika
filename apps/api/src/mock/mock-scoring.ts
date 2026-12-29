@@ -1,4 +1,5 @@
 import {
+  abilityScore,
   calibrate,
   difficultyWeights,
   milliyScore,
@@ -12,6 +13,7 @@ import {
   MILLIY_PRESET,
   type ExamTemplateInput,
 } from "@samarqand/shared";
+import { LEGACY_FORMULA, SCORING_FORMULA } from "../common/formula";
 
 export interface ScoredAttempt {
   id: string;
@@ -34,8 +36,14 @@ export interface MockScores {
  * Kalibrlanmagan (dastlabki) ball (BR-M05): Milliy sertifikat shkalasida hamma savol teng og'irlikda;
  * boshqa shkalali shablonda xom ball ulushi × shkala.
  */
-export function provisionalScaled(t: ExamTemplateInput, raw: number, correct: number): number {
-  if (t.scaleMax !== MILLIY_PRESET.scaleMax) return approxScaled(raw, examMaxRaw(t.sections), t.scaleMax);
+export function provisionalScaled(
+  t: ExamTemplateInput,
+  raw: number,
+  correct: number,
+  formula = SCORING_FORMULA,
+): number {
+  if (formula === LEGACY_FORMULA || t.scaleMax !== MILLIY_PRESET.scaleMax)
+    return approxScaled(raw, examMaxRaw(t.sections), t.scaleMax);
   const row = Array.from({ length: examQuestionCount(t.sections) }, (_, i): Response01 =>
     i < correct ? 1 : 0,
   );
@@ -50,20 +58,25 @@ export function provisionalScaled(t: ExamTemplateInput, raw: number, correct: nu
  * Yopilishdagi shkala balli (BR-M05): topshirganlar yetarli bo'lsa Rasch (savol qiyinligi og'irligi bilan
  * mutlaq ball, dastlabkisidan past bo'lmaydi), aks holda dastlabki ball
  */
-export function scoreMock(t: ExamTemplateInput, attempts: ScoredAttempt[]): MockScores {
+export function scoreMock(
+  t: ExamTemplateInput,
+  attempts: ScoredAttempt[],
+  formula = SCORING_FORMULA,
+): MockScores {
   const sample = attempts.filter((a) => !a.staff);
   if (sample.length < RASCH_MIN_SAMPLE) {
     const scaled = attempts.map((a) => {
       const correct = a.row.filter((x) => x === 1).length;
-      return [a.id, provisionalScaled(t, a.raw, correct)] as const;
+      return [a.id, provisionalScaled(t, a.raw, correct, formula)] as const;
     });
     return { raschN: null, b: null, scaled: new Map(scaled) };
   }
   const b = calibrate(sample.map((a) => a.row));
   const w = difficultyWeights(b);
+  const score = formula === LEGACY_FORMULA ? abilityScore : milliyScore;
   return {
     raschN: sample.length,
     b,
-    scaled: new Map(attempts.map((a) => [a.id, milliyScore(a.row, w, t.scaleMax)])),
+    scaled: new Map(attempts.map((a) => [a.id, score(a.row, w, t.scaleMax)])),
   };
 }

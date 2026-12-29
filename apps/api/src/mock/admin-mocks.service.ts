@@ -9,6 +9,7 @@ import {
   type ExamTemplateInput,
   type MockTestInput,
 } from "@samarqand/shared";
+import { SCORING_FORMULA } from "../common/formula";
 import { AuditService } from "../audit/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { toTemplate } from "./exam-templates.service";
@@ -103,6 +104,7 @@ export class AdminMocksService {
     const t = await this.prisma.mockTest.create({
       data: {
         ...this.fields(input),
+        formula: SCORING_FORMULA,
         templateId: template.id,
         template: snapshot as unknown as Prisma.InputJsonValue,
         questions: { create: questionRows(input.sections) },

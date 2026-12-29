@@ -45,6 +45,7 @@ export class MocksService {
         opensAt: true,
         closesAt: true,
         template: true,
+        formula: true,
         attempts: {
           where: { userId },
           select: {
@@ -63,7 +64,7 @@ export class MocksService {
       const scaled =
         status === "CLOSED"
           ? a?.submittedAt
-            ? (a.scaled ?? provisionalScaled(t, a.raw ?? 0, a._count.answers))
+            ? (a.scaled ?? provisionalScaled(t, a.raw ?? 0, a._count.answers, m.formula))
             : 0
           : null;
       return {
