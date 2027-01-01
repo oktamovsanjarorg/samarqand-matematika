@@ -108,17 +108,6 @@ describe("o'quvchi axlat qutisida (T-262, BR-S08)", () => {
     expect(await f.prisma.weeklyAnswer.count({ where: { attempt: { userId: s.id } } })).toBeGreaterThan(0);
   });
 
-  it("T-262: o'quvchi shu orada botga qayta kirgan bo'lsa tiklanmaydi (409), yozuv qutida qoladi", async () => {
-    const s = await f.student();
-    await f.call("DELETE", `/admin/students/${s.id}`, f.teacher);
-    const item = await trashItem(s.id);
-    await f.prisma.user.create({ data: { telegramId: s.telegramId, firstName: "Qayta" } });
-    const res = await f.call("POST", `/admin/trash/${item.id}/restore`, f.teacher);
-    expect(res.statusCode).toBe(409);
-    expect(res.body).toContain("botga qayta kirgan");
-    expect(await f.prisma.trashItem.count({ where: { id: item.id } })).toBe(1);
-  });
-
   it("ruxsat yo'q: o'quvchini axlat qutisidan faqat ustoz ko'radi va tiklaydi", async () => {
     const s = await f.student();
     await f.call("DELETE", `/admin/students/${s.id}`, f.teacher);

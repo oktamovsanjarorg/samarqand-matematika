@@ -17,7 +17,7 @@ const BLOCKERS: TrashEntity[] = [
   "OfflineTest",
 ];
 
-/** Botga qayta kirgan o'quvchining eski yozuvi tiklanmaydi: u boshqa tiklashni to'sib qo'ymasin */
+/** Botga qayta kirgan o'quvchi tiklansa hozirgi hisobiga qo'shiladi (T-419), eski id qaytmaydi: boshqa tiklashni to'smaydi */
 async function rejoined(tx: Tx, data: Prisma.JsonValue): Promise<boolean> {
   const tg = (data as { telegramId?: string | null } | null)?.telegramId;
   return !!tg && (await tx.user.count({ where: { telegramId: BigInt(tg) } })) > 0;
