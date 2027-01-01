@@ -21,6 +21,9 @@ const MANUAL_PROFILE = {
   acceptedAt: true,
   acceptedById: true,
   groupId: true,
+  groupJoinedAt: true,
+  discountPct: true,
+  discountUzs: true,
   parentCode: true,
   group: { select: { name: true } },
 } as const;

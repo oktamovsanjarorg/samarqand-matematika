@@ -138,7 +138,7 @@ export class PaymentsService {
     }
     const student = p.user.student?.fullName ?? [p.user.firstName, p.user.lastName].filter(Boolean).join(" ");
     await this.notify.toStaff(
-      paymentSubmittedNote({ student, plan: plan.name, amount: formatSum(plan.priceUzs), byParent: !!by }),
+      paymentSubmittedNote({ student, plan: plan.name, amount: formatSum(p.amountUzs), byParent: !!by }),
       this.notify.adminButton("Cheklarni koʻrish", "payments?view=cheklar"),
       { perm: "PAYMENTS" },
     );

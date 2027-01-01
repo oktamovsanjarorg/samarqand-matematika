@@ -75,4 +75,20 @@ describe("To'lovlar sahifasidagi o'quvchilar (T-220)", () => {
     // Noma'lum filtr "all" deb olinadi
     expect(names((await list(`q=${tag}&filter=xyz`)).json())).toEqual(["Tolagan", "Tolamagan"]);
   });
+
+  it("T-414: 200 tadan ko'p qarzdor ham to'liq chiqadi", async () => {
+    const many = Array.from({ length: 205 }, (_, i) => ({ id: `${tag}-${i}`, firstName: `Kop ${i}` }));
+    await f.prisma.user.createMany({ data: many });
+    await f.prisma.studentProfile.createMany({
+      data: many.map((u) => ({
+        userId: u.id,
+        fullName: `${tag} Kop ${u.id}`,
+        groupId,
+        acceptedAt: new Date(),
+      })),
+    });
+    const rows = (await list(`filter=unpaid&q=${tag} Kop`)).json<PaymentStudentRow[]>();
+    await f.prisma.user.deleteMany({ where: { id: { in: many.map((u) => u.id) } } });
+    expect(rows).toHaveLength(205);
+  });
 });

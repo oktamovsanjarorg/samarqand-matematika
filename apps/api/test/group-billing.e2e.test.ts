@@ -1,4 +1,11 @@
-import type { AdminGroupDetail, AdminStudentCard, BillingView, CashQuote } from "@samarqand/shared";
+import {
+  formatSum,
+  type AdminGroupDetail,
+  type AdminStudentCard,
+  type BillingView,
+  type CashQuote,
+  type MyPayment,
+} from "@samarqand/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FULL_ASSISTANT } from "./helpers";
 import { weeklyFixture } from "./weekly-fixture";
@@ -223,6 +230,18 @@ describe("naqd oynasidagi hisob (BR-B13)", () => {
     expect(q.amountUzs).toBeLessThan(75_000);
     const view = (await f.call("GET", "/billing", s.headers)).json<BillingView>();
     expect(view.plans.find((p) => p.id === planId)?.priceUzs).toBe(q.amountUzs);
+    // T-414: ustozga boradigan xabarda ham chekdagi summa, tarif narxi emas
+    const sent = await f.app.inject({
+      method: "POST",
+      url: `/api/billing/payments?planId=${planId}`,
+      headers: { ...s.headers, "content-type": "image/png" },
+      payload: Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.alloc(32)]),
+    });
+    expect(sent.json<MyPayment>().amountUzs).toBe(q.amountUzs);
+    const note = f.messagesTo(f.teacherTg).at(-1) ?? "";
+    expect(note).toContain(`${formatSum(q.amountUzs)} soʻm`);
+    expect(note).not.toContain(formatSum(200_000));
+    await f.prisma.payment.delete({ where: { id: sent.json<MyPayment>().id } });
     await pay(s.id);
     expect((await card(s.id)).paidUntil).toBe(q.endsAt);
     expect((await quote(s.id)).json<CashQuote>()).toMatchObject({ partialDays: null, amountUzs: 200_000 });
