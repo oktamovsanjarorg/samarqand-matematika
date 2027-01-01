@@ -1,5 +1,5 @@
 import type { AiHealth } from "./ai-health";
-import { request } from "node:https";
+import { HttpsTimeout, httpsJson } from "./https-json";
 
 /** DeepSeek chat/completions (OpenAI bilan mos) xabarlari */
 /** Rasm (T-170): faqat user xabarida, data URI ko'rinishida */
@@ -39,14 +39,6 @@ export interface DsChoice {
 /** Testda soxtasi qo'yiladi: tarmoqsiz */
 export type DsTransport = (body: object) => Promise<{ status: number; json: unknown }>;
 
-const parseJson = (raw: string): unknown => {
-  try {
-    return JSON.parse(raw) as unknown;
-  } catch {
-    return null;
-  }
-};
-
 const RETRY = new Set([429, 500, 502, 503, 504]);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -54,30 +46,13 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export function httpsTransport(apiKey: string, timeoutMs = 120_000): DsTransport {
   return (body) => {
     const data = JSON.stringify(body);
-    return new Promise((resolve, reject) => {
-      const req = request(
-        {
-          host: "api.deepseek.com",
-          path: "/chat/completions",
-          method: "POST",
-          family: 4,
-          timeout: timeoutMs,
-          headers: {
-            "content-type": "application/json",
-            "content-length": Buffer.byteLength(data),
-            authorization: `Bearer ${apiKey}`,
-          },
-        },
-        (res) => {
-          let raw = "";
-          res.on("data", (c: Buffer) => (raw += c.toString()));
-          res.on("end", () => resolve({ status: res.statusCode ?? 0, json: parseJson(raw) }));
-        },
-      );
-      req.on("timeout", () => req.destroy(new Error("DeepSeek timeout")));
-      req.on("error", reject);
-      req.end(data);
-    });
+    const headers = {
+      "content-type": "application/json",
+      "content-length": Buffer.byteLength(data),
+      authorization: `Bearer ${apiKey}`,
+    };
+    const to = { host: "api.deepseek.com", path: "/chat/completions", method: "POST", family: 4, headers };
+    return httpsJson(to, timeoutMs, data);
   };
 }
 
@@ -93,7 +68,7 @@ export class DeepSeekError extends Error {
 
 /**
  * DeepSeek (T-159). Fikrlash rejimi o'chiq: asbob chaqiruvlarida reasoning_content'ni qaytarish shart bo'lmasin.
- * Band (429/5xx) yoki tarmoq xatosida bir marta qayta uriniladi.
+ * Band (429/5xx) yoki tarmoq xatosida bir marta qayta uriniladi; kutish chegarasi tugasa urinilmaydi (T-416).
  */
 export class DeepSeekClient {
   constructor(
@@ -123,6 +98,7 @@ export class DeepSeekClient {
         r = await this.transport(body);
       } catch (e) {
         last = new DeepSeekError(e instanceof Error ? e.message : "tarmoq xatosi");
+        if (e instanceof HttpsTimeout) break;
         continue;
       }
       const j = r.json as { choices?: DsChoice[] } | null;

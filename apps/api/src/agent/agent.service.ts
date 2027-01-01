@@ -89,10 +89,22 @@ export class AgentService {
     else if (!toolAllowed(t.def, user.role, user.permissions ?? []))
       result = this.error(use.id, "Bu amal foydalanuvchiga ochiq emas: huquq ustozda. Bajarilmadi.");
     else result = await this.callTool(auth, use.id, t.def.request(parsed.value));
-    return this.run(user, auth, [
+    const transcript: AgentTranscript = [
       ...body.transcript,
       { role: "user", content: [result as unknown as Record<string, unknown>] },
-    ]);
+    ];
+    return this.run(user, auth, transcript).catch((e: unknown) => this.unanswered(transcript, result, e));
+  }
+
+  /**
+   * T-416 (BR-T05): amal hal bo'lgan, lekin AI javob bera olmadi (mablag' tugagan, chegara). Xato qaytsa ustoz
+   * amal bajarilganini bilmay takrorlardi: natija va sabab suhbatda oddiy javob bo'lib chiqadi.
+   */
+  private unanswered(transcript: AgentTranscript, result: ToolResult, e: unknown): AgentReply {
+    if (!(e instanceof HttpException)) throw e;
+    const outcome = result.is_error ? String(result.content) : "Amal bajarildi.";
+    transcript.push({ role: "assistant", content: `${outcome}\n\nAI davom eta olmadi. ${e.message}` });
+    return this.reply(transcript, null);
   }
 
   private async run(user: JwtUser, auth: string, transcript: AgentTranscript): Promise<AgentReply> {

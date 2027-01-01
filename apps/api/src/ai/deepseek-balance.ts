@@ -1,4 +1,4 @@
-import { request } from "node:https";
+import { httpsJson } from "./https-json";
 
 /** DeepSeek hisobidagi qoldiq (T-268), dollarda. Javob tushunilmasa yoki tarmoq xatosi bo'lsa null */
 export type BalanceFetch = () => Promise<number | null>;
@@ -16,31 +16,11 @@ export function parseBalance(json: unknown): number | null {
 }
 
 export function deepseekBalance(apiKey: string, timeoutMs = 15_000): BalanceFetch {
+  const headers = { authorization: `Bearer ${apiKey}`, accept: "application/json" };
+  const from = { host: "api.deepseek.com", path: "/user/balance", method: "GET", family: 4, headers };
   return () =>
-    new Promise((resolve) => {
-      const req = request(
-        {
-          host: "api.deepseek.com",
-          path: "/user/balance",
-          method: "GET",
-          family: 4,
-          timeout: timeoutMs,
-          headers: { authorization: `Bearer ${apiKey}`, accept: "application/json" },
-        },
-        (res) => {
-          let raw = "";
-          res.on("data", (c: Buffer) => (raw += c.toString()));
-          res.on("end", () => {
-            try {
-              resolve(res.statusCode === 200 ? parseBalance(JSON.parse(raw)) : null);
-            } catch {
-              resolve(null);
-            }
-          });
-        },
-      );
-      req.on("timeout", () => req.destroy(new Error("timeout")));
-      req.on("error", () => resolve(null));
-      req.end();
-    });
+    httpsJson(from, timeoutMs).then(
+      (r) => (r.status === 200 ? parseBalance(r.json) : null),
+      () => null,
+    );
 }
