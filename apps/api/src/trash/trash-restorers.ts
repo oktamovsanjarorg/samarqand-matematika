@@ -1,6 +1,7 @@
 import type { TrashEntity } from "@samarqand/shared";
 import type { Tx } from "./trash-guard";
 import { restoreGroup } from "./trash-group";
+import { restoreRejoined } from "./trash-rejoined";
 import { restoreOfflineTest, restoreParentLink } from "./trash-people";
 import {
   restoreAttendance,
@@ -11,7 +12,6 @@ import {
   restoreSalary,
   restoreSolutionPhoto,
 } from "./trash-records";
-import { restoreStudent } from "./trash-student";
 import { restoreMockTest, restoreQuickPage, restoreQuickTest, restoreWeeklyTest } from "./trash-tests";
 
 /** Bitta qator bo'lib tiklanadigan kontent */
@@ -26,7 +26,7 @@ export const RESTORERS: Record<Snapshot, (tx: Tx, data: never) => Promise<void>>
   OfflineTest: restoreOfflineTest,
   ParentLink: restoreParentLink,
   Group: restoreGroup,
-  Student: restoreStudent,
+  Student: restoreRejoined,
   QuickTest: restoreQuickTest,
   QuickPage: restoreQuickPage,
   WeeklyTest: restoreWeeklyTest,

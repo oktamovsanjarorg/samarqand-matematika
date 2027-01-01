@@ -17,8 +17,11 @@ type Profile = {
   parentCode: string | null;
 };
 
+/** Ko'chirish: foydalanuvchi id lari va ularning profil id lari */
+type MoveIds = { fromUser: string; toUser: string; from: string; to: string };
+
 /** Ikki marta bo'lmasligi kerak bo'lgan yozuvlar: Telegram'li o'quvchida bor bo'lsa qo'lda kiritilganinikini tashlaymiz */
-async function dropClashes(tx: Tx, ids: { fromUser: string; toUser: string; from: string; to: string }) {
+async function dropClashes(tx: Tx, ids: MoveIds) {
   const { fromUser, toUser, from, to } = ids;
   // T-245: davomat guruh va kun bo'yicha noyob
   const marks = await tx.attendance.findMany({
@@ -94,10 +97,10 @@ async function stackSubscriptions(tx: Tx, fromUser: string, toUser: string) {
   }
 }
 
-type Terms = Omit<Profile, "id" | "fullName" | "parentCode">;
+export type Terms = Omit<Profile, "id" | "fullName" | "parentCode">;
 
 /** T-414 (BR-B12): ustoz bergan "bepul" va chegirma birlashganda yo'qolmaydi; hisobning o'ziniki bo'lsa o'sha qoladi */
-function termsOf(from: Terms, to: Terms) {
+export function termsOf(from: Terms, to: Terms) {
   const own = to.discountPct !== null || to.discountUzs !== null;
   const { discountPct, discountUzs } = own ? to : from;
   const discount = { discountPct, discountUzs };
@@ -125,6 +128,22 @@ async function keepJoined(tx: Tx, id: string, from: Terms, to: Terms) {
   await tx.studentProfile.update({ where: { id }, data: { groupJoinedAt } });
 }
 
+/** Davomat, offline natijalar, obuna, to'lov va ota-onalar boshqa hisobga; to'qnashib o'chganlari qaytadi */
+export async function moveHistory(tx: Tx, ids: MoveIds): Promise<Dropped> {
+  const { fromUser, toUser, from, to } = ids;
+  const dropped = await dropClashes(tx, ids);
+  await stackSubscriptions(tx, fromUser, toUser);
+  const move = { where: { userId: fromUser }, data: { userId: toUser } };
+  await tx.attendance.updateMany(move);
+  await tx.offlineResult.updateMany(move);
+  await tx.offlineAbsence.updateMany(move);
+  await tx.subscription.updateMany(move);
+  await tx.payment.updateMany(move);
+  await tx.paymentFollowUp.updateMany(move);
+  await tx.parentLink.updateMany({ where: { studentId: from }, data: { studentId: to } });
+  return dropped;
+}
+
 /**
  * Qo'lda kiritilgan o'quvchini (Telegram'siz) Telegram'li hisobga ko'chiradi (T-186): ustoz yozgan ism,
  * qabul, guruh va kirish rejimi; davomat, offline natijalar, obuna, to'lov va ota-onalar. Keyin
@@ -142,16 +161,7 @@ export async function mergeManualInto(
     update: {},
     create: { userId: toUser },
   });
-  const dropped = await dropClashes(tx, { fromUser, toUser, from: from.id, to: to.id });
-  await stackSubscriptions(tx, fromUser, toUser);
-  const move = { where: { userId: fromUser }, data: { userId: toUser } };
-  await tx.attendance.updateMany(move);
-  await tx.offlineResult.updateMany(move);
-  await tx.offlineAbsence.updateMany(move);
-  await tx.subscription.updateMany(move);
-  await tx.payment.updateMany(move);
-  await tx.paymentFollowUp.updateMany(move);
-  await tx.parentLink.updateMany({ where: { studentId: from.id }, data: { studentId: to.id } });
+  const dropped = await moveHistory(tx, { fromUser, toUser, from: from.id, to: to.id });
   // parentCode noyob: avval qo'lda kiritilgandan olib tashlanadi
   const old = await tx.studentProfile.update({
     where: { id: from.id },

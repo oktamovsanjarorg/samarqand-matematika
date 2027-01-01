@@ -51,11 +51,8 @@ export async function studentSnapshot(tx: Tx, id: string): Promise<StudentTrash 
 }
 
 async function restoreUser(tx: Tx, d: StudentTrash): Promise<void> {
-  const taken = d.telegramId ? await tx.user.count({ where: { telegramId: BigInt(d.telegramId) } }) : 0;
-  if (taken || (await tx.user.count({ where: { id: d.id } })))
-    throw new ConflictException(
-      "Bu oʻquvchi shu orada botga qayta kirgan: uni «Yangi oʻquvchilar»da birlashtiring",
-    );
+  if (await tx.user.count({ where: { id: d.id } }))
+    throw new ConflictException("Bu oʻquvchi roʻyxatda bor: tiklash shart emas");
   await tx.user.create({
     data: {
       id: d.id,
@@ -289,7 +286,7 @@ const needs = (d: StudentTrash, questions: string[]) => [
 
 /**
  * O'quvchini tiklash (T-262). Shu orada o'chib ketgan narsaga (guruh, test, savol, tarif, xodim) bog'langan
- * yozuv tiklanmaydi yoki bog'lanishi uziladi; o'quvchi botga qayta kirgan bo'lsa 409.
+ * yozuv tiklanmaydi yoki bog'lanishi uziladi. Botga qayta kirgan o'quvchi: `restoreRejoined`.
  */
 export async function restoreStudent(tx: Tx, d: StudentTrash): Promise<void> {
   const asked = [
