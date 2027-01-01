@@ -33,6 +33,40 @@ export const phone = (p: string | null) =>
   p && p.replace(/^(\+?998)(\d{2})(\d{3})(\d{2})(\d{2})$/, "$1 $2 $3 $4 $5");
 export const yes = (v: boolean) => (v ? "ha" : "yoʻq");
 
+/** Hisob ustunlari: o'quvchi, ota-ona va boshqalarda bir xil (T-417) */
+export const ACCOUNT = [
+  "role",
+  "permissions",
+  "salaryUzs",
+  "isBlocked",
+  "blockedReason",
+  "lastSeenAt",
+  "registeredAt",
+];
+type Account = Pick<
+  Student,
+  "role" | "permissions" | "salaryUzs" | "isBlocked" | "blockedReason" | "lastSeenAt" | "registeredAt"
+>;
+export const accountCells = (a: Account) => [
+  ...[
+    a.role,
+    a.permissions.join(","),
+    a.salaryUzs,
+    yes(a.isBlocked),
+    a.blockedReason,
+    a.lastSeenAt,
+    a.registeredAt,
+  ],
+];
+
+const CHUNK = 32_000;
+/** Qolgan maydonlar JSON matni: bitta katakka sig'masa keyingisida davom etadi, o'qiganda ulanadi (T-417) */
+export const DATA = tech("data", "data2", "data3");
+export const dataCells = (data: object): (string | null)[] => {
+  const json = JSON.stringify(data);
+  return DATA.map((_, i) => json.slice(i * CHUNK, (i + 1) * CHUNK) || null);
+};
+
 export const nameOf = (p: { firstName: string; lastName: string | null }) =>
   [p.firstName, p.lastName].filter(Boolean).join(" ");
 

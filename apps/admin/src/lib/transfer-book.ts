@@ -7,7 +7,10 @@ import {
   type TransferRow,
 } from "@samarqand/shared";
 import { extraSections } from "./transfer-book-extra";
+import { testSections } from "./transfer-book-tests";
 import {
+  ACCOUNT,
+  accountCells,
   byKeys,
   col,
   day,
@@ -80,7 +83,8 @@ function parentsSheet(f: TransferFile, look: Look): Section {
       ...[col("Ota-ona"), col("Telefon"), col("Farzandi"), col("Farzandining guruhi")],
       ...[col("Holati"), col("Ulangan sana", "date"), col("Oʻchirilgan sana", "date")],
       ...tech("id", "studentId", "telegramId", "firstName", "lastName", "username", "phone"),
-      ...tech("status", "createdAt", "deletedAt"),
+      ...tech("status", "createdAt", "deletedAt", ...ACCOUNT),
+      ...tech("linkPhone", "flags", "reviewedBy", "reviewedAt", "rejectReason"),
     ],
     rows: f.parents
       .map((p) => ({ p, child: look.student(p.studentId) }))
@@ -94,7 +98,8 @@ function parentsSheet(f: TransferFile, look: Look): Section {
         ...[nameOf(p), phone(p.phone), child.name, child.group],
         ...[p.deletedAt ? "Oʻchirilgan" : LINK[p.status], day(p.createdAt), day(p.deletedAt)],
         ...[p.id, p.studentId, p.telegramId, p.firstName, p.lastName, p.username, p.phone],
-        ...[p.status, p.createdAt, p.deletedAt],
+        ...[p.status, p.createdAt, p.deletedAt, ...accountCells(p)],
+        ...[p.linkPhone, p.flags.join(","), p.reviewedBy, p.reviewedAt, p.rejectReason],
       ]),
   };
 }
@@ -145,8 +150,9 @@ function paymentsSheet(f: TransferFile, look: Look): Section {
     columns: [
       ...[col("Oʻquvchi"), col("Guruh"), col("Toʻlangan kun", "date"), col("Summa, soʻm", "int")],
       ...[col("Turi"), col("Davr boshi", "date"), col("Davr oxiri", "date")],
-      ...[col("Holati"), col("Izoh"), col("Oʻchirilgan sana", "date")],
-      ...tech("id", "studentId", "paidAt", "startsAt", "endsAt", "status", "deletedAt"),
+      ...[col("Holati"), col("Izoh"), col("Oʻchirilgan sana", "date"), col("Chek")],
+      ...[col("Chekni yuborgan"), col("Qabul qilgan")],
+      ...tech("id", "studentId", "paidAt", "startsAt", "endsAt", "status", "deletedAt", "plan", "reviewedAt"),
     ],
     rows: f.payments
       .map((p) => ({ p, student: look.student(p.studentId) }))
@@ -161,7 +167,8 @@ function paymentsSheet(f: TransferFile, look: Look): Section {
       .map(({ p, student }) => [
         ...[student.name, student.group, day(p.paidAt), p.amount, p.method === "CASH" ? "Naqd" : "Karta"],
         ...[day(p.startsAt), day(p.endsAt), p.deletedAt ? "Oʻchirilgan" : PAYMENT[p.status], p.note],
-        ...[day(p.deletedAt), p.id, p.studentId, p.paidAt, p.startsAt, p.endsAt, p.status, p.deletedAt],
+        ...[day(p.deletedAt), p.receipt ? "rasm" : null, p.submittedBy, p.reviewedBy],
+        ...[p.id, p.studentId, p.paidAt, p.startsAt, p.endsAt, p.status, p.deletedAt, p.plan, p.reviewedAt],
       ]),
   };
 }
@@ -184,7 +191,18 @@ function resultsSheet(f: TransferFile, look: Look): Section {
         col("Javobsiz", "int"),
       ],
       ...[col("Ball", "decimal"), col("Daraja"), col("Holati"), col("Oʻchirilgan sana", "date")],
-      ...tech("id", "studentId", "testId", "name", "answers", "published", "deletedAt"),
+      ...tech(
+        "id",
+        "studentId",
+        "testId",
+        "name",
+        "answers",
+        "published",
+        "deletedAt",
+        "line",
+        "phone",
+        "percent",
+      ),
     ],
     rows: f.results
       .map((r) => ({
@@ -203,6 +221,7 @@ function resultsSheet(f: TransferFile, look: Look): Section {
         ...[student.name, student.group, r.title, r.date, r.correct, r.questions, r.correct / r.questions],
         ...[r.wrong, r.blank, r.score, r.grade, resultStatus(r), day(r.deletedAt)],
         ...[r.id, r.studentId, r.testId, r.name, r.answers, r.published ? "ha" : "yoʻq", r.deletedAt],
+        ...[r.line, r.phone, r.percent],
       ]),
   };
 }
@@ -223,7 +242,13 @@ export function transferSheets(f: TransferFile): BookSheet[] {
   const [students, rest] = studentSections(f, look);
   const sections = [
     ...[groupsSheet(f, look), students, parentsSheet(f, look), attendanceSheet(f, look)],
-    ...[paymentsSheet(f, look), resultsSheet(f, look), ...extraSections(f, look), rest],
+    ...[
+      paymentsSheet(f, look),
+      resultsSheet(f, look),
+      ...extraSections(f, look),
+      ...testSections(f, look),
+      rest,
+    ],
   ];
   return [summarySheet(f, sections), ...sections, shapeSheet(f)];
 }

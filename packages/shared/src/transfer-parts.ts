@@ -6,16 +6,27 @@ import { GROUP_BILLING_MODES } from "./group-billing";
 export const Id = z.string().min(1).max(64);
 export const At = z.iso.datetime({ offset: true });
 export const Sum = z.number().int().min(0).max(100_000_000);
-const Text = z.string().nullable();
-const Int = z.number().int();
+export const Text = z.string().nullable();
+export const Int = z.number().int();
 const TelegramId = z
   .string()
   .regex(/^\d{1,18}$/)
   .nullable();
 /** O'chirilgan bo'lsa qachon (axlat qutisidan olingan yozuv), bazada turgan bo'lsa null */
-const trash = { deletedAt: At.nullable() };
+export const trash = { deletedAt: At.nullable() };
 /** Telegram profilidagi ism va raqam: hamma odamda bir xil */
 const person = { telegramId: TelegramId, firstName: z.string(), lastName: Text, username: Text, phone: Text };
+/** Hisobning o'zi: roli, xodim bo'lsa huquqi va oyligi, bloklangani (T-417) */
+const account = {
+  role: z.enum(["STUDENT", "PARENT", "ASSISTANT", "TEACHER"]),
+  permissions: z.array(z.string()),
+  salaryUzs: Sum.nullable(),
+  isBlocked: z.boolean(),
+  blockedReason: Text,
+  lastSeenAt: At.nullable(),
+  /** Hisob ochilgan vaqt (o'quvchi profili keyinroq yaratilgan bo'lishi mumkin) */
+  registeredAt: At,
+};
 
 export const group = z.object({
   id: Id,
@@ -35,10 +46,11 @@ export const student = z.object({
   /** User.id */
   id: Id,
   ...person,
-  isBlocked: z.boolean(),
-  blockedReason: Text,
+  ...account,
   fullName: Text,
   accepted: z.boolean(),
+  acceptedAt: At.nullable(),
+  acceptedBy: Text,
   access: z.enum(["AUTO", "FREE", "CLOSED"]),
   groupId: Id.nullable(),
   /**
@@ -50,7 +62,6 @@ export const student = z.object({
   discountPct: Int.min(0).max(100).nullable(),
   discountUzs: Sum.nullable(),
   parentPhones: z.array(z.string()),
-  lastSeenAt: At.nullable(),
   createdAt: At,
   ...trash,
 });
@@ -60,7 +71,14 @@ export const parent = z.object({
   id: Id,
   studentId: Id,
   ...person,
+  ...account,
   status: z.enum(["PENDING", "APPROVED", "REJECTED"]),
+  /** Ulanishda Telegram tasdiqlagan raqam, shubha belgilari va ustoz qarori (T-417) */
+  linkPhone: Text,
+  flags: z.array(z.string()),
+  reviewedBy: Text,
+  reviewedAt: At.nullable(),
+  rejectReason: Text,
   createdAt: At,
   ...trash,
 });
@@ -69,7 +87,7 @@ export const parent = z.object({
 export const other = z.object({
   id: Id,
   ...person,
-  role: z.enum(["STUDENT", "PARENT", "ASSISTANT", "TEACHER"]),
+  ...account,
   createdAt: At,
 });
 
@@ -81,6 +99,12 @@ export const payment = z.object({
   method: z.enum(["CASH", "CARD"]),
   status: z.enum(["PENDING", "APPROVED", "REJECTED"]),
   note: Text,
+  plan: Text,
+  /** Chek rasmi bor: o'zi rasmlar faylida */
+  receipt: z.boolean(),
+  submittedBy: Text,
+  reviewedBy: Text,
+  reviewedAt: At.nullable(),
   paidAt: At,
   startsAt: At.nullable(),
   endsAt: At.nullable(),
@@ -94,6 +118,7 @@ export const subscription = z.object({
   plan: Text,
   startsAt: At,
   endsAt: At,
+  createdAt: At.nullable(),
   ...trash,
 });
 
@@ -126,11 +151,15 @@ export const result = z.object({
   testId: Id,
   studentId: Id.nullable(),
   name: z.string(),
+  /** Fayldagi qator raqami va telefon */
+  line: Int,
+  phone: Text,
   title: z.string(),
   date: z.iso.date(),
   published: z.boolean(),
   correct: Int.min(0),
   wrong: Int.min(0),
+  percent: z.number(),
   blank: Int.min(0),
   questions: Int.min(1),
   score: z.number(),
@@ -138,18 +167,6 @@ export const result = z.object({
   /** Har savolga bitta harf: c to'g'ri, w xato, b bo'sh */
   answers: z.string(),
   ...trash,
-});
-
-/** Onlayn test urinishi: mavzu mashqi, haftalik test, mock, tez test */
-export const attempt = z.object({
-  id: Id,
-  studentId: Id,
-  kind: z.enum(["TOPIC", "WEEKLY", "MOCK", "QUICK"]),
-  title: z.string(),
-  correct: Int.nullable(),
-  score: z.number().nullable(),
-  startedAt: At,
-  submittedAt: At.nullable(),
 });
 
 /** Ustoz bilan yozishma. Havoladagi kirish kodlari serverda yulduzchaga almashtirilgan */
@@ -161,6 +178,8 @@ export const message = z.object({
   authorId: Id.nullable(),
   text: z.string(),
   delivered: z.boolean(),
+  /** IN: xodim javob bergan yoki "javob shart emas" degan payt */
+  handledAt: At.nullable(),
   createdAt: At,
   ...trash,
 });
@@ -171,6 +190,7 @@ export const broadcast = z.object({
   audience: z.enum(BROADCAST_AUDIENCES),
   /** Tanlangan guruhlar nomi; bo'sh: hamma guruh */
   groups: z.array(z.string()),
+  groupIds: z.array(Id),
   photo: z.boolean(),
   recipients: Int,
   sent: Int,
@@ -178,6 +198,10 @@ export const broadcast = z.object({
   recalledAt: At.nullable(),
   createdAt: At,
 });
+/** Hali yuborilmagan (rejalashtirilgan) e'lon */
+export const plannedBroadcast = broadcast
+  .omit({ recipients: true, sent: true, recalledAt: true })
+  .extend({ appButton: z.boolean(), sendAt: At, ...trash });
 export const delivery = z.object({ broadcastId: Id, userId: Id, delivered: z.boolean() });
 
 /** AI yordamchi bilan suhbat xabari (BR-T04: ustoz ko'radi) */
@@ -188,6 +212,11 @@ export const aiMessage = z.object({
   role: z.enum(["USER", "ASSISTANT"]),
   text: z.string(),
   photo: z.boolean(),
+  /** Suhbat turi va qaysi savol ustida: PRACTICE, REVIEW, FREE */
+  mode: z.string(),
+  questionId: Id.nullable(),
+  attemptId: Text,
+  chatCreatedAt: At,
   createdAt: At,
   ...trash,
 });
@@ -195,14 +224,21 @@ export const aiMessage = z.object({
 /** Kurs → mavzu → dars; darsi yo'q kurs yoki mavzu ham bitta qator */
 export const lesson = z.object({
   id: Id,
+  courseId: Id,
+  topicId: Id.nullable(),
   course: z.string(),
+  courseText: Text,
   topic: Text,
   title: Text,
   body: Text,
   videoUrl: Text,
   isFree: z.boolean().nullable(),
   isPublished: z.boolean(),
+  announcedAt: At.nullable(),
+  courseCreatedAt: At,
+  topicCreatedAt: At.nullable(),
   createdAt: At,
+  ...trash,
 });
 
 export const plan = z.object({
@@ -217,9 +253,12 @@ export const plan = z.object({
 
 export const salary = z.object({
   id: Id,
+  staffId: Id,
   staff: z.string(),
   month: z.string(),
   amount: Sum,
   note: Text,
   paidAt: At,
+  paidBy: Text,
+  ...trash,
 });

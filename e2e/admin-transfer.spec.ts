@@ -20,7 +20,7 @@ test("T-409, T-410: ustoz Sozlamalarda maʼlumotlarini bitta Excel qilib oladi, 
   const [dl, sent] = await Promise.all([
     page.waitForEvent("download"),
     page.waitForRequest((r) => r.url().includes("/api/admin/me/file?name=") && r.method() === "POST"),
-    page.getByRole("button", { name: "Yuklab olish" }).click(),
+    page.getByRole("button", { name: "Yuklab olish", exact: true }).click(),
   ]);
   expect(dl.suggestedFilename()).toMatch(/^malumotlar-\d{4}-\d{2}-\d{2}\.xlsx$/);
   expect(decodeURIComponent(new URL(sent.url()).searchParams.get("name") ?? "")).toBe(dl.suggestedFilename());
@@ -31,4 +31,40 @@ test("T-409, T-410: ustoz Sozlamalarda maʼlumotlarini bitta Excel qilib oladi, 
     expect(book.includes(`xl/worksheets/sheet${n}.xml`)).toBe(true);
   // e2e'da bot o'chiq: fayl server tekshiruvidan o'tgan, faqat yuborilmagan
   await expect(page.getByTestId("notice")).toContainText("Bot faylni yubora olmadi");
+});
+
+test("T-418: rasmlar alohida fayllarda: bot yubora olmasa qurilmaga yuklanadi, tor ekranda ham sigʻadi (BR-E02)", async ({
+  page,
+  request,
+}) => {
+  const at = "2027-01-02T04:00:00.000Z";
+  const plan = { at, count: 165, missing: 0, bytes: 34 * 1024 * 1024, parts: 2 };
+  const asked: string[] = [];
+  await page.route("**/api/admin/transfer/photos", (r) => r.fulfill({ json: plan }));
+  await page.route("**/api/admin/transfer/photos/*", async (r) => {
+    const { to } = r.request().postDataJSON() as { to: string };
+    asked.push(`${new URL(r.request().url()).pathname.split("/").at(-1)}:${to}`);
+    if (to === "chat" && asked.length > 2)
+      return r.fulfill({ status: 409, json: { code: "BOT_BLOCKED", message: "Bot yubora olmadi" } });
+    return to === "chat"
+      ? r.fulfill({ status: 204 })
+      : r.fulfill({ body: "PK", contentType: "application/zip" });
+  });
+  await loginAdmin(page, request, "settings?bolim=malumot");
+  const box = page.getByTestId("transfer-photos");
+  await expect(box).toContainText("165 ta, 34 MB");
+  await expect(box).toContainText("2 ta fayl boʻlib keladi");
+  for (const width of [320, 360, 430]) {
+    await page.setViewportSize({ width, height: 780 });
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(over).toBeLessThanOrEqual(0);
+  }
+  const button = box.getByRole("button", { name: "Rasmlarni yuklab olish" });
+  await button.click();
+  await expect(page.getByTestId("notice")).toContainText("Rasmlar Telegram'ingizga yuborildi");
+  expect(asked).toEqual(["1:chat", "2:chat"]);
+  const [dl] = await Promise.all([page.waitForEvent("download"), button.click()]);
+  expect(dl.suggestedFilename()).toMatch(/^rasmlar-\d{4}-\d{2}-\d{2}-1\.zip$/);
+  await expect(page.getByTestId("notice")).toContainText("shu qurilmaga yuklandi");
+  expect(asked.slice(2)).toEqual(["1:chat", "1:file", "2:chat", "2:file"]);
 });

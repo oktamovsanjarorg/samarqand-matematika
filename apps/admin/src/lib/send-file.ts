@@ -18,13 +18,18 @@ export async function sendToTelegram(file: Blob, name: string): Promise<void> {
   }
 }
 
-/** Brauzerda yuklab olish (kompyuterda) va Telegram'ga yuborish */
-export function saveAndSend(file: Blob, name: string): void {
+/** Brauzerda yuklab olish (kompyuterda) */
+export function saveFile(file: Blob, name: string): void {
   const url = URL.createObjectURL(file);
   const a = document.createElement("a");
   a.href = url;
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Brauzerda yuklab olish va Telegram'ga yuborish */
+export function saveAndSend(file: Blob, name: string): void {
+  saveFile(file, name);
   void sendToTelegram(file, name);
 }

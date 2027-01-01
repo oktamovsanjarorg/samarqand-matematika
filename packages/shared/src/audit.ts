@@ -90,6 +90,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "offline.publish": "Offline test natijasini eʼlon qildi",
   "offline.sections": "Offline test fan boʻlimlarini oʻzgartirdi",
   "transfer.download": "Maʼlumotlarni yuklab oldi",
+  "transfer.photos": "Rasmlarni yuklab oldi",
   "offline.notify": "Offline natija xabarini yubordi",
 };
 

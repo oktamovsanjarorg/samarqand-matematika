@@ -1,5 +1,6 @@
 import { z } from "zod";
 import * as part from "./transfer-parts";
+import * as tests from "./transfer-parts-tests";
 
 /**
  * T-408 (BR-E01): ustozning hamma ma'lumoti. API shuni beradi, panel undan Excel yasaydi (admin: lib/transfer-book.ts).
@@ -22,14 +23,23 @@ export const transferFile = z.object({
   followUps: z.array(part.followUp),
   attendance: z.array(part.attendance),
   results: z.array(part.result),
-  attempts: z.array(part.attempt),
+  papers: z.array(tests.paper),
+  absences: z.array(tests.absence),
+  attempts: z.array(tests.attempt),
+  answers: z.array(tests.answer),
+  tests: z.array(tests.test),
+  questions: z.array(tests.question),
+  examTemplates: z.array(tests.examTemplate),
   messages: z.array(part.message),
   broadcasts: z.array(part.broadcast),
+  plannedBroadcasts: z.array(part.plannedBroadcast),
   deliveries: z.array(part.delivery),
   aiMessages: z.array(part.aiMessage),
   lessons: z.array(part.lesson),
   plans: z.array(part.plan),
   salaries: z.array(part.salary),
+  settings: z.array(tests.setting),
+  photos: z.array(tests.photo),
 });
 export type TransferFile = z.infer<typeof transferFile>;
 /** Fayldagi bitta qator: TransferRow<"students"> */
@@ -76,6 +86,24 @@ export interface TransferCounts {
   broadcasts: number;
   subscriptions: number;
 }
+
+/** Bitta rasm fayli chegarasi (T-418): botlar faylni ko'pi bilan 20 MB gacha yuklab ola oladi */
+export const PHOTO_PART_BYTES = 18 * 1024 * 1024;
+export const PHOTO_FORMAT = "skd-rasmlar/1";
+
+/** `GET admin/transfer/photos`: nechta rasm, necha faylda. `at`: shu lahzadagi to'plam, hamma qism shu bilan so'raladi */
+export interface TransferPhotos {
+  at: string;
+  count: number;
+  /** Yozuvi bor, fayli diskda topilmagan */
+  missing: number;
+  bytes: number;
+  parts: number;
+}
+
+/** `POST admin/transfer/photos/:part`. chat: bot ustozning o'z chatiga yuboradi; file: brauzerga */
+export const transferPhotoInput = z.object({ at: part.At, to: z.enum(["chat", "file"]) });
+export type TransferPhotoInput = z.infer<typeof transferPhotoInput>;
 
 /** `POST admin/transfer`: fayl nomi (kengaytmasiz), ichidagi sonlar va ma'lumot */
 export interface TransferDownload {

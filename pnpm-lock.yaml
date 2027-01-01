@@ -335,6 +335,9 @@ importers:
       fastify:
         specifier: 5.12.8
         version: 5.12.8
+      fflate:
+        specifier: 0.8.2
+        version: 0.8.2
       reflect-metadata:
         specifier: 0.2.2
         version: 0.2.2

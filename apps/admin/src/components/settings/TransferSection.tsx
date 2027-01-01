@@ -6,6 +6,7 @@ import { api } from "../../lib/api";
 import { saveAndSend } from "../../lib/send-file";
 import { XLSX_MIME } from "../../lib/xlsx-mime";
 import { Button, ErrorState, SkeletonList } from "../ui";
+import { TransferPhotosBlock } from "./TransferPhotosBlock";
 
 const KEY = ["transfer"];
 const part = (word: string, n: number) => (n > 0 ? [`${word} ${formatSum(n)}`] : []);
@@ -69,6 +70,7 @@ export function TransferSection() {
           <p className="text-sub text-hint">Fayl botdagi chatingizga ham keladi.</p>
         </div>
       </Block>
+      <TransferPhotosBlock />
       {counts.isPending && <SkeletonList rows={4} />}
       {counts.error && <ErrorState message={counts.error.message} onRetry={() => counts.refetch()} />}
       {counts.data && (

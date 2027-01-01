@@ -5,6 +5,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import {
   TELEGRAM_TRANSPORT,
   type ChoiceButton,
+  type DocumentFile,
   type LinkButton,
   type TelegramTransport,
 } from "./telegram-transport";
@@ -129,11 +130,7 @@ export class NotifyService {
   }
 
   /** T-309: foydalanuvchining o'z chatiga fayl. true: Telegram qabul qildi */
-  async documentToUser(
-    userId: string,
-    file: { bytes: Buffer; name: string },
-    caption: string,
-  ): Promise<boolean> {
+  async documentToUser(userId: string, file: DocumentFile, caption: string): Promise<boolean> {
     const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { telegramId: true } });
     return u?.telegramId ? this.transport.sendDocument(u.telegramId, file, caption) : false;
   }

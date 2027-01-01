@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Type } from "@nestjs/common";
@@ -58,6 +59,8 @@ export const sentRich: {
 export const fakeRich = { accept: false };
 /** T-309: bot yuborgan fayllar */
 export const sentDocuments: { chatId: bigint; name: string; bytes: number; caption: string }[] = [];
+/** T-418: o'sha fayllarning mazmuni, tartibi sentDocuments bilan bir xil */
+export const sentBodies: Buffer[] = [];
 /** T-194: bot yuborgan rasmlar */
 export const sentPhotos: { chatId: bigint; bytes: number; caption: string }[] = [];
 /** T-362: e'lon xabarlari (messageId tartib raqami) va qaytarib olinganlari */
@@ -92,7 +95,10 @@ const fakeTransport: TelegramTransport = {
     return true;
   },
   sendDocument: async (chatId, file, caption) => {
-    sentDocuments.push({ chatId, name: file.name, bytes: file.bytes.length, caption });
+    // Diskdagi fayl (T-418) yuborilgach o'chadi: mazmuni shu yerda olinadi
+    const body = "path" in file ? readFileSync(file.path) : file.bytes;
+    sentDocuments.push({ chatId, name: file.name, bytes: body.length, caption });
+    sentBodies.push(body);
     return true;
   },
   sendPhoto: async (chatId, jpeg, caption) => {

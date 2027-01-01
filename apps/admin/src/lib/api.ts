@@ -60,6 +60,9 @@ export const api = {
     request<T>(path, { method: "POST", body: file, headers: { "Content-Type": type } }),
   /** Token bilan rasm (masalan, to'lov cheki): <img> sarlavha yubora olmaydi */
   blob: async (path: string) => (await raw(path)).blob(),
+  /** Server yasagan fayl (T-418) */
+  file: async (path: string, body: object) =>
+    (await raw(path, { method: "POST", body: JSON.stringify(body) })).blob(),
 };
 
 export const adminApi = {

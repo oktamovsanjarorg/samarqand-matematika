@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, normalize, resolve } from "node:path";
 import { ENV, type Env } from "../config/env";
 
@@ -50,6 +50,14 @@ export class MediaStore {
   async read(rel: string): Promise<{ body: Buffer; type: string }> {
     const ext = rel.split(".").pop() ?? "";
     return { body: await readFile(this.abs(rel)), type: TYPES[ext] ?? "application/octet-stream" };
+  }
+
+  /** Hajmi; fayl diskda yo'q bo'lsa null */
+  async size(rel: string): Promise<number | null> {
+    return stat(this.abs(rel)).then(
+      (s) => s.size,
+      () => null,
+    );
   }
 
   async remove(rel: string | null): Promise<void> {

@@ -41,11 +41,12 @@ function aliases(f: TransferFile): Map<string, string> {
 }
 
 /** Bir xil yozuv ikki marta chiqmasin: bazadagisi qoladi, o'chirilgan nusxasi tashlanadi */
-function unique<T extends { deletedAt: string | null }>(rows: T[], key: (x: T) => string): T[] {
+function unique<T extends object>(rows: T[], key: (x: T) => string): T[] {
+  const gone = (x: T) => "deletedAt" in x && !!x.deletedAt;
   const seen = new Map<string, T>();
   for (const x of rows) {
     const old = seen.get(key(x));
-    if (!old || (old.deletedAt && !x.deletedAt)) seen.set(key(x), x);
+    if (!old || (gone(old) && !gone(x))) seen.set(key(x), x);
   }
   return [...seen.values()];
 }
@@ -82,5 +83,14 @@ export function mergeDeleted(f: TransferFile): TransferFile {
     }),
     messages: unique(users(f.messages), id),
     aiMessages: unique(users(f.aiMessages), id),
+    deliveries: unique(users(f.deliveries), (d) => `${d.broadcastId}:${d.userId}`),
+    // T-417: o'chirilgan o'quvchining test urinishlari va xodimning ish haqi ham hozirgi yozuviga o'tadi
+    attempts: unique(mine(f.attempts), id),
+    answers: unique(f.answers, (a) => `${a.attemptId}:${a.questionId}`),
+    absences: unique(mine(f.absences), id),
+    salaries: unique(
+      f.salaries.map((s) => ({ ...s, staffId: to(s.staffId) })),
+      id,
+    ),
   };
 }
