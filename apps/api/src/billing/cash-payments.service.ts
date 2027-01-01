@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { Prisma } from "@samarqand/db";
 import {
   formatSum,
   type CashPaymentInput,
@@ -28,7 +29,40 @@ export class CashPaymentsService {
     private readonly notify: NotifyService,
   ) {}
 
+  /** T-420: bir oynadan kelgan takroriy so'rov (internet uzilib qayta bosilgan) birinchi to'lovni qaytaradi */
   async record(actorId: string, userId: string, input: CashPaymentInput): Promise<MyPayment> {
+    const done = await this.recorded(actorId, userId, input);
+    if (done) return done;
+    try {
+      return await this.create(actorId, userId, input);
+    } catch (e) {
+      // Ikki so'rov bir vaqtda keldi: kalit (to'lov id si) noyob, ikkinchisi shu yerga tushadi
+      const clash = e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
+      const first = clash ? await this.recorded(actorId, userId, input) : null;
+      if (!first) throw e;
+      return first;
+    }
+  }
+
+  private async recorded(actorId: string, userId: string, input: CashPaymentInput) {
+    if (!input.requestId) return null;
+    const p = await this.prisma.payment.findUnique({
+      where: { id: input.requestId },
+      select: { ...MY_PAYMENT_SELECT, userId: true, planId: true, reviewedById: true },
+    });
+    if (!p) return null;
+    const same =
+      p.userId === userId &&
+      p.reviewedById === actorId &&
+      p.planId === input.planId &&
+      p.amountUzs === (input.amountUzs ?? p.amountUzs);
+    if (same && p.status === "APPROVED") return toMyPayment(p);
+    throw new ConflictException(
+      `Bu toʻlov allaqachon yozilgan: ${formatSum(p.amountUzs)} soʻm. Yana yozish uchun sahifani yangilang`,
+    );
+  }
+
+  private async create(actorId: string, userId: string, input: CashPaymentInput): Promise<MyPayment> {
     const [student, plan] = await Promise.all([
       this.prisma.user.findFirst({ where: { id: userId, role: "STUDENT" }, select: { id: true } }),
       this.prisma.plan.findUnique({
@@ -42,6 +76,7 @@ export class CashPaymentsService {
     const { payment, endsAt } = await this.prisma.$transaction(async (tx) => {
       const payment = await tx.payment.create({
         data: {
+          id: input.requestId,
           userId,
           planId: input.planId,
           amountUzs,

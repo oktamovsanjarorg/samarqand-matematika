@@ -2,8 +2,9 @@ import { cashPaymentBody, formatSum, type AdminPlan, type CashQuote } from "@sam
 import { Button, Chips, Field } from "@samarqand/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { api } from "../../lib/api";
+import { api, ApiError } from "../../lib/api";
 import { formatDate, uzText } from "../../lib/labels";
+import { newRequestId } from "../../lib/request-id";
 
 function Fields(p: { plans: AdminPlan[]; form: Form; set: (f: Partial<Form>) => void }) {
   const { plans, form, set } = p;
@@ -52,21 +53,22 @@ const toBody = (f: Form) => ({
 
 function useSave(studentId: string, onDone: () => void) {
   const qc = useQueryClient();
+  // T-420: javob kelmay qayta bosilsa server shu kalit bo'yicha birinchi to'lovni qaytaradi
+  const [requestId, setRequestId] = useState(newRequestId);
+  const refresh = () => {
+    for (const key of ["student", "students", "groups", "payments", "income", "payment-stats", "cash-quote"])
+      void qc.invalidateQueries({ queryKey: [key] });
+  };
   return useMutation({
     mutationFn: (body: ReturnType<typeof toBody>) =>
-      api.post(`/admin/students/${studentId}/cash-payments`, body),
+      api.post(`/admin/students/${studentId}/cash-payments`, { ...body, requestId }),
     onSuccess: () => {
       onDone();
-      for (const key of [
-        "student",
-        "students",
-        "groups",
-        "payments",
-        "income",
-        "payment-stats",
-        "cash-quote",
-      ])
-        void qc.invalidateQueries({ queryKey: [key] });
+      setRequestId(newRequestId());
+      refresh();
+    },
+    onError: (e) => {
+      if (e instanceof ApiError && e.status === 409) refresh();
     },
   });
 }
