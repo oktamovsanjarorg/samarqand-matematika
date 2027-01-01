@@ -95,7 +95,7 @@ test("T-359, T-382: o'quvchi sahifasidan yangi suhbat; bot xabari va ilovadagi i
   request,
 }) => {
   const name = `Boshlash ${stamp()}`;
-  await createStudent(request, { fullName: name, phone: "998901112253" });
+  await createStudent(request, { fullName: name, phone: "998901112253", groupless: true });
   const h = await adminHeaders(request);
   const res = await request.get(`${API}/admin/students?filter=all&q=${encodeURIComponent(name)}`, {
     headers: h,

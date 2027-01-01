@@ -9,9 +9,16 @@ afterAll(async () => {
   await f.cleanup();
 });
 
+/** T-424: xabar faqat birinchi qabulda ketadi: guruhdagi, lekin hali qabul qilinmagan o'quvchi */
+async function waiting(free: boolean) {
+  const s = await f.student(free);
+  await f.prisma.studentProfile.update({ where: { userId: s.id }, data: { acceptedAt: null } });
+  return s;
+}
+
 describe("o'quvchiga kirish holati xabarlari (T-081)", () => {
   it("BR-S03: qabul qilinganda keyingi qadamlar, rejim o'zgarganda bir marta xabar", async () => {
-    const s = await f.student(false);
+    const s = await waiting(false);
     expect((await f.call("POST", `/admin/students/${s.id}/accept`, f.teacher)).statusCode).toBe(200);
     const [accepted] = f.messagesTo(s.telegramId);
     expect(accepted).toContain("Ustoz sizni qabul qildi");
@@ -31,7 +38,7 @@ describe("o'quvchiga kirish holati xabarlari (T-081)", () => {
   });
 
   it("to'liq kirishli o'quvchi qabul qilinsa qadamlar yozilmaydi", async () => {
-    const s = await f.student();
+    const s = await waiting(true);
     await f.call("POST", `/admin/students/${s.id}/accept`, f.teacher);
     expect(f.messagesTo(s.telegramId)).toEqual([
       "✅ Ustoz sizni qabul qildi. Barcha darslar va testlar ochiq.",

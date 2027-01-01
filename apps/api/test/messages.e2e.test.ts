@@ -92,6 +92,7 @@ describe("ustoz bilan yozishma (T-358)", () => {
   it("T-382: bot xabarlari va ilovadagi ishlar suhbatda; o'quvchining o'ziga bot xabari takrorlanmaydi", async () => {
     const s = await f.student();
     await f.call("POST", "/me/name", s.headers, { fullName: "Faol Oquvchi" });
+    await f.prisma.studentProfile.update({ where: { userId: s.id }, data: { acceptedAt: null } });
     expect((await f.call("POST", `/admin/students/${s.id}/accept`, f.teacher)).statusCode).toBe(200);
     const plan = await f.prisma.plan.create({
       data: { name: "T-382 tarif", priceUzs: 100_000, durationDays: 30 },

@@ -12,7 +12,8 @@ type Row = Record<string, unknown>;
 export function trashRecord(
   tx: Tx | PrismaService,
   input: {
-    actorId: string;
+    /** null: tizimning o'zi (yuborilmay qolgan rejali e'lon, T-424) */
+    actorId: string | null;
     entity: TrashEntity;
     entityId: string;
     title: string;

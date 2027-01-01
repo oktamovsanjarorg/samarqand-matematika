@@ -115,7 +115,7 @@ export class BroadcastScheduleService implements OnModuleInit, OnModuleDestroy {
     await this.audit.log({ actorId, action: "broadcast.cancel", entity: "BroadcastPlan", entityId: id });
   }
 
-  /** Yuborilgan e'lonlar soni. Guruhi o'chgan e'lon yuborilmaydi (jurnalga yoziladi) */
+  /** Yuborilgan e'lonlar soni. Yuborilmay qolgani (guruhi o'chgan, xato) axlat qutisiga tushadi (T-424) */
   async tick(now: Date): Promise<number> {
     const due = await this.prisma.broadcastPlan.findMany({ where: { sendAt: { lte: now } } });
     let sent = 0;
@@ -133,7 +133,16 @@ export class BroadcastScheduleService implements OnModuleInit, OnModuleDestroy {
       };
       await this.broadcast.send(d.createdById, input).then(
         () => (sent += 1),
-        (e: unknown) => this.log.warn(`Rejalashtirilgan eʼlon yuborilmadi: ${String(e)}`),
+        async (e: unknown) => {
+          this.log.warn(`Rejalashtirilgan eʼlon yuborilmadi: ${String(e)}`);
+          const entry = {
+            entity: "BroadcastPlan" as const,
+            entityId: d.id,
+            title: d.text,
+            data: { plan: d },
+          };
+          await trashRecord(this.prisma, { actorId: null, ...entry });
+        },
       );
     }
     return sent;
