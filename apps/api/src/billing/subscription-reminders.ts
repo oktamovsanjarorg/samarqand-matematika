@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 import { formatSum } from "@samarqand/shared";
 import { Ticker } from "../common/ticker";
+import { tashkentDayStart } from "../common/time";
 import { ENV, type Env } from "../config/env";
 import { PERSON_SELECT, personName } from "../common/person";
 import {
@@ -23,6 +24,18 @@ const DAY = 24 * 60 * 60 * 1000;
 export const RENEW_REMINDER_DAYS = 3;
 /** Tugaganidan necha kun keyin, hali to'lanmagan bo'lsa, yana eslatiladi (T-230) */
 export const OVERDUE_REMINDER_DAYS = 3;
+
+/**
+ * T-414 (BR-B06): eslatma Toshkent vaqti bilan 09:00–21:00 da ketadi. Kalendar oyli guruhda muddat 00:00 da
+ * tugaydi: avval o'quvchi va ota-onaga xabar yarim tunda borardi. Kechasi to'plangani ertalab yuboriladi
+ * (har bosqich oynasi bir kunlik, shuning uchun hech biri tushib qolmaydi).
+ */
+export const REMIND_FROM_HOUR = 9;
+export const REMIND_TO_HOUR = 21;
+export function isRemindTime(now: Date): boolean {
+  const hour = (now.getTime() - tashkentDayStart(now).getTime()) / 3_600_000;
+  return hour >= REMIND_FROM_HOUR && hour < REMIND_TO_HOUR;
+}
 
 type Due = { id: string; userId: string; endsAt: Date; next: NextPayment | null };
 
@@ -98,11 +111,16 @@ export class SubscriptionReminders implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
-    this.ticker.start(this.env.WEEKLY_TICK_SEC, () => this.tick(new Date()));
+    this.ticker.start(this.env.WEEKLY_TICK_SEC, () => this.run(new Date()));
   }
 
   onModuleDestroy() {
     return this.ticker.stop();
+  }
+
+  /** Rejalashtiruvchi chaqiradi: kechasi hech kimga yozilmaydi */
+  async run(now: Date) {
+    if (isRemindTime(now)) await this.tick(now);
   }
 
   async tick(now: Date) {
