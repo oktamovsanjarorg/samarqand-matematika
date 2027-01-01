@@ -1,5 +1,7 @@
 import type { TransferFile, TransferRow, TransferStatus } from "@samarqand/shared";
 import {
+  ACCOUNT,
+  accountCells,
   byKeys,
   col,
   day,
@@ -38,6 +40,7 @@ const COLUMNS: BookColumn[] = [
   ...[col("Oxirgi kirgan", "date"), col("Oʻchirilgan sana", "date")],
   ...tech("id", "telegramId", "firstName", "lastName", "username", "phone", "isBlocked", "accepted"),
   ...tech("groupId", "lastGroupId", "joinedAt", "createdAt", "blockedReason", "lastSeenAt", "deletedAt"),
+  ...tech("role", "permissions", "salaryUzs", "acceptedAt", "acceptedBy", "registeredAt"),
 ];
 
 /** Hisobga kiradigan to'lovlar: tasdiqlangan; o'chirilgani faqat o'quvchining o'zi ham o'chirilgan bo'lsa */
@@ -66,6 +69,7 @@ function studentRow(s: Student, f: TransferFile, look: Look): XlsxCell[] {
     ...[s.id, s.telegramId, s.firstName, s.lastName, s.username, s.phone, yes(s.isBlocked), yes(s.accepted)],
     ...[s.groupId, s.lastGroup?.id ?? null, s.joinedAt, s.createdAt],
     ...[s.blockedReason, s.lastSeenAt, s.deletedAt],
+    ...[s.role, s.permissions.join(","), s.salaryUzs, s.acceptedAt, s.acceptedBy, s.registeredAt],
   ];
 }
 
@@ -81,6 +85,8 @@ function otherRow(p: TransferRow<"others">): XlsxCell[] {
       createdAt: p.createdAt,
       accepted: yes(false),
     },
+    ...{ Bloklangan: p.isBlocked ? p.blockedReason || "ha" : null, "Oxirgi kirgan": day(p.lastSeenAt) },
+    ...Object.fromEntries(accountCells(p).map((v, i) => [ACCOUNT[i], v])),
   };
   return COLUMNS.map((c) => known[c.title] ?? null);
 }

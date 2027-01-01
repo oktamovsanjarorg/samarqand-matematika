@@ -1,4 +1,5 @@
 import { Logger } from "@nestjs/common";
+import { openAsBlob } from "node:fs";
 import { postSender, type PostTransport } from "./post-sender";
 import type { RichMessage } from "./rich-card";
 
@@ -30,6 +31,9 @@ export interface WidgetMessage {
   button?: LinkButton;
 }
 
+/** Yuboriladigan fayl: xotirada yoki diskda (T-418: katta fayl oqim bilan ketadi) */
+export type DocumentFile = { name: string } & ({ bytes: Buffer } | { path: string });
+
 /** Telegram'ga xabar yuborish. Testlarda soxta transport bilan almashtiriladi */
 export interface TelegramTransport extends PostTransport {
   /** T-306: boy xabar (Bot API 10.1); Telegram rad etsa false (chaqiruvchi oddiy matnga qaytadi) */
@@ -43,7 +47,7 @@ export interface TelegramTransport extends PostTransport {
   sendWidget(chatId: bigint, w: WidgetMessage): Promise<boolean>;
   send(chatId: bigint, html: string, button?: LinkButton, choices?: ChoiceButton[][]): Promise<boolean>;
   /** T-309: fayl (hujjat): admin yuklab olgan Excel yoki rasm xodimning o'z chatiga */
-  sendDocument(chatId: bigint, file: { bytes: Buffer; name: string }, caption: string): Promise<boolean>;
+  sendDocument(chatId: bigint, file: DocumentFile, caption: string): Promise<boolean>;
   /** T-194: rasm (JPEG) va izoh; foydalanuvchi uni chatdan istalgan joyga ulashadi */
   sendPhoto(chatId: bigint, jpeg: Buffer, caption: string): Promise<boolean>;
   /** T-370: shu chatdagi menyu tugmasi (xabar yozish maydoni yonida); app: null bo'lsa botning umumiy tugmasi */
@@ -171,11 +175,13 @@ function documentSender(
       const form = new FormData();
       form.set("chat_id", chatId.toString());
       form.set("caption", caption);
-      form.set("document", new Blob([new Uint8Array(file.bytes)]), file.name);
+      // Diskdagi fayl oqim bilan ketadi: xotiraga to'liq o'qilmaydi
+      const body = "path" in file ? await openAsBlob(file.path) : new Blob([new Uint8Array(file.bytes)]);
+      form.set("document", body, file.name);
       const res = await fetchFn(`https://api.telegram.org/bot${botToken}/sendDocument`, {
         method: "POST",
         body: form,
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout("path" in file ? 180_000 : 30_000),
       });
       if (!res.ok && res.status !== 403) log.warn(`sendDocument ${res.status}`);
       return res.ok;

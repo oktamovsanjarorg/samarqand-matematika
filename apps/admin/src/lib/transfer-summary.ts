@@ -4,7 +4,7 @@ import type { BookSheet } from "./xlsx-book";
 
 /** Faylga ataylab kirmaydiganlar: ustoz "nega yo'q" deb qidirmasin */
 const LEFT_OUT =
-  "Faylga kirmaydi: parol va kirish kodlari, karta raqami, rasmlarning oʻzi (oʻrnida «rasm» deb yozilgan), ilovaning ichki sozlamalari va amallar jurnali";
+  "Faylga kirmaydi: parol va kirish kodlari, karta raqami, rasmlarning oʻzi (ular alohida faylda, roʻyxati «Rasmlar» varagʻida), ilovaning ichki sozlamalari va amallar jurnali";
 
 /** T-410: birinchi varaq: har varaqda nechta qator va qaysi kundan qaysi kungacha */
 export function summarySheet(f: TransferFile, sections: Section[]): BookSheet {

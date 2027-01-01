@@ -9,10 +9,14 @@ import {
 
 const at = "2026-12-01T10:00:00+05:00";
 const person = { telegramId: null, firstName: "A", lastName: null, username: null, phone: null };
+const account = {
+  ...{ role: "STUDENT" as const, permissions: [] as string[], salaryUzs: null, isBlocked: false },
+  ...{ blockedReason: null, lastSeenAt: null, registeredAt: at },
+};
 const student = (id: string, x: Partial<TransferFile["students"][number]> = {}) => ({
-  ...{ id, ...person, isBlocked: false, fullName: null, accepted: true, access: "AUTO" as const },
+  ...{ id, ...person, ...account, fullName: null, accepted: true, access: "AUTO" as const },
   ...{ groupId: null, lastGroup: null, joinedAt: null, discountPct: null, discountUzs: null, createdAt: at },
-  ...{ blockedReason: null, parentPhones: [], lastSeenAt: null, deletedAt: null },
+  ...{ acceptedAt: null, acceptedBy: null, parentPhones: [], deletedAt: null },
   ...x,
 });
 const group = (id: string, isActive: boolean) => ({
@@ -21,7 +25,8 @@ const group = (id: string, isActive: boolean) => ({
 });
 const pay = (id: string, studentId: string) => ({
   ...{ id, studentId, amount: 1000, method: "CASH" as const, paidAt: at, startsAt: null, endsAt: null },
-  ...{ status: "APPROVED" as const, note: null, deletedAt: null },
+  ...{ status: "APPROVED" as const, note: null, plan: null, receipt: false, submittedBy: null },
+  ...{ reviewedBy: null, reviewedAt: null, deletedAt: null },
 });
 const file: TransferFile = {
   ...{ format: TRANSFER_FORMAT, exportedAt: at, planPriceUzs: null },
@@ -36,7 +41,8 @@ const file: TransferFile = {
     student("begona", { accepted: false, groupId: "g" }),
   ],
   parents: ["guruhda", "tolagan", "begona"].map((studentId) => ({
-    ...{ id: "ota", studentId, ...person },
+    ...{ id: "ota", studentId, ...person, ...account, linkPhone: null, flags: [] },
+    ...{ reviewedBy: null, reviewedAt: null, rejectReason: null },
     ...{ status: "APPROVED" as const, createdAt: at, deletedAt: null },
   })),
   payments: [
@@ -53,13 +59,33 @@ const file: TransferFile = {
   ],
   results: [
     {
-      ...{ id: "r", testId: "t", studentId: "begona", name: "A", title: "T", date: "2026-12-07" },
-      ...{ published: true, correct: 1, wrong: 1, blank: 0, questions: 2, score: 1, grade: null },
+      ...{
+        id: "r",
+        testId: "t",
+        studentId: "begona",
+        name: "A",
+        line: 1,
+        phone: null,
+        title: "T",
+        date: "2026-12-07",
+      },
+      ...{
+        published: true,
+        correct: 1,
+        wrong: 1,
+        blank: 0,
+        percent: 50,
+        questions: 2,
+        score: 1,
+        grade: null,
+      },
       ...{ answers: "cw", deletedAt: null },
     },
   ],
   ...{ others: [], subscriptions: [], followUps: [], attempts: [], messages: [], broadcasts: [] },
   ...{ deliveries: [], aiMessages: [], lessons: [], plans: [], salaries: [] },
+  ...{ plannedBroadcasts: [], papers: [], absences: [], answers: [], tests: [], questions: [] },
+  ...{ examTemplates: [], settings: [], photos: [] },
 };
 
 describe("T-408 maʼlumotlar fayli (BR-E01)", () => {

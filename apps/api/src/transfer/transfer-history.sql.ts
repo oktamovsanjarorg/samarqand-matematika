@@ -11,6 +11,37 @@ export const person = (u: string) =>
     `${u}.id, ${u}."telegramId"::text as "telegramId", ${u}."firstName", ${u}."lastName", ${u}.username, ${u}.phone`,
   );
 
+/** Hisobning o'zi: roli, huquqi, oyligi, bloklangani (T-417) */
+export const account = (u: string) =>
+  Prisma.raw(
+    `${u}.role::text, to_jsonb(${u}.permissions) as permissions, ${u}."salaryUzs", ${u}."isBlocked", ${u}."blockedReason",
+      ${u}."lastSeenAt", ${u}."createdAt" as "registeredAt"`,
+  );
+
+/** Shu odamning axlat qutisidagi nusxadan (`d`) olingan ustunlari: account() bilan bir xil tartibda */
+export const accountOf = (d: string) =>
+  Prisma.raw(
+    `${d}->>'role', coalesce(${d}->'permissions', '[]'), (${d}->>'salaryUzs')::int, (${d}->>'isBlocked')::bool,
+      ${d}->>'blockedReason', (${d}->>'lastSeenAt')::timestamptz, (${d}->>'createdAt')::timestamptz`,
+  );
+
+/** Xodim ismi id bo'yicha: kim belgilagan, tasdiqlagan, yozgan; hisobi o'chgan bo'lsa nusxasidan */
+export const who = (id: string) =>
+  Prisma.raw(`coalesce((select coalesce(ws."fullName", nullif(concat_ws(' ', w."firstName", w."lastName"), ''))
+    from "User" w left join "StudentProfile" ws on ws."userId" = w.id where w.id = ${id}),
+    (select coalesce(wb.s->>'fullName', nullif(concat_ws(' ', wb.d->>'firstName', wb.d->>'lastName'), ''))
+      from bin wb where wb.id = ${id} limit 1))`);
+
+/** Guruh nomlari: asosiy guruh id si va hamma guruh id lari (jsonb ro'yxat) bo'yicha */
+export const groupNames = (id: string, ids: string) =>
+  Prisma.raw(`(select coalesce(json_agg(n.name order by n.name), '[]') from names n
+    where n.gid = ${id} or coalesce(${ids}, '[]') @> to_jsonb(n.gid))`);
+
+/** Axlat qutisidagi shu turdagi yozuvlar: `as`.x nusxaning `part` qismi, `as`.at o'chirilgan vaqti */
+export const binned = (entity: string, part: string, as: string) =>
+  Prisma.raw(`(select t."entityId" as id, ${part} as x, t."deletedAt" as at from "TrashItem" t
+    where t.entity = '${entity}') ${as}`);
+
 /** O'chirilgan o'quvchilar nusxasidagi ro'yxat: har elementi `as` nomi bilan, egasi `b` (bin) */
 export const trashed = (list: string, as: string) =>
   Prisma.raw(`bin b cross join lateral jsonb_array_elements(coalesce(b.d->'${list}', '[]')) ${as}`);

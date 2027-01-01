@@ -4,10 +4,15 @@ import { mergeDeleted } from "../src/transfer/transfer-merge";
 
 const at = "2026-12-01T10:00:00+05:00";
 const person = { firstName: "A", lastName: null, username: null };
+const account = {
+  ...{ role: "STUDENT" as const, permissions: [], salaryUzs: null, isBlocked: false, blockedReason: null },
+  ...{ lastSeenAt: null, registeredAt: at },
+};
 const student = (id: string, x: Partial<TransferRow<"students">> = {}): TransferRow<"students"> => ({
-  ...{ id, ...person, telegramId: null, phone: null, isBlocked: false, blockedReason: null, fullName: id },
+  ...{ id, ...person, telegramId: null, phone: null, ...account, fullName: id },
+  ...{ acceptedAt: null, acceptedBy: null },
   ...{ accepted: true, access: "AUTO", groupId: null, lastGroup: null, joinedAt: null, discountPct: null },
-  ...{ discountUzs: null, parentPhones: [], lastSeenAt: null, createdAt: at, deletedAt: null },
+  ...{ discountUzs: null, parentPhones: [], createdAt: at, deletedAt: null },
   ...x,
 });
 const gone = (id: string, day: number, x: Partial<TransferRow<"students">> = {}) =>
@@ -20,6 +25,8 @@ const file = (students: TransferRow<"students">[], x: Partial<TransferFile> = {}
   ...{ format: "skd/2", exportedAt: at, planPriceUzs: null, groups: [], students, parents: [], others: [] },
   ...{ payments: [], subscriptions: [], followUps: [], attendance: [], results: [], attempts: [] },
   ...{ messages: [], broadcasts: [], deliveries: [], aiMessages: [], lessons: [], plans: [], salaries: [] },
+  ...{ papers: [], absences: [], answers: [], tests: [], questions: [], examTemplates: [], settings: [] },
+  ...{ plannedBroadcasts: [], photos: [] },
   ...x,
 });
 const ids = (f: TransferFile) => f.students.map((s) => s.id).sort();
@@ -36,7 +43,16 @@ describe("T-410 oʻchirilib qayta qoʻshilganlar (BR-E01)", () => {
   });
 
   it("BR-E01: oʻquvchi boʻlib oʻchirilgan ota-ona Oʻquvchilarda chiqmaydi", () => {
-    const parent = { ...person, id: "ota", studentId: "bola", telegramId: "5", phone: null };
+    const link = { linkPhone: null, flags: [], reviewedBy: null, reviewedAt: null, rejectReason: null };
+    const parent = {
+      ...person,
+      ...account,
+      ...link,
+      id: "ota",
+      studentId: "bola",
+      telegramId: "5",
+      phone: null,
+    };
     const parents = [{ ...parent, status: "APPROVED" as const, createdAt: at, deletedAt: null }];
     const f = file([student("bola"), gone("adashgan", 10, { telegramId: "5" })], { parents });
     expect(ids(mergeDeleted(f))).toEqual(["bola"]);

@@ -19,7 +19,7 @@ function messagesSheet(f: TransferFile, look: Look): Section {
     columns: [
       ...[col("Suhbatdosh"), col("Kimligi"), col("Kimdan"), col("Kimga"), col("Sana", "date"), col("Vaqt")],
       ...[col("Matn", "long"), col("Yetib bordi"), col("Oʻchirilgan sana", "date")],
-      ...tech("id", "userId", "authorId", "direction", "bot", "createdAt", "deletedAt"),
+      ...tech("id", "userId", "authorId", "direction", "bot", "createdAt", "deletedAt", "handledAt"),
     ],
     rows: f.messages
       .map((m) => ({ m, name: look.student(m.userId).name }))
@@ -34,6 +34,7 @@ function messagesSheet(f: TransferFile, look: Look): Section {
         ...[name, look.kind(m.userId), from(m, name), m.direction === "IN" ? "Ustoz" : name],
         ...[day(m.createdAt), time(m.createdAt), m.text, yes(m.delivered), day(m.deletedAt)],
         ...[m.id, m.userId, m.authorId, m.direction, yes(m.bot), m.createdAt, m.deletedAt],
+        m.handledAt,
       ]),
   };
 }
@@ -60,12 +61,13 @@ function broadcastSheets(f: TransferFile, look: Look): Section[] {
           col("Yuborgan"),
           col("Qaytarib olingan", "date"),
         ],
-        ...tech("id", "audience", "createdAt", "recalledAt"),
+        ...tech("id", "audience", "createdAt", "recalledAt", "groupIds"),
       ],
       rows: list.map((b) => [
         ...[day(b.createdAt), time(b.createdAt), BROADCAST_AUDIENCE_LABELS[b.audience]],
         ...[b.groups.join(", ") || "Hamma guruh", b.text, b.photo ? "rasm" : null, b.recipients, b.sent],
         ...[b.author, day(b.recalledAt), b.id, b.audience, b.createdAt, b.recalledAt],
+        b.groupIds.join(","),
       ]),
     },
     {
@@ -105,7 +107,8 @@ function aiSheet(f: TransferFile, look: Look): Section {
     columns: [
       ...[col("Oʻquvchi"), col("Kim yozgan"), col("Sana", "date"), col("Vaqt"), col("Matn", "long")],
       ...[col("Rasm"), col("Oʻchirilgan sana", "date")],
-      ...tech("id", "chatId", "userId", "role", "createdAt", "deletedAt"),
+      ...tech("id", "chatId", "userId", "role", "createdAt", "deletedAt", "mode", "questionId", "attemptId"),
+      ...tech("chatCreatedAt"),
     ],
     rows: f.aiMessages
       .map((m) => ({ m, name: look.student(m.userId).name }))
@@ -122,6 +125,7 @@ function aiSheet(f: TransferFile, look: Look): Section {
         ...[name, m.role === "USER" ? "Oʻquvchi" : "AI yordamchi", day(m.createdAt), time(m.createdAt)],
         ...[m.text, m.photo ? "rasm" : null, day(m.deletedAt)],
         ...[m.id, m.chatId, m.userId, m.role, m.createdAt, m.deletedAt],
+        ...[m.mode, m.questionId, m.attemptId, m.chatCreatedAt],
       ]),
   };
 }
@@ -140,7 +144,7 @@ function subscriptionsSheet(f: TransferFile, look: Look): Section {
     columns: [
       ...[col("Oʻquvchi"), col("Guruh"), col("Tarif"), col("Boshlanishi", "date"), col("Tugashi", "date")],
       ...[col("Holati"), col("Toʻlov bilan"), col("Oʻchirilgan sana", "date")],
-      ...tech("id", "studentId", "paymentId", "startsAt", "endsAt", "deletedAt"),
+      ...tech("id", "studentId", "paymentId", "startsAt", "endsAt", "deletedAt", "createdAt"),
     ],
     rows: f.subscriptions
       .map((s) => ({ s, student: look.student(s.studentId) }))
@@ -155,7 +159,7 @@ function subscriptionsSheet(f: TransferFile, look: Look): Section {
       .map(({ s, student }) => [
         ...[student.name, student.group, s.plan, day(s.startsAt), day(s.endsAt), status(s)],
         ...[yes(!!s.paymentId), day(s.deletedAt)],
-        ...[s.id, s.studentId, s.paymentId, s.startsAt, s.endsAt, s.deletedAt],
+        ...[s.id, s.studentId, s.paymentId, s.startsAt, s.endsAt, s.deletedAt, s.createdAt],
       ]),
   };
 }
@@ -180,37 +184,37 @@ function followUpsSheet(f: TransferFile, look: Look): Section {
   };
 }
 
-const ATTEMPT = { TOPIC: "Mavzu mashqi", WEEKLY: "Haftalik test", MOCK: "Mock imtihon", QUICK: "Tez test" };
-
-function attemptsSheet(f: TransferFile, look: Look): Section {
-  return {
-    name: "Onlayn testlar",
-    days: f.attempts.map((a) => day(a.startedAt)),
-    columns: [
-      ...[col("Oʻquvchi"), col("Guruh"), col("Turi"), col("Test"), col("Boshlagan", "date")],
-      ...[col("Topshirgan", "date"), col("Toʻgʻri javob", "int"), col("Ball", "decimal")],
-      ...tech("id", "studentId", "kind", "startedAt", "submittedAt"),
-    ],
-    rows: f.attempts.map((a) => {
-      const student = look.student(a.studentId);
-      return [
-        ...[student.name, student.group, ATTEMPT[a.kind], a.title, day(a.startedAt), day(a.submittedAt)],
-        ...[a.correct, a.score, a.id, a.studentId, a.kind, a.startedAt, a.submittedAt],
-      ];
-    }),
-  };
-}
-
 const lessonsSheet = (f: TransferFile): Section => ({
   name: "Darslar",
   days: f.lessons.map((l) => day(l.createdAt)),
   columns: [
     ...[col("Kurs"), col("Mavzu"), col("Dars"), col("Matni", "long"), col("Video")],
-    ...[col("Bepul"), col("Eʼlon qilingan"), col("Yaratilgan", "date"), ...tech("id", "createdAt")],
+    ...[col("Bepul"), col("Eʼlon qilingan"), col("Yaratilgan", "date"), col("Oʻchirilgan sana", "date")],
+    ...tech("id", "createdAt", "courseId", "topicId", "courseText", "announcedAt", "deletedAt"),
+    ...tech("courseCreatedAt", "topicCreatedAt"),
   ],
   rows: f.lessons.map((l) => [
     ...[l.course, l.topic, l.title, l.body, l.videoUrl, l.isFree === null ? null : yes(l.isFree)],
-    ...[yes(l.isPublished), day(l.createdAt), l.id, l.createdAt],
+    ...[yes(l.isPublished), day(l.createdAt), day(l.deletedAt), l.id, l.createdAt],
+    ...[l.courseId, l.topicId, l.courseText, l.announcedAt, l.deletedAt],
+    ...[l.courseCreatedAt, l.topicCreatedAt],
+  ]),
+});
+
+/** Hali yuborilmagan e'lonlar: nusxada o'zi yuborilib ketmasligi kerak */
+const plannedSheet = (f: TransferFile): Section => ({
+  name: "Rejadagi eʼlonlar",
+  days: f.plannedBroadcasts.map((b) => day(b.sendAt)),
+  note: "Belgilangan vaqtda yuborilishi kerak boʻlgan, hali yuborilmagan eʼlonlar",
+  columns: [
+    ...[col("Yuborish sanasi", "date"), col("Vaqt"), col("Kimga"), col("Guruhlar"), col("Matn", "long")],
+    ...[col("Rasm"), col("Yozgan"), col("Oʻchirilgan sana", "date")],
+    ...tech("id", "audience", "sendAt", "groupIds", "appButton", "createdAt", "deletedAt"),
+  ],
+  rows: f.plannedBroadcasts.map((b) => [
+    ...[day(b.sendAt), time(b.sendAt), BROADCAST_AUDIENCE_LABELS[b.audience]],
+    ...[b.groups.join(", ") || "Hamma guruh", b.text, b.photo ? "rasm" : null, b.author, day(b.deletedAt)],
+    ...[b.id, b.audience, b.sendAt, b.groupIds.join(","), yes(b.appButton), b.createdAt, b.deletedAt],
   ]),
 });
 
@@ -240,20 +244,18 @@ const salariesSheet = (f: TransferFile): Section => ({
   days: f.salaries.map((s) => day(s.paidAt)),
   columns: [
     ...[col("Yordamchi"), col("Oy"), col("Summa, soʻm", "int"), col("Toʻlangan kun", "date"), col("Izoh")],
-    ...tech("id", "paidAt"),
+    ...[col("Holati"), col("Bergan"), col("Oʻchirilgan sana", "date")],
+    ...tech("id", "paidAt", "staffId", "deletedAt"),
   ],
-  rows: f.salaries.map((s) => [s.staff, s.month, s.amount, day(s.paidAt), s.note, s.id, s.paidAt]),
+  rows: f.salaries.map((s) => [
+    ...[s.staff, s.month, s.amount, day(s.paidAt), s.note, s.deletedAt ? "Bekor qilingan" : "Berilgan"],
+    ...[s.paidBy, day(s.deletedAt), s.id, s.paidAt, s.staffId, s.deletedAt],
+  ]),
 });
 
 export function extraSections(f: TransferFile, look: Look): Section[] {
   return [
     ...[subscriptionsSheet(f, look), followUpsSheet(f, look), messagesSheet(f, look), aiSheet(f, look)],
-    ...[
-      ...broadcastSheets(f, look),
-      attemptsSheet(f, look),
-      lessonsSheet(f),
-      plansSheet(f),
-      salariesSheet(f),
-    ],
+    ...[...broadcastSheets(f, look), plannedSheet(f), lessonsSheet(f), plansSheet(f), salariesSheet(f)],
   ].filter((s) => s.rows.length);
 }

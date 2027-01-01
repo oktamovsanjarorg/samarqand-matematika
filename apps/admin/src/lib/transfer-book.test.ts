@@ -2,15 +2,20 @@ import { TRANSFER_FORMAT, transferCounts, transferFile, type TransferFile } from
 import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { transferSheets } from "./transfer-book";
+import { rebuiltTests, testParts } from "./transfer-book.fixture";
 import type { XlsxCell } from "./xlsx";
 import { dateSerial, fit, writeBook } from "./xlsx-book";
 
 const at = "2026-12-01T20:00:00+00:00";
 const person = { telegramId: null, firstName: "Ali", lastName: null, username: null, phone: null };
+const account = {
+  ...{ role: "STUDENT" as const, permissions: [] as string[], salaryUzs: null, isBlocked: false },
+  ...{ blockedReason: null, lastSeenAt: null, registeredAt: at },
+};
 const student = (id: string, x: Partial<TransferFile["students"][number]> = {}) => ({
-  ...{ id, ...person, isBlocked: false, fullName: id, accepted: true, access: "AUTO" as const },
+  ...{ id, ...person, ...account, fullName: id, accepted: true, access: "AUTO" as const },
   ...{ groupId: null, lastGroup: null, joinedAt: null, discountPct: null, discountUzs: null, createdAt: at },
-  ...{ blockedReason: null, parentPhones: [], lastSeenAt: null, deletedAt: null },
+  ...{ acceptedAt: null, acceptedBy: null, parentPhones: [], deletedAt: null },
   ...x,
 });
 const mark = (studentId: string, date: string, x: Partial<TransferFile["attendance"][number]> = {}) => ({
@@ -25,7 +30,8 @@ const group = (id: string, name: string, x: Partial<TransferFile["groups"][numbe
 });
 const pay = (id: string, studentId: string, x: Partial<TransferFile["payments"][number]> = {}) => ({
   ...{ id, studentId, amount: 1, method: "CASH" as const, paidAt: at, startsAt: null, endsAt: null },
-  ...{ status: "APPROVED" as const, note: null, deletedAt: null },
+  ...{ status: "APPROVED" as const, note: null, plan: null, receipt: false, submittedBy: null },
+  ...{ reviewedBy: null, reviewedAt: null, deletedAt: null },
   ...x,
 });
 const result = (id: string, x: Partial<TransferFile["results"][number]> = {}) => ({
@@ -34,6 +40,8 @@ const result = (id: string, x: Partial<TransferFile["results"][number]> = {}) =>
     testId: "t",
     studentId: "Vali",
     name: "vali",
+    line: 3,
+    phone: null,
     title: "Sinov",
     date: "2026-12-08",
     published: true,
@@ -42,6 +50,7 @@ const result = (id: string, x: Partial<TransferFile["results"][number]> = {}) =>
     correct: 1,
     wrong: 2,
     blank: 1,
+    percent: 25,
     questions: 4,
     score: 1.5,
     grade: "C",
@@ -52,7 +61,7 @@ const result = (id: string, x: Partial<TransferFile["results"][number]> = {}) =>
 });
 const say = (id: string, x: Partial<TransferFile["messages"][number]> = {}) => ({
   ...{ id, userId: "p1", direction: "IN" as const, bot: false, authorId: null, text: id },
-  ...{ delivered: true, createdAt: at, deletedAt: null },
+  ...{ delivered: true, handledAt: null, createdAt: at, deletedAt: null },
   ...x,
 });
 const file: TransferFile = {
@@ -83,23 +92,30 @@ const file: TransferFile = {
   parents: [
     {
       ...{
-        ...person,
+        ...{ ...person, ...account, role: "PARENT", lastSeenAt: at },
         id: "p1",
         studentId: "Vali",
         telegramId: "77",
         phone: "+998911234567",
         username: "ota",
       },
-      ...{ status: "PENDING", createdAt: at, deletedAt: null },
+      ...{ status: "PENDING", createdAt: at, deletedAt: null, linkPhone: "+998911234567" },
+      ...{ flags: ["same_phone"], reviewedBy: "Ustoz", reviewedAt: at, rejectReason: null },
     },
   ],
-  others: [{ ...person, id: "x1", firstName: "Yordamchi", role: "ASSISTANT", createdAt: at }],
+  others: [
+    {
+      ...{ ...person, ...account, id: "x1", firstName: "Yordamchi", createdAt: at },
+      ...{ role: "ASSISTANT", permissions: ["CHATS", "CASH"], salaryUzs: 900_000 },
+    },
+  ],
   payments: [
     pay("t1", "Notanish", {
       amount: 500_000,
       method: "CARD",
       startsAt: at,
       endsAt: "2027-01-01T19:00:00+00:00",
+      ...{ plan: "Oylik", receipt: true, submittedBy: "Ali", reviewedBy: "Ustoz", reviewedAt: at },
     }),
     pay("t2", "Vali"),
     pay("t3", "Vali", { amount: 7, status: "REJECTED", note: "Chek boshqa" }),
@@ -109,7 +125,7 @@ const file: TransferFile = {
   subscriptions: [
     {
       ...{ id: "o1", studentId: "Vali", paymentId: "t2", plan: "Oylik", startsAt: at },
-      ...{ endsAt: "2027-01-01T19:00:00+00:00", deletedAt: null },
+      ...{ endsAt: "2027-01-01T19:00:00+00:00", createdAt: at, deletedAt: null },
     },
   ],
   attendance: [
@@ -127,10 +143,12 @@ const file: TransferFile = {
   aiMessages: [
     {
       ...{ id: "a1", chatId: "c", userId: "Vali", role: "USER", text: "2x = 4", photo: true },
+      ...{ mode: "REVIEW", questionId: "q1", attemptId: "u1", chatCreatedAt: at },
       ...{ createdAt: at, deletedAt: null },
     },
   ],
-  ...{ followUps: [], attempts: [], broadcasts: [], deliveries: [], lessons: [], plans: [], salaries: [] },
+  ...testParts,
+  ...{ followUps: [], deliveries: [], plans: [] },
 };
 
 const sheets = transferSheets(file);
@@ -142,15 +160,21 @@ function read(name: string): Record<string, XlsxCell>[] {
 }
 const back = <T extends string>(map: Record<string, T>, v: XlsxCell | undefined) => map[String(v)] ?? null;
 
+const list = (v: XlsxCell | undefined) => (v ? String(v).split(",") : []);
+const readAccount = (r: Record<string, XlsxCell>) => ({
+  ...{ role: r.role, permissions: list(r.permissions), salaryUzs: r.salaryUzs, registeredAt: r.registeredAt },
+  ...{ isBlocked: r.isBlocked === "ha", blockedReason: r.blockedReason, lastSeenAt: r.lastSeenAt },
+});
+
 function readStudent(r: Record<string, XlsxCell>) {
   const { id, telegramId, firstName, lastName, username, phone, groupId, joinedAt, createdAt } = r;
   return {
     ...{ id, telegramId, firstName, lastName, username, phone, groupId, joinedAt, createdAt },
-    ...{ isBlocked: r.isBlocked === "ha", accepted: r.accepted === "ha", fullName: r["Ism-familiya"] },
+    ...{ accepted: r.accepted === "ha", fullName: r["Ism-familiya"] },
     access: back({ Oddiy: "AUTO", Bepul: "FREE", Yopilgan: "CLOSED" }, r["Kirishi"]),
     lastGroup: r.lastGroupId ? { id: r.lastGroupId, name: r["Guruh"] } : null,
     ...{ discountPct: r["Chegirma, %"], discountUzs: r["Chegirma, soʻm"], deletedAt: r.deletedAt },
-    ...{ blockedReason: r.blockedReason, lastSeenAt: r.lastSeenAt, parentPhones: [] },
+    ...{ ...readAccount(r), acceptedAt: r.acceptedAt, acceptedBy: r.acceptedBy, parentPhones: [] },
   };
 }
 
@@ -171,9 +195,10 @@ function rebuilt() {
     students: [...read("Oʻquvchilar"), ...read("Qoʻshimcha")]
       .filter((r) => r["Holati"] !== "Yordamchi")
       .map(readStudent),
-    parents: read("Ota-onalar"),
+    parents: read("Ota-onalar").map((r) => ({ ...r, ...readAccount(r), flags: list(r.flags) })),
     payments: read("Toʻlovlar").map((r) => ({
-      ...{ ...r, note: r["Izoh"] },
+      ...{ ...r, note: r["Izoh"], receipt: r["Chek"] === "rasm" },
+      ...{ submittedBy: r["Chekni yuborgan"], reviewedBy: r["Qabul qilgan"] },
       ...{ amount: r["Summa, soʻm"], method: back({ Naqd: "CASH", Karta: "CARD" }, r["Turi"]) },
     })),
     attendance: read("Davomat").map((r) => ({
@@ -184,6 +209,7 @@ function rebuilt() {
     results: read("Test natijalari").map((r) => ({
       ...{ testId: r.testId, name: r.name, answers: r.answers, deletedAt: r.deletedAt },
       ...{ published: r.published === "ha", wrong: r["Notoʻgʻri"], blank: r["Javobsiz"] },
+      ...{ line: r.line, phone: r.phone, percent: r.percent },
       ...{ score: r["Ball"], grade: r["Daraja"] },
       ...{ id: r.id, studentId: r.studentId, title: r["Test"], date: r["Sana"] },
       ...{ correct: r["Toʻgʻri javob"], questions: r["Savollar soni"] },
@@ -193,8 +219,11 @@ function rebuilt() {
       ...{ ...r, bot: r.bot === "ha", text: r["Matn"], delivered: r["Yetib bordi"] === "ha" },
     })),
     aiMessages: read("AI suhbatlar").map((r) => ({ ...r, text: r["Matn"], photo: r["Rasm"] === "rasm" })),
-    ...{ others: file.others, followUps: [], attempts: [], broadcasts: [], deliveries: [], lessons: [] },
-    ...{ plans: [], salaries: [] },
+    others: read("Qoʻshimcha")
+      .filter((r) => r["Holati"] === "Yordamchi")
+      .map((r) => ({ ...r, ...readAccount(r) })),
+    ...rebuiltTests(read),
+    ...{ followUps: [], deliveries: [], plans: [] },
   });
 }
 const sorted = (f: TransferFile) =>
@@ -248,7 +277,9 @@ describe("T-409, T-410 maʼlumotlar Excel'i (BR-E01)", () => {
   it("BR-E01: «Umumiy» birinchi varaq: har varaqda nechta qator, qaysi kundan qaysi kungacha", () => {
     expect(sheets.map((s) => s.name)).toEqual([
       ...["Umumiy", "Guruhlar", "Oʻquvchilar", "Ota-onalar", "Davomat", "Toʻlovlar", "Test natijalari"],
-      ...["Obunalar", "Yozishmalar", "AI suhbatlar", "Qoʻshimcha", "_shakl"],
+      ...["Obunalar", "Yozishmalar", "AI suhbatlar", "Eʼlonlar", "Rejadagi eʼlonlar", "Darslar", "Ish haqi"],
+      ...["Qogʻoz testlar", "Testga kelmaganlar", "Testlar", "Onlayn testlar", "Onlayn javoblar", "Savollar"],
+      ...["Imtihon shablonlari", "Sozlamalar", "Rasmlar", "Qoʻshimcha", "_shakl"],
     ]);
     const rows = read("Umumiy");
     for (const s of sheets.slice(1, -1))
