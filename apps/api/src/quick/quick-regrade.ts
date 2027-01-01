@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@samarqand/db";
 import { PrismaService } from "../prisma/prisma.service";
 import { gradeQuick } from "./quick-grade";
-import { asAnswers, asKey, asSections } from "./quick-views";
+import { asAnswers, asKey, asSections, deadlineOf } from "./quick-views";
 
 /** Qayta baholashda natijasi o'zgargan urinish (T-341) */
 export interface RegradeChange {
@@ -60,5 +60,18 @@ export class QuickRegrade {
         changes.push({ userId: r.userId, before, after });
     }
     return changes;
+  }
+
+  /** T-415 (BR-QT02): test vaqti o'zgarsa boshlangan, topshirilmagan urinishlarning muddati ham yangilanadi */
+  async deadlines(test: { id: string; durationMin: number | null; closesAt: Date | null }): Promise<void> {
+    const open = await this.prisma.quickAttempt.findMany({
+      where: { testId: test.id, submittedAt: null },
+      select: { id: true, startedAt: true },
+    });
+    for (const a of open)
+      await this.prisma.quickAttempt.updateMany({
+        where: { id: a.id, submittedAt: null },
+        data: { deadlineAt: deadlineOf(a.startedAt, test.durationMin, test.closesAt) },
+      });
   }
 }

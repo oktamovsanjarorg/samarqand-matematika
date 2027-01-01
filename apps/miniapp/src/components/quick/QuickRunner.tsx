@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { post } from "../../lib/api";
 import { useDraftPhotos } from "../../lib/draft-photos";
-import { questionsOf } from "../../lib/quick";
+import { getAttempt, questionsOf } from "../../lib/quick";
 import { Foot } from "../Foot";
 import { Countdown } from "../mock/Countdown";
 import { Screen } from "../Screen";
@@ -19,6 +19,12 @@ import { useAnswers } from "./useAnswers";
 /** Javob varaqasidagi savolga siljish */
 const jumpTo = (q: number) => document.getElementById(`q-${q}`)?.scrollIntoView({ block: "center" });
 
+/** Ustoz vaqtni uzaytirgan: serverdagi muddat ekrandagidan boshqa va hali tugamagan */
+const extended = (now: QuickAttemptView, shown: string | null) =>
+  !now.submitted &&
+  now.deadlineAt !== shown &&
+  (!now.deadlineAt || Date.parse(now.deadlineAt) > Date.parse(now.serverNow));
+
 function useQuickRun(v: QuickAttemptView, onDone: () => void) {
   const [confirming, setConfirming] = useState(false);
   const a = useAnswers(v.id, v.answers, onDone);
@@ -31,8 +37,14 @@ function useQuickRun(v: QuickAttemptView, onDone: () => void) {
     },
     onSuccess: onDone,
   });
+  /** T-415: topshirishdan oldin serverdagi muddat so'raladi, ustoz uzaytirgan bo'lsa test davom etadi */
+  const expire = async () => {
+    const now = await getAttempt(v.id).catch(() => null);
+    if (now && extended(now, v.deadlineAt)) onDone();
+    else submit.mutate();
+  };
   const draft = useDraftPhotos(v.id, v.draftPhotos);
-  return { a, total: all.length, blank, submit, confirming, setConfirming, draft };
+  return { a, total: all.length, blank, submit, expire, confirming, setConfirming, draft };
 }
 
 /** Yechish ekrani (ilova-05): fayl tepada, javob varaqasi pastda, bitta ekranda; vaqt va holat tepada (T-338) */
@@ -44,7 +56,7 @@ export function QuickRunner(props: { v: QuickAttemptView; skew: number; onDone: 
       <TopBar
         timer={
           v.deadlineAt ? (
-            <Countdown deadline={v.deadlineAt} skew={skew} onExpire={() => r.submit.mutate()} />
+            <Countdown deadline={v.deadlineAt} skew={skew} onExpire={() => void r.expire()} />
           ) : undefined
         }
         state={r.a.state}

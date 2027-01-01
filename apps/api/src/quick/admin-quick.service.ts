@@ -114,10 +114,11 @@ export class AdminQuickService {
 
   /**
    * BR-QT03: topshirilganlar qayta baholanadi (so'rov ichida: javobda yangi ballar), balli o'zgargan
-   * o'quvchiga xabar fonda boradi (T-341, T-385)
+   * o'quvchiga xabar fonda boradi (T-341, T-385). Kalit to'liq bo'lmasa kutiladi (T-415): javobi yozilmagan
+   * savol hammaga ball berib, noto'g'ri xabar ketmasin
    */
-  private async regradeAll(t: Row): Promise<void> {
-    if (!t._count.attempts) return;
+  private async regradeAll(t: Row, key: QuickKey): Promise<void> {
+    if (!t._count.attempts || keyMissing(key)) return;
     this.audience.queueRegraded(t.id, await this.regrade.test(t.id));
   }
 
@@ -132,7 +133,7 @@ export class AdminQuickService {
     // T-343: bankdan yig'ilgan testda savollar tartibi va turi nusxaga bog'langan
     if (rescored && asBank(t.bank).length)
       throw new BadRequestException("Bankdan yigʻilgan testda savollar soni va boʻlimlar oʻzgarmaydi");
-    await this.prisma.quickTest.update({
+    const saved = await this.prisma.quickTest.update({
       where: { id },
       data: {
         ...toData(input),
@@ -140,6 +141,8 @@ export class AdminQuickService {
         ...(rescored ? { keyVersion: { increment: 1 } } : {}),
       },
     });
+    if (t.durationMin !== saved.durationMin || iso(t.closesAt) !== iso(saved.closesAt))
+      await this.regrade.deadlines(saved);
     const prev = { prev: asKey(t.answerKey, t.questionCount), prevSections, version: t.keyVersion + 1 };
     await this.audit.log({
       actorId,
@@ -148,7 +151,7 @@ export class AdminQuickService {
       entityId: id,
       data: (rescored ? prev : {}) as unknown as Prisma.InputJsonValue,
     });
-    if (rescored) await this.regradeAll(t);
+    if (rescored) await this.regradeAll(t, key);
     return this.get(id);
   }
 
@@ -170,7 +173,7 @@ export class AdminQuickService {
       entityId: id,
       data: { prev, version: t.keyVersion + 1 } as unknown as Prisma.InputJsonValue,
     });
-    await this.regradeAll(t);
+    await this.regradeAll(t, key);
     return this.get(id);
   }
 
