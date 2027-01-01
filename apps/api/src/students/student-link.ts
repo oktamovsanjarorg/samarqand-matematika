@@ -11,6 +11,9 @@ type Profile = {
   acceptedAt: Date | null;
   acceptedById: string | null;
   groupId: string | null;
+  groupJoinedAt: Date | null;
+  discountPct: number | null;
+  discountUzs: number | null;
   parentCode: string | null;
 };
 
@@ -29,7 +32,15 @@ async function dropClashes(tx: Tx, ids: { fromUser: string; toUser: string; from
   const twice = { studentId: from, parentId: { in: parents.map((p) => p.parentId) } };
   const links = await tx.parentLink.findMany({ where: twice });
   await tx.parentLink.deleteMany({ where: twice });
-  return { attendance, links };
+  // "Testga kelmadi" belgisi test bo'yicha noyob
+  const told = await tx.offlineAbsence.findMany({
+    where: { userId: toUser },
+    select: { offlineTestId: true },
+  });
+  const same = { userId: fromUser, offlineTestId: { in: told.map((a) => a.offlineTestId) } };
+  const absences = await tx.offlineAbsence.findMany({ where: same });
+  await tx.offlineAbsence.deleteMany({ where: same });
+  return { attendance, links, absences };
 }
 
 type Dropped = Awaited<ReturnType<typeof dropClashes>>;
@@ -43,6 +54,7 @@ async function archiveManual(tx: Tx, ids: { actorId: string; fromUser: string },
   if (!snap?.student) return;
   snap.attendance.push(...dropped.attendance);
   snap.student.parents.push(...dropped.links);
+  snap.offlineAbsences.push(...dropped.absences);
   const title = `${snap.student.fullName ?? snap.firstName} (birlashtirilgan)`;
   const entry = { entity: "Student" as const, entityId: ids.fromUser, title, data: snap };
   await trashRecord(tx, { actorId: ids.actorId, ...entry });
@@ -82,11 +94,42 @@ async function stackSubscriptions(tx: Tx, fromUser: string, toUser: string) {
   }
 }
 
+type Terms = Omit<Profile, "id" | "fullName" | "parentCode">;
+
+/** T-414 (BR-B12): ustoz bergan "bepul" va chegirma birlashganda yo'qolmaydi; hisobning o'ziniki bo'lsa o'sha qoladi */
+function termsOf(from: Terms, to: Terms) {
+  const own = to.discountPct !== null || to.discountUzs !== null;
+  const { discountPct, discountUzs } = own ? to : from;
+  const discount = { discountPct, discountUzs };
+  if (!to.acceptedAt)
+    return {
+      ...discount,
+      acceptedAt: from.acceptedAt,
+      acceptedById: from.acceptedById,
+      accessMode: from.accessMode,
+    };
+  return from.accessMode === "FREE" && to.accessMode === "AUTO"
+    ? { ...discount, accessMode: from.accessMode }
+    : discount;
+}
+
+/**
+ * T-414 (BR-B13): guruhga qo'shilgan kunni baza trigger'i "hozir" qilib yozadi. Kalendar oyda birinchi to'lov shu
+ * kundan hisoblanadi, shuning uchun qo'lda yozuvdagi asl kun alohida so'rov bilan qaytariladi (null: juda eski).
+ */
+async function keepJoined(tx: Tx, id: string, from: Terms, to: Terms) {
+  if (!from.groupId) return;
+  const both = [from.groupJoinedAt, to.groupJoinedAt];
+  const first = both.some((d) => !d) ? null : new Date(Math.min(...both.map(Number)));
+  const groupJoinedAt = from.groupId === to.groupId ? first : from.groupJoinedAt;
+  await tx.studentProfile.update({ where: { id }, data: { groupJoinedAt } });
+}
+
 /**
  * Qo'lda kiritilgan o'quvchini (Telegram'siz) Telegram'li hisobga ko'chiradi (T-186): ustoz yozgan ism,
  * qabul, guruh va kirish rejimi; davomat, offline natijalar, obuna, to'lov va ota-onalar. Keyin
  * qo'lda kiritilgan yozuv o'chiriladi. Telegram'li hisob allaqachon qabul qilingan bo'lsa, uning
- * qabul va kirish rejimi saqlanadi.
+ * qabul va kirish rejimi saqlanadi ("bepul" bundan mustasno: `termsOf`).
  */
 export async function mergeManualInto(
   tx: Tx,
@@ -104,6 +147,7 @@ export async function mergeManualInto(
   const move = { where: { userId: fromUser }, data: { userId: toUser } };
   await tx.attendance.updateMany(move);
   await tx.offlineResult.updateMany(move);
+  await tx.offlineAbsence.updateMany(move);
   await tx.subscription.updateMany(move);
   await tx.payment.updateMany(move);
   await tx.paymentFollowUp.updateMany(move);
@@ -123,11 +167,10 @@ export async function mergeManualInto(
       // T-224: ustoz yozgan ota-ona raqamlari ham ko'chadi
       parentPhones: [...new Set([...to.parentPhones, ...old.parentPhones])],
       announcedAt: new Date(),
-      ...(to.acceptedAt
-        ? {}
-        : { acceptedAt: from.acceptedAt, acceptedById: from.acceptedById, accessMode: from.accessMode }),
+      ...termsOf(from, to),
     },
   });
+  await keepJoined(tx, to.id, from, to);
   await archiveManual(tx, ids, dropped);
   await tx.user.delete({ where: { id: fromUser } });
 }

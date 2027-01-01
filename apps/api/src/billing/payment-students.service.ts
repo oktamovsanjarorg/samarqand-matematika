@@ -6,7 +6,7 @@ import { monthlyPrice } from "./student-price";
 import { ACTIVE_STUDENT } from "../common/active-student";
 import { personName, PERSON_SELECT } from "../common/person";
 import { PrismaService } from "../prisma/prisma.service";
-import { filterWhere, searchWhere } from "../students/admin-students.service";
+import { filterWhere, LIST_LIMIT, searchWhere } from "../students/admin-students.service";
 
 const SELECT = {
   id: true,
@@ -93,7 +93,7 @@ export class PaymentStudentsService {
     const rows = await this.prisma.user.findMany({
       where: { AND: [ACTIVE_STUDENT, whereOf(filter, now), searchWhere(q)] },
       orderBy: [{ student: { fullName: "asc" } }, { firstName: "asc" }],
-      take: 200,
+      take: LIST_LIMIT,
       select: SELECT,
     });
     const list = rows.map((r) => toRow(r, now));

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { SubscriptionReminders } from "../src/billing/subscription-reminders";
+import { isRemindTime, SubscriptionReminders } from "../src/billing/subscription-reminders";
 import { weeklyFixture } from "./weekly-fixture";
 
 let f: Awaited<ReturnType<typeof weeklyFixture>>;
@@ -97,6 +97,27 @@ describe("Obuna tugashi eslatmasi (T-090, T-230)", () => {
     await sub(paid.id, 27 * DAY);
     await tick();
     expect(f.messagesTo(paid.telegramId)).toEqual([]);
+  });
+
+  it("BR-B06, T-414: kechasi yuborilmaydi; kalendar oyda 00:00 da tugagani ertalab 9 da bir marta boradi", async () => {
+    const s = await f.pupil();
+    const p = await parentOf(s.id);
+    const x = await sub(s.id, 0);
+    // 28-yanvar 00:00 (Toshkent)
+    const endsAt = new Date("2027-01-27T19:00:00Z");
+    await f.prisma.subscription.update({ where: { id: x.id }, data: { endsAt } });
+    const run = (h: number) =>
+      f.app.get(SubscriptionReminders).run(new Date(endsAt.getTime() + h * 3_600_000));
+    for (const h of [-72, -64, 0, 8.9]) await run(h);
+    expect([...f.messagesTo(s.telegramId), ...f.messagesTo(p.telegramId)]).toEqual([]);
+    await run(-63);
+    expect(f.messagesTo(s.telegramId)).toEqual([expect.stringContaining("3 kundan keyin tugaydi")]);
+    for (const h of [0, 9, 9.1]) await run(h);
+    expect(f.messagesTo(s.telegramId)).toHaveLength(2);
+    expect(f.messagesTo(p.telegramId)[1]).toContain("Toʻlov muddati tugadi");
+    expect([8.99, 9, 20.99, 21].map((h) => isRemindTime(new Date(endsAt.getTime() + h * 3_600_000)))).toEqual(
+      [false, true, true, false],
+    );
   });
 
   it("BR-B13: kalendar oyli guruhda eslatma qolgan kunlar narxini va sanani aytadi; oddiy guruhda oylik narx", async () => {
