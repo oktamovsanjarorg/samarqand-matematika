@@ -236,7 +236,10 @@ export class AdminStudentsService {
     return out;
   }
 
-  /** Qabul: groupId berilsa shu guruhga qo'shiladi, null bo'lsa guruhsiz qoladi */
+  /**
+   * Qabul: groupId berilsa shu guruhga qo'shiladi, null bo'lsa guruhsiz qoladi. T-424: ikki marta bosilsa yoki
+   * ikki xodim bir vaqtda bossa xabar bitta, birinchi qabul vaqti va xodimi saqlanadi
+   */
   async accept(actorId: string, id: string, groupId?: string | null): Promise<AdminStudentRow> {
     await this.mustStudent(id);
     if (groupId && !(await this.prisma.group.count({ where: { id: groupId, isActive: true } })))
@@ -245,8 +248,12 @@ export class AdminStudentsService {
     const group = groupId === undefined ? {} : { groupId };
     await this.prisma.studentProfile.upsert({
       where: { userId: id },
-      update: { acceptedAt: now, acceptedById: actorId, ...group },
-      create: { userId: id, acceptedAt: now, acceptedById: actorId, ...group },
+      update: group,
+      create: { userId: id, ...group },
+    });
+    const { count: first } = await this.prisma.studentProfile.updateMany({
+      where: { userId: id, acceptedAt: null },
+      data: { acceptedAt: now, acceptedById: actorId },
     });
     await this.audit.log({
       actorId,
@@ -255,11 +262,12 @@ export class AdminStudentsService {
       entityId: id,
       data: { groupId: groupId ?? null },
     });
-    await this.notify.toUser(
-      id,
-      acceptedText(await this.access.facts(id)),
-      this.notify.appButton("Ilovani ochish", ""),
-    );
+    if (first)
+      await this.notify.toUser(
+        id,
+        acceptedText(await this.access.facts(id)),
+        this.notify.appButton("Ilovani ochish", ""),
+      );
     return this.get(id);
   }
 
