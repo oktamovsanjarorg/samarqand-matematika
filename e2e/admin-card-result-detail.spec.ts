@@ -92,6 +92,15 @@ test("T-1218: karta natijalari Excel'ga batafsil (har savol) yuklanadi", async (
   expect((await closeAfterJoin(close)).ok()).toBe(true);
   const id = await studentId(request, name);
   await loginAdmin(page, request, `students/${id}?tab=results`);
+  // T-421: bitta test ma'lumoti kelmasa chala fayl berilmaydi, sababi aytiladi
+  let downloads = 0;
+  page.on("download", () => downloads++);
+  await page.route(`**/api/admin/weekly/*/students/${id}`, (r) => r.abort());
+  await page.getByRole("button", { name: "Excelʼga yuklab olish" }).click();
+  await expect(page.getByText("Internetga ulanib boʻlmadi")).toBeVisible();
+  await page.screenshot({ path: "e2e/.results/t421-export-error.png" });
+  expect(downloads).toBe(0);
+  await page.unroute(`**/api/admin/weekly/*/students/${id}`);
   const [file] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Excelʼga yuklab olish" }).click(),
