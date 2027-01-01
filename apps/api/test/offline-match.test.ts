@@ -38,4 +38,31 @@ describe("offline natijani o'quvchiga moslash (T-056)", () => {
     const twice = matchRows([row("Vali"), row("Vali", null, 3)], [c("v", "Vali")]);
     expect(twice.map((x) => x.match?.userId ?? null)).toEqual(["v", null]);
   });
+
+  it("BR-G04, T-422: ustoz oldin shu ismga tanlagan o'quvchi; begona guruh, ikki xil tanlov va band o'quvchi olinmaydi", () => {
+    const people = [c("a", "Aziz Karimov", null, true), c("b", "Lola Nazarova", null, true), c("z", "Vali")];
+    const ids = (names: string[], past: [string, string][]) =>
+      matchRows(
+        names.map((n) => row(n)),
+        people,
+        past.map(([name, userId]) => ({ name, userId })),
+      ).map((x) => x.match?.userId ?? null);
+    expect(ids(["KARIMOV A."], [["Karimov A.", "a"]])).toEqual(["a"]);
+    // Shu testning guruhida emas
+    expect(ids(["Valijon"], [["Valijon", "z"]])).toEqual([null]);
+    // Bir ism ikki o'quvchiga tanlangan
+    expect(
+      ids(
+        ["Karimov A."],
+        [
+          ["Karimov A.", "a"],
+          ["karimov a.", "b"],
+        ],
+      ),
+    ).toEqual([null]);
+    // Aniq ismi bilan turgan qator ustun, keyingi qatorda bo'lsa ham
+    expect(ids(["Karimov A.", "Aziz Karimov"], [["Karimov A.", "a"]])).toEqual([null, "a"]);
+    // Ro'yxatda aynan shu ismli bola bor: u yoki bu ekani noaniq emas, eski tanlov aralashmaydi
+    expect(ids(["Lola Nazarova"], [["Lola Nazarova", "a"]])).toEqual(["b"]);
+  });
 });

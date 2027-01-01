@@ -41,6 +41,11 @@ export const cashPaymentBody = z.object({
   planId: z.string().min(1, "Tarifni tanlang"),
   amountUzs: z.int().min(1000, "Summa kamida 1 000 soʻm").max(100_000_000).optional(),
   note: z.string().trim().max(300).optional(),
+  /** T-420: oyna kaliti: javob yo'lda yo'qolib so'rov takrorlansa ikkinchi to'lov yozilmaydi */
+  requestId: z
+    .string()
+    .regex(/^[0-9a-f]{32}$/)
+    .optional(),
 });
 export type CashPaymentInput = z.infer<typeof cashPaymentBody>;
 

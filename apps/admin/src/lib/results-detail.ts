@@ -18,18 +18,18 @@ export interface StudentDetails {
   weekly: WeeklyStudentResult[];
 }
 
-/** Kartani batafsil yuklash uchun: hamma offline va topshirilgan haftalik testlar (olinmaganini tashlaydi) */
+/** Kartani batafsil yuklash uchun: hamma offline va topshirilgan haftalik testlar (T-421: biri olinmasa xato, chala fayl berilmaydi) */
 export async function fetchStudentDetails(c: AdminStudentCard): Promise<StudentDetails> {
   const id = c.student.id;
   const [offline, weekly] = await Promise.all([
-    api.get<StudentOfflineDetail[]>(`/admin/students/${id}/offline-results`).catch(() => []),
+    api.get<StudentOfflineDetail[]>(`/admin/students/${id}/offline-results`),
     Promise.all(
       c.weekly
         .filter((w) => w.submitted)
-        .map((w) => api.get<WeeklyStudentResult>(`/admin/weekly/${w.id}/students/${id}`).catch(() => null)),
+        .map((w) => api.get<WeeklyStudentResult>(`/admin/weekly/${w.id}/students/${id}`)),
     ),
   ]);
-  return { offline, weekly: weekly.filter((w): w is WeeklyStudentResult => w !== null) };
+  return { offline, weekly };
 }
 
 const HEAD = ["Tur", "Test", "Sana", "Oʻrin", "Boʻlim / savol", "Javobi", "Toʻgʻri javob", "Holat", "Ball"];
