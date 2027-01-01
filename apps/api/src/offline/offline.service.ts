@@ -20,6 +20,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { trashRecord } from "../trash/trash-people";
 import { findOffline } from "./offline-find";
 import { matchRows, type Candidate } from "./offline-match";
+import { pastMatches } from "./offline-past";
 import { scoreBy } from "./offline-scoring";
 import { OfflineRankingService } from "./offline-ranking.service";
 import { OfflineTemplate } from "./offline-template";
@@ -70,7 +71,8 @@ export class OfflineService {
       const sc = rows[i];
       return sc ? [{ ...r, ...sc }] : [];
     });
-    return { file, scaleMax, rasch, rows: matchRows(scored, await this.candidates(groupIds)) };
+    const [people, past] = await Promise.all([this.candidates(groupIds), pastMatches(this.prisma)]);
+    return { file, scaleMax, rasch, rows: matchRows(scored, people, past) };
   }
 
   async preview({ csv, groupIds, scoring, date }: OfflinePreviewInput): Promise<OfflinePreview> {
