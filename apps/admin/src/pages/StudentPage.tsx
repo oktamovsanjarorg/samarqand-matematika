@@ -19,6 +19,7 @@ import { Bleed } from "../components/today/LinkRow";
 import { EmptyState, ErrorState, SkeletonList } from "../components/ui";
 import { api } from "../lib/api";
 import { downloadTable } from "../lib/download";
+import { notify } from "../lib/notice";
 import { fetchStudentDetails, studentDetailRows } from "../lib/results-detail";
 
 function Results({ c }: { c: AdminStudentCard }) {
@@ -35,8 +36,9 @@ function Results({ c }: { c: AdminStudentCard }) {
       <div className="flex justify-end px-4 md:px-0">
         <ExportButton
           onExport={(f) =>
-            void fetchStudentDetails(c).then((d) =>
-              downloadTable(f, `${name} natijalari`, studentDetailRows(c, d)),
+            void fetchStudentDetails(c).then(
+              (d) => downloadTable(f, `${name} natijalari`, studentDetailRows(c, d)),
+              (e: Error) => notify({ text: e.message, tone: "danger" }),
             )
           }
         />
